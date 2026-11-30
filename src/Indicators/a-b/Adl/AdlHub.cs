@@ -11,8 +11,7 @@ public class AdlHub : ChainHub<IBar, AdlResult>
         : base(provider)
     {
         Name = "ADL";
-        // Validate cache size for warmup requirements
-        ValidateCacheSize(1, Name);  // Requires at least 1 period
+        ValidateCacheSize(1, Name);
 
         Reinitialize();
     }
@@ -22,10 +21,8 @@ public class AdlHub : ChainHub<IBar, AdlResult>
         ToIndicator(IBar item, int? indexHint)
     {
         ArgumentNullException.ThrowIfNull(item);
-
         int i = indexHint ?? ProviderCache.IndexOf(item, true);
 
-        // candidate result
         AdlResult r = Adl.Increment(
             item.Timestamp,
             item.High,
@@ -43,9 +40,8 @@ public class AdlHub : ChainHub<IBar, AdlResult>
     /// Restores the running ADL sum to the state immediately before the rollback timestamp.
     /// </summary>
     /// <inheritdoc/>
-    protected override void RollbackState(int restoreIndex) =>
-        // restore from the last cache entry before the rollback point
-        _previousAdl = restoreIndex >= 0
+    protected override void RollbackState(int restoreIndex)
+        => _previousAdl = restoreIndex >= 0
             ? Cache[restoreIndex].Adl
             : 0;
 
