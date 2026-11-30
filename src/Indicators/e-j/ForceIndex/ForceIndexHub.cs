@@ -7,7 +7,6 @@ public class ForceIndexHub
     : ChainHub<IBar, ForceIndexResult>, IForceIndex
 {
     private readonly double _k;
-    private double _sumRawFi;
 
     internal ForceIndexHub(
         IBarProvider<IBar> provider,
@@ -18,7 +17,6 @@ public class ForceIndexHub
         _k = 2d / (lookbackPeriods + 1);
         Name = $"FORCE({lookbackPeriods})";
 
-        // Validate cache size for warmup requirements
         ValidateCacheSize(lookbackPeriods + 1, Name);
 
         Reinitialize();
@@ -39,36 +37,22 @@ public class ForceIndexHub
 
         double fi = double.NaN;
 
-        // skip first period (need prior bar for delta)
-        if (i > 0)
+        if (i >= LookbackPeriods)
         {
-            // get current and previous bars
-            IBar currentBar = ProviderCache[i];
-            IBar previousBar = ProviderCache[i - 1];
-
-            // calculate raw Force Index
-            double rawFi = (double)currentBar.Volume
-                * ((double)currentBar.Close - (double)previousBar.Close);
-
-            if (i >= LookbackPeriods)
+            if (Cache[i - 1].ForceIndex is double prevFi)
             {
-                // Check if previous result has a valid ForceIndex for incremental update
-                if (Cache[i - 1].ForceIndex is not null)
-                {
-                    // Incremental O(1) EMA update
-                    fi = Ema.Increment(_k, Cache[i - 1].Value, rawFi);
-                }
-                else
-                {
-                    // First EMA value - use accumulated sum for O(1) SMA calculation
-                    _sumRawFi += rawFi;
-                    fi = _sumRawFi / LookbackPeriods;
-                }
+                fi = Ema.Increment(_k, prevFi, RawForceIndex(i));
             }
             else
             {
-                // Warmup period - accumulate raw Force Index values
-                _sumRawFi += rawFi;
+                // (re)initialize as the average raw Force Index of the lookback window
+                double sum = 0;
+                for (int p = i - LookbackPeriods + 1; p <= i; p++)
+                {
+                    sum += RawForceIndex(p);
+                }
+
+                fi = sum / LookbackPeriods;
             }
         }
 
@@ -79,32 +63,9 @@ public class ForceIndexHub
         return (result, i);
     }
 
-    /// <inheritdoc/>
-    protected override void RollbackState(int restoreIndex)
-    {
-        // Reset sum for recalculation during rebuild
-        _sumRawFi = 0;
-
-        // Derive mutation index (first entry being removed)
-        int mutationIndex = restoreIndex + 1;
-
-        // If rolling back to a point still in warmup period, rebuild the sum
-        // The sum is only used to compute the first EMA value at index == LookbackPeriods
-        if (mutationIndex >= 0 && mutationIndex < LookbackPeriods && ProviderCache.Count > 1)
-        {
-            // Rebuild sum for warmup period up to rollback point
-            int endIndex = Math.Min(mutationIndex, LookbackPeriods - 1);
-
-            for (int i = 1; i <= endIndex && i < ProviderCache.Count; i++)
-            {
-                IBar curr = ProviderCache[i];
-                IBar prev = ProviderCache[i - 1];
-                _sumRawFi += (double)curr.Volume * ((double)curr.Close - (double)prev.Close);
-            }
-        }
-
-        // If past warmup period, sum is not needed - EMA continues incrementally from cache
-    }
+    private double RawForceIndex(int i)
+        => (double)ProviderCache[i].Volume
+         * ((double)ProviderCache[i].Close - (double)ProviderCache[i - 1].Close);
 }
 
 public static partial class ForceIndex
