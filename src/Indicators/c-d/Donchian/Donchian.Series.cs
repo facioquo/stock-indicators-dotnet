@@ -32,7 +32,7 @@ public static partial class Donchian
 
             if (i >= lookbackPeriods)
             {
-                double highHigh = 0;
+                double highHigh = double.MinValue;
                 double lowLow = double.MaxValue;
 
                 // high/low over prior periods

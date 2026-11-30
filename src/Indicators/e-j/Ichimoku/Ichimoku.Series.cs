@@ -149,7 +149,7 @@ public static partial class Ichimoku
     private static double Midpoint(
         IReadOnlyList<IBar> bars, int last, int periods)
     {
-        double max = 0;
+        double max = double.MinValue;
         double min = double.MaxValue;
 
         for (int p = last - periods + 1; p <= last; p++)
