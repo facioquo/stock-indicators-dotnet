@@ -6,6 +6,8 @@ namespace FacioQuo.Stock.Indicators;
 public class AwesomeHub
     : ChainHub<IReusable, AwesomeResult>, IAwesome
 {
+    private readonly Queue<double> _window;
+
     internal AwesomeHub(
         IChainProvider<IReusable> provider,
         int fastPeriods,
@@ -15,11 +17,9 @@ public class AwesomeHub
         FastPeriods = fastPeriods;
         SlowPeriods = slowPeriods;
         Name = $"AWESOME({fastPeriods},{slowPeriods})";
+        _window = new Queue<double>(slowPeriods);
 
-        // Validate cache size for warmup requirements
-        // Awesome.Validate() guarantees slowPeriods > fastPeriods, so SlowPeriods drives ToIndicator activation
-        int requiredWarmup = slowPeriods;
-        ValidateCacheSize(requiredWarmup, Name);
+        ValidateCacheSize(slowPeriods, Name);
 
         Reinitialize();
     }
@@ -29,6 +29,7 @@ public class AwesomeHub
 
     /// <inheritdoc/>
     public int SlowPeriods { get; init; }
+
     /// <inheritdoc/>
     protected override (AwesomeResult result, int index)
         ToIndicator(IReusable item, int? indexHint)
@@ -36,42 +37,21 @@ public class AwesomeHub
         ArgumentNullException.ThrowIfNull(item);
         int i = indexHint ?? ProviderCache.IndexOf(item, true);
 
-        double? oscillator = null;
-        double? normalized = null;
-
-        if (i >= SlowPeriods - 1)
-        {
-            double sumSlow = 0;
-            double sumFast = 0;
-
-            for (int p = i + 1 - SlowPeriods; p <= i; p++)
-            {
-                // Use HL2 when available (IBar), matching static series behavior
-                double value = ProviderCache[p].Hl2OrValue();
-                sumSlow += value;
-
-                if (p >= i + 1 - FastPeriods)
-                {
-                    sumFast += value;
-                }
-            }
-
-            double avgFast = sumFast / FastPeriods;
-            double avgSlow = sumSlow / SlowPeriods;
-            oscillator = (avgFast - avgSlow).NaN2Null();
-
-            // Use HL2 for current value too
-            double currentValue = item.Hl2OrValue();
-            normalized = currentValue != 0 ? 100 * oscillator / currentValue : null;
-        }
-
-        // Candidate result
-        AwesomeResult r = new(
-            Timestamp: item.Timestamp,
-            Oscillator: oscillator,
-            Normalized: normalized);
+        AwesomeResult r = Awesome.Increment(
+            _window, FastPeriods, SlowPeriods, item.Timestamp, item.Hl2OrValue());
 
         return (r, i);
+    }
+
+    /// <inheritdoc/>
+    protected override void RollbackState(int restoreIndex)
+    {
+        _window.Clear();
+
+        for (int p = Math.Max(0, restoreIndex + 1 - SlowPeriods); p <= restoreIndex; p++)
+        {
+            _window.Update(SlowPeriods, ProviderCache[p].Hl2OrValue());
+        }
     }
 }
 

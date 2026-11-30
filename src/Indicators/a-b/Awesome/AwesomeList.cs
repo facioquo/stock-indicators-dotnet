@@ -5,7 +5,7 @@ namespace FacioQuo.Stock.Indicators;
 /// </summary>
 public class AwesomeList : BufferList<AwesomeResult>, IIncrementFromChain, IAwesome
 {
-    private readonly Queue<double> _buffer;
+    private readonly Queue<double> _window;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="AwesomeList"/> class.
@@ -19,7 +19,7 @@ public class AwesomeList : BufferList<AwesomeResult>, IIncrementFromChain, IAwes
         FastPeriods = fastPeriods;
         SlowPeriods = slowPeriods;
 
-        _buffer = new Queue<double>(slowPeriods);
+        _window = new Queue<double>(slowPeriods);
 
         Name = $"AWESOME({fastPeriods}, {slowPeriods})";
     }
@@ -45,46 +45,7 @@ public class AwesomeList : BufferList<AwesomeResult>, IIncrementFromChain, IAwes
     /// <param name="timestamp">Timestamp of the value.</param>
     /// <param name="value">Value to add.</param>
     public void Add(DateTime timestamp, double value)
-    {
-        // Add to buffer
-        _buffer.Update(SlowPeriods, value);
-
-        double? oscillator = null;
-        double? normalized = null;
-
-        // Calculate when we have enough data
-        if (_buffer.Count == SlowPeriods)
-        {
-            // Calculate both SMAs from the same buffer
-            double sumSlow = 0;
-            double sumFast = 0;
-            int index = 0;
-
-            foreach (double val in _buffer)
-            {
-                sumSlow += val;
-
-                // Fast SMA uses only the last FastPeriods values
-                if (index >= SlowPeriods - FastPeriods)
-                {
-                    sumFast += val;
-                }
-
-                index++;
-            }
-
-            double fastSma = sumFast / FastPeriods;
-            double slowSma = sumSlow / SlowPeriods;
-            oscillator = (fastSma - slowSma).NaN2Null();
-            normalized = value != 0 ? 100 * oscillator / value : null;
-        }
-
-        AddInternal(new AwesomeResult(
-            Timestamp: timestamp,
-            Oscillator: oscillator,
-            Normalized: normalized
-        ));
-    }
+        => AddInternal(Awesome.Increment(_window, FastPeriods, SlowPeriods, timestamp, value));
 
     /// <inheritdoc />
     public void Add(IReusable value)
@@ -101,9 +62,7 @@ public class AwesomeList : BufferList<AwesomeResult>, IIncrementFromChain, IAwes
 
         for (int i = 0; i < values.Count; i++)
         {
-            IReusable v = values[i];
-            // Prefer HL2 when source is IBar (Awesome Oscillator specification)
-            Add(v.Timestamp, v.Hl2OrValue());
+            Add(values[i].Timestamp, values[i].Hl2OrValue());
         }
     }
 
@@ -111,7 +70,7 @@ public class AwesomeList : BufferList<AwesomeResult>, IIncrementFromChain, IAwes
     public override void Clear()
     {
         base.Clear();
-        _buffer.Clear();
+        _window.Clear();
     }
 }
 
