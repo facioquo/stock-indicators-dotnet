@@ -27,6 +27,8 @@ public static partial class Correlation
         // initialize
         int length = sourceA.Count;
         List<CorrResult> results = [with(length)];
+        double[] dataA = new double[lookbackPeriods];
+        double[] dataB = new double[lookbackPeriods];
 
         // roll through source values
         for (int i = 0; i < length; i++)
@@ -47,8 +49,6 @@ public static partial class Correlation
             // calculate correlation
             if (i >= lookbackPeriods - 1)
             {
-                double[] dataA = new double[lookbackPeriods];
-                double[] dataB = new double[lookbackPeriods];
                 int z = 0;
 
                 for (int p = i + 1 - lookbackPeriods; p <= i; p++)
