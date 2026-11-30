@@ -53,6 +53,49 @@ public class VolatilityStopHubTests : StreamHubTestBase, ITestBarObserver
     }
 
     [TestMethod]
+    public void AtSmallestCacheSize_MatchesSeriesExactly()
+    {
+        const int maxCacheSize = 8;
+        IReadOnlyList<Bar> bars = Bars.Take(100).ToList();
+        IReadOnlyList<VolatilityStopResult> expected = bars
+            .ToVolatilityStop(7, 3)
+            .TakeLast(maxCacheSize)
+            .ToList();
+
+        BarHub barHub = new(maxCacheSize);
+        VolatilityStopHub observer = barHub.ToVolatilityStopHub(7, 3);
+
+        foreach (Bar bar in bars)
+        {
+            barHub.Add(bar);
+        }
+
+        observer.Results.IsExactly(expected);
+
+        observer.Unsubscribe();
+        barHub.EndTransmission();
+    }
+
+    [TestMethod]
+    public void Rebuild_InWarmupAndAtSeed_MatchesSeriesExactly()
+    {
+        BarHub barHub = new();
+        barHub.Add(Bars.Take(100));
+        VolatilityStopHub observer = barHub.ToVolatilityStopHub(7, 3);
+
+        IReadOnlyList<VolatilityStopResult> expected = Bars.Take(100).ToList().ToVolatilityStop(7, 3);
+
+        for (int i = 0; i <= 14; i++)
+        {
+            observer.Rebuild(i);
+            observer.Results.IsExactly(expected);
+        }
+
+        observer.Unsubscribe();
+        barHub.EndTransmission();
+    }
+
+    [TestMethod]
     public void WithCachePruning_MatchesSeriesExactly()
     {
         const int maxCacheSize = 50;

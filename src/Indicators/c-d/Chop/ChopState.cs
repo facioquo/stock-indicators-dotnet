@@ -5,7 +5,6 @@ namespace FacioQuo.Stock.Indicators;
 /// </summary>
 internal sealed class ChopState
 {
-    private readonly int _lookbackPeriods;
     private readonly double _logLookback;
 
     private CircularDoubleBuffer _trueHigh;
@@ -17,7 +16,6 @@ internal sealed class ChopState
 
     internal ChopState(int lookbackPeriods)
     {
-        _lookbackPeriods = lookbackPeriods;
         _logLookback = Math.Log(lookbackPeriods);
         _trueHigh = new(lookbackPeriods);
         _trueLow = new(lookbackPeriods);

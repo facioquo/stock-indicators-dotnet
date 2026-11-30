@@ -1,7 +1,7 @@
 namespace FacioQuo.Stock.Indicators;
 
 /// <summary>
-/// Incremental Volatility Stop state shared by the buffer list and the stream hub.
+/// Incremental Volatility Stop state shared by the series, the buffer list, and the stream hub.
 /// </summary>
 internal sealed class VolatilityStopState
 {
