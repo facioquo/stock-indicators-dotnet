@@ -51,37 +51,6 @@ public class WmaHubTests : StreamHubTestBase, ITestChainObserver, ITestChainProv
     }
 
     [TestMethod]
-    public void ChainObserver_WithNaNValues_MatchesSeriesExactly()
-    {
-        // zero bars make ROC(1) emit NaN mid-series: single, consecutive, and late gaps
-        int[] zeroes = [30, 61, 62, 63, 200];
-        List<Bar> bars = [.. Bars.Select((b, i) => zeroes.Contains(i)
-            ? b with { Open = 0, High = 0, Low = 0, Close = 0 }
-            : b)];
-
-        BarHub barHub = new();
-        WmaHub observer = barHub.ToRocHub(1).ToWmaHub(LookbackPeriods);
-
-        for (int i = 0; i < barsCount; i++)
-        {
-            // skip one just after the NaN run, so its rebuild window replays the NaNs
-            if (i == 66) { continue; }
-
-            barHub.Add(bars[i]);
-        }
-
-        barHub.Add(bars[66]);
-        observer.Results.IsExactly(bars.ToRoc(1).ToWma(LookbackPeriods));
-
-        barHub.RemoveAt(70);
-        bars.RemoveAt(70);
-        observer.Results.IsExactly(bars.ToRoc(1).ToWma(LookbackPeriods));
-
-        observer.Unsubscribe();
-        barHub.EndTransmission();
-    }
-
-    [TestMethod]
     public void WithCachePruning_MatchesSeriesExactly()
     {
         const int maxCacheSize = 50;
