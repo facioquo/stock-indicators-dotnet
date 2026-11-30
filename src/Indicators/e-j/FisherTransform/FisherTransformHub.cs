@@ -9,7 +9,7 @@ public class FisherTransformHub
 
     private readonly List<double> xv = []; // value transform (intermediate state)
     private CircularDoubleBuffer _priceBuffer;
-    private int _sinceNaN = int.MaxValue; // periods since the latest NaN price
+    private bool _afterNaN; // the window restarted at a NaN price, so it must fill again
 
     internal FisherTransformHub(
         IChainProvider<IReusable> provider,
@@ -48,7 +48,7 @@ public class FisherTransformHub
         double minPrice = double.NaN;
 
         // a NaN in the lookback window leaves min/max NaN, as in the static series
-        if (_sinceNaN >= LookbackPeriods)
+        if (_priceBuffer.IsFull || !_afterNaN)
         {
             maxPrice = _priceBuffer.GetMax();
             minPrice = _priceBuffer.GetMin();
@@ -74,7 +74,7 @@ public class FisherTransformHub
     protected override void RollbackState(int restoreIndex)
     {
         _priceBuffer.Clear();
-        _sinceNaN = int.MaxValue;
+        _afterNaN = false;
 
         if (restoreIndex < 0)
         {
@@ -97,23 +97,19 @@ public class FisherTransformHub
     }
 
     /// <summary>
-    /// Adds a price to the rolling window, or counts it as a NaN gap.
+    /// Adds a price to the rolling window, or restarts the window at a NaN.
     /// </summary>
     /// <param name="price">Price value for the period.</param>
     private void Track(double price)
     {
         if (double.IsNaN(price))
         {
-            _sinceNaN = 0;
+            _priceBuffer.Clear();
+            _afterNaN = true;
             return;
         }
 
         _priceBuffer.Add(price);
-
-        if (_sinceNaN < int.MaxValue)
-        {
-            _sinceNaN++;
-        }
     }
 
     /// <inheritdoc/>
