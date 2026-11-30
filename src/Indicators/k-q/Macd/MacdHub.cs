@@ -24,8 +24,7 @@ public class MacdHub
 
         Name = $"MACD({fastPeriods},{slowPeriods},{signalPeriods})";
 
-        // Validate cache size for warmup requirements
-        // First valid Signal is at index (slowPeriods + signalPeriods - 2), requiring slowPeriods + signalPeriods - 1 items.
+        // first Signal is at index slowPeriods + signalPeriods - 2
         int requiredWarmup = slowPeriods + signalPeriods - 1;
         ValidateCacheSize(requiredWarmup, Name);
 
@@ -56,34 +55,22 @@ public class MacdHub
         ArgumentNullException.ThrowIfNull(item);
         int i = indexHint ?? ProviderCache.IndexOf(item, true);
 
-        // Calculate Fast EMA
-        double fastEma = i >= FastPeriods - 1
-            ? i > 0 && Cache[i - 1].FastEma is not null
-                // Calculate EMA normally
-                ? Ema.Increment(FastK, Cache[i - 1].FastEma!.Value, item.Value)
-                // Initialize as SMA
-                : Sma.Increment(ProviderCache, FastPeriods, i)
-            // warmup periods are never calculable
-            : double.NaN;
+        MacdResult? prev = i > 0 ? Cache[i - 1] : null;
 
-        // Calculate Slow EMA
-        double slowEma = i >= SlowPeriods - 1
-            ? i > 0 && Cache[i - 1].SlowEma is not null
-                // Calculate EMA normally
-                ? Ema.Increment(SlowK, Cache[i - 1].SlowEma!.Value, item.Value)
-                // Initialize as SMA
-                : Sma.Increment(ProviderCache, SlowPeriods, i)
-            // warmup periods are never calculable
-            : double.NaN;
+        // each EMA and the signal re/initialize as an SMA after warmup or a NaN gap
+        double fastEma = i >= FastPeriods - 1 && prev?.FastEma is null
+            ? Sma.Increment(ProviderCache, FastPeriods, i)
+            : Ema.Increment(FastK, (prev?.FastEma).Null2NaN(), item.Value);
 
-        // Calculate MACD
+        double slowEma = i >= SlowPeriods - 1 && prev?.SlowEma is null
+            ? Sma.Increment(ProviderCache, SlowPeriods, i)
+            : Ema.Increment(SlowK, (prev?.SlowEma).Null2NaN(), item.Value);
+
         double macd = fastEma - slowEma;
 
-        // Calculate Signal
         double signal;
-        if (i >= SignalPeriods + SlowPeriods - 2 && (i == 0 || Cache[i - 1].Signal is null))
+        if (i >= SignalPeriods + SlowPeriods - 2 && prev?.Signal is null)
         {
-            // Initialize signal as SMA of MACD values
             double sum = macd;
             for (int j = i - SignalPeriods + 1; j < i; j++)
             {
@@ -94,11 +81,9 @@ public class MacdHub
         }
         else
         {
-            // Calculate signal EMA normally
-            signal = Ema.Increment(SignalK, i > 0 ? Cache[i - 1].Signal ?? double.NaN : double.NaN, macd);
+            signal = Ema.Increment(SignalK, (prev?.Signal).Null2NaN(), macd);
         }
 
-        // Candidate result
         MacdResult r = new(
             Timestamp: item.Timestamp,
             Macd: macd.NaN2Null(),
