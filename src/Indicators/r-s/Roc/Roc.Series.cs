@@ -16,44 +16,20 @@ public static partial class Roc
         this IReadOnlyList<IReusable> source,
         int lookbackPeriods = 14)
     {
-        // check parameter arguments
         ArgumentNullException.ThrowIfNull(source);
         Validate(lookbackPeriods);
 
-        // initialize
         int length = source.Count;
         List<RocResult> results = [with(length)];
 
-        // roll through source values
         for (int i = 0; i < length; i++)
         {
             IReusable s = source[i];
 
-            double roc;
-            double momentum;
-
-            if (i + 1 > lookbackPeriods)
-            {
-                IReusable back = source[i - lookbackPeriods];
-
-                momentum = s.Value - back.Value;
-
-                roc = back.Value == 0
-                    ? double.NaN
-                    : 100d * momentum / back.Value;
-            }
-            else
-            {
-                momentum = double.NaN;
-                roc = double.NaN;
-            }
-
-            RocResult r = new(
-                Timestamp: s.Timestamp,
-                Momentum: momentum.NaN2Null(),
-                Roc: roc.NaN2Null());
-
-            results.Add(r);
+            results.Add(Increment(
+                s.Timestamp,
+                s.Value,
+                i >= lookbackPeriods ? source[i - lookbackPeriods].Value : double.NaN));
         }
 
         return results;
