@@ -40,7 +40,7 @@ public class BufferListInnerListsTests : TestBase
             () => new StarcBandsList(5, 2, 10), (l, b) => l.Add(b), Bars.ToStarcBands(5, 2, 10)),
         ["SuperTrend"] = Case(new() { ["_atrList"] = 11 },
             () => new SuperTrendList(10, 3), (l, b) => l.Add(b), Bars.ToSuperTrend(10, 3)),
-        ["VolatilityStop"] = Case(new() { ["_atrList"] = 8, ["_closePrices"] = 7 },
+        ["VolatilityStop"] = Case(new() { ["_atrList"] = 8 },
             () => new VolatilityStopList(7, 3), (l, b) => l.Add(b), Bars.ToVolatilityStop(7, 3)),
         ["Gator"] = Case(new() { ["_alligatorList"] = 2 },
             () => new GatorList(), (l, b) => l.Add(b), Bars.ToGator()),
@@ -48,7 +48,7 @@ public class BufferListInnerListsTests : TestBase
             () => new ConnorsRsiList(3, 2, 100), (l, b) => l.Add(b), Bars.ToConnorsRsi(3, 2, 100)),
         ["Ichimoku"] = Case(new() { ["_historicalResults"] = 157, ["_historicalHighLow"] = 157 },
             () => new IchimokuList(9, 26, 52), (l, b) => l.Add(b), Bars.ToIchimoku(9, 26, 52)),
-        ["VolatilityStopStepwise"] = Case(new() { ["_atrList"] = 8, ["_closePrices"] = 7 },
+        ["VolatilityStopStepwise"] = Case(new() { ["_atrList"] = 8 },
             () => new VolatilityStopList(7, 3), (l, b) => l.Add(b), Bars.ToVolatilityStop(7, 3),
             stepCheckFrom: Bars.ToVolatilityStop(7, 3).ToList().FindIndex(r => r.Sar is not null) - 1)
     };
