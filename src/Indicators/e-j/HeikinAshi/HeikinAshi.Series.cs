@@ -16,50 +16,24 @@ public static partial class HeikinAshi
     {
         ArgumentNullException.ThrowIfNull(bars);
 
-        // initialize
         int length = bars.Count;
         List<HeikinAshiResult> results = [with(length)];
 
-        decimal prevOpen = decimal.MinValue;
-        decimal prevClose = decimal.MinValue;
-
-        if (length > 0)
+        if (length == 0)
         {
-            IBar q = bars[0];
-            prevOpen = q.Open;
-            prevClose = q.Close;
+            return results;
         }
 
-        // roll through source values
+        decimal prevOpen = bars[0].Open;
+        decimal prevClose = bars[0].Close;
+
         for (int i = 0; i < length; i++)
         {
-            IBar q = bars[i];
+            HeikinAshiResult r = Increment(bars[i], prevOpen, prevClose);
+            results.Add(r);
 
-            // close
-            decimal close = (q.Open + q.High + q.Low + q.Close) / 4;
-
-            // open
-            decimal open = (prevOpen + prevClose) / 2;
-
-            // high
-            decimal[] arrH = [q.High, open, close];
-            decimal high = arrH.Max();
-
-            // low
-            decimal[] arrL = [q.Low, open, close];
-            decimal low = arrL.Min();
-
-            results.Add(new HeikinAshiResult(
-                Timestamp: q.Timestamp,
-                Open: open,
-                High: high,
-                Low: low,
-                Close: close,
-                Volume: q.Volume));
-
-            // save for next iteration
-            prevOpen = open;
-            prevClose = close;
+            prevOpen = r.Open;
+            prevClose = r.Close;
         }
 
         return results;

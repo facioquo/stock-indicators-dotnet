@@ -5,15 +5,14 @@ namespace FacioQuo.Stock.Indicators;
 /// </summary>
 public class HeikinAshiList : BufferList<HeikinAshiResult>, IIncrementFromBar
 {
-    private decimal _prevOpen = decimal.MinValue;
-    private decimal _prevClose = decimal.MinValue;
+    private decimal _prevOpen;
+    private decimal _prevClose;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="HeikinAshiList"/> class.
     /// </summary>
     public HeikinAshiList()
     {
-        // HeikinAshi doesn't require any parameters or initialization
     }
 
     /// <summary>
@@ -28,36 +27,17 @@ public class HeikinAshiList : BufferList<HeikinAshiResult>, IIncrementFromBar
     {
         ArgumentNullException.ThrowIfNull(bar);
 
-        // Initialize on first bar
-        if (_prevOpen == decimal.MinValue)
+        if (TotalCount == 0)
         {
             _prevOpen = bar.Open;
             _prevClose = bar.Close;
         }
 
-        // close
-        decimal close = (bar.Open + bar.High + bar.Low + bar.Close) / 4;
+        HeikinAshiResult r = HeikinAshi.Increment(bar, _prevOpen, _prevClose);
+        AddInternal(r);
 
-        // open
-        decimal open = (_prevOpen + _prevClose) / 2;
-
-        // high
-        decimal high = Math.Max(bar.High, Math.Max(open, close));
-
-        // low
-        decimal low = Math.Min(bar.Low, Math.Min(open, close));
-
-        AddInternal(new HeikinAshiResult(
-            Timestamp: bar.Timestamp,
-            Open: open,
-            High: high,
-            Low: low,
-            Close: close,
-            Volume: bar.Volume));
-
-        // save for next iteration
-        _prevOpen = open;
-        _prevClose = close;
+        _prevOpen = r.Open;
+        _prevClose = r.Close;
     }
 
     /// <inheritdoc />
@@ -75,8 +55,6 @@ public class HeikinAshiList : BufferList<HeikinAshiResult>, IIncrementFromBar
     public override void Clear()
     {
         base.Clear();
-        _prevOpen = decimal.MinValue;
-        _prevClose = decimal.MinValue;
     }
 }
 
