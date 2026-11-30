@@ -29,29 +29,18 @@ public class VwapList(DateTime? startDate = null) : BufferList<VwapResult>, IInc
     {
         ArgumentNullException.ThrowIfNull(bar);
 
-        // Set start date to first bar's timestamp if auto-anchoring
-        if (StartDate == null)
-        {
-            StartDate = bar.Timestamp;
-        }
+        StartDate ??= bar.Timestamp;
 
-        double volume = (double)bar.Volume;
-        double high = (double)bar.High;
-        double low = (double)bar.Low;
-        double close = (double)bar.Close;
-
-        double? vwap;
+        double? vwap = null;
 
         if (bar.Timestamp >= StartDate.Value)
         {
+            double volume = (double)bar.Volume;
+
             _cumVolume += volume;
-            _cumVolumeTp += volume * (high + low + close) / 3;
+            _cumVolumeTp += volume * ((double)bar.High + (double)bar.Low + (double)bar.Close) / 3;
 
             vwap = _cumVolume != 0 ? _cumVolumeTp / _cumVolume : null;
-        }
-        else
-        {
-            vwap = null;
         }
 
         AddInternal(new VwapResult(
@@ -77,7 +66,6 @@ public class VwapList(DateTime? startDate = null) : BufferList<VwapResult>, IInc
         _cumVolume = 0;
         _cumVolumeTp = 0;
 
-        // Reset _startDate to null if in auto-anchor mode
         if (_autoAnchor)
         {
             StartDate = null;
