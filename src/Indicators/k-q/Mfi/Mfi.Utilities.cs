@@ -15,7 +15,6 @@ public static partial class Mfi
     internal static void Validate(
         int lookbackPeriods)
     {
-        // check parameter arguments
         if (lookbackPeriods <= 1)
         {
             throw new ArgumentOutOfRangeException(nameof(lookbackPeriods), lookbackPeriods,
