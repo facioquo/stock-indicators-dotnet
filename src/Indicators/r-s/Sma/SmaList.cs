@@ -36,7 +36,6 @@ public class SmaList : BufferList<SmaResult>, IIncrementFromChain, ISma
     /// <inheritdoc />
     public void Add(DateTime timestamp, double value)
     {
-        // advance the rolling window and emit once it is full
         buffer.Update(LookbackPeriods, value);
 
         AddInternal(new SmaResult(timestamp, buffer.Average(LookbackPeriods).NaN2Null()));
