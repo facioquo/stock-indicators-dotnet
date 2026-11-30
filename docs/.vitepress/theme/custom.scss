@@ -411,6 +411,20 @@ html:not(.dark) body {
   }
 }
 
+// Reference tables stack a member's type under its name (`Name`<br>_`type`_).
+// The name keeps the code chip and the type is plain muted text, so the two
+// read as label and detail; cells align at the top so the description starts
+// level with the name.
+.vp-doc tr:has(> td:first-child > br + em > code) > td {
+  vertical-align: top;
+}
+
+.vp-doc td:first-child > br + em > code {
+  color: var(--vp-c-text-2);
+  background-color: transparent;
+  font-style: normal;
+}
+
 // Line names for a multi-line overlay chart (ChartKey.vue).
 .vp-doc .chart-key {
   display: flex;

@@ -69,17 +69,10 @@ test('Markdown page actions expose and retrieve source content', async ({ contex
     .toContain('# Simple Moving Average (SMA)')
 
   await page.getByRole('button', { name: 'More page actions' }).click()
+  await expect(page.getByRole('button', { name: /download/i })).toHaveCount(0)
   const popupPromise = page.waitForEvent('popup')
   await page.getByRole('button', { name: 'View as Markdown' }).click()
   await expect(await popupPromise).toHaveURL(/\/indicators\/sma\.md$/)
-
-  await page.getByRole('button', { name: 'More page actions' }).click()
-  const downloadPromise = page.waitForEvent('download')
-  await page.getByRole('button', { name: 'Download as Markdown' }).click()
-  const download = await downloadPromise
-  expect(download.suggestedFilename()).toBe('sma.md')
-  expect(readFileSync((await download.path())!, 'utf8'))
-    .toContain('# Simple Moving Average (SMA)')
 })
 
 test('Copy page control appears once, in the hero, on hub pages', async ({ page }) => {

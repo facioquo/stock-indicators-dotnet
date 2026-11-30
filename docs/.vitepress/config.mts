@@ -547,7 +547,7 @@ export default defineConfig({
     // ```prompt fences are copy-paste agent prompts; render as plain text
     languageAlias: { prompt: 'txt' },
     config(md) {
-      md.use(copyOrDownloadAsMarkdownButtons)
+      md.use(copyOrDownloadAsMarkdownButtons, { showDownload: false })
 
       // ::: series / ::: buffer / ::: stream blocks; see style-containers.ts
       md.use(styleContainers)

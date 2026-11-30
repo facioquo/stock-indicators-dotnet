@@ -182,7 +182,7 @@ settings:
   excludeLinksFromLockfile: false
 
 patchedDependencies:
-  vitepress-plugin-llms@1.15.0: 45633c4565e70501a4fe9672dee67030773071c2dc7eda2fdf3569c9ebefb546
+  vitepress-plugin-llms@1.15.0: 2c5cf39d4eae1c4355714fca69afbdb202f45869bdbc3d519c2b99e5c9e5e51c
 
 importers:
 
@@ -221,7 +221,7 @@ importers:
         version: 2.0.0-alpha.21(@types/node@26.6.11)(esbuild@0.28.2)(postcss@8.5.33)(sass-embedded@1.108.2)(sass@1.108.2)
       vitepress-plugin-llms:
         specifier: 1.15.0
-        version: 1.15.0(patch_hash=45633c4565e70501a4fe9672dee67030773071c2dc7eda2fdf3569c9ebefb546)(supports-color@10.2.2)
+        version: 1.15.0(patch_hash=2c5cf39d4eae1c4355714fca69afbdb202f45869bdbc3d519c2b99e5c9e5e51c)(supports-color@10.2.2)
       vue:
         specifier: ^3.5.46
         version: 3.5.46
@@ -4070,7 +4070,7 @@ snapshots:
       sass: 1.108.2
       sass-embedded: 1.108.2
 
-  vitepress-plugin-llms@1.15.0(patch_hash=45633c4565e70501a4fe9672dee67030773071c2dc7eda2fdf3569c9ebefb546)(supports-color@10.2.2):
+  vitepress-plugin-llms@1.15.0(patch_hash=2c5cf39d4eae1c4355714fca69afbdb202f45869bdbc3d519c2b99e5c9e5e51c)(supports-color@10.2.2):
     dependencies:
       '@11ty/gray-matter': 3.0.0
       markdown-it: 14.3.3
