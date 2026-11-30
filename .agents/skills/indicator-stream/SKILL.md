@@ -86,7 +86,7 @@ protected override void RollbackState(int restoreIndex)
 }
 ```
 
-When the hub shares a `{Name}State` with its list (`TsiHub`), `RollbackState` calls `Reset()` and replays `ProviderCache[0..restoreIndex]` through the same `Increment`. The math exists once, in the step both styles call.
+When the hub and the list use the same `{Name}State` class (`TsiHub`), each holds its own instance; what they share is the step code, so the math exists once. How far back `RollbackState` must replay through that step depends on the state; the [rollback patterns](references/rollback-patterns.md) reference covers each case.
 
 A hub whose `ToIndicator` reads only `ProviderCache` and `Cache` (like `EmaHub`) needs no override.
 
