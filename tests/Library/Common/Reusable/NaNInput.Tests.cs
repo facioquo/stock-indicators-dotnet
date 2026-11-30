@@ -24,6 +24,7 @@ public class NaNInputTests : TestBase
         NaNCase.Of("DYNAMIC", s => s.ToDynamic(14), s => s.ToDynamicList(14), p => p.ToDynamicHub(14)),
         NaNCase.Of("EMA", s => s.ToEma(14), s => s.ToEmaList(14), p => p.ToEmaHub(14)),
         NaNCase.Of("EPMA", s => s.ToEpma(), s => s.ToEpmaList(), p => p.ToEpmaHub()),
+        NaNCase.Of("FISHER", s => s.ToFisherTransform(), s => s.ToFisherTransformList(), p => p.ToFisherTransformHub()),
         NaNCase.Of("GATOR", s => s.ToGator(), s => s.ToGatorList(), p => p.ToGatorHub()),
         NaNCase.Of("HMA", s => s.ToHma(14), s => s.ToHmaList(14), p => p.ToHmaHub(14)),
         NaNCase.Of("HTL", s => s.ToHtTrendline(), s => s.ToHtTrendlineList(), p => p.ToHtTrendlineHub()),
