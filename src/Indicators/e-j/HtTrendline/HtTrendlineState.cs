@@ -119,7 +119,7 @@ internal sealed class HtTrendlineState
         _offset = 0;
     }
 
-    private struct Step
+    private record struct Step
     {
         public double Pr; // price
         public double Sp; // smooth price

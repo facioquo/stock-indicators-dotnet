@@ -130,7 +130,7 @@ internal sealed class MamaState
     /// </summary>
     internal void Reset() => _steps.Clear();
 
-    private struct Step
+    private record struct Step
     {
         public double Pr; // price
         public double Sm; // smooth
