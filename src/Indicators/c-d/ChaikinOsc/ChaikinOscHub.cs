@@ -6,6 +6,8 @@ namespace FacioQuo.Stock.Indicators;
 public class ChaikinOscHub
     : ChainHub<IBar, ChaikinOscResult>, IChaikinOsc
 {
+    private readonly ChaikinOscState _state;
+
     internal ChaikinOscHub(
         IBarProvider<IBar> provider,
         int fastPeriods,
@@ -18,11 +20,11 @@ public class ChaikinOscHub
         FastK = 2d / (fastPeriods + 1);
         SlowK = 2d / (slowPeriods + 1);
 
+        _state = new ChaikinOscState(fastPeriods, slowPeriods);
+
         Name = $"CHAIKIN_OSC({fastPeriods},{slowPeriods})";
 
-        // Validate cache size for warmup requirements
-        int requiredWarmup = Math.Max(fastPeriods, slowPeriods);
-        ValidateCacheSize(requiredWarmup, Name);
+        ValidateCacheSize(slowPeriods, Name);
 
         Reinitialize();
     }
@@ -38,6 +40,7 @@ public class ChaikinOscHub
 
     /// <inheritdoc/>
     public double SlowK { get; private init; }
+
     /// <inheritdoc/>
     protected override (ChaikinOscResult result, int index)
         ToIndicator(IBar item, int? indexHint)
@@ -45,80 +48,20 @@ public class ChaikinOscHub
         ArgumentNullException.ThrowIfNull(item);
         int i = indexHint ?? ProviderCache.IndexOf(item, true);
 
-        IBar bar = ProviderCache[i];
+        // rebuilt from cached results each time, so rollbacks need no state restore;
+        // only the seed windows need more than the prior result
+        _state.Reset();
 
-        // Calculate Money Flow Multiplier and Money Flow Volume (ADL components)
-        double high = (double)bar.High;
-        double low = (double)bar.Low;
-        double close = (double)bar.Close;
-        double volume = (double)bar.Volume;
+        int start = i > 0 && Cache[i - 1].SlowEma is null
+            ? Math.Max(0, i - SlowPeriods)
+            : Math.Max(0, i - 1);
 
-        double mfm = high == low
-            ? 0
-            : (close - low - (high - close)) / (high - low);
-        double mfv = mfm * volume;
-
-        // Calculate ADL (cumulative)
-        double adl = i > 0 && Cache[i - 1].Adl.HasValue
-            ? Cache[i - 1].Adl!.Value + mfv
-            : mfv;
-
-        // Calculate Fast EMA of ADL
-        double fastEma = i >= FastPeriods - 1
-            ? i > 0 && Cache[i - 1].FastEma is not null
-                // Calculate EMA normally
-                ? Ema.Increment(FastK, Cache[i - 1].FastEma!.Value, adl)
-                // Initialize as SMA of ADL values
-                : CalculateInitialSma(i, FastPeriods, adl)
-            // warmup periods are never calculable
-            : double.NaN;
-
-        // Calculate Slow EMA of ADL
-        double slowEma = i >= SlowPeriods - 1
-            ? i > 0 && Cache[i - 1].SlowEma is not null
-                // Calculate EMA normally
-                ? Ema.Increment(SlowK, Cache[i - 1].SlowEma!.Value, adl)
-                // Initialize as SMA of ADL values
-                : CalculateInitialSma(i, SlowPeriods, adl)
-            // warmup periods are never calculable
-            : double.NaN;
-
-        // Calculate Oscillator
-        double? oscillator = (fastEma - slowEma).NaN2Null();
-
-        // Candidate result
-        ChaikinOscResult r = new(
-            Timestamp: item.Timestamp,
-            MoneyFlowMultiplier: mfm,
-            MoneyFlowVolume: mfv,
-            Adl: adl,
-            Oscillator: oscillator,
-            FastEma: fastEma.NaN2Null(),
-            SlowEma: slowEma.NaN2Null());
-
-        return (r, i);
-    }
-
-    private double CalculateInitialSma(int currentIndex, int periods, double currentAdl)
-    {
-        // Check if we have enough data
-        if (currentIndex < periods - 1)
+        for (int p = start; p < i; p++)
         {
-            return double.NaN;
+            _state.Restore(Cache[p]);
         }
 
-        // Sum ADL values from Cache (which has entries 0 through currentIndex-1)
-        // plus the current ADL value
-        double sum = currentAdl;
-        for (int j = currentIndex - periods + 1; j < currentIndex; j++)
-        {
-            if (j >= 0 && j < Cache.Count)
-            {
-                sum += Cache[j].Adl ?? 0;
-            }
-        }
-
-        return sum / periods;
+        return (_state.Increment(item), i);
     }
 }
 
