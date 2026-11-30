@@ -463,7 +463,7 @@ public class SuperTrendWarmStart : WarmStartCases<IBar, SuperTrendResult>
 
     private protected override byte StateVersion => 1;
 
-    private protected override string[] StateMembers => ["IsBullish", "UpperBand", "LowerBand", "PrevAtr"];
+    private protected override string[] StateMembers => ["_state._isBullish", "_state._upperBand", "_state._lowerBand", "_state.PrevAtr"];
 
     // warmup with no band yet, the ATR seed, the first smoothed ATR, the last bullish bar before the
     // first flip, then the first bearish trend, which a lost direction flag would continue as bullish
