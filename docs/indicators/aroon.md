@@ -14,7 +14,7 @@ Created by Tushar Chande, [Aroon (Up/Down)](https://www.google.com/search?q=Aroo
 
 <StockIndicatorChart indicator="AroonOsc" />
 
-<a id="streaming"></a>
+<div id="streaming"></div>
 
 ::: series
 

@@ -479,7 +479,19 @@ export default defineConfig({
       provider: 'local',
       options: {
         miniSearch: {
+          // VitePress sends these functions to the client as source text, so
+          // they cannot reference anything outside their own body.
+          options: {
+            // Leaves common words out of body text, so the index chunk stays small; titles keep every word
+            processTerm: (term: string, field?: string) => {
+              const word = term.toLowerCase()
+              const common = /^(?:an?|and|are|as|at|be|been|but|by|can|do|does|from|for|has|have|if|in|into|is|it|its|itself|of|on|or|that|the|their|then|there|these|they|this|to|was|when|which|will|with|you|your)$/
+              return field === 'text' && common.test(word) ? null : word
+            }
+          },
           searchOptions: {
+            // Queries keep every word: "for" is also a prefix of "force"
+            processTerm: (term: string) => term.toLowerCase(),
             // Replaces the default boost object whole, so the defaults are restated
             boost: { title: 4, text: 2, titles: 2 },
             // A page's H1 entry (no parent headings) outranks its section fragments
@@ -593,7 +605,7 @@ export default defineConfig({
       noExternal: ['@facioquo/indy-charts', 'chartjs-plugin-annotation', 'chart.js']
     },
     build: {
-      // Local search index grows with docs; raise threshold to suppress false warning
+      // Above Vite's default for the local search index, which loads only when search opens
       chunkSizeWarningLimit: 600
     }
   },

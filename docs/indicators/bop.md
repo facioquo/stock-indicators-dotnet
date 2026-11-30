@@ -12,7 +12,7 @@ Created by Igor Levshin, the [Balance of Power](https://www.google.com/search?q=
 
 <StockIndicatorChart indicator="Bop" withOverlay />
 
-<a id="streaming"></a>
+<div id="streaming"></div>
 
 ::: series
 

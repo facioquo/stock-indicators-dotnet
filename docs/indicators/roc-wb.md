@@ -12,7 +12,7 @@ Rate of Change (ROC) with Bands, created by Vitali Apirine, is a volatility band
 
 <StockIndicatorChart indicator="RocWb" withOverlay />
 
-<a id="streaming"></a>
+<div id="streaming"></div>
 
 ::: series
 

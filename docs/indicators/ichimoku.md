@@ -14,7 +14,7 @@ Created by Goichi Hosoda (細田悟一, Hosoda Goichi), [Ichimoku Cloud](https:/
 
 <ChartKey indicator="Ichimoku" />
 
-<a id="streaming"></a>
+<div id="streaming"></div>
 
 ::: series
 

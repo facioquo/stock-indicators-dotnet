@@ -9,7 +9,7 @@ description: Price Relative Strength, also called Comparative Relative Strength,
 
 <StyleSwitch />
 
-<a id="streaming"></a>
+<div id="streaming"></div>
 
 ::: series
 

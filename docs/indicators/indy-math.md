@@ -10,7 +10,7 @@ IndyMath combines or transforms chainable indicator results — any series of `I
 
 <StyleSwitch />
 
-<a id="streaming"></a>
+<div id="streaming"></div>
 
 ::: series
 

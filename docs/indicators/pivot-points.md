@@ -14,7 +14,7 @@ description: Pivot Points depict classic support and resistance levels, based on
 
 <ChartKey indicator="PivotPoints" />
 
-<a id="streaming"></a>
+<div id="streaming"></div>
 
 ::: series
 

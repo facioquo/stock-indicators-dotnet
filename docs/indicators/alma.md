@@ -12,7 +12,7 @@ Created by Arnaud Legoux and Dimitrios Kouzis-Loukas, [ALMA](https://github.com/
 
 <StockIndicatorChart indicator="Alma" />
 
-<a id="streaming"></a>
+<div id="streaming"></div>
 
 ::: series
 

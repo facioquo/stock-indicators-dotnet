@@ -14,7 +14,7 @@ Created by Richard Donchian, [Donchian Channels](https://en.wikipedia.org/wiki/D
 
 <ChartKey indicator="Donchian" />
 
-<a id="streaming"></a>
+<div id="streaming"></div>
 
 ::: series
 

@@ -12,7 +12,7 @@ Created by William Blau, the Stochastic Momentum Index (SMI) oscillator is a dou
 
 <StockIndicatorChart indicator="Smi" withOverlay />
 
-<a id="streaming"></a>
+<div id="streaming"></div>
 
 ::: series
 

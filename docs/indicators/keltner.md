@@ -14,7 +14,7 @@ Created by Chester W. Keltner, [Keltner Channels](https://en.wikipedia.org/wiki/
 
 <ChartKey indicator="Keltner" />
 
-<a id="streaming"></a>
+<div id="streaming"></div>
 
 ::: series
 

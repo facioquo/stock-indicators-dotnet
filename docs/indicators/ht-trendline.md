@@ -14,7 +14,7 @@ Created by John Ehlers, the Hilbert Transform Instantaneous Trendline is a 5-per
 
 <ChartKey indicator="HtTrendline" />
 
-<a id="streaming"></a>
+<div id="streaming"></div>
 
 ::: series
 

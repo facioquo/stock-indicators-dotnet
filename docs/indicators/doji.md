@@ -12,7 +12,7 @@ description: Doji is a single-bar candlestick pattern where open and close price
 
 <StockIndicatorChart indicator="Doji" />
 
-<a id="streaming"></a>
+<div id="streaming"></div>
 
 ::: series
 

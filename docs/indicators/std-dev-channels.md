@@ -14,7 +14,7 @@ Standard Deviation Channels are prices ranges based on an linear regression cent
 
 <ChartKey indicator="StdDevChannels" />
 
-<a id="streaming"></a>
+<div id="streaming"></div>
 
 ::: series
 

@@ -12,7 +12,7 @@ description: Smoothed Moving Average (SMMA), Modified Moving Average (MMA), Runn
 
 <StockIndicatorChart indicator="Smma" />
 
-<a id="streaming"></a>
+<div id="streaming"></div>
 
 ::: series
 

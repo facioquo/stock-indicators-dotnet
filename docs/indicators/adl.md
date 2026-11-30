@@ -12,7 +12,7 @@ Created by Marc Chaikin, the [Accumulation/Distribution Line/Index](https://en.w
 
 <StockIndicatorChart indicator="Adl" withOverlay />
 
-<a id="streaming"></a>
+<div id="streaming"></div>
 
 ::: series
 

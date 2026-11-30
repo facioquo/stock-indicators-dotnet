@@ -9,7 +9,7 @@ The [Renko Chart](https://en.m.wikipedia.org/wiki/Renko_chart) is a Japanese pri
 
 <StyleSwitch />
 
-<a id="streaming"></a>
+<div id="streaming"></div>
 
 ::: series
 

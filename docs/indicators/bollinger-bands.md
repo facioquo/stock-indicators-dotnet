@@ -14,7 +14,7 @@ Created by John Bollinger, [Bollinger Bands](https://en.wikipedia.org/wiki/Bolli
 
 <ChartKey indicator="BollingerBands" />
 
-<a id="streaming"></a>
+<div id="streaming"></div>
 
 ::: series
 

@@ -12,7 +12,7 @@ Created by Quong and Soudack, the [Money Flow Index](https://en.wikipedia.org/wi
 
 <StockIndicatorChart indicator="Mfi" withOverlay />
 
-<a id="streaming"></a>
+<div id="streaming"></div>
 
 ::: series
 

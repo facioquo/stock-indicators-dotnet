@@ -12,7 +12,7 @@ description: Weighted Moving Average is the linear weighted average of financial
 
 <StockIndicatorChart indicator="Wma" />
 
-<a id="streaming"></a>
+<div id="streaming"></div>
 
 ::: series
 

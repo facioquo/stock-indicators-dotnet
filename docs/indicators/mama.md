@@ -14,7 +14,7 @@ Created by John Ehlers, the [MAMA](https://mesasoftware.com/papers/MAMA.pdf) ind
 
 <ChartKey indicator="Mama" />
 
-<a id="streaming"></a>
+<div id="streaming"></div>
 
 ::: series
 

@@ -14,7 +14,7 @@ Created by Oliver Seban, the SuperTrend indicator attempts to determine the prim
 
 <ChartKey indicator="SuperTrend" />
 
-<a id="streaming"></a>
+<div id="streaming"></div>
 
 ::: series
 

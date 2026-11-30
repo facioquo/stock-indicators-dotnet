@@ -12,7 +12,7 @@ Created by Alexander Elder, the [Elder-ray Index](https://www.investopedia.com/t
 
 <StockIndicatorChart indicator="ElderRay" withOverlay />
 
-<a id="streaming"></a>
+<div id="streaming"></div>
 
 ::: series
 

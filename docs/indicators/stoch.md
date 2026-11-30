@@ -12,7 +12,7 @@ Created by George Lane, the [Stochastic Oscillator](https://en.wikipedia.org/wik
 
 <StockIndicatorChart indicator="Stoch" withOverlay />
 
-<a id="streaming"></a>
+<div id="streaming"></div>
 
 ::: series
 

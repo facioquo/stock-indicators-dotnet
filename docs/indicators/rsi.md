@@ -12,7 +12,7 @@ Created by J. Welles Wilder, the [Relative Strength Index](https://en.wikipedia.
 
 <StockIndicatorChart indicator="Rsi" withOverlay />
 
-<a id="streaming"></a>
+<div id="streaming"></div>
 
 ::: series
 

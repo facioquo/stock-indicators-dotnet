@@ -12,7 +12,7 @@ Created by Bill Williams, the Awesome Oscillator (aka Super AO) is a measure of 
 
 <StockIndicatorChart indicator="Awesome" withOverlay />
 
-<a id="streaming"></a>
+<div id="streaming"></div>
 
 ::: series
 

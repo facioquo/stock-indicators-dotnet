@@ -14,7 +14,7 @@ Created by Bill Williams in _Trading Chaos_ (1995), [Fractal](https://www.invest
 
 <ChartKey indicator="Fractal" />
 
-<a id="streaming"></a>
+<div id="streaming"></div>
 
 ::: series
 

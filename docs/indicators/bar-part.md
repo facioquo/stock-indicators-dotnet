@@ -11,7 +11,7 @@ Returns a reusable (chainable) basic bar transform (e.g. HL2, OHL3, etc.) by iso
 
 <StockIndicatorChart indicator="HL2" />
 
-<a id="streaming"></a>
+<div id="streaming"></div>
 
 ::: series
 

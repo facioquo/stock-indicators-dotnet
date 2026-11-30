@@ -14,7 +14,7 @@ Created by Manning Stoller, the [Stoller Average Range Channel (STARC) Bands](ht
 
 <ChartKey indicator="StarcBands" />
 
-<a id="streaming"></a>
+<div id="streaming"></div>
 
 ::: series
 

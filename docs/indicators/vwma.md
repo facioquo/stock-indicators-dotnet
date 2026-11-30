@@ -11,7 +11,7 @@ Volume Weighted Moving Average is the volume adjusted average price over a lookb
 
 <StockIndicatorChart indicator="Vwma" />
 
-<a id="streaming"></a>
+<div id="streaming"></div>
 
 ::: series
 

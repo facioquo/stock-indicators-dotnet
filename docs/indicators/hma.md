@@ -12,7 +12,7 @@ Created by Alan Hull, the [Hull Moving Average](https://alanhull.com/hull-moving
 
 <StockIndicatorChart indicator="Hma" />
 
-<a id="streaming"></a>
+<div id="streaming"></div>
 
 ::: series
 

@@ -14,7 +14,7 @@ Created by Dave Skender, Rolling Pivot Points is a modern update to traditional 
 
 <ChartKey indicator="RollingPivots" />
 
-<a id="streaming"></a>
+<div id="streaming"></div>
 
 ::: series
 

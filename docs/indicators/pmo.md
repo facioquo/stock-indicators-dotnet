@@ -12,7 +12,7 @@ Created by Carl Swenlin, the DecisionPoint [Price Momentum Oscillator](https://w
 
 <StockIndicatorChart indicator="Pmo" withOverlay />
 
-<a id="streaming"></a>
+<div id="streaming"></div>
 
 ::: series
 

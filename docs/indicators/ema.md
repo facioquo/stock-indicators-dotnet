@@ -12,7 +12,7 @@ description: Exponentially [weighted] Moving Average is a rolling moving average
 
 <StockIndicatorChart indicator="Ema" />
 
-<a id="streaming"></a>
+<div id="streaming"></div>
 
 ::: series
 

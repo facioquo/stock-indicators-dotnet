@@ -11,7 +11,7 @@ Created by E.W. Dreiss, the Choppiness Index measures the trendiness or choppine
 
 <StockIndicatorChart indicator="Chop" withOverlay />
 
-<a id="streaming"></a>
+<div id="streaming"></div>
 
 ::: series
 

@@ -12,7 +12,7 @@ Created by Etienne Botes and Douglas Siepman, the [Vortex Indicator](https://en.
 
 <StockIndicatorChart indicator="Vortex" withOverlay />
 
-<a id="streaming"></a>
+<div id="streaming"></div>
 
 ::: series
 

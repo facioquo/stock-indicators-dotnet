@@ -12,7 +12,7 @@ Created by Tushar Chande, the [Chande Momentum Oscillator](https://www.investope
 
 <StockIndicatorChart indicator="Cmo" withOverlay />
 
-<a id="streaming"></a>
+<div id="streaming"></div>
 
 ::: series
 

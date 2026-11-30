@@ -14,7 +14,7 @@ Created by Edward William Dreiss, Fractal Chaos Bands outline high and low price
 
 <ChartKey indicator="Fcb" />
 
-<a id="streaming"></a>
+<div id="streaming"></div>
 
 ::: series
 

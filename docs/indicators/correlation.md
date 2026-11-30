@@ -9,7 +9,7 @@ Created by Karl Pearson, the [Correlation coefficient](https://en.wikipedia.org/
 
 <StyleSwitch />
 
-<a id="streaming"></a>
+<div id="streaming"></div>
 
 ::: series
 

@@ -11,7 +11,7 @@ description: Beta coefficient with Beta+/Beta- shows how strongly one asset's pr
 
 <StockIndicatorChart indicator="Beta" withOverlay />
 
-<a id="streaming"></a>
+<div id="streaming"></div>
 
 ::: series
 
