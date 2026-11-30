@@ -397,10 +397,11 @@ public class ParabolicSarWarmStart : WarmStartCases<IBar, ParabolicSarResult>
     private protected override byte StateVersion => 1;
 
     private protected override string[] StateMembers => [
-        "_accelerationFactor", "_extremePoint", "_priorSar", "_isRising", "_isInitialized", "_firstReversalFound"];
+        "_state._accelerationFactor", "_state._extremePoint", "_state._priorSar",
+        "_state._isRising", "_state._isInitialized", "_state._firstReversalFound"];
 
     // the prior-bar buffer count follows the members, ahead of the ring
-    private protected override string CountMemberAfterState => "_buffer";
+    private protected override string CountMemberAfterState => "_state.PriorBars";
 
     // empty hub, first bar, two bars buffered, the buffer rolling, the last bar before the first
     // reversal (AF at its maximum in this data), then the first falling trend, which a lost
