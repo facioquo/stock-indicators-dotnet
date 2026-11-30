@@ -64,9 +64,19 @@ public class VolatilityStopHub
         _prevAtr = double.NaN;
 
         // the significant close and ATR are path dependent, so they replay from the start
+        VolatilityStopResult[] replayed = new VolatilityStopResult[restoreIndex + 1];
         for (int i = 0; i <= restoreIndex; i++)
         {
-            _ = Increment(i);
+            replayed[i] = Increment(i);
+        }
+
+        // rows cleared for a first stop that is now gone show their values again
+        if (!_state.FirstStopFound)
+        {
+            for (int i = 0; i <= restoreIndex && i < Cache.Count; i++)
+            {
+                Cache[i] = replayed[i];
+            }
         }
     }
 

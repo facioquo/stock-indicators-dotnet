@@ -161,6 +161,22 @@ public class VolatilityStopHubTests : StreamHubTestBase, ITestBarObserver
     }
 
     [TestMethod]
+    public void Removal_OfFirstStop_RestoresEarlierRows()
+    {
+        // the series clears every row through the first stop
+        int firstStop = Bars.ToVolatilityStop().ToList().FindIndex(static r => r.IsStop != null) - 1;
+        List<Bar> bars = [.. Bars.Take(firstStop + 1)];
+
+        BarHub barHub = new();
+        VolatilityStopHub observer = barHub.ToVolatilityStopHub();
+        barHub.Add(bars);
+
+        barHub.RemoveAt(firstStop);
+
+        observer.Results.IsExactly(bars.Take(firstStop).ToList().ToVolatilityStop());
+    }
+
+    [TestMethod]
     public override void ToStringOverride_ReturnsExpectedName()
     {
         VolatilityStopHub hub = new(new BarHub(), 7, 3);

@@ -84,15 +84,14 @@ internal sealed class AtrStopState
             Atr: atr);
     }
 
-    internal void Restore(bool isBullish, double upperBand, double lowerBand)
-    {
-        _isBullish = isBullish;
-        _upperBand = upperBand;
-        _lowerBand = lowerBand;
-    }
+    internal (bool IsBullish, double UpperBand, double LowerBand) Capture()
+        => (_isBullish, _upperBand, _lowerBand);
+
+    internal void Restore((bool IsBullish, double UpperBand, double LowerBand) s)
+        => (_isBullish, _upperBand, _lowerBand) = s;
 
     /// <summary>
     /// Returns the state to before the first period.
     /// </summary>
-    internal void Reset() => Restore(true, double.MaxValue, double.MinValue);
+    internal void Reset() => Restore((true, double.MaxValue, double.MinValue));
 }
