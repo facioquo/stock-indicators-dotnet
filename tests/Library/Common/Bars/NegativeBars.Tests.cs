@@ -1,4 +1,4 @@
-namespace Bars;
+namespace Utilities;
 
 /// <summary>
 /// Bars priced below zero, as spreads and some futures are: every style finds the
