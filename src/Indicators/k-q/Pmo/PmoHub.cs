@@ -65,6 +65,12 @@ public class PmoHub
             _ = _state.Increment(ProviderCache[i].Value);
         }
     }
+
+    /// <inheritdoc/>
+    /// <remarks>The state holds only bounded windows, so there is nothing to prune.</remarks>
+    protected override void PruneState(DateTime toTimestamp)
+    {
+    }
 }
 
 public static partial class Pmo

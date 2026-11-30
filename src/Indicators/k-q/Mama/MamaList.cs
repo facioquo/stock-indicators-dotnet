@@ -80,6 +80,13 @@ public class MamaList : BufferList<MamaResult>, IIncrementFromChain, IMama
     }
 
     /// <inheritdoc />
+    protected override void PruneList()
+    {
+        _state.KeepLast(MinBufferSize);
+        base.PruneList();
+    }
+
+    /// <inheritdoc />
     public override void Clear()
     {
         base.Clear();

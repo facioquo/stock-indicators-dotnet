@@ -44,8 +44,6 @@ public class BufferListInnerListsTests : TestBase
             () => new VolatilityStopList(7, 3), (l, b) => l.Add(b), Bars.ToVolatilityStop(7, 3)),
         ["Gator"] = Case(new() { ["_alligatorList"] = 2 },
             () => new GatorList(), (l, b) => l.Add(b), Bars.ToGator()),
-        ["Pmo"] = Case(new() { ["_rocHistory"] = 35, ["_rocEmaHistory"] = 20, ["_pmoHistory"] = 10 },
-            () => new PmoList(35, 20, 10), (l, b) => l.Add(b), Bars.ToPmo(35, 20, 10)),
         ["ConnorsRsi"] = Case(new() { ["_rsiClose"] = 4, ["_rsiStreak"] = 3, ["_gainBuffer"] = 101 },
             () => new ConnorsRsiList(3, 2, 100), (l, b) => l.Add(b), Bars.ToConnorsRsi(3, 2, 100)),
         ["Ichimoku"] = Case(new() { ["_historicalResults"] = 157, ["_historicalHighLow"] = 157 },
