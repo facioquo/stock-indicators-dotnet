@@ -7,7 +7,6 @@ public class WmaList : BufferList<WmaResult>, IIncrementFromChain, IWma
 {
     private readonly Queue<double> _buffer;
     private readonly double _divisor;
-    private double _sum;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="WmaList"/> class.
@@ -42,19 +41,14 @@ public class WmaList : BufferList<WmaResult>, IIncrementFromChain, IWma
     /// <inheritdoc />
     public void Add(DateTime timestamp, double value)
     {
-        double sumBefore = _sum;
-        double? dequeuedValue = _buffer.UpdateWithDequeue(LookbackPeriods, value);
-
-        _sum = dequeuedValue.HasValue
-            ? sumBefore - dequeuedValue.Value + value
-            : sumBefore + value;
+        _buffer.Update(LookbackPeriods, value);
 
         double? wma = Wma.ComputeWeightedMovingAverage(
             _buffer,
             LookbackPeriods,
             _divisor);
 
-        AddInternal(new WmaResult(timestamp, wma));
+        AddInternal(new WmaResult(timestamp, wma?.NaN2Null()));
     }
 
     /// <inheritdoc />
@@ -80,7 +74,6 @@ public class WmaList : BufferList<WmaResult>, IIncrementFromChain, IWma
     {
         base.Clear();
         _buffer.Clear();
-        _sum = 0d;
     }
 }
 

@@ -6,7 +6,6 @@ namespace FacioQuo.Stock.Indicators;
 public class TemaList : BufferList<TemaResult>, IIncrementFromChain, ITema
 {
     private readonly Queue<double> _buffer;
-    private double _bufferSum;
 
     /// <summary>
     /// State for triple EMA calculations
@@ -29,7 +28,6 @@ public class TemaList : BufferList<TemaResult>, IIncrementFromChain, ITema
         K = 2d / (lookbackPeriods + 1);
 
         _buffer = new Queue<double>(lookbackPeriods);
-        _bufferSum = 0;
 
         Name = $"TEMA({lookbackPeriods})";
     }
@@ -54,18 +52,7 @@ public class TemaList : BufferList<TemaResult>, IIncrementFromChain, ITema
     /// <inheritdoc />
     public void Add(DateTime timestamp, double value)
     {
-        // Use BufferListUtilities extension method for efficient buffer management
-        double? dequeuedValue = _buffer.UpdateWithDequeue(LookbackPeriods, value);
-
-        // Update running sum efficiently
-        if (dequeuedValue.HasValue)
-        {
-            _bufferSum = _bufferSum - dequeuedValue.Value + value;
-        }
-        else
-        {
-            _bufferSum += value;
-        }
+        _buffer.Update(LookbackPeriods, value);
 
         // add nulls for incalculable periods
         if (TotalCount < LookbackPeriods - 1)
@@ -81,7 +68,7 @@ public class TemaList : BufferList<TemaResult>, IIncrementFromChain, ITema
         // when no prior EMA, reset as SMA
         if (double.IsNaN(_lastEma3))
         {
-            ema1 = ema2 = ema3 = _bufferSum / LookbackPeriods;
+            ema1 = ema2 = ema3 = _buffer.Average(LookbackPeriods);
         }
         // normal TEMA calculation
         else
@@ -131,7 +118,6 @@ public class TemaList : BufferList<TemaResult>, IIncrementFromChain, ITema
     {
         base.Clear();
         _buffer.Clear();
-        _bufferSum = 0;
         _lastEma1 = double.NaN;
         _lastEma2 = double.NaN;
         _lastEma3 = double.NaN;

@@ -90,7 +90,7 @@ public class HmaList : BufferList<HmaResult>, IIncrementFromChain, IHma
             }
         }
 
-        AddInternal(new HmaResult(timestamp, hma));
+        AddInternal(new HmaResult(timestamp, hma?.NaN2Null()));
     }
 
     /// <inheritdoc />
