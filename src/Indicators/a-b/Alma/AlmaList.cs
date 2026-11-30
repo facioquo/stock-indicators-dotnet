@@ -76,7 +76,7 @@ public class AlmaList : BufferList<AlmaResult>, IIncrementFromChain, IAlma
         // Use universal buffer extension method for consistent buffer management
         _buffer.Update(LookbackPeriods, value);
 
-        double? alma = null;
+        double alma = double.NaN;
 
         // Calculate ALMA when we have enough values
         if (_buffer.Count == LookbackPeriods)
@@ -94,7 +94,7 @@ public class AlmaList : BufferList<AlmaResult>, IIncrementFromChain, IAlma
             alma = weightedSum / _norm;
         }
 
-        AddInternal(new AlmaResult(timestamp, alma));
+        AddInternal(new AlmaResult(timestamp, alma.NaN2Null()));
     }
 
     /// <inheritdoc />

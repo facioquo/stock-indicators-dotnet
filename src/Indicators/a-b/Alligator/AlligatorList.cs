@@ -13,10 +13,6 @@ public class AlligatorList : BufferList<AlligatorResult>, IIncrementFromChain, I
     private readonly Queue<double> _teethBuffer;
     private readonly Queue<double> _lipsBuffer;
 
-    private double _jawBufferSum;
-    private double _teethBufferSum;
-    private double _lipsBufferSum;
-
     private double? _lastJaw;
     private double? _lastTeeth;
     private double? _lastLips;
@@ -64,9 +60,6 @@ public class AlligatorList : BufferList<AlligatorResult>, IIncrementFromChain, I
         _teethBuffer = new Queue<double>(teethPeriods);
         _lipsBuffer = new Queue<double>(lipsPeriods);
 
-        _jawBufferSum = 0;
-        _teethBufferSum = 0;
-        _lipsBufferSum = 0;
         _count = 0;
 
         Name = $"ALLIGATOR({jawPeriods}, {jawOffset}, {teethPeriods}, {teethOffset}, {lipsPeriods}, {lipsOffset})";
@@ -136,96 +129,51 @@ public class AlligatorList : BufferList<AlligatorResult>, IIncrementFromChain, I
         double? teeth = null;
         double? lips = null;
 
-        // Calculate Jaw (SMMA with offset)
-        // Start adding offset values to buffer when we have enough history
+        // each line is an SMMA of the value its offset periods ago
         if (_count > JawOffset)
         {
-            // Get the value from JawOffset positions ago (O(1) indexing with List)
-            double offsetValue = _inputBuffer[_inputBuffer.Count - 1 - JawOffset];
-
-            // Use BufferListUtilities extension method with dequeue tracking for running sum maintenance
-            double? removed = _jawBuffer.UpdateWithDequeue(JawPeriods, offsetValue);
-
-            if (removed.HasValue)
-            {
-                _jawBufferSum -= removed.Value;
-            }
-
-            // Calculate when we have enough values in the jaw buffer
-            if (_jawBuffer.Count == JawPeriods)
-            {
-                _jawBufferSum += offsetValue;
-
-                jaw = !_lastJaw.HasValue
-                    // First value: SMA
-                    ? _jawBufferSum / JawPeriods
-                    // Subsequent values: SMMA
-                    : ((_lastJaw.Value * (JawPeriods - 1)) + offsetValue) / JawPeriods;
-
-                _lastJaw = jaw;
-            }
-            else
-            {
-                // Still accumulating for initial SMA
-                _jawBufferSum += offsetValue;
-            }
+            jaw = _lastJaw = Increment(
+                _jawBuffer, JawPeriods, _lastJaw, _inputBuffer[^(JawOffset + 1)]);
         }
 
-        // Calculate Teeth (SMMA with offset)
         if (_count > TeethOffset)
         {
-            double offsetValue = _inputBuffer[_inputBuffer.Count - 1 - TeethOffset];
-
-            // Use BufferListUtilities extension method with dequeue tracking for running sum maintenance
-            double? removed = _teethBuffer.UpdateWithDequeue(TeethPeriods, offsetValue);
-
-            if (removed.HasValue)
-            {
-                _teethBufferSum -= removed.Value;
-            }
-
-            if (_teethBuffer.Count == TeethPeriods)
-            {
-                _teethBufferSum += offsetValue;
-
-                teeth = !_lastTeeth.HasValue ? _teethBufferSum / TeethPeriods : ((_lastTeeth.Value * (TeethPeriods - 1)) + offsetValue) / TeethPeriods;
-
-                _lastTeeth = teeth;
-            }
-            else
-            {
-                _teethBufferSum += offsetValue;
-            }
+            teeth = _lastTeeth = Increment(
+                _teethBuffer, TeethPeriods, _lastTeeth, _inputBuffer[^(TeethOffset + 1)]);
         }
 
-        // Calculate Lips (SMMA with offset)
         if (_count > LipsOffset)
         {
-            double offsetValue = _inputBuffer[_inputBuffer.Count - 1 - LipsOffset];
-
-            // Use BufferListUtilities extension method with dequeue tracking for running sum maintenance
-            double? removed = _lipsBuffer.UpdateWithDequeue(LipsPeriods, offsetValue);
-
-            if (removed.HasValue)
-            {
-                _lipsBufferSum -= removed.Value;
-            }
-
-            if (_lipsBuffer.Count == LipsPeriods)
-            {
-                _lipsBufferSum += offsetValue;
-
-                lips = !_lastLips.HasValue ? _lipsBufferSum / LipsPeriods : ((_lastLips.Value * (LipsPeriods - 1)) + offsetValue) / LipsPeriods;
-
-                _lastLips = lips;
-            }
-            else
-            {
-                _lipsBufferSum += offsetValue;
-            }
+            lips = _lastLips = Increment(
+                _lipsBuffer, LipsPeriods, _lastLips, _inputBuffer[^(LipsOffset + 1)]);
         }
 
         AddInternal(new AlligatorResult(timestamp, jaw, teeth, lips));
+    }
+
+    /// <summary>
+    /// Advances one SMMA line, re-seeding it as an SMA after warmup or a NaN gap.
+    /// </summary>
+    /// <param name="buffer">Rolling window of the line's offset values.</param>
+    /// <param name="periods">Smoothing periods for the line.</param>
+    /// <param name="last">Prior line value, or null at the start or after a gap.</param>
+    /// <param name="value">Offset value for this period.</param>
+    /// <returns>The line value, or null while incalculable.</returns>
+    private static double? Increment(
+        Queue<double> buffer, int periods, double? last, double value)
+    {
+        buffer.Update(periods, value);
+
+        if (buffer.Count < periods)
+        {
+            return null;
+        }
+
+        double smma = last is null
+            ? buffer.Average(periods)
+            : ((last.Value * (periods - 1)) + value) / periods;
+
+        return smma.NaN2Null();
     }
 
     /// <inheritdoc />
@@ -260,10 +208,6 @@ public class AlligatorList : BufferList<AlligatorResult>, IIncrementFromChain, I
         _jawBuffer.Clear();
         _teethBuffer.Clear();
         _lipsBuffer.Clear();
-
-        _jawBufferSum = 0;
-        _teethBufferSum = 0;
-        _lipsBufferSum = 0;
 
         _lastJaw = null;
         _lastTeeth = null;

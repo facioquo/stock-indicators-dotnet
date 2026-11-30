@@ -75,7 +75,7 @@ public class AwesomeList : BufferList<AwesomeResult>, IIncrementFromChain, IAwes
 
             double fastSma = sumFast / FastPeriods;
             double slowSma = sumSlow / SlowPeriods;
-            oscillator = fastSma - slowSma;
+            oscillator = (fastSma - slowSma).NaN2Null();
             normalized = value != 0 ? 100 * oscillator / value : null;
         }
 
