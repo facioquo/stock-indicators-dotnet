@@ -11,13 +11,6 @@ public class EmaBufferListTests : BufferListTestBase, ITestChainBufferList
     private static readonly IReadOnlyList<EmaResult> series
        = Bars.ToEma(lookbackPeriods);
 
-    // SMA warmup NaNs, plus single, consecutive, and trailing NaNs mid-series
-    private static readonly int[] gaps = [30, 61, 62, 63, 200, 501];
-
-    private static readonly IReadOnlyList<IReusable> nanReusables
-        = [.. Bars.ToSma(5).Select(static (x, i) =>
-            (IReusable)new TimeValue(x.Timestamp, gaps.Contains(i) ? double.NaN : x.Value))];
-
     [TestMethod]
     public void AddBar_IncrementsResults()
     {
@@ -86,10 +79,10 @@ public class EmaBufferListTests : BufferListTestBase, ITestChainBufferList
     {
         EmaList sut = new(lookbackPeriods);
 
-        foreach (IReusable item in nanReusables) { sut.Add(item); }
+        foreach (IReusable item in NaNReusables) { sut.Add(item); }
 
-        sut.Should().HaveCount(nanReusables.Count);
-        sut.IsExactly(nanReusables.ToEma(lookbackPeriods));
+        sut.Should().HaveCount(NaNReusables.Count);
+        sut.IsExactly(NaNReusables.ToEma(lookbackPeriods));
     }
 
     [TestMethod]
@@ -101,16 +94,16 @@ public class EmaBufferListTests : BufferListTestBase, ITestChainBufferList
             MaxListSize = maxListSize
         };
 
-        sut.Add(nanReusables);
+        sut.Add(NaNReusables);
 
         sut.Should().HaveCount(maxListSize);
-        sut.IsExactly(nanReusables.ToEma(lookbackPeriods).TakeLast(maxListSize).ToList());
+        sut.IsExactly(NaNReusables.ToEma(lookbackPeriods).TakeLast(maxListSize).ToList());
     }
 
     [TestMethod]
     public void Clear_AfterNaNValues_RestartsWarmup()
     {
-        EmaList sut = new(lookbackPeriods, [.. nanReusables.Take(65)]);
+        EmaList sut = new(lookbackPeriods, [.. NaNReusables.Take(65)]);
 
         sut.Clear();
         sut.Add(Bars);

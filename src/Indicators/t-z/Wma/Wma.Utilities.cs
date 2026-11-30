@@ -30,12 +30,12 @@ public static partial class Wma
     /// <param name="buffer">Buffer containing the values to average.</param>
     /// <param name="periods">Number of periods in the weighted average.</param>
     /// <param name="divisor">Divisor used to normalize the weighted sum.</param>
-    /// <returns>Weighted moving average, or <c>null</c> if insufficient data is present.</returns>
-    internal static double? ComputeWeightedMovingAverage(Queue<double> buffer, int periods, double divisor)
+    /// <returns>Weighted moving average, or <see cref="double.NaN"/> if insufficient data is present.</returns>
+    internal static double ComputeWeightedMovingAverage(Queue<double> buffer, int periods, double divisor)
     {
         if (buffer.Count < periods)
         {
-            return null;
+            return double.NaN;
         }
 
         double wma = 0d;

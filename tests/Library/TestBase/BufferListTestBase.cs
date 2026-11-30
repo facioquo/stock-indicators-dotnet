@@ -9,6 +9,16 @@ namespace Test.Base;
 /// </remarks>
 public abstract class BufferListTestBase : TestBase
 {
+    // SMA warmup NaNs, plus single, consecutive, and trailing NaNs mid-series
+    private static readonly int[] nanGaps = [30, 61, 62, 63, 200, 501];
+
+    /// <summary>
+    /// Chained reusable values with NaN gaps, as another indicator's warmup or bad data produces.
+    /// </summary>
+    internal static readonly IReadOnlyList<IReusable> NaNReusables
+        = [.. Bars.ToSma(5).Select(static (x, i) =>
+            (IReusable)new TimeValue(x.Timestamp, nanGaps.Contains(i) ? double.NaN : x.Value))];
+
     /// <summary>
     /// Tests list auto-pruning behaviors in accordance with <see cref="BufferList{T}.MaxListSize"/>.
     /// </summary>

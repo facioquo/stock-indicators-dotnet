@@ -104,6 +104,43 @@ public class TemaBufferListTests : BufferListTestBase, ITestChainBufferList
     }
 
     [TestMethod]
+    public void AddNaNValues_FromChainedSource_MatchesSeriesExactly()
+    {
+        TemaList sut = new(lookbackPeriods);
+
+        foreach (IReusable item in NaNReusables) { sut.Add(item); }
+
+        sut.Should().HaveCount(NaNReusables.Count);
+        sut.IsExactly(NaNReusables.ToTema(lookbackPeriods));
+    }
+
+    [TestMethod]
+    public void PruneList_WithNaNValues_MatchesSeriesExactly()
+    {
+        const int maxListSize = 100;
+
+        TemaList sut = new(lookbackPeriods) {
+            MaxListSize = maxListSize
+        };
+
+        sut.Add(NaNReusables);
+
+        sut.Should().HaveCount(maxListSize);
+        sut.IsExactly(NaNReusables.ToTema(lookbackPeriods).TakeLast(maxListSize).ToList());
+    }
+
+    [TestMethod]
+    public void Clear_AfterNaNValues_RestartsWarmup()
+    {
+        TemaList sut = new(lookbackPeriods, [.. NaNReusables.Take(65)]);
+
+        sut.Clear();
+        sut.Add(Bars);
+
+        sut.IsExactly(series);
+    }
+
+    [TestMethod]
     public override void PruneList_OverMaxListSize_AutoAdjustsListAndBuffers()
     {
         const int maxListSize = 120;
