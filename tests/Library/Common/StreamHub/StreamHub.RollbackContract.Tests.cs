@@ -148,7 +148,7 @@ public class StreamHubRollbackContractTests : TestBase
     private const int WarmupRollbacks = 80;
 
     // hubs whose minimum cache size is smaller than their warmup needs (#2505)
-    private static readonly HashSet<string> smallCacheGaps = ["ADX", "DPO", "FCB", "KVO"];
+    private static readonly HashSet<string> smallCacheGaps = [];
 
     private static void AssertEveryListing(Func<IndicatorListing, MethodInfo, ContractOutcome> contract)
     {

@@ -251,6 +251,7 @@ public abstract class WarmStartCases<TIn, TResult> : TestBase
                     string name = StateMembers[i];
                     object value = ReadMember(hub, name) switch {
                         bool => name == setFlag,
+                        int => 100 + i,
                         double => 0.5 + i,
                         object other => throw new InvalidOperationException($"{name} is a {other.GetType().Name}.")
                     };
@@ -260,6 +261,10 @@ public abstract class WarmStartCases<TIn, TResult> : TestBase
                     if (value is bool flag)
                     {
                         w.Write(flag);
+                    }
+                    else if (value is int count)
+                    {
+                        w.Write(count);
                     }
                     else
                     {
@@ -363,10 +368,10 @@ public class AdxWarmStart : WarmStartCases<IBar, AdxResult>
 
     private protected override IReadOnlyList<AdxResult> Series(IReadOnlyList<Bar> bars) => bars.ToAdx(Lookback);
 
-    private protected override byte StateVersion => 1;
+    private protected override byte StateVersion => 2;
 
     private protected override string[] StateMembers => [
-        "_state._isFirstPeriod", "_state._prevHigh", "_state._prevLow", "_state._prevClose",
+        "_state._periods", "_state._isFirstPeriod", "_state._prevHigh", "_state._prevLow", "_state._prevClose",
         "_state._prevTrs", "_state._prevPdm", "_state._prevMdm", "_state._prevAdx",
         "_state._sumTr", "_state._sumPdm", "_state._sumMdm", "_state._sumDx"];
 
@@ -385,11 +390,11 @@ public class KvoWarmStart : WarmStartCases<IBar, KvoResult>
 
     private protected override IReadOnlyList<KvoResult> Series(IReadOnlyList<Bar> bars) => bars.ToKvo(Fast, Slow, Signal);
 
-    private protected override byte StateVersion => 1;
+    private protected override byte StateVersion => 2;
 
     private protected override string[] StateMembers => [
         "_state.PrevHlc", "_state.PrevTrend", "_state.PrevDm", "_state.PrevCm",
-        "_state.PrevVfFastEma", "_state.PrevVfSlowEma", "_state.SumVf"];
+        "_state.PrevVfFastEma", "_state.PrevVfSlowEma", "_state.SumVf", "_state.Periods"];
 
     // empty hub, HLC basis, trend seed, first volume force, then just after the fast, slow and signal seeds
     private protected override int[] WarmupSplits => [0, 1, 2, 3, Fast + 2, Slow + 2, Slow + Signal + 1];

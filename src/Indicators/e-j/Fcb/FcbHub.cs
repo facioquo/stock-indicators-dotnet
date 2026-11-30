@@ -17,7 +17,8 @@ public class FcbHub
         WindowSpan = windowSpan;
         Name = $"FCB({windowSpan})";
 
-        ValidateCacheSize(2 * windowSpan, Name);
+        // a fractal needs its window on both sides in the cache
+        ValidateCacheSize((2 * windowSpan) + 1, Name);
 
         Reinitialize();
     }

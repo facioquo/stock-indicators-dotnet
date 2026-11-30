@@ -44,7 +44,7 @@ public class AdxList : BufferList<AdxResult>, IIncrementFromBar, IAdx
         ArgumentNullException.ThrowIfNull(bar);
 
         (double Pdi, double Mdi, double Dx, double Adx)? step = _state.Increment(
-            TotalCount, (double)bar.High, (double)bar.Low, (double)bar.Close);
+            (double)bar.High, (double)bar.Low, (double)bar.Close);
 
         double priorAdx = _priorAdx.Count == LookbackPeriods
             ? _priorAdx.Peek()
