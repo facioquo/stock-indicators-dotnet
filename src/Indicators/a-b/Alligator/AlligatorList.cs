@@ -5,22 +5,13 @@ namespace FacioQuo.Stock.Indicators;
 /// </summary>
 public class AlligatorList : BufferList<AlligatorResult>, IIncrementFromChain, IAlligator
 {
-    /// <summary>
-    /// Use List for O(1) indexing instead of Queue which requires O(n) ElementAt()
-    /// </summary>
-    private readonly List<double> _inputBuffer;
-    private readonly Queue<double> _jawBuffer;
-    private readonly Queue<double> _teethBuffer;
-    private readonly Queue<double> _lipsBuffer;
+    // the most recent values, enough for the longest periods + offset
+    private readonly List<double> _values;
+    private readonly int _capacity;
 
-    private double? _lastJaw;
-    private double? _lastTeeth;
-    private double? _lastLips;
-
-    /// <summary>
-    /// Track how many total values we've seen
-    /// </summary>
-    private int _count;
+    private double _jaw;
+    private double _teeth;
+    private double _lips;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="AlligatorList"/> class.
@@ -49,18 +40,13 @@ public class AlligatorList : BufferList<AlligatorResult>, IIncrementFromChain, I
         LipsPeriods = lipsPeriods;
         LipsOffset = lipsOffset;
 
-        // Input buffer needs to store enough history for the largest (periods + offset)
-        // Using List for O(1) indexing instead of Queue
-        int maxBuffer = Math.Max(
+        _capacity = Math.Max(
             jawPeriods + jawOffset,
             Math.Max(teethPeriods + teethOffset, lipsPeriods + lipsOffset));
 
-        _inputBuffer = [with(maxBuffer)];
-        _jawBuffer = new Queue<double>(jawPeriods);
-        _teethBuffer = new Queue<double>(teethPeriods);
-        _lipsBuffer = new Queue<double>(lipsPeriods);
+        _values = [with(_capacity)];
 
-        _count = 0;
+        Reset();
 
         Name = $"ALLIGATOR({jawPeriods}, {jawOffset}, {teethPeriods}, {teethOffset}, {lipsPeriods}, {lipsOffset})";
     }
@@ -103,84 +89,63 @@ public class AlligatorList : BufferList<AlligatorResult>, IIncrementFromChain, I
     /// <inheritdoc/>
     public int LipsOffset { get; init; }
 
-    /// <summary>
-    /// Adds a new value to the Alligator list.
-    /// </summary>
-    /// <param name="timestamp">Timestamp of the value.</param>
-    /// <param name="value">Value to add.</param>
+    /// <inheritdoc />
     public void Add(DateTime timestamp, double value)
     {
-        // Add to input buffer (List for O(1) indexing)
-        int maxNeeded = Math.Max(
-            JawPeriods + JawOffset,
-            Math.Max(TeethPeriods + TeethOffset, LipsPeriods + LipsOffset));
-
-        _inputBuffer.Add(value);
-
-        // Keep buffer size bounded - remove oldest value if we exceed capacity
-        if (_inputBuffer.Count > maxNeeded)
+        if (_values.Count == _capacity)
         {
-            _inputBuffer.RemoveAt(0);
+            _values.RemoveAt(0);
         }
 
-        _count++;
+        _values.Add(value);
 
-        double? jaw = null;
-        double? teeth = null;
-        double? lips = null;
+        int i = TotalCount;
 
-        // each line is an SMMA of the value its offset periods ago
-        if (_count > JawOffset)
-        {
-            jaw = _lastJaw = Increment(
-                _jawBuffer, JawPeriods, _lastJaw, _inputBuffer[^(JawOffset + 1)]);
-        }
-
-        if (_count > TeethOffset)
-        {
-            teeth = _lastTeeth = Increment(
-                _teethBuffer, TeethPeriods, _lastTeeth, _inputBuffer[^(TeethOffset + 1)]);
-        }
-
-        if (_count > LipsOffset)
-        {
-            lips = _lastLips = Increment(
-                _lipsBuffer, LipsPeriods, _lastLips, _inputBuffer[^(LipsOffset + 1)]);
-        }
-
-        AddInternal(new AlligatorResult(timestamp, jaw, teeth, lips));
+        AddInternal(new AlligatorResult(
+            timestamp,
+            Line(i, JawPeriods, JawOffset, ref _jaw).NaN2Null(),
+            Line(i, TeethPeriods, TeethOffset, ref _teeth).NaN2Null(),
+            Line(i, LipsPeriods, LipsOffset, ref _lips).NaN2Null()));
     }
 
     /// <summary>
-    /// Advances one SMMA line, re-seeding it as an SMA after warmup or a NaN gap.
+    /// Advances one line: an SMMA of the value <paramref name="offset"/> periods back,
+    /// seeded as an SMA at the start or after a NaN gap.
     /// </summary>
-    /// <param name="buffer">Rolling window of the line's offset values.</param>
+    /// <param name="i">Index of the current period.</param>
     /// <param name="periods">Smoothing periods for the line.</param>
-    /// <param name="last">Prior line value, or null at the start or after a gap.</param>
-    /// <param name="value">Offset value for this period.</param>
-    /// <returns>The line value, or null while incalculable.</returns>
-    private static double? Increment(
-        Queue<double> buffer, int periods, double? last, double value)
+    /// <param name="offset">Offset periods for the line.</param>
+    /// <param name="prior">Prior line value, updated in place.</param>
+    /// <returns>The line value, or NaN while incalculable.</returns>
+    private double Line(int i, int periods, int offset, ref double prior)
     {
-        buffer.Update(periods, value);
-
-        if (buffer.Count < periods)
+        if (i < periods + offset - 1)
         {
-            return null;
+            return double.NaN;
         }
 
-        double smma = last is null
-            ? buffer.Average(periods)
-            : ((last.Value * (periods - 1)) + value) / periods;
+        if (double.IsNaN(prior))
+        {
+            double sum = 0;
+            for (int p = periods + offset; p > offset; p--)
+            {
+                sum += _values[^p];
+            }
 
-        return smma.NaN2Null();
+            prior = sum / periods;
+        }
+        else
+        {
+            prior = ((prior * (periods - 1)) + _values[^(offset + 1)]) / periods;
+        }
+
+        return prior;
     }
 
     /// <inheritdoc />
     public void Add(IReusable value)
     {
         ArgumentNullException.ThrowIfNull(value);
-        // Prefer HL2 when source is IBar (Alligator specification)
         Add(value.Timestamp, value.Hl2OrValue());
     }
 
@@ -191,35 +156,26 @@ public class AlligatorList : BufferList<AlligatorResult>, IIncrementFromChain, I
 
         for (int i = 0; i < values.Count; i++)
         {
-            IReusable v = values[i];
-            // Prefer HL2 when source is IBar (Alligator specification)
-            Add(v.Timestamp, v.Hl2OrValue());
+            Add(values[i].Timestamp, values[i].Hl2OrValue());
         }
     }
 
-    /// <summary>
-    /// Clears the list and resets internal buffers so the instance can be reused.
-    /// </summary>
+    /// <inheritdoc />
     public override void Clear()
     {
         base.Clear();
+        Reset();
+    }
 
-        _inputBuffer.Clear();
-        _jawBuffer.Clear();
-        _teethBuffer.Clear();
-        _lipsBuffer.Clear();
-
-        _lastJaw = null;
-        _lastTeeth = null;
-        _lastLips = null;
-
-        _count = 0;
+    private void Reset()
+    {
+        _values.Clear();
+        _jaw = double.NaN;
+        _teeth = double.NaN;
+        _lips = double.NaN;
     }
 }
 
-/// <summary>
-/// EXTENSION METHODS
-/// </summary>
 public static partial class Alligator
 {
     /// <summary>
