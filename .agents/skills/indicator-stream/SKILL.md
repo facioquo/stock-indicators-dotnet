@@ -86,6 +86,8 @@ protected override void RollbackState(int restoreIndex)
 }
 ```
 
+When the hub shares a `{Name}State` with its list (`TsiHub`), `RollbackState` calls `Reset()` and replays `ProviderCache[0..restoreIndex]` through the same `Increment`. The math exists once, in the step both styles call.
+
 A hub whose `ToIndicator` reads only `ProviderCache` and `Cache` (like `EmaHub`) needs no override.
 
 ## Tests
@@ -104,6 +106,7 @@ A hub whose `ToIndicator` reads only `ProviderCache` and `Cache` (like `EmaHub`)
 - Do not recompute history inside `ToIndicator` (calling `.To{Name}()` on a subset, or looping from index 0). It turns streaming into O(n²).
 - Do not detect rebuilds inside `ToIndicator` (for example by comparing `i` to a last-processed index). The base class calls `RollbackState` for every rollback.
 - Do not re-emit results or touch `Cache` from `RollbackState`. The base class removes and replays results after it returns.
+- Do not write a second copy of the `ToIndicator` math in `RollbackState`. Replay through the shared step, or refill the window.
 - Do not create a hub inside `ToIndicator`. Construct any internal hub once, in the constructor.
 - Do not store a `CircularDoubleBuffer` in a `readonly` field. It is a mutable struct, so `Add` on a readonly field mutates a copy and the window never fills.
 - Do not call `Add`, `RemoveAt`, `RemoveRange`, or a second `Reinitialize` on a subscribed hub. They throw on non-root hubs; drive changes through the root `BarHub` or `TradeTickHub`.

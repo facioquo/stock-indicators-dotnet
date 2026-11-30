@@ -26,6 +26,8 @@ Calculations use non-nullable `double` internally and let NaN propagate, as IEEE
 - Use `double.NaN` for a value that cannot be calculated and for uninitialized state — never a sentinel such as 0 or -1, and never `double?`.
 - Accept NaN inputs and let them propagate. Bar validation rejects null or missing bars, never NaN property values.
 - Convert NaN to `null` with `.NaN2Null()` only at the result boundary; a chainable `Value` converts back with `.Null2NaN()`.
+- No result property carries NaN, nullable or not. Only the chainable `Value` shows it.
+- A NaN anywhere in a lookback window gives a null result. Restart the window by clearing it, and re-seed a recursive smoother once the window is clean again.
 - Guard a variable denominator with a ternary (`denom != 0 ? num / denom : double.NaN`), choosing NaN, 0, or null by mathematical meaning.
 - Compare to zero exactly (`== 0`, `!= 0`); never use an epsilon.
 
@@ -49,7 +51,7 @@ Mirror `Indicators/e-j/Ema/EmaResult.cs`: a `[Serializable] public record` with 
 
 ## Size budget for a streamable indicator
 
-Ceremony around the math stays near these Ema sizes. A file far over budget without algorithmic cause signals a missing shared kernel — reuse one such as `Ema.Increment`, `Sma.Increment`, `Tr.Increment`, or `Atr.Increment`.
+Ceremony around the math stays near these Ema sizes. A file far over budget without algorithmic cause signals a missing shared kernel — reuse one such as `Ema.Increment`, `Sma.Increment`, `Tr.Increment`, or `Atr.Increment` — or step logic the List and Hub each hold a copy of, which belongs in one `{Name}State` class (`TsiState`).
 
 | File | Budget |
 | ---- | ------ |

@@ -60,6 +60,8 @@ public static partial class Ema
 - Roll a fixed window with `_buffer.Update(capacity, value)` from `BufferListUtilities`.
 - Use `_buffer.UpdateWithDequeue(capacity, value)` to maintain a running sum. For a value-type `T` it returns `default(T)` (0), not `null`, when nothing was dequeued, so gate the subtraction on whether the buffer was full before the call.
 - Override `Clear()` to call `base.Clear()` and reset every buffer, running sum, and cached prior value.
+- When the hub carries the same per-step state, keep it in one internal `{Name}State` class with `Increment` and `Reset`, shared by both styles (`TsiState`). `Add(DateTime, double)` calls `Increment(TotalCount, value)`, and `Clear()` calls `Reset()`. A step with no carried state is a static `Increment` kernel in `{Name}.Utilities.cs` instead (`RocWb.Increment`).
+- After a NaN input, restart a window by clearing it, never by counting periods since the NaN.
 - When the list keeps history outside a capacity-bounded `Queue<T>` (a `List<T>` cache, for example), override `PruneList()` so that history shrinks with the list.
 
 ## Tests
@@ -70,4 +72,5 @@ public static partial class Ema
 
 - Do not add `Add(IBar)` overloads to an `IIncrementFromChain` list or `Add(IReusable)` overloads to an `IIncrementFromBar` list.
 - Do not reimplement the Series formula differently; reuse its `Increment(...)` kernel where one exists.
+- Do not keep a private copy of step math the hub also holds; share it through `{Name}State` or a kernel.
 - Do not grow an internal collection without bound; every buffer is capacity-limited or pruned with the list.

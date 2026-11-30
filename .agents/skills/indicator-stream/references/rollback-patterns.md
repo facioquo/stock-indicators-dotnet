@@ -9,7 +9,7 @@ The base class computes `restoreIndex` as the last `ProviderCache` index before 
 | State | Override | Reference |
 | ----- | -------- | --------- |
 | Window buffer (`CircularDoubleBuffer`, `Queue<double>`) | Yes | `DonchianHub`, `SmaHub` |
-| Smoothed average (Wilder, EMA kept in a field) | Yes | `RsiHub`, `AdxHub` |
+| Smoothed average (Wilder, EMA kept in a field) | Yes | `TsiHub`, `RsiHub` |
 | Previous-value scalar (`_prevClose`) | Yes | `ChandelierHub` |
 | Counter or position tracker | Yes, plus `PruneState` | `EpmaHub` |
 | Only reads `ProviderCache` and `Cache[i - 1]` | No | `EmaHub`, `GatorHub` |
@@ -45,7 +45,21 @@ A second-stage buffer (smoothing over computed values) is prefilled the same way
 
 ## Pattern: path-dependent smoothing
 
-Wilder and EMA smoothing depend on every value since initialization, so a truncated replay window breaks Series parity. Recover state in two tiers (`RsiHub`, `AdxHub`):
+Wilder and EMA smoothing depend on every value since initialization, so a truncated replay window breaks Series parity. Keep the state in a `{Name}State` class shared with the list, then reset it and replay through its step (`TsiHub`):
+
+```csharp
+protected override void RollbackState(int restoreIndex)
+{
+    _state.Reset();
+
+    for (int i = 0; i <= restoreIndex; i++)
+    {
+        _ = _state.Increment(i, ProviderCache[i].Value);
+    }
+}
+```
+
+That replay is O(n). Where near-tail rollbacks are hot, add snapshots in two tiers (`RsiHub`, `AdxHub`):
 
 1. Record a snapshot after each item in `ToIndicator`: `_rollback.Add(item.Timestamp, (_avgGain, _avgLoss));` with `RollbackRing<TState>` (`src/Common/StreamHub/RollbackRing.cs`, 32 entries by default).
 2. In `RollbackState`, reset fields, then try the ring. On a miss, replay from the first calculable index to `restoreIndex`.
@@ -72,7 +86,7 @@ protected override void RollbackState(int restoreIndex)
         return;
     }
 
-    // full replay: seed at the first calculable index, then smooth through restoreIndex
+    // full replay through the same step ToIndicator calls
 }
 ```
 
