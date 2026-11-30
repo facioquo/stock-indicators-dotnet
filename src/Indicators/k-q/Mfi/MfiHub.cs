@@ -49,7 +49,7 @@ public class MfiHub : ChainHub<IBar, MfiResult>, IMfi
 
         for (int p = Math.Max(0, restoreIndex + 1 - LookbackPeriods); p <= restoreIndex; p++)
         {
-            _ = _state.Increment(p, ProviderCache[p]);
+            _state.Push(ProviderCache[p]);
         }
     }
 }

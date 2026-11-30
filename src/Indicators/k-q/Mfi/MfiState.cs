@@ -31,15 +31,7 @@ internal sealed class MfiState
     /// <returns>MFI, or NaN during warmup.</returns>
     internal double Increment(int i, double high, double low, double close, double volume)
     {
-        double truePrice = (high + low + close) / 3;
-        double moneyFlow = truePrice * volume;
-
-        int direction = truePrice > _prevTruePrice ? 1
-            : truePrice < _prevTruePrice ? -1
-            : 0;
-
-        _window.Update(_lookbackPeriods, (moneyFlow, direction));
-        _prevTruePrice = truePrice;
+        Push(high, low, close, volume);
 
         if (i < _lookbackPeriods)
         {
@@ -80,6 +72,26 @@ internal sealed class MfiState
             (double)bar.Low,
             (double)bar.Close,
             (double)bar.Volume);
+
+    private void Push(double high, double low, double close, double volume)
+    {
+        double truePrice = (high + low + close) / 3;
+        double moneyFlow = truePrice * volume;
+
+        int direction = truePrice > _prevTruePrice ? 1
+            : truePrice < _prevTruePrice ? -1
+            : 0;
+
+        _window.Update(_lookbackPeriods, (moneyFlow, direction));
+        _prevTruePrice = truePrice;
+    }
+
+    /// <summary>
+    /// Adds a period to the window without calculating MFI, for rebuilding state.
+    /// </summary>
+    /// <param name="bar">Bar to add.</param>
+    internal void Push(IBar bar)
+        => Push((double)bar.High, (double)bar.Low, (double)bar.Close, (double)bar.Volume);
 
     /// <summary>
     /// Returns the state to before the first period.

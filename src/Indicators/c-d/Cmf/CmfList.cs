@@ -59,10 +59,6 @@ public class CmfList : BufferList<CmfResult>, IIncrementFromBar, ICmf
         base.Clear();
         _state.Reset();
     }
-
-    // nothing extra to bound; the override stays for public API compatibility
-    /// <inheritdoc />
-    protected override void PruneList() => base.PruneList();
 }
 
 public static partial class Cmf

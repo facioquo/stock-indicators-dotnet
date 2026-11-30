@@ -64,10 +64,6 @@ public class ChaikinOscList : BufferList<ChaikinOscResult>, IIncrementFromBar, I
         base.Clear();
         _state.Reset();
     }
-
-    // nothing extra to bound; the override stays for public API compatibility
-    /// <inheritdoc />
-    protected override void PruneList() => base.PruneList();
 }
 
 public static partial class ChaikinOsc

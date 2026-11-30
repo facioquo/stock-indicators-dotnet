@@ -57,7 +57,6 @@ internal readonly record struct KvoState(
             ? PrevCm + dm
             : PrevDm + dm;
 
-        // volume force
         double vf = dm == cm || volume == 0 ? 0
             : dm == 0 ? volume * 2d * trend * 100d
             : cm != 0 ? volume * Math.Abs(2d * ((dm / cm) - 1)) * trend * 100d
