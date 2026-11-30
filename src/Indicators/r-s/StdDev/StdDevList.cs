@@ -39,41 +39,30 @@ public class StdDevList : BufferList<StdDevResult>, IIncrementFromChain, IStdDev
         // Update the rolling buffer
         _buffer.Update(LookbackPeriods, value);
 
-        // Calculate when we have enough data
-        double? stdDev = null;
-        double? mean = null;
-        double? zScore = null;
+        double mean = double.NaN;
+        double stdDev = double.NaN;
+        double zScore = double.NaN;
 
         if (_buffer.Count == LookbackPeriods)
         {
-            // Calculate mean
-            double sum = 0;
-            foreach (double val in _buffer)
-            {
-                sum += val;
-            }
+            mean = _buffer.Average(LookbackPeriods);
 
-            mean = sum / _buffer.Count;
-
-            // Calculate standard deviation
             double sumSq = 0;
             foreach (double val in _buffer)
             {
-                sumSq += (val - mean.Value) * (val - mean.Value);
+                sumSq += (val - mean) * (val - mean);
             }
 
             stdDev = Math.Sqrt(sumSq / LookbackPeriods);
 
-            // Calculate Z-score
-            zScore = stdDev == 0 ? double.NaN : (value - mean.Value) / stdDev.Value;
-            zScore = zScore.Value.NaN2Null();
+            zScore = stdDev == 0 ? double.NaN : (value - mean) / stdDev;
         }
 
         AddInternal(new StdDevResult(
             Timestamp: timestamp,
-            StdDev: stdDev,
-            Mean: mean,
-            ZScore: zScore));
+            StdDev: stdDev.NaN2Null(),
+            Mean: mean.NaN2Null(),
+            ZScore: zScore.NaN2Null()));
     }
 
     /// <inheritdoc />

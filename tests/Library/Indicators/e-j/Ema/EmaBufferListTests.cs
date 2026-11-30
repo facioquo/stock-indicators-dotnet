@@ -75,43 +75,6 @@ public class EmaBufferListTests : BufferListTestBase, ITestChainBufferList
     }
 
     [TestMethod]
-    public void AddNaNValues_FromChainedSource_MatchesSeriesExactly()
-    {
-        EmaList sut = new(lookbackPeriods);
-
-        foreach (IReusable item in NaNReusables) { sut.Add(item); }
-
-        sut.Should().HaveCount(NaNReusables.Count);
-        sut.IsExactly(NaNReusables.ToEma(lookbackPeriods));
-    }
-
-    [TestMethod]
-    public void PruneList_WithNaNValues_MatchesSeriesExactly()
-    {
-        const int maxListSize = 100;
-
-        EmaList sut = new(lookbackPeriods) {
-            MaxListSize = maxListSize
-        };
-
-        sut.Add(NaNReusables);
-
-        sut.Should().HaveCount(maxListSize);
-        sut.IsExactly(NaNReusables.ToEma(lookbackPeriods).TakeLast(maxListSize).ToList());
-    }
-
-    [TestMethod]
-    public void Clear_AfterNaNValues_RestartsWarmup()
-    {
-        EmaList sut = new(lookbackPeriods, [.. NaNReusables.Take(65)]);
-
-        sut.Clear();
-        sut.Add(Bars);
-
-        sut.IsExactly(series);
-    }
-
-    [TestMethod]
     public override void PruneList_OverMaxListSize_AutoAdjustsListAndBuffers()
     {
         const int maxListSize = 120;

@@ -133,13 +133,19 @@ public class MamaList : BufferList<MamaResult>, IIncrementFromChain, IMama
         // initialization at first calculable index
         if (double.IsNaN(prevMama))
         {
+            // re/initialize: reset state over the window, as after a NaN gap
             double sum = 0;
-            for (int p = i - 5; p <= i; p++) { sum += pr[p]; }
+            for (int p = i - 5; p <= i; p++)
+            {
+                sm[p] = dt[p] = pd[p] = q1[p] = i1[p] = 0;
+                q2[p] = i2[p] = re[p] = im[p] = ph[p] = 0;
+                sum += pr[p];
+            }
 
             mama = fama = sum / 6d;
             prevMama = mama;
             prevFama = fama;
-            AddInternal(new MamaResult(timestamp, mama, fama));
+            AddInternal(new MamaResult(timestamp, mama.NaN2Null(), fama.NaN2Null()));
             return;
         }
 

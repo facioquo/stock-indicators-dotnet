@@ -38,49 +38,36 @@ public class SmaAnalysisList : BufferList<SmaAnalysisResult>, IIncrementFromChai
     /// <inheritdoc />
     public void Add(DateTime timestamp, double value)
     {
-        // Update the rolling buffer
+        // advance the rolling window and emit once it is full
         _buffer.Update(lookbackPeriods, value);
 
-        // Calculate when we have enough data
-        double? sma = null;
-        double? mad = null;
-        double? mse = null;
-        double? mape = null;
+        double sma = _buffer.Average(lookbackPeriods);
 
-        if (_buffer.Count == lookbackPeriods)
+        if (double.IsNaN(sma))
         {
-            // Calculate SMA
-            double sum = 0;
-            foreach (double val in _buffer)
-            {
-                sum += val;
-            }
+            AddInternal(new SmaAnalysisResult(Timestamp: timestamp));
+            return;
+        }
 
-            sma = sum / _buffer.Count;
+        // analysis metrics over the same rolling window of raw values
+        double sumMad = 0;
+        double sumMse = 0;
+        double sumMape = 0;
 
-            // Calculate analysis metrics
-            double sumMad = 0;
-            double sumMse = 0;
-            double sumMape = 0;
-
-            foreach (double val in _buffer)
-            {
-                sumMad += Math.Abs(val - sma.Value);
-                sumMse += (val - sma.Value) * (val - sma.Value);
-                sumMape += val == 0 ? double.NaN : Math.Abs(val - sma.Value) / val;
-            }
-
-            mad = (sumMad / lookbackPeriods).NaN2Null();
-            mse = (sumMse / lookbackPeriods).NaN2Null();
-            mape = (sumMape / lookbackPeriods).NaN2Null();
+        foreach (double val in _buffer)
+        {
+            double diff = val - sma;
+            sumMad += Math.Abs(diff);
+            sumMse += diff * diff;
+            sumMape += val == 0 ? double.NaN : Math.Abs(diff) / val;
         }
 
         AddInternal(new SmaAnalysisResult(
             Timestamp: timestamp,
             Sma: sma,
-            Mad: mad,
-            Mse: mse,
-            Mape: mape));
+            Mad: (sumMad / lookbackPeriods).NaN2Null(),
+            Mse: (sumMse / lookbackPeriods).NaN2Null(),
+            Mape: (sumMape / lookbackPeriods).NaN2Null()));
     }
 
     /// <inheritdoc />
