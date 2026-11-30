@@ -5,7 +5,6 @@ namespace FacioQuo.Stock.Indicators;
 /// </summary>
 public static partial class WilliamsR
 {
-    // parameter validation
     /// <summary>
     /// Validates the parameters for the Williams %R calculation.
     /// </summary>

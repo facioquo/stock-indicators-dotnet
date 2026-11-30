@@ -5,7 +5,7 @@ namespace FacioQuo.Stock.Indicators;
 /// </summary>
 public class WilliamsRList : BufferList<WilliamsResult>, IIncrementFromBar, IWilliamsR
 {
-    private readonly Queue<(double High, double Low)> _buffer;
+    private readonly StochState _state;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="WilliamsRList"/> class.
@@ -18,7 +18,7 @@ public class WilliamsRList : BufferList<WilliamsResult>, IIncrementFromBar, IWil
         WilliamsR.Validate(lookbackPeriods);
         LookbackPeriods = lookbackPeriods;
 
-        _buffer = new Queue<(double, double)>(lookbackPeriods);
+        _state = new StochState(lookbackPeriods, 1, 1, MaType.SMA);
 
         Name = $"WILLIAMSR({lookbackPeriods})";
     }
@@ -63,59 +63,17 @@ public class WilliamsRList : BufferList<WilliamsResult>, IIncrementFromBar, IWil
     /// <param name="close">Close price.</param>
     public void Add(DateTime timestamp, double high, double low, double close)
     {
-        // Update rolling buffer using BufferListUtilities with consolidated tuple
-        _buffer.Update(LookbackPeriods, (high, low));
+        (double oscillator, _) = _state.Increment(TotalCount, high, low, close);
 
-        // Calculate Williams %R when we have enough data
-        double? williamsR = null;
-        if (_buffer.Count == LookbackPeriods)
-        {
-            double highHigh = double.MinValue;
-            double lowLow = double.MaxValue;
-
-            foreach ((double High, double Low) in _buffer)
-            {
-                if (High > highHigh)
-                {
-                    highHigh = High;
-                }
-
-                if (Low < lowLow)
-                {
-                    lowLow = Low;
-                }
-            }
-
-            // Apply boundary clamping to ensure -100 ≤ WilliamsR ≤ 0
-            // This prevents floating-point precision errors at boundaries
-            if (highHigh == lowLow)
-            {
-                williamsR = -100.0;
-            }
-            else if (close >= highHigh)
-            {
-                williamsR = 0.0;
-            }
-            else if (close <= lowLow)
-            {
-                williamsR = -100.0;
-            }
-            else
-            {
-                williamsR = (100.0 * (close - lowLow) / (highHigh - lowLow)) - 100.0;
-            }
-        }
-
-        // Add result to the list
         AddInternal(new WilliamsResult(
             Timestamp: timestamp,
-            WilliamsR: williamsR));
+            WilliamsR: oscillator.NaN2Null() - 100));
     }
 
     /// <inheritdoc />
     public override void Clear()
     {
         base.Clear();
-        _buffer.Clear();
+        _state.Reset();
     }
 }
