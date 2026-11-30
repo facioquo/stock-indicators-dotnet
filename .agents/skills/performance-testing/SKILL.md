@@ -48,7 +48,7 @@ PERF_TEST_KEYWORD=ema PERF_TEST_PERIODS=500000 dotnet run -c Release -- --filter
 PERF_TEST_KEYWORD=adl PERF_TEST_PERIODS=500000 PERF_TEST_CAP=100000 dotnet run -c Release -- --filter "Performance.ManualTestDirect*"
 ```
 
-`ManualTestDirect` keywords are the `switch` cases in `Perf.ManualTestDirect.cs`, one switch per style. A new indicator gets a case in each style it has, and the same keyword in the `indicator` options of `.github/workflows/test-performance-manual.yml`.
+`ManualTestDirect` keywords are the `case` labels in `Perf.ManualTestDirect.cs`, one switch per style, except the two-series keywords (BETA, CORR, PRS), which the Buffer style handles before its switch and the StreamHub style handles in `StreamPairs`. A new indicator gets a case in each style it has, and the same keyword in the `indicator` options of `.github/workflows/test-performance-manual.yml`.
 
 Results land in `tools/performance/BenchmarkDotNet.Artifacts/results/` as `Performance.{Suite}-report-full.json` and `-report-github.md`.
 

@@ -60,7 +60,7 @@ Run these with `--filter` (see [raw runs](#raw-benchmarkdotnet-runs)):
 
 ## Large-N harness
 
-`ManualTestDirect` runs one indicator at large bar counts without the full suite. Unlike `perf.sh spot`, it has no baseline. Environment variables select the indicator (`PERF_TEST_KEYWORD`, default `sma`; the keywords are the `switch` cases in `Perf.ManualTestDirect.cs`), bar count (`PERF_TEST_PERIODS`, default 500,000), and cache cap (`PERF_TEST_CAP`, default the bar count).
+`ManualTestDirect` runs one indicator at large bar counts without the full suite. Unlike `perf.sh spot`, it has no baseline. Environment variables select the indicator (`PERF_TEST_KEYWORD`, default `sma`; the keywords are the `case` labels in `Perf.ManualTestDirect.cs`), bar count (`PERF_TEST_PERIODS`, default 500,000), and cache cap (`PERF_TEST_CAP`, default the bar count).
 
 ```bash
 cd tools/performance
