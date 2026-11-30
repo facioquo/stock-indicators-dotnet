@@ -7,6 +7,7 @@ public sealed class StochRsiHub
     : ChainHub<IReusable, StochRsiResult>
 {
     private CircularDoubleBuffer _rsiBuffer;
+    private int _sinceNaN = int.MaxValue; // periods since the latest NaN RSI
 
     /// <summary>
     /// Rolling window for %K smoothing
@@ -79,22 +80,8 @@ public sealed class StochRsiHub
         ArgumentNullException.ThrowIfNull(item);
         int i = indexHint ?? ProviderCache.IndexOf(item, true);
 
-        double? stochRsi = null;
-        double? signal = null;
-
-        double rsiValue = item.Value;
-
-        // Only process if we have a valid RSI value
-        if (!double.IsNaN(rsiValue))
-        {
-            (double? oscillator, double? oscillatorSignal) = UpdateOscillatorState(rsiValue);
-
-            if (oscillator.HasValue)
-            {
-                stochRsi = oscillator;
-                signal = oscillatorSignal;
-            }
-        }
+        // NaN RSI (warmup or a gap) runs through too, so windows line up with the Series
+        (double? stochRsi, double? signal) = UpdateOscillatorState(item.Value);
 
         // candidate result
         StochRsiResult result = new(
@@ -112,6 +99,7 @@ public sealed class StochRsiHub
         _rsiBuffer.Clear();
         kBuffer.Clear();
         signalBuffer.Clear();
+        _sinceNaN = int.MaxValue;
 
         if (restoreIndex < 0)
         {
@@ -120,45 +108,31 @@ public sealed class StochRsiHub
 
         for (int i = 0; i <= restoreIndex; i++)
         {
-            double rsiValue = ProviderCache[i].Value;
-            if (!double.IsNaN(rsiValue))
-            {
-                _ = UpdateOscillatorState(rsiValue);
-            }
+            _ = UpdateOscillatorState(ProviderCache[i].Value);
         }
     }
 
     private (double? stochRsi, double? signal) UpdateOscillatorState(double rsiValue)
     {
-        _rsiBuffer.Add(rsiValue);
-
-        if (!_rsiBuffer.IsFull)
-        {
-            return (null, null);
-        }
-
-        double highRsi = _rsiBuffer.GetMax();
-        double lowRsi = _rsiBuffer.GetMin();
-
-        // Boundary detection to avoid floating-point precision errors at 0 and 100
         double k;
-        if (lowRsi == highRsi)
+
+        if (double.IsNaN(rsiValue))
         {
-            k = 0d;
-        }
-        else if (rsiValue >= highRsi)
-        {
-            // Exact 100 when RSI equals or exceeds highRsi
-            k = 100d;
-        }
-        else if (rsiValue <= lowRsi)
-        {
-            // Exact 0 when RSI equals or falls below lowRsi
-            k = 0d;
+            _sinceNaN = 0;
+            k = double.NaN;
         }
         else
         {
-            k = 100d * (rsiValue - lowRsi) / (highRsi - lowRsi);
+            _rsiBuffer.Add(rsiValue);
+
+            if (_sinceNaN < int.MaxValue)
+            {
+                _sinceNaN++;
+            }
+
+            k = _rsiBuffer.IsFull && _sinceNaN >= StochPeriods
+                ? Oscillator(rsiValue)
+                : double.NaN;
         }
 
         if (SmoothPeriods > 1)
@@ -201,7 +175,33 @@ public sealed class StochRsiHub
             signal = sumSignal / SignalPeriods;
         }
 
-        return (k, signal);
+        return (k.NaN2Null(), signal.NaN2Null());
+    }
+
+    /// <summary>
+    /// Raw %K of the RSI within its lookback window.
+    /// </summary>
+    /// <param name="rsiValue">Current RSI value.</param>
+    /// <returns>%K oscillator value.</returns>
+    private double Oscillator(double rsiValue)
+    {
+        double highRsi = _rsiBuffer.GetMax();
+        double lowRsi = _rsiBuffer.GetMin();
+
+        // Boundary detection to avoid floating-point precision errors at 0 and 100
+        if (lowRsi == highRsi)
+        {
+            return 0d;
+        }
+
+        if (rsiValue >= highRsi)
+        {
+            return 100d;
+        }
+
+        return rsiValue <= lowRsi
+            ? 0d
+            : 100d * (rsiValue - lowRsi) / (highRsi - lowRsi);
     }
 }
 
