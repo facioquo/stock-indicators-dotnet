@@ -15,8 +15,8 @@ public class DpoList : BufferList<DpoResult>, IIncrementFromChain
     private readonly int _offset;
     private readonly Queue<double> _window;
 
-    // input values aligned with the results, read when a later SMA completes their DPO
-    private readonly List<double> _values = [];
+    // the newest values back to the one whose DPO the next SMA completes
+    private readonly Queue<double> _values;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="DpoList"/> class.
@@ -30,6 +30,7 @@ public class DpoList : BufferList<DpoResult>, IIncrementFromChain
 
         _offset = (lookbackPeriods / 2) + 1;
         _window = new(lookbackPeriods);
+        _values = new(_offset + 1);
 
         Name = $"DPO({lookbackPeriods})";
     }
@@ -50,7 +51,7 @@ public class DpoList : BufferList<DpoResult>, IIncrementFromChain
     public void Add(DateTime timestamp, double value)
     {
         _window.Update(LookbackPeriods, value);
-        _values.Add(value);
+        _values.Update(_offset + 1, value);
         AddInternal(new DpoResult(timestamp));
 
         // the SMA through this period completes the DPO of the period offset back
@@ -58,7 +59,7 @@ public class DpoList : BufferList<DpoResult>, IIncrementFromChain
         if (target >= 0)
         {
             double? sma = _window.Average(LookbackPeriods).NaN2Null();
-            UpdateInternal(target, new DpoResult(this[target].Timestamp, _values[target] - sma, sma));
+            UpdateInternal(target, new DpoResult(this[target].Timestamp, (_values.Peek() - sma).NaN2Null(), sma));
         }
     }
 
@@ -96,15 +97,6 @@ public class DpoList : BufferList<DpoResult>, IIncrementFromChain
         base.Clear();
         _window.Clear();
         _values.Clear();
-    }
-
-    /// <summary>
-    /// Synchronizes pruning of internal buffers with the parent list.
-    /// </summary>
-    protected override void PruneList()
-    {
-        base.PruneList();
-        _values.RemoveRange(0, _values.Count - Count);
     }
 }
 

@@ -89,7 +89,7 @@ public class DpoHub
         }
 
         double? sma = Sma.Increment(ProviderCache, LookbackPeriods, smaIndex).NaN2Null();
-        return new DpoResult(target.Timestamp, target.Value - sma, sma);
+        return new DpoResult(target.Timestamp, (target.Value - sma).NaN2Null(), sma);
     }
 
     /// <inheritdoc/>
@@ -101,15 +101,6 @@ public class DpoHub
         int i = indexHint ?? ProviderCache.IndexOf(item, true);
         DpoResult result = CalculateDpoAtIndex(i);
         return (result, i);
-    }
-
-    /// <inheritdoc/>
-    /// <remarks>
-    /// DPO keeps no state outside the cache; <see cref="Rebuild(DateTime)"/> widens the
-    /// rebuild to the earlier positions whose lookahead includes the change.
-    /// </remarks>
-    protected override void RollbackState(int restoreIndex)
-    {
     }
 
     /// <summary>
