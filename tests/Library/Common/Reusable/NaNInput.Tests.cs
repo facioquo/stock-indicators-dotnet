@@ -13,6 +13,13 @@ public class NaNInputTests : TestBase
     // zeroed bars make ROC(1) emit NaN mid-series: single, consecutive, and late gaps
     private static readonly int[] zeroes = [30, 61, 62, 63, 200];
 
+    // SMA warmup NaNs, plus single, consecutive, and trailing NaNs mid-series
+    private static readonly int[] nanGaps = [30, 61, 62, 63, 200, 501];
+
+    private static readonly IReadOnlyList<IReusable> nanValues
+        = [.. Bars.ToSma(5).Select(static (x, i) =>
+            (IReusable)new TimeValue(x.Timestamp, nanGaps.Contains(i) ? double.NaN : x.Value))];
+
     private static readonly Dictionary<string, NaNCase> cases = new NaNCase[] {
         NaNCase.Of("ALLIGATOR", s => s.ToAlligator(), s => s.ToAlligatorList(), p => p.ToAlligatorHub()),
         NaNCase.Of("ALMA", s => s.ToAlma(), s => s.ToAlmaList(), p => p.ToAlmaHub()),
@@ -100,17 +107,29 @@ public class NaNInputTests : TestBase
 
         internal override void AssertSeries()
         {
-            HasNoNaN(series(BufferListTestBase.NaNReusables));
+            HasNoNaN(series(nanValues));
             HasNoNaN(series(ZeroedBars().ToRoc(1)));
         }
 
         internal override void AssertBuffer()
         {
-            IReadOnlyList<IReusable> source = BufferListTestBase.NaNReusables;
-            IReadOnlyList<TResult> actual = buffer(source);
+            IReadOnlyList<TResult> expected = series(nanValues);
+            IReadOnlyList<TResult> actual = buffer(nanValues);
 
             HasNoNaN(actual);
-            actual.IsExactly(series(source));
+            actual.IsExactly(expected);
+
+            // pruning keeps enough state to re-seed after a gap
+            BufferList<TResult> list = (BufferList<TResult>)buffer([]);
+            list.MaxListSize = 100;
+            ((IIncrementFromChain)list).Add(nanValues);
+            list.IsExactly(expected.TakeLast(100).ToList());
+
+            // and Clear leaves no NaN state behind
+            list.Clear();
+            list.MaxListSize = Bars.Count;
+            ((IIncrementFromChain)list).Add(Bars);
+            list.IsExactly(series(Bars));
         }
 
         internal override void AssertHub()
