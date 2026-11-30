@@ -28,19 +28,7 @@ public static partial class Alma
         int length = source.Count;
         List<AlmaResult> results = [with(length)];
 
-        // determine price weight constants
-        double m = offset * (lookbackPeriods - 1);
-        double s = lookbackPeriods / sigma;
-
-        double[] weight = new double[lookbackPeriods];
-        double norm = 0;
-
-        for (int i = 0; i < lookbackPeriods; i++)
-        {
-            double wt = Math.Exp(-((i - m) * (i - m)) / (2 * s * s));
-            weight[i] = wt;
-            norm += wt;
-        }
+        (double[] weight, double norm) = Weights(lookbackPeriods, offset, sigma);
 
         // roll through source values
         for (int i = 0; i < length; i++)

@@ -21,23 +21,8 @@ public class AlmaHub
         Sigma = sigma;
         Name = $"ALMA({lookbackPeriods},{offset},{sigma})";
 
-        // Pre-calculate weights once for O(1) application per bar
-        double m = offset * (lookbackPeriods - 1);
-        double s = lookbackPeriods / sigma;
+        (weights, normalizationFactor) = Alma.Weights(lookbackPeriods, offset, sigma);
 
-        weights = new double[lookbackPeriods];
-        double norm = 0;
-
-        for (int i = 0; i < lookbackPeriods; i++)
-        {
-            double wt = Math.Exp(-((i - m) * (i - m)) / (2 * s * s));
-            weights[i] = wt;
-            norm += wt;
-        }
-
-        normalizationFactor = norm;
-
-        // Validate cache size for warmup requirements
         ValidateCacheSize(lookbackPeriods, Name);
 
         Reinitialize();
@@ -51,45 +36,32 @@ public class AlmaHub
 
     /// <inheritdoc/>
     public double Sigma { get; init; }
+
     /// <inheritdoc/>
     protected override (AlmaResult result, int index)
         ToIndicator(IReusable item, int? indexHint)
     {
         ArgumentNullException.ThrowIfNull(item);
-
         int i = indexHint ?? ProviderCache.IndexOf(item, true);
 
-        // Calculate ALMA efficiently using pre-calculated weights and a rolling window
-        // This is O(lookbackPeriods) which is constant for a given configuration
-        // Weight calculation is done once in constructor, not on every bar
-        double? alma = null;
+        double alma = double.NaN;
 
         if (i >= LookbackPeriods - 1)
         {
             double weightedSum = 0;
-            bool hasNaN = false;
+            int start = i - LookbackPeriods + 1;
 
             for (int p = 0; p < LookbackPeriods; p++)
             {
-                int sourceIndex = i - LookbackPeriods + 1 + p;
-                double value = ProviderCache[sourceIndex].Value;
-
-                if (double.IsNaN(value))
-                {
-                    hasNaN = true;
-                    break;
-                }
-
-                weightedSum += weights[p] * value;
+                weightedSum += weights[p] * ProviderCache[start + p].Value;
             }
 
-            alma = hasNaN ? null : weightedSum / normalizationFactor;
+            alma = weightedSum / normalizationFactor;
         }
 
-        // candidate result
         AlmaResult r = new(
             Timestamp: item.Timestamp,
-            Alma: alma);
+            Alma: alma.NaN2Null());
 
         return (r, i);
     }
