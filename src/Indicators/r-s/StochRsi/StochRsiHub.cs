@@ -7,7 +7,6 @@ public sealed class StochRsiHub
     : ChainHub<IReusable, StochRsiResult>
 {
     private CircularDoubleBuffer _rsiBuffer;
-    private int _sinceNaN = int.MaxValue; // periods since the latest NaN RSI
 
     /// <summary>
     /// Rolling window for %K smoothing
@@ -99,7 +98,6 @@ public sealed class StochRsiHub
         _rsiBuffer.Clear();
         kBuffer.Clear();
         signalBuffer.Clear();
-        _sinceNaN = int.MaxValue;
 
         if (restoreIndex < 0)
         {
@@ -118,19 +116,14 @@ public sealed class StochRsiHub
 
         if (double.IsNaN(rsiValue))
         {
-            _sinceNaN = 0;
+            _rsiBuffer.Clear();
             k = double.NaN;
         }
         else
         {
             _rsiBuffer.Add(rsiValue);
 
-            if (_sinceNaN < int.MaxValue)
-            {
-                _sinceNaN++;
-            }
-
-            k = _rsiBuffer.IsFull && _sinceNaN >= StochPeriods
+            k = _rsiBuffer.IsFull
                 ? Oscillator(rsiValue)
                 : double.NaN;
         }
