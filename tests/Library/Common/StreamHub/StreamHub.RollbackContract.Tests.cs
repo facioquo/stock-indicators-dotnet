@@ -70,6 +70,136 @@ public class StreamHubRollbackContractTests : TestBase
             + string.Join("\n  - ", failures));
     }
 
+    [TestMethod]
+    public void AllStreamHubs_AfterRebuildInWarmup_MatchFreshStream()
+    {
+        IReadOnlyList<Bar> bars = Bars.Take(WarmupLength).ToList();
+
+        AssertEveryListing((listing, factory) => {
+            (BarHub freshSource, object freshHub) = BuildHub(factory, listing);
+            freshSource.Add(bars);
+            IReadOnlyList<ISeries> fresh = GetResults(freshHub);
+
+            (BarHub source, object hub) = BuildHub(factory, listing);
+            source.Add(bars);
+
+            // every early rollback point, including the first bar and each warmup boundary
+            for (int k = 0; k < WarmupRollbacks; k++)
+            {
+                InvokeRebuild(hub, bars[k].Timestamp);
+
+                string? mismatch = FirstMismatch(GetResults(hub), fresh);
+                if (mismatch != null)
+                {
+                    return new ContractOutcome(Verdict.Fail, $"after Rebuild at index {k}: {mismatch}");
+                }
+            }
+
+            return new ContractOutcome(Verdict.Pass, "ok");
+        });
+    }
+
+    [TestMethod]
+    public void AllStreamHubs_AtSmallestCacheSize_MatchUnprunedStream()
+    {
+        IReadOnlyList<Bar> bars = Bars.Take(WarmupLength).ToList();
+
+        AssertEveryListing((listing, factory) => {
+            if (smallCacheGaps.Contains(listing.Uiid))
+            {
+                return new ContractOutcome(Verdict.Skip, "accepts a cache too small for its own warmup");
+            }
+
+            (BarHub freshSource, object freshHub) = BuildHub(factory, listing);
+            freshSource.Add(bars);
+            IReadOnlyList<ISeries> fresh = GetResults(freshHub);
+
+            // the smallest provider cache the hub accepts
+            for (int size = 2; size < bars.Count; size++)
+            {
+                try
+                {
+                    _ = BuildHub(factory, listing, size);
+                }
+                catch (TargetInvocationException tie) when (tie.InnerException is ArgumentOutOfRangeException)
+                {
+                    continue;
+                }
+
+                (BarHub source, object hub) = BuildHub(factory, listing, size);
+
+                foreach (Bar bar in bars)
+                {
+                    source.Add(bar);
+                }
+
+                IReadOnlyList<ISeries> pruned = GetResults(hub);
+                string? mismatch = FirstMismatch(pruned, fresh.Skip(fresh.Count - pruned.Count).ToList());
+                return mismatch == null
+                    ? new ContractOutcome(Verdict.Pass, "ok")
+                    : new ContractOutcome(Verdict.Fail, $"at MaxCacheSize {size}: {mismatch}");
+            }
+
+            return new ContractOutcome(Verdict.Skip, "no cache size accepted");
+        });
+    }
+
+    private const int WarmupLength = 200;
+    private const int WarmupRollbacks = 80;
+
+    // hubs whose minimum cache size is smaller than their warmup needs (#2505)
+    private static readonly HashSet<string> smallCacheGaps = ["ADX", "DPO", "FCB", "KVO"];
+
+    private static void AssertEveryListing(Func<IndicatorListing, MethodInfo, ContractOutcome> contract)
+    {
+        List<string> failures = [];
+
+        foreach (IndicatorListing listing in Catalog.Get(Style.Stream))
+        {
+            (MethodInfo? factory, _) = FindFactory(listing.MethodName ?? string.Empty, listing);
+            if (factory == null)
+            {
+                continue;
+            }
+
+            ContractOutcome outcome;
+            try
+            {
+                outcome = contract(listing, factory);
+            }
+            catch (Exception ex) when (ex is not AssertFailedException)
+            {
+                outcome = new ContractOutcome(Verdict.Fail, $"threw {(ex.InnerException ?? ex).GetType().Name}: {(ex.InnerException ?? ex).Message}");
+            }
+
+            if (outcome.Verdict == Verdict.Fail)
+            {
+                failures.Add($"{listing.Uiid} ({listing.MethodName}): {outcome.Detail}");
+            }
+        }
+
+        failures.Should().BeEmpty(
+            $"{failures.Count} listing(s) failed:\n  - " + string.Join("\n  - ", failures));
+    }
+
+    private static string? FirstMismatch(IReadOnlyList<ISeries> actual, IReadOnlyList<ISeries> expected)
+    {
+        if (actual.Count != expected.Count)
+        {
+            return $"result count {actual.Count}, expected {expected.Count}";
+        }
+
+        for (int i = 0; i < actual.Count; i++)
+        {
+            if (!Equals(actual[i], expected[i]))
+            {
+                return $"results differ at index {i}\n      actual   = {actual[i]}\n      expected = {expected[i]}";
+            }
+        }
+
+        return null;
+    }
+
     private enum Verdict { Pass, Skip, Fail }
 
     private readonly record struct ContractOutcome(Verdict Verdict, string Detail);
@@ -180,9 +310,9 @@ public class StreamHubRollbackContractTests : TestBase
         return (best, null);
     }
 
-    private static (BarHub source, object hub) BuildHub(MethodInfo factory, IndicatorListing listing)
+    private static (BarHub source, object hub) BuildHub(MethodInfo factory, IndicatorListing listing, int? maxCacheSize = null)
     {
-        BarHub source = new();
+        BarHub source = new(maxCacheSize);
         ParameterInfo[] methodParams = factory.GetParameters();
         object?[] args = new object?[methodParams.Length];
         args[0] = source;
