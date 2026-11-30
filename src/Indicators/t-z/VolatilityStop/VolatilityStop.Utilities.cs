@@ -5,7 +5,6 @@ namespace FacioQuo.Stock.Indicators;
 /// </summary>
 public static partial class VolatilityStop
 {
-    // remove recommended periods
     /// <summary>
     /// Returns the minimum number of source items required to produce a valid Volatility Stop result.
     /// </summary>
@@ -25,7 +24,6 @@ public static partial class VolatilityStop
             static x => x.Sar != null,
             static i => Math.Max(100, i));
 
-    // parameter validation
     /// <summary>
     /// Validates the parameters for the Volatility Stop calculation.
     /// </summary>
@@ -38,7 +36,6 @@ public static partial class VolatilityStop
         int lookbackPeriods,
         double multiplier)
     {
-        // check parameter arguments
         if (lookbackPeriods <= 1)
         {
             throw new ArgumentOutOfRangeException(nameof(lookbackPeriods), lookbackPeriods,
@@ -51,4 +48,17 @@ public static partial class VolatilityStop
                 "ATR Multiplier must be greater than 0 for Volatility Stop.");
         }
     }
+
+    /// <summary>
+    /// Clears the values of a result that falls before or on the first stop, since its trend is a guess.
+    /// </summary>
+    /// <param name="r">Result to clear.</param>
+    /// <returns>The result with only its timestamp.</returns>
+    internal static VolatilityStopResult Unset(this VolatilityStopResult r)
+        => r with {
+            Sar = null,
+            UpperBand = null,
+            LowerBand = null,
+            IsStop = null
+        };
 }
