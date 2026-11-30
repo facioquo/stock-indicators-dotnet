@@ -1,6 +1,6 @@
 ---
 name: performance-testing
-description: Benchmark indicators with BenchmarkDotNet in `tools/performance` — add Series, Buffer, Stream, and style-comparison benchmarks, spot-check one indicator against committed baselines, evaluate the full suite for regressions, reset baselines, and run the large-N harness. Targets are BufferList ≤ 1.2x and StreamHub ≤ 1.5x the Series time. Use when adding a new indicator, editing a `tools/performance/Perf.*.cs` file, after changing an indicator's hot path, when `perf.sh` or `detect-regressions.sh` reports a regression, or before refreshing files in `tools/performance/baselines/`.
+description: Benchmark indicators with BenchmarkDotNet in `tools/performance` — add Series, Buffer, Stream, and style-comparison benchmarks, spot-check one indicator against committed baselines, evaluate the full suite for regressions, reset baselines, run the large-N harness, and dispatch the `test-performance` CI workflows. Targets are BufferList ≤ 1.2x and StreamHub ≤ 1.5x the Series time. Use when adding a new indicator, editing a `tools/performance/Perf.*.cs` file, after changing an indicator's hot path, when `perf.sh` or `detect-regressions.sh` reports a regression, before refreshing files in `tools/performance/baselines/`, or when editing a `.github/workflows/test-performance*.yml` file.
 ---
 
 # Performance testing
@@ -48,7 +48,23 @@ PERF_TEST_KEYWORD=ema PERF_TEST_PERIODS=500000 dotnet run -c Release -- --filter
 PERF_TEST_KEYWORD=adl PERF_TEST_PERIODS=500000 PERF_TEST_CAP=100000 dotnet run -c Release -- --filter "Performance.ManualTestDirect*"
 ```
 
+`ManualTestDirect` keywords are the `switch` cases in `Perf.ManualTestDirect.cs`, one switch per style. A new indicator gets a case in each style it has, and the same keyword in the `indicator` options of `.github/workflows/test-performance-manual.yml`.
+
 Results land in `tools/performance/BenchmarkDotNet.Artifacts/results/` as `Performance.{Suite}-report-full.json` and `-report-github.md`.
+
+## CI workflows
+
+Both run only on manual dispatch, publish their tables to the job summary, and never compare against the baselines.
+
+- `test-performance.yml` — `suite` input: `baseline` (the full baseline set), `style-comparison`, `style-wall-time`, or `stream-crossover`.
+- `test-performance-manual.yml` — `ManualTestDirect` for one indicator, with style, `periods`, and `cap` inputs.
+
+A new diagnostic suite gets a `suite` option and a matching `case` arm in `test-performance.yml`. A new baseline suite needs no workflow change.
+
+```bash
+gh workflow run test-performance.yml -f suite=style-comparison
+gh workflow run test-performance-manual.yml -f indicator=EMA -f periods=500000 -f cap=100000
+```
 
 ## Regression detection
 

@@ -60,7 +60,7 @@ Run these with `--filter` (see [raw runs](#raw-benchmarkdotnet-runs)):
 
 ## Large-N harness
 
-`ManualTestDirect` runs one indicator at large bar counts without the full suite. Unlike `perf.sh spot`, it has no baseline. Environment variables select the indicator (`PERF_TEST_KEYWORD`, default `sma`), bar count (`PERF_TEST_PERIODS`, default 500,000), and cache cap (`PERF_TEST_CAP`, default the bar count).
+`ManualTestDirect` runs one indicator at large bar counts without the full suite. Unlike `perf.sh spot`, it has no baseline. Environment variables select the indicator (`PERF_TEST_KEYWORD`, default `sma`; the keywords are the `switch` cases in `Perf.ManualTestDirect.cs`), bar count (`PERF_TEST_PERIODS`, default 500,000), and cache cap (`PERF_TEST_CAP`, default the bar count).
 
 ```bash
 cd tools/performance
@@ -120,11 +120,10 @@ Exit codes: `0` no regressions, `1` regressions found, `2` usage or I/O error.
 
 ## CI workflows
 
-All three run on manual dispatch and are informational. Baselines come from a developer machine and CI runners differ, so do not gate merges on CI timings.
+Both run on manual dispatch and are informational. Baselines come from a developer machine and CI runners differ, so neither compares against the baselines, and no merge gates on CI timings. Each run publishes its tables to the job summary and keeps the raw results as an artifact for three days.
 
-- `test-performance.yml` — full baseline suite
-- `test-performance-comparison.yml` — `StyleComparison` diagnostic
-- `test-performance-manual.yml` — `ManualTestDirect` for one indicator
+- [`test-performance.yml`](../../.github/workflows/test-performance.yml) — pick a `suite`: `baseline` (the full baseline set), `style-comparison`, `style-wall-time`, or `stream-crossover`.
+- [`test-performance-manual.yml`](../../.github/workflows/test-performance-manual.yml) — `ManualTestDirect` for one indicator, with inputs for the styles, bar count (`periods`), and `cap`. Its indicator list mirrors the keywords in `Perf.ManualTestDirect.cs`; add a keyword to both. RENKO-ATR, STDEV-CHANNELS, and ZIGZAG have only a Series style, so their Buffer and StreamHub rows report NA.
 
 ## Practices
 

@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       indicator:
-        description: Select indicator to benchmark
+        description: Indicator to benchmark (RENKO-ATR, STDEV-CHANNELS, and ZIGZAG are Series only)
         type: choice
         required: true
         options:
@@ -117,6 +117,11 @@ on:
         type: number
         required: true
         default: 500000
+      cap:
+        description: Cache and list cap; set below periods to test pruning (blank = periods)
+        type: string
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -162,13 +167,13 @@ jobs:
         run: |
           # Build list of selected types based on boolean inputs
           TYPES=()
-          if [ "${{ inputs.series }}" = "true" ]; then
+          if [ "$PERF_TEST_SERIES" = "true" ]; then
             TYPES+=("Series")
           fi
-          if [ "${{ inputs.buffer }}" = "true" ]; then
+          if [ "$PERF_TEST_BUFFER" = "true" ]; then
             TYPES+=("Buffer")
           fi
-          if [ "${{ inputs.streamhub }}" = "true" ]; then
+          if [ "$PERF_TEST_STREAMHUB" = "true" ]; then
             TYPES+=("StreamHub")
           fi
 
@@ -197,6 +202,7 @@ jobs:
         env:
           PERF_TEST_KEYWORD: ${{ inputs.indicator }}
           PERF_TEST_PERIODS: ${{ inputs.periods }}
+          PERF_TEST_CAP: ${{ inputs.cap }}
           PERF_TEST_SERIES: ${{ inputs.series }}
           PERF_TEST_BUFFER: ${{ inputs.buffer }}
           PERF_TEST_STREAMHUB: ${{ inputs.streamhub }}
@@ -207,12 +213,14 @@ jobs:
         with:
           name: manual-test-results
           path: tools/performance/BenchmarkDotNet.Artifacts/results
+          retention-days: 3
 
       - name: Publish summary
         if: always()
         env:
           INDICATOR_KEYWORD: ${{ inputs.indicator }}
           INDICATOR_PERIODS: ${{ inputs.periods }}
+          INDICATOR_CAP: ${{ inputs.cap }}
           INDICATOR_SERIES: ${{ inputs.series }}
           INDICATOR_BUFFER: ${{ inputs.buffer }}
           INDICATOR_STREAMHUB: ${{ inputs.streamhub }}
@@ -227,6 +235,7 @@ jobs:
             echo ""
             echo "**Indicator:** $INDICATOR_KEYWORD"
             echo "**Periods:** $INDICATOR_PERIODS"
+            echo "**Cap:** ${INDICATOR_CAP:-$INDICATOR_PERIODS}"
           } >> "$GITHUB_STEP_SUMMARY"
 
           STYLE_SELECTED=""
@@ -241,5 +250,5 @@ jobs:
           if [ -f "$RESULTS_FILE" ]; then
             cat "$RESULTS_FILE" >> "$GITHUB_STEP_SUMMARY"
           else
-            echo "⚠️ No results generated. Check if the indicator keyword is supported in ManualTestDirect.cs." >> "$GITHUB_STEP_SUMMARY"
+            echo "⚠️ No results generated. Check the run log; a style the indicator does not have reports NA." >> "$GITHUB_STEP_SUMMARY"
           fi
