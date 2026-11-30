@@ -247,14 +247,10 @@ public static partial class IndyMath
     /// <param name="source">Chainable results, time sorted.</param>
     /// <param name="kernel">Validated operation applied to each value.</param>
     /// <returns>Time series of operation results.</returns>
-    /// <exception cref="ArgumentNullException">Thrown when the series is null.</exception>
     private static List<MathResult> Transform(
         this IReadOnlyList<IReusable> source,
         ScalarKernel kernel)
-    {
-        ArgumentNullException.ThrowIfNull(source);
-        return source.Map(kernel.Apply);
-    }
+        => source.Map(kernel.Apply);
 
     /// <summary>
     /// Applies a two-value operation to two timestamp-matched series.
