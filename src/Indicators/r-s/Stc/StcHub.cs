@@ -8,7 +8,6 @@ public class StcHub
 {
     private CircularDoubleBuffer _macdBuffer;
     private readonly Queue<double> _rawKBuffer;
-    private int _sinceNaN = int.MaxValue; // periods since the latest NaN MACD
 
     internal StcHub(
         IChainProvider<IReusable> provider,
@@ -89,7 +88,6 @@ public class StcHub
     {
         _macdBuffer.Clear();
         _rawKBuffer.Clear();
-        _sinceNaN = int.MaxValue;
 
         if (restoreIndex < 0)
         {
@@ -114,20 +112,14 @@ public class StcHub
     {
         if (double.IsNaN(macd))
         {
-            _sinceNaN = 0;
+            _macdBuffer.Clear();
         }
         else
         {
             _macdBuffer.Add(macd);
-
-            if (_sinceNaN < int.MaxValue)
-            {
-                _sinceNaN++;
-            }
         }
 
         double rawK = i >= SlowPeriods + CyclePeriods - 2
-            && _sinceNaN >= CyclePeriods
             && _macdBuffer.IsFull
             ? Stc.RawK(macd, _macdBuffer.GetMax(), _macdBuffer.GetMin())
             : double.NaN;

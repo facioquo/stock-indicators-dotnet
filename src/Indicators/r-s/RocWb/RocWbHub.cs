@@ -75,7 +75,6 @@ public class RocWbHub
         rocSqBuffer.Clear();
         rocEmaBuffer.Clear();
 
-        // Replay state up to restoreIndex
         for (int p = 0; p <= restoreIndex; p++)
         {
             _ = RocWb.Increment(
