@@ -41,9 +41,12 @@ public static partial class UlcerIndex
         return Math.Sqrt(sumSquared / lookbackPeriods);
     }
 
-    /// <inheritdoc cref="Increment(IReadOnlyList{IReusable}, int, int)"/>
+    /// <summary>
+    /// Ulcer Index of a full lookback window.
+    /// </summary>
     /// <param name="window">The full lookback window, oldest first.</param>
     /// <param name="lookbackPeriods">Quantity of periods in lookback window.</param>
+    /// <returns>The Ulcer Index, NaN when incalculable.</returns>
     internal static double Increment(
         Queue<double> window, int lookbackPeriods)
     {

@@ -27,8 +27,9 @@ public static partial class Correlation
         // initialize
         int length = sourceA.Count;
         List<CorrResult> results = [with(length)];
-        double[] dataA = new double[lookbackPeriods];
-        double[] dataB = new double[lookbackPeriods];
+        int windowSize = Math.Min(lookbackPeriods, length);
+        double[] dataA = new double[windowSize];
+        double[] dataB = new double[windowSize];
 
         // roll through source values
         for (int i = 0; i < length; i++)
