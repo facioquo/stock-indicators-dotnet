@@ -14,7 +14,6 @@ public class AroonHub
         LookbackPeriods = lookbackPeriods;
         Name = $"AROON({lookbackPeriods})";
 
-        // Validate cache size for warmup requirements
         ValidateCacheSize(lookbackPeriods + 1, Name);
 
         Reinitialize();
@@ -22,6 +21,7 @@ public class AroonHub
 
     /// <inheritdoc/>
     public int LookbackPeriods { get; init; }
+
     /// <inheritdoc/>
     protected override (AroonResult result, int index)
         ToIndicator(IBar item, int? indexHint)
@@ -33,7 +33,6 @@ public class AroonHub
         double? aroonUp = null;
         double? aroonDown = null;
 
-        // Calculate Aroon when we have enough data
         if (i >= LookbackPeriods)
         {
             decimal lastHighPrice = 0;
@@ -41,7 +40,6 @@ public class AroonHub
             int lastHighIndex = 0;
             int lastLowIndex = 0;
 
-            // Look back over the specified period
             for (int p = i - LookbackPeriods; p <= i; p++)
             {
                 IBar d = ProviderCache[p];
@@ -63,7 +61,6 @@ public class AroonHub
             aroonDown = 100d * (LookbackPeriods - (i - lastLowIndex)) / LookbackPeriods;
         }
 
-        // Candidate result
         AroonResult r = new(
             Timestamp: item.Timestamp,
             AroonUp: aroonUp,
