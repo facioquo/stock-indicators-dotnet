@@ -52,10 +52,7 @@ public class HeikinAshiList : BufferList<HeikinAshiResult>, IIncrementFromBar
     }
 
     /// <inheritdoc />
-    public override void Clear()
-    {
-        base.Clear();
-    }
+    public override void Clear() => base.Clear();
 }
 
 public static partial class HeikinAshi
