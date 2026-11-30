@@ -95,7 +95,12 @@ public class RsiList : BufferList<RsiResult>, IIncrementFromChain, IRsi
             _avgGain = ((_avgGain * (LookbackPeriods - 1)) + gain) / LookbackPeriods;
             _avgLoss = ((_avgLoss * (LookbackPeriods - 1)) + loss) / LookbackPeriods;
 
-            if (_avgLoss > 0)
+            // NaN input leaves the averages NaN, and the next period re-initializes
+            if (double.IsNaN(_avgLoss))
+            {
+                rsi = null;
+            }
+            else if (_avgLoss > 0)
             {
                 double rs = _avgGain / _avgLoss;
                 rsi = 100 - (100 / (1 + rs));
