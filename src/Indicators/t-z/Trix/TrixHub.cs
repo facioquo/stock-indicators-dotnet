@@ -126,7 +126,7 @@ public class TrixHub
         // Calculate TRIX
         double trix = 100 * (lastEma3 - prevEma3) / prevEma3;
 
-        return (lastEma1, lastEma2, lastEma3, lastEma3, trix);
+        return (lastEma1, lastEma2, lastEma3, lastEma3.NaN2Null(), trix.NaN2Null());
     }
 
 }
