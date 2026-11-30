@@ -22,7 +22,7 @@ public class SuperTrendHub
 
         LookbackPeriods = lookbackPeriods;
         Multiplier = multiplier;
-        _state = new SuperTrendState(lookbackPeriods, multiplier);
+        _state = new SuperTrendState(multiplier);
         Name = $"SUPERTREND({lookbackPeriods},{multiplier})";
 
         ValidateCacheSize(lookbackPeriods + 1, Name);
@@ -82,7 +82,6 @@ public class SuperTrendHub
 
     private SuperTrendResult Increment(int i)
         => _state.Increment(
-            i,
             ProviderCache[i].ToBarD(),
             (double)ProviderCache[i - 1].Close,
             Atr.Increment(LookbackPeriods, ProviderCache, i, _state.PrevAtr));

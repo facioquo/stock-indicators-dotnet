@@ -5,16 +5,14 @@ namespace FacioQuo.Stock.Indicators;
 /// </summary>
 internal sealed class SuperTrendState
 {
-    private readonly int _lookbackPeriods;
     private readonly double _multiplier;
 
     private bool _isBullish;
     private double _upperBand;
     private double _lowerBand;
 
-    internal SuperTrendState(int lookbackPeriods, double multiplier)
+    internal SuperTrendState(double multiplier)
     {
-        _lookbackPeriods = lookbackPeriods;
         _multiplier = multiplier;
         Reset();
     }
@@ -27,18 +25,18 @@ internal sealed class SuperTrendState
     /// <summary>
     /// Advances the bands and direction by one period, from <c>lookbackPeriods</c> on.
     /// </summary>
-    /// <param name="i">Index of the period.</param>
     /// <param name="bar">Current bar.</param>
     /// <param name="prevClose">Close of the prior period.</param>
     /// <param name="atr">ATR of the period.</param>
     /// <returns>The SuperTrend result.</returns>
-    internal SuperTrendResult Increment(int i, BarD bar, double prevClose, double atr)
+    internal SuperTrendResult Increment(BarD bar, double prevClose, double atr)
     {
+        bool isFirst = double.IsNaN(PrevAtr);
         PrevAtr = atr;
 
         double mid = (bar.High + bar.Low) / 2;
 
-        if (i == _lookbackPeriods)
+        if (isFirst)
         {
             _isBullish = bar.Close >= mid;
         }

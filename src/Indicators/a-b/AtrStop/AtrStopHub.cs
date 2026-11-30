@@ -50,11 +50,9 @@ public class AtrStopHub
 
         BarD bar = item.ToBarD();
         double prevClose = (double)ProviderCache[i - 1].Close;
-        bool isFirst = i == LookbackPeriods;
-
-        double atr = isFirst
-            ? Atr.Increment(LookbackPeriods, ProviderCache, i, double.NaN)
-            : Atr.Increment(LookbackPeriods, bar.High, bar.Low, prevClose, Cache[i - 1].Atr.Null2NaN());
+        double prevAtr = Cache[i - 1].Atr.Null2NaN();
+        bool isFirst = double.IsNaN(prevAtr);
+        double atr = Atr.Increment(LookbackPeriods, ProviderCache, i, prevAtr);
 
         return (_state.Increment(isFirst, bar, prevClose, atr), i);
     }

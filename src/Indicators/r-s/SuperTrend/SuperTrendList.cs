@@ -22,7 +22,7 @@ public class SuperTrendList : BufferList<SuperTrendResult>, IIncrementFromBar
         Multiplier = multiplier;
 
         _atrList = new AtrList(lookbackPeriods);
-        _state = new SuperTrendState(lookbackPeriods, multiplier);
+        _state = new SuperTrendState(multiplier);
 
         Name = $"SUPERTREND({lookbackPeriods}, {multiplier})";
     }
@@ -52,7 +52,7 @@ public class SuperTrendList : BufferList<SuperTrendResult>, IIncrementFromBar
 
         AddInternal(TotalCount < LookbackPeriods
             ? new SuperTrendResult(q.Timestamp, null, null, null)
-            : _state.Increment(TotalCount, q, _prevClose, _atrList[^1].Atr.Null2NaN()));
+            : _state.Increment(q, _prevClose, _atrList[^1].Atr.Null2NaN()));
 
         _prevClose = q.Close;
     }

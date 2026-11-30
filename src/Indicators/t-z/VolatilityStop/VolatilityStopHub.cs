@@ -78,14 +78,7 @@ public class VolatilityStopHub
 
         if (i >= LookbackPeriods)
         {
-            _prevAtr = i == LookbackPeriods
-                ? Atr.Increment(LookbackPeriods, ProviderCache, i, double.NaN)
-                : Atr.Increment(
-                    LookbackPeriods,
-                    (double)bar.High,
-                    (double)bar.Low,
-                    (double)ProviderCache[i - 1].Close,
-                    _prevAtr);
+            _prevAtr = Atr.Increment(LookbackPeriods, ProviderCache, i, _prevAtr);
         }
 
         return _state.Increment(bar.Timestamp, (double)bar.Close, prevAtr);
