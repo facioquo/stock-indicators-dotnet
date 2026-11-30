@@ -35,10 +35,6 @@ public static partial class MaEnvelopes
 public class MaEnvelopesHub
     : StreamHub<IReusable, MaEnvelopeResult>
 {
-    // ALMA settings the Series style uses for its centerline
-    private const double AlmaOffset = 0.85;
-    private const double AlmaSigma = 6;
-
     private readonly double offsetRatio;
 
     internal MaEnvelopesHub(
@@ -91,7 +87,7 @@ public class MaEnvelopesHub
         MaEnvelopes.Validate(percentOffset);
 
         return movingAverageType switch {
-            MaType.ALMA => provider.ToAlmaHub(lookbackPeriods, AlmaOffset, AlmaSigma),
+            MaType.ALMA => provider.ToAlmaHub(lookbackPeriods, MaEnvelopes.AlmaOffset, MaEnvelopes.AlmaSigma),
             MaType.DEMA => provider.ToDemaHub(lookbackPeriods),
             MaType.EMA => provider.ToEmaHub(lookbackPeriods),
             MaType.EPMA => provider.ToEpmaHub(lookbackPeriods),
@@ -113,12 +109,6 @@ public class MaEnvelopesHub
         ArgumentNullException.ThrowIfNull(item);
         int i = indexHint ?? ProviderCache.IndexOf(item, true);
 
-        double? ma = item.Value.NaN2Null();
-
-        return (new MaEnvelopeResult(
-            Timestamp: item.Timestamp,
-            Centerline: ma,
-            UpperEnvelope: ma + (ma * offsetRatio),
-            LowerEnvelope: ma - (ma * offsetRatio)), i);
+        return (MaEnvelopes.Increment(item.Timestamp, item.Value, offsetRatio), i);
     }
 }
