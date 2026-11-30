@@ -31,4 +31,67 @@ public static partial class Slope
                 "Lookback periods must be greater than 1 for Slope/Linear regression.");
         }
     }
+
+    /// <summary>
+    /// Calculates the least squares statistics of a full window.
+    /// </summary>
+    /// <param name="window">Newest <paramref name="lookbackPeriods"/> values, oldest first.</param>
+    /// <param name="lookbackPeriods">Number of periods in the window.</param>
+    /// <param name="index">Position of the newest value, counting from the first value.</param>
+    /// <returns>Slope, intercept, standard deviation, and R-squared, each NaN when incalculable.</returns>
+    /// <remarks>
+    /// Keeps the two-pass deviation form: the running-sums identity
+    /// <c>sumSqY = Σy² − (Σy)²/n</c> cancels catastrophically when <c>Yi ≈ avgY</c>
+    /// and drifts from the static series.
+    /// </remarks>
+    internal static (double slope, double intercept, double stdDev, double rSquared) Increment(
+        Queue<double> window,
+        int lookbackPeriods,
+        int index)
+    {
+        // X values are the 1-based positions of the window, as in the static series
+        double firstX = index - lookbackPeriods + 2d;
+        double sumX = (lookbackPeriods * firstX) + (lookbackPeriods * (lookbackPeriods - 1) / 2.0);
+        double avgX = sumX / lookbackPeriods;
+
+        double sumY = 0;
+        foreach (double value in window)
+        {
+            sumY += value;
+        }
+
+        double avgY = sumY / lookbackPeriods;
+
+        double sumSqX = 0;
+        double sumSqY = 0;
+        double sumSqXy = 0;
+        double x = firstX;
+
+        foreach (double value in window)
+        {
+            double devX = x - avgX;
+            double devY = value - avgY;
+
+            sumSqX += devX * devX;
+            sumSqY += devY * devY;
+            sumSqXy += devX * devY;
+            x++;
+        }
+
+        double slope = sumSqXy / sumSqX;
+        double intercept = avgY - (slope * avgX);
+
+        double stdDevX = Math.Sqrt(sumSqX / lookbackPeriods);
+        double stdDevY = Math.Sqrt(sumSqY / lookbackPeriods);
+
+        double rSquared = double.NaN;
+
+        if (stdDevX * stdDevY != 0)
+        {
+            double arrr = sumSqXy / (stdDevX * stdDevY) / lookbackPeriods;
+            rSquared = arrr * arrr;
+        }
+
+        return (slope, intercept, stdDevY, rSquared);
+    }
 }
