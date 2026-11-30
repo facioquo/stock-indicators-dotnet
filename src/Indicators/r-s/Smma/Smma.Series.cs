@@ -56,7 +56,7 @@ public static partial class Smma
             // normal SMMA
             else
             {
-                smma = ((prevSmma * (lookbackPeriods - 1)) + s.Value) / lookbackPeriods;
+                smma = Increment(lookbackPeriods, prevSmma, s.Value);
             }
 
             results.Add(new SmmaResult(

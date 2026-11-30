@@ -5,8 +5,8 @@ namespace FacioQuo.Stock.Indicators;
 /// </summary>
 public class SmmaList : BufferList<SmmaResult>, IIncrementFromChain, ISmma
 {
-    private double? _previousSmma;
     private readonly Queue<double> _buffer;
+    private double _previousSmma = double.NaN;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="SmmaList"/> class.
@@ -21,7 +21,6 @@ public class SmmaList : BufferList<SmmaResult>, IIncrementFromChain, ISmma
         LookbackPeriods = lookbackPeriods;
 
         _buffer = new Queue<double>(lookbackPeriods);
-        _previousSmma = null;
 
         Name = $"SMMA({lookbackPeriods})";
     }
@@ -52,16 +51,12 @@ public class SmmaList : BufferList<SmmaResult>, IIncrementFromChain, ISmma
             return;
         }
 
-        double smma = _previousSmma is null
-
-            // re/initialize as SMA
+        // re/initialize as SMA after warmup or a NaN gap
+        _previousSmma = double.IsNaN(_previousSmma)
             ? _buffer.Average(LookbackPeriods)
+            : Smma.Increment(LookbackPeriods, _previousSmma, value);
 
-            // normal SMMA calculation
-            : ((_previousSmma.Value * (LookbackPeriods - 1)) + value) / LookbackPeriods;
-
-        _previousSmma = smma.NaN2Null();
-        AddInternal(new SmmaResult(timestamp, _previousSmma));
+        AddInternal(new SmmaResult(timestamp, _previousSmma.NaN2Null()));
     }
 
     /// <inheritdoc />
@@ -87,7 +82,7 @@ public class SmmaList : BufferList<SmmaResult>, IIncrementFromChain, ISmma
     {
         base.Clear();
         _buffer.Clear();
-        _previousSmma = null;
+        _previousSmma = double.NaN;
     }
 }
 
