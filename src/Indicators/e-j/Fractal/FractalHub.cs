@@ -35,7 +35,6 @@ public class FractalHub
         EndType = endType;
         Name = $"FRACTAL({leftSpan},{rightSpan},{endType.ToString().ToUpperInvariant()})";
 
-        // Validate cache size for warmup requirements
         int requiredWarmup = leftSpan + rightSpan + 1;
         ValidateCacheSize(requiredWarmup, Name);
 
@@ -58,26 +57,21 @@ public class FractalHub
 
         lock (CacheLock)
         {
-            // First, add the current item
             base.OnAdd(item, notify, indexHint);
 
-            // For forward-looking indicators, we need to recalculate the position
-            // that now has sufficient right context (i - RightSpan)
+            // the bar RightSpan back now has its full right wing
             int i = indexHint ?? ProviderCache.IndexOf(item, true);
             int targetIndex = i - RightSpan;
 
-            // Only recalculate if the target position is valid and needs calculation
             if (targetIndex >= LeftSpan && targetIndex < Cache.Count)
             {
                 FractalResult existing = Cache[targetIndex];
 
-                // Only recalculate if the result was previously null (insufficient context)
                 if (existing.FractalBear is null && existing.FractalBull is null)
                 {
                     (FractalResult updated, int _) = ToIndicator(ProviderCache[targetIndex], targetIndex);
                     Cache[targetIndex] = updated;
 
-                    // Notify observers if a fractal was actually found and notify is enabled
                     if (notify && (updated.FractalBear is not null || updated.FractalBull is not null))
                     {
                         NotifyObserversOnRebuild(updated.Timestamp);
@@ -94,56 +88,14 @@ public class FractalHub
         ArgumentNullException.ThrowIfNull(item);
 
         int i = indexHint ?? ProviderCache.IndexOf(item, true);
-
-        // For Fractal, we calculate the value for the CURRENT bar (at index i)
-        // but we need to check if we have sufficient left AND right context
-        // Series logic: i + 1 > leftSpan && i + 1 <= length - rightSpan
-
         int length = ProviderCache.Count;
-        decimal? fractalBear = null;
-        decimal? fractalBull = null;
 
-        // Can we calculate fractal for the bar at index i?
-        // We need LeftSpan bars before it and RightSpan bars after it
-        if (i + 1 > LeftSpan && i + 1 <= length - RightSpan)
-        {
-            IBar center = ProviderCache[i];
-            bool isHigh = true;
-            bool isLow = true;
+        (decimal? fractalBear, decimal? fractalBull)
+            = i + 1 > LeftSpan && i + 1 <= length - RightSpan
+            ? Fractal.Evaluate(ProviderCache, i, LeftSpan, RightSpan, EndType)
+            : (null, null);
 
-            decimal evalHigh = EndType == EndType.Close ? center.Close : center.High;
-            decimal evalLow = EndType == EndType.Close ? center.Close : center.Low;
-
-            // Compare center with wings (both left and right)
-            for (int p = i - LeftSpan; p <= i + RightSpan; p++)
-            {
-                // Skip center
-                if (p == i)
-                {
-                    continue;
-                }
-
-                IBar wing = ProviderCache[p];
-                decimal wingHigh = EndType == EndType.Close ? wing.Close : wing.High;
-                decimal wingLow = EndType == EndType.Close ? wing.Close : wing.Low;
-
-                if (evalHigh <= wingHigh)
-                {
-                    isHigh = false;
-                }
-
-                if (evalLow >= wingLow)
-                {
-                    isLow = false;
-                }
-            }
-
-            fractalBear = isHigh ? evalHigh : null;
-            fractalBull = isLow ? evalLow : null;
-        }
-
-        // Create result for the current bar
-        FractalResult result = new(ProviderCache[i].Timestamp, fractalBear, fractalBull);
+        FractalResult result = new(item.Timestamp, fractalBear, fractalBull);
 
         return (result, i);
     }

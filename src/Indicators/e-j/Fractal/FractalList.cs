@@ -5,7 +5,7 @@ namespace FacioQuo.Stock.Indicators;
 /// </summary>
 public class FractalList : BufferList<FractalResult>, IIncrementFromBar, IFractal
 {
-    private readonly List<FractalBuffer> _bars;
+    private readonly List<IBar> _bars;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="FractalList"/> class.
@@ -69,71 +69,29 @@ public class FractalList : BufferList<FractalResult>, IIncrementFromBar, IFracta
     {
         ArgumentNullException.ThrowIfNull(bar);
 
-        // store the bar
-        _bars.Add(new FractalBuffer(
-            bar.High,
-            bar.Low,
-            bar.Close,
-            bar.Timestamp));
-
         // keep only the bars one fractal window needs, whatever MaxListSize is
+        _bars.Add(bar);
         if (_bars.Count > LeftSpan + RightSpan + 1)
         {
             _bars.RemoveAt(0);
         }
 
-        // always add a result (initially null)
         AddInternal(new FractalResult(bar.Timestamp, null, null));
 
-        // Calculate fractal for the bar that just became calculable (if any),
-        // at a position that counts pruned results
-        // Previous fractals are already correct from earlier calls
+        // decide the bar that now has its full right wing; positions count pruned results
         int centerPosition = TotalCount - RightSpan - 1;
-
-        // Only calculate if this position has a full left wing
-        if (centerPosition >= LeftSpan)
+        if (centerPosition < LeftSpan)
         {
-            int i = _bars.Count - RightSpan - 1;
-            FractalBuffer center = _bars[i];
-            bool isHigh = true;
-            bool isLow = true;
+            return;
+        }
 
-            decimal evalHigh = EndType == EndType.Close ? center.Close : center.High;
-            decimal evalLow = EndType == EndType.Close ? center.Close : center.Low;
+        int i = _bars.Count - RightSpan - 1;
+        (decimal? fractalBear, decimal? fractalBull) = Fractal.Evaluate(_bars, i, LeftSpan, RightSpan, EndType);
 
-            // compare with wings
-            for (int p = i - LeftSpan; p <= i + RightSpan; p++)
-            {
-                // skip center
-                if (p == i)
-                {
-                    continue;
-                }
-
-                FractalBuffer wing = _bars[p];
-                decimal wingHigh = EndType == EndType.Close ? wing.Close : wing.High;
-                decimal wingLow = EndType == EndType.Close ? wing.Close : wing.Low;
-
-                if (evalHigh <= wingHigh)
-                {
-                    isHigh = false;
-                }
-
-                if (evalLow >= wingLow)
-                {
-                    isLow = false;
-                }
-            }
-
-            decimal? fractalBear = isHigh ? evalHigh : null;
-            decimal? fractalBull = isLow ? evalLow : null;
-
-            // update the result for the center bar, unless it was pruned
-            int resultIndex = centerPosition - PrunedCount;
-            if (resultIndex >= 0)
-            {
-                UpdateInternal(resultIndex, new FractalResult(center.Timestamp, fractalBear, fractalBull));
-            }
+        int resultIndex = centerPosition - PrunedCount;
+        if (resultIndex >= 0)
+        {
+            UpdateInternal(resultIndex, new FractalResult(_bars[i].Timestamp, fractalBear, fractalBull));
         }
     }
 
@@ -153,18 +111,6 @@ public class FractalList : BufferList<FractalResult>, IIncrementFromBar, IFracta
     {
         base.Clear();
         _bars.Clear();
-    }
-
-    internal class FractalBuffer(
-        decimal high,
-        decimal low,
-        decimal close,
-        DateTime timestamp)
-    {
-        internal decimal High { get; init; } = high;
-        internal decimal Low { get; init; } = low;
-        internal decimal Close { get; init; } = close;
-        internal DateTime Timestamp { get; init; } = timestamp;
     }
 }
 
