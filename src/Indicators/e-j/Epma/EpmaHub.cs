@@ -55,13 +55,6 @@ public class EpmaHub
     }
 
     /// <inheritdoc/>
-    /// <remarks>
-    /// Nothing to restore: each result reads only its own Slope result, and the
-    /// prune offset must survive rollbacks.
-    /// </remarks>
-    protected override void RollbackState(int restoreIndex) { }
-
-    /// <inheritdoc/>
     protected override void PruneState(DateTime toTimestamp)
     {
         globalIndexOffset += lastCacheSize - Cache.Count;
