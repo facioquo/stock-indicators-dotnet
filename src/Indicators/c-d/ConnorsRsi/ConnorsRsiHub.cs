@@ -117,7 +117,6 @@ public class ConnorsRsiHub
             streakBuffer.Add(currentStreak);
         }
 
-        // RSI of streak, as the static series runs RSI over the streak values
         double? rsiStreak = UpdateStreakRsi(i, currentStreak);
 
         // Calculate gain for percent rank
