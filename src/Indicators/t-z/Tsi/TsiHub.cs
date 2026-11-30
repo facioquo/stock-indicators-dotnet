@@ -75,108 +75,14 @@ public class TsiHub
         ArgumentNullException.ThrowIfNull(item);
         int i = indexHint ?? ProviderCache.IndexOf(item, true);
 
-        double currentValue = item.Value;
-
-        // Handle first period
+        // first period has no price change
         if (_isFirstPeriod)
         {
-            _prevValue = currentValue;
-            _isFirstPeriod = false;
-            _cs1History.Add(double.NaN);
-            _as1History.Add(double.NaN);
+            _ = Increment(i, item.Value);
             return (new TsiResult(item.Timestamp), i);
         }
 
-        // Price change
-        double change = currentValue - _prevValue;
-        double absChange = Math.Abs(change);
-        _prevValue = currentValue;
-
-        // Calculate first smoothing (EMA of price change)
-        double cs1;
-        double as1;
-
-        // re/initialize first smoothing
-        if (double.IsNaN(_prevCs1) && i >= LookbackPeriods)
-        {
-            // Initialize first smoothing with SMA
-            double sumC = 0;
-            double sumA = 0;
-
-            for (int p = i - LookbackPeriods + 1; p <= i; p++)
-            {
-                double pValue = ProviderCache[p].Value;
-                double pPrevValue = ProviderCache[p - 1].Value;
-                double pChange = pValue - pPrevValue;
-                sumC += pChange;
-                sumA += Math.Abs(pChange);
-            }
-
-            cs1 = sumC / LookbackPeriods;
-            as1 = sumA / LookbackPeriods;
-            _prevCs1 = cs1;
-            _prevAs1 = as1;
-        }
-        // normal first smoothing
-        else if (!double.IsNaN(_prevCs1))
-        {
-            cs1 = ((change - _prevCs1) * mult1) + _prevCs1;
-            as1 = ((absChange - _prevAs1) * mult1) + _prevAs1;
-            _prevCs1 = cs1;
-            _prevAs1 = as1;
-        }
-        else
-        {
-            cs1 = double.NaN;
-            as1 = double.NaN;
-        }
-
-        // Store in history for second smoothing initialization
-        _cs1History.Add(cs1);
-        _as1History.Add(as1);
-
-        // Calculate second smoothing (EMA of first EMA)
-        double cs2;
-        double as2;
-
-        // re/initialize second smoothing
-        if (double.IsNaN(_prevCs2) && i >= SmoothPeriods && !double.IsNaN(cs1))
-        {
-            // Initialize second smoothing with SMA from history
-            double sumCs = 0;
-            double sumAs = 0;
-
-            for (int p = i - SmoothPeriods + 1; p <= i; p++)
-            {
-                sumCs += _cs1History[p];
-                sumAs += _as1History[p];
-            }
-
-            cs2 = sumCs / SmoothPeriods;
-            as2 = sumAs / SmoothPeriods;
-            _prevCs2 = cs2;
-            _prevAs2 = as2;
-        }
-        // normal second smoothing
-        else if (!double.IsNaN(_prevCs2) && !double.IsNaN(cs1))
-        {
-            cs2 = ((cs1 - _prevCs2) * mult2) + _prevCs2;
-            as2 = ((as1 - _prevAs2) * mult2) + _prevAs2;
-            _prevCs2 = cs2;
-            _prevAs2 = as2;
-        }
-        else
-        {
-            cs2 = double.NaN;
-            as2 = double.NaN;
-        }
-
-        // Calculate TSI
-        double tsi = as2 != 0
-            ? 100d * (cs2 / as2)
-            : double.NaN;
-
-        // Calculate signal line
+        double tsi = Increment(i, item.Value);
         double signal = CalculateSignal(i, tsi);
 
         // Candidate result
@@ -188,35 +94,111 @@ public class TsiHub
         return (r, i);
     }
 
+    /// <summary>
+    /// Advances both smoothings by one period. Each re-initializes as an SMA
+    /// after warmup or a NaN gap, as in the static series, and is an EMA otherwise.
+    /// </summary>
+    /// <param name="i">Index of the period in the provider cache.</param>
+    /// <param name="currentValue">Value for the period.</param>
+    /// <returns>The TSI value, or NaN while incalculable.</returns>
+    private double Increment(int i, double currentValue)
+    {
+        if (_isFirstPeriod)
+        {
+            _prevValue = currentValue;
+            _isFirstPeriod = false;
+            _cs1History.Add(double.NaN);
+            _as1History.Add(double.NaN);
+            return double.NaN;
+        }
+
+        // price change, NaN when either value is NaN
+        double change = currentValue - _prevValue;
+        double absChange = Math.Abs(change);
+        _prevValue = currentValue;
+
+        // first smoothing (EMA of price change)
+        if (double.IsNaN(_prevCs1) && i >= LookbackPeriods)
+        {
+            double sumC = 0;
+            double sumA = 0;
+
+            for (int p = i - LookbackPeriods + 1; p <= i; p++)
+            {
+                double pChange = ProviderCache[p].Value - ProviderCache[p - 1].Value;
+                sumC += pChange;
+                sumA += Math.Abs(pChange);
+            }
+
+            _prevCs1 = sumC / LookbackPeriods;
+            _prevAs1 = sumA / LookbackPeriods;
+        }
+        else
+        {
+            _prevCs1 = ((change - _prevCs1) * mult1) + _prevCs1;
+            _prevAs1 = ((absChange - _prevAs1) * mult1) + _prevAs1;
+        }
+
+        _cs1History.Add(_prevCs1);
+        _as1History.Add(_prevAs1);
+
+        // second smoothing (EMA of first EMA)
+        if (double.IsNaN(_prevCs2) && i >= SmoothPeriods)
+        {
+            double sumCs = 0;
+            double sumAs = 0;
+
+            for (int p = i - SmoothPeriods + 1; p <= i; p++)
+            {
+                sumCs += _cs1History[p];
+                sumAs += _as1History[p];
+            }
+
+            _prevCs2 = sumCs / SmoothPeriods;
+            _prevAs2 = sumAs / SmoothPeriods;
+        }
+        else
+        {
+            _prevCs2 = ((_prevCs1 - _prevCs2) * mult2) + _prevCs2;
+            _prevAs2 = ((_prevAs1 - _prevAs2) * mult2) + _prevAs2;
+        }
+
+        return _prevAs2 != 0
+            ? 100d * (_prevCs2 / _prevAs2)
+            : double.NaN;
+    }
+
     private double CalculateSignal(int index, double tsi)
     {
-        if (SignalPeriods > 1)
-        {
-            // re/initialize signal
-            if (double.IsNaN(_prevSignal) && index > SignalPeriods)
-            {
-                double sum = tsi;
-                for (int p = index - SignalPeriods + 1; p < index; p++)
-                {
-                    sum += Cache[p].Tsi.Null2NaN();
-                }
-
-                _prevSignal = sum / SignalPeriods;
-                return _prevSignal;
-            }
-            // normal signal
-            else if (!double.IsNaN(_prevSignal) && !double.IsNaN(tsi))
-            {
-                _prevSignal = ((tsi - _prevSignal) * multS) + _prevSignal;
-                return _prevSignal;
-            }
-        }
-        else if (SignalPeriods == 1)
+        if (SignalPeriods == 1)
         {
             return tsi;
         }
 
-        return double.NaN;
+        if (SignalPeriods < 1)
+        {
+            return double.NaN;
+        }
+
+        // re/initialize signal as SMA: current TSI first, then prior values, in Series order
+        if (double.IsNaN(_prevSignal) && index > SignalPeriods)
+        {
+            double sum = tsi;
+            for (int p = index - SignalPeriods + 1; p < index; p++)
+            {
+                sum += Cache[p].Tsi.Null2NaN();
+            }
+
+            _prevSignal = sum / SignalPeriods;
+        }
+
+        // normal signal, NaN across a gap
+        else
+        {
+            _prevSignal = ((tsi - _prevSignal) * multS) + _prevSignal;
+        }
+
+        return _prevSignal;
     }
 
     /// <inheritdoc/>
@@ -239,135 +221,12 @@ public class TsiHub
             return;
         }
 
-        for (int i = 0; i <= restoreIndex; i++)
+        // replay the same steps as ToIndicator
+        _ = Increment(0, ProviderCache[0].Value);
+
+        for (int i = 1; i <= restoreIndex; i++)
         {
-            IReusable item = ProviderCache[i];
-            double currentValue = item.Value;
-
-            // Handle first period
-            if (_isFirstPeriod)
-            {
-                _prevValue = currentValue;
-                _isFirstPeriod = false;
-                _cs1History.Add(double.NaN);
-                _as1History.Add(double.NaN);
-                continue;
-            }
-
-            // Price change
-            double change = currentValue - _prevValue;
-            double absChange = Math.Abs(change);
-            _prevValue = currentValue;
-
-            // Calculate first smoothing (EMA of price change)
-            double cs1;
-            double as1;
-
-            // re/initialize first smoothing
-            if (double.IsNaN(_prevCs1) && i >= LookbackPeriods)
-            {
-                double sumC = 0;
-                double sumA = 0;
-
-                for (int p = i - LookbackPeriods + 1; p <= i; p++)
-                {
-                    double pValue = ProviderCache[p].Value;
-                    double pPrevValue = ProviderCache[p - 1].Value;
-                    double pChange = pValue - pPrevValue;
-                    sumC += pChange;
-                    sumA += Math.Abs(pChange);
-                }
-
-                cs1 = sumC / LookbackPeriods;
-                as1 = sumA / LookbackPeriods;
-                _prevCs1 = cs1;
-                _prevAs1 = as1;
-            }
-            // normal first smoothing
-            else if (!double.IsNaN(_prevCs1))
-            {
-                cs1 = ((change - _prevCs1) * mult1) + _prevCs1;
-                as1 = ((absChange - _prevAs1) * mult1) + _prevAs1;
-                _prevCs1 = cs1;
-                _prevAs1 = as1;
-            }
-            else
-            {
-                cs1 = double.NaN;
-                as1 = double.NaN;
-            }
-
-            // Store in history
-            _cs1History.Add(cs1);
-            _as1History.Add(as1);
-
-            // Calculate second smoothing (EMA of first EMA)
-            double cs2;
-            double as2;
-
-            // re/initialize second smoothing
-            if (double.IsNaN(_prevCs2) && i >= SmoothPeriods && !double.IsNaN(cs1))
-            {
-                // Initialize second smoothing with SMA from history
-                double sumCs = 0;
-                double sumAs = 0;
-
-                for (int p = i - SmoothPeriods + 1; p <= i; p++)
-                {
-                    sumCs += _cs1History[p];
-                    sumAs += _as1History[p];
-                }
-
-                cs2 = sumCs / SmoothPeriods;
-                as2 = sumAs / SmoothPeriods;
-                _prevCs2 = cs2;
-                _prevAs2 = as2;
-            }
-            // normal second smoothing
-            else if (!double.IsNaN(_prevCs2) && !double.IsNaN(cs1))
-            {
-                cs2 = ((cs1 - _prevCs2) * mult2) + _prevCs2;
-                as2 = ((as1 - _prevAs2) * mult2) + _prevAs2;
-                _prevCs2 = cs2;
-                _prevAs2 = as2;
-            }
-            else
-            {
-                cs2 = double.NaN;
-                as2 = double.NaN;
-            }
-
-            // Calculate TSI (needed for signal calculation)
-            double tsi = as2 != 0
-                ? 100d * (cs2 / as2)
-                : double.NaN;
-
-            // Calculate signal line (need to rebuild for state restoration)
-            if (SignalPeriods > 1)
-            {
-                if (double.IsNaN(_prevSignal) && i > SignalPeriods && !double.IsNaN(tsi))
-                {
-                    // We need to look back in Cache to get previous TSI values
-                    double sum = tsi;
-                    for (int p = i - SignalPeriods + 1; p < i; p++)
-                    {
-                        if (p >= 0 && p < Cache.Count)
-                        {
-                            sum += Cache[p].Tsi.Null2NaN();
-                        }
-                    }
-
-                    _prevSignal = sum / SignalPeriods;
-                }
-                else if (!double.IsNaN(_prevSignal) && !double.IsNaN(tsi))
-                {
-                    _prevSignal = ((tsi - _prevSignal) * multS) + _prevSignal;
-                }
-            }
-            else if (SignalPeriods == 1)
-            {
-                _prevSignal = tsi;
-            }
+            _ = CalculateSignal(i, Increment(i, ProviderCache[i].Value));
         }
     }
 }

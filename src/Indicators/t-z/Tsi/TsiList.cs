@@ -79,17 +79,22 @@ public class TsiList : BufferList<TsiResult>, IIncrementFromChain, ITsi
     /// <inheritdoc />
     public void Add(DateTime timestamp, double value)
     {
-        // Skip first period
-        if (double.IsNaN(_prevValue))
+        int i = TotalCount;
+
+        // skip first period
+        if (i == 0)
         {
             _prevValue = value;
             _changeHistory.Add(double.NaN);
             _absChangeHistory.Add(double.NaN);
+            _cs1History.Add(double.NaN);
+            _as1History.Add(double.NaN);
+            _tsiHistory.Add(double.NaN);
             AddInternal(new TsiResult(timestamp));
             return;
         }
 
-        // Calculate price change
+        // price change, NaN when either value is NaN
         double c = value - _prevValue;
         double a = Math.Abs(c);
         _prevValue = value;
@@ -97,13 +102,9 @@ public class TsiList : BufferList<TsiResult>, IIncrementFromChain, ITsi
         _changeHistory.Add(c);
         _absChangeHistory.Add(a);
 
-        // Calculate first smoothing (EMA)
-        double cs1 = double.NaN;
-        double as1 = double.NaN;
-
-        if (double.IsNaN(_prevCs1) && _changeHistory.Count >= LookbackPeriods)
+        // first smoothing: re/initialize as SMA after warmup or a NaN gap, else EMA
+        if (double.IsNaN(_prevCs1) && i >= LookbackPeriods)
         {
-            // Initialize first smoothing with SMA
             double sumC = 0;
             double sumA = 0;
 
@@ -113,30 +114,21 @@ public class TsiList : BufferList<TsiResult>, IIncrementFromChain, ITsi
                 sumA += _absChangeHistory[p];
             }
 
-            cs1 = sumC / LookbackPeriods;
-            as1 = sumA / LookbackPeriods;
-            _prevCs1 = cs1;
-            _prevAs1 = as1;
+            _prevCs1 = sumC / LookbackPeriods;
+            _prevAs1 = sumA / LookbackPeriods;
         }
-        else if (!double.IsNaN(_prevCs1))
+        else
         {
-            // Continue with EMA
-            cs1 = ((c - _prevCs1) * _mult1) + _prevCs1;
-            as1 = ((a - _prevAs1) * _mult1) + _prevAs1;
-            _prevCs1 = cs1;
-            _prevAs1 = as1;
+            _prevCs1 = ((c - _prevCs1) * _mult1) + _prevCs1;
+            _prevAs1 = ((a - _prevAs1) * _mult1) + _prevAs1;
         }
 
-        _cs1History.Add(cs1);
-        _as1History.Add(as1);
+        _cs1History.Add(_prevCs1);
+        _as1History.Add(_prevAs1);
 
-        // Calculate second smoothing (EMA of first EMA)
-        double cs2 = double.NaN;
-        double as2 = double.NaN;
-
-        if (double.IsNaN(_prevCs2) && !double.IsNaN(cs1) && _cs1History.Count >= SmoothPeriods)
+        // second smoothing: the same, over the first smoothing
+        if (double.IsNaN(_prevCs2) && i >= SmoothPeriods)
         {
-            // Initialize second smoothing with SMA
             double sumCs = 0;
             double sumAs = 0;
 
@@ -146,74 +138,39 @@ public class TsiList : BufferList<TsiResult>, IIncrementFromChain, ITsi
                 sumAs += _as1History[p];
             }
 
-            cs2 = sumCs / SmoothPeriods;
-            as2 = sumAs / SmoothPeriods;
-            _prevCs2 = cs2;
-            _prevAs2 = as2;
+            _prevCs2 = sumCs / SmoothPeriods;
+            _prevAs2 = sumAs / SmoothPeriods;
         }
-        else if (!double.IsNaN(_prevCs2) && !double.IsNaN(cs1))
+        else
         {
-            // Continue with EMA
-            cs2 = ((cs1 - _prevCs2) * _mult2) + _prevCs2;
-            as2 = ((as1 - _prevAs2) * _mult2) + _prevAs2;
-            _prevCs2 = cs2;
-            _prevAs2 = as2;
+            _prevCs2 = ((_prevCs1 - _prevCs2) * _mult2) + _prevCs2;
+            _prevAs2 = ((_prevAs1 - _prevAs2) * _mult2) + _prevAs2;
         }
 
-        // Calculate TSI
-        double tsi = as2 != 0
-            ? 100d * (cs2 / as2)
+        // true strength index
+        double tsi = _prevAs2 != 0
+            ? 100d * (_prevCs2 / _prevAs2)
             : double.NaN;
 
-        _tsiHistory.Add(tsi);
-
-        // Calculate signal line (EMA of TSI)
+        // signal line (EMA of TSI)
         double signal;
 
         if (SignalPeriods > 1)
         {
-            if (double.IsNaN(_prevSignal) && TotalCount > SignalPeriods && !double.IsNaN(tsi))
+            if (double.IsNaN(_prevSignal) && i > SignalPeriods)
             {
-                // Check if we have enough non-NaN TSI values (last signalPeriods values including current)
-                bool hasEnoughValues = _tsiHistory.Count >= SignalPeriods;
-
-                if (hasEnoughValues)
+                // re/initialize as SMA: current TSI first, then prior values, in Series order
+                double sum = tsi;
+                for (int p = _tsiHistory.Count - SignalPeriods + 1; p < _tsiHistory.Count; p++)
                 {
-                    for (int p = _tsiHistory.Count - SignalPeriods; p < _tsiHistory.Count; p++)
-                    {
-                        if (double.IsNaN(_tsiHistory[p]))
-                        {
-                            hasEnoughValues = false;
-                            break;
-                        }
-                    }
+                    sum += _tsiHistory[p];
                 }
 
-                if (hasEnoughValues)
-                {
-                    // Initialize signal with SMA matching Series implementation order
-                    // Add current TSI first, then previous values
-                    double sum = tsi;
-                    for (int p = _tsiHistory.Count - SignalPeriods; p < _tsiHistory.Count - 1; p++)
-                    {
-                        sum += _tsiHistory[p];
-                    }
-
-                    signal = sum / SignalPeriods;
-                }
-                else
-                {
-                    signal = double.NaN;
-                }
-            }
-            else if (!double.IsNaN(_prevSignal) && !double.IsNaN(tsi))
-            {
-                // Continue with EMA
-                signal = ((tsi - _prevSignal) * _multS) + _prevSignal;
+                signal = sum / SignalPeriods;
             }
             else
             {
-                signal = double.NaN;
+                signal = ((tsi - _prevSignal) * _multS) + _prevSignal;
             }
         }
         else
@@ -223,14 +180,13 @@ public class TsiList : BufferList<TsiResult>, IIncrementFromChain, ITsi
                 : double.NaN;
         }
 
+        _tsiHistory.Add(tsi);
         _prevSignal = signal;
 
-        TsiResult result = new(
+        AddInternal(new TsiResult(
             Timestamp: timestamp,
             Tsi: tsi.NaN2Null(),
-            Signal: signal.NaN2Null());
-
-        AddInternal(result);
+            Signal: signal.NaN2Null()));
     }
 
     /// <inheritdoc />

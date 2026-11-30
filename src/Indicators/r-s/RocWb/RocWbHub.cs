@@ -9,7 +9,7 @@ public class RocWbHub
     private readonly double k;
     private double prevEma = double.NaN;
     private readonly Queue<double> rocSqBuffer;
-    private readonly Queue<double> rocEmaInitBuffer;
+    private readonly Queue<double> rocEmaBuffer;
 
     internal RocWbHub(
         IChainProvider<IReusable> provider,
@@ -23,7 +23,7 @@ public class RocWbHub
         StdDevPeriods = stdDevPeriods;
         k = 2d / (emaPeriods + 1);
         rocSqBuffer = new Queue<double>(stdDevPeriods);
-        rocEmaInitBuffer = new Queue<double>(emaPeriods);
+        rocEmaBuffer = new Queue<double>(emaPeriods);
         Name = $"ROCWB({lookbackPeriods},{emaPeriods},{stdDevPeriods})";
 
         // Validate cache size for warmup requirements
@@ -51,91 +51,18 @@ public class RocWbHub
 
         int i = indexHint ?? ProviderCache.IndexOf(item, true);
 
-        // Calculate ROC
-        double roc;
-        if (i >= LookbackPeriods)
-        {
-            IReusable back = ProviderCache[i - LookbackPeriods];
-            roc = back.Value != 0
-                ? 100d * (item.Value - back.Value) / back.Value
-                : double.NaN;
-        }
-        else
-        {
-            roc = double.NaN;
-        }
+        double roc = Roc(i);
 
-        // Update the ROC squared buffer for std dev calculation
-        double rocSq = roc * roc;
-        if (!double.IsNaN(roc))
-        {
-            if (rocSqBuffer.Count >= StdDevPeriods)
-            {
-                rocSqBuffer.Dequeue();
-            }
-
-            rocSqBuffer.Enqueue(rocSq);
-        }
-
-        // Calculate EMA of ROC
-        double rocEma;
-        if (double.IsNaN(prevEma))
-        {
-            // Accumulate ROC values for initial EMA calculation
-            if (!double.IsNaN(roc))
-            {
-                if (rocEmaInitBuffer.Count >= EmaPeriods)
-                {
-                    rocEmaInitBuffer.Dequeue();
-                }
-
-                rocEmaInitBuffer.Enqueue(roc);
-            }
-
-            // Initialize EMA with SMA when we have enough values
-            if (rocEmaInitBuffer.Count >= EmaPeriods)
-            {
-                double sum = 0;
-                foreach (double value in rocEmaInitBuffer)
-                {
-                    sum += value;
-                }
-
-                rocEma = sum / rocEmaInitBuffer.Count;
-            }
-            else
-            {
-                rocEma = double.NaN;
-            }
-        }
-        else
-        {
-            // Normal EMA calculation
-            rocEma = Ema.Increment(k, prevEma, roc);
-        }
-
-        prevEma = rocEma;
-
-        // Calculate RMS deviation bands
-        double? rocDev = null;
-        if (rocSqBuffer.Count >= StdDevPeriods)
-        {
-            double sumSq = 0;
-            foreach (double value in rocSqBuffer)
-            {
-                sumSq += value;
-            }
-
-            rocDev = Math.Sqrt(sumSq / StdDevPeriods).NaN2Null();
-        }
+        (double rocEma, double rocDev) = RocWb.Increment(
+            rocEmaBuffer, rocSqBuffer, ref prevEma, roc, k, EmaPeriods, StdDevPeriods);
 
         // candidate result
         RocWbResult r = new(
             Timestamp: item.Timestamp,
             Roc: roc.NaN2Null(),
             RocEma: rocEma.NaN2Null(),
-            UpperBand: rocDev,
-            LowerBand: rocDev.HasValue ? -rocDev.Value : null);
+            UpperBand: rocDev.NaN2Null(),
+            LowerBand: (-rocDev).NaN2Null());
 
         return (r, i);
     }
@@ -146,83 +73,33 @@ public class RocWbHub
         // Clear state
         prevEma = double.NaN;
         rocSqBuffer.Clear();
-        rocEmaInitBuffer.Clear();
-
-        if (restoreIndex < 0)
-        {
-            return;
-        }
+        rocEmaBuffer.Clear();
 
         // Replay state up to restoreIndex
         for (int p = 0; p <= restoreIndex; p++)
         {
-            IReusable current = ProviderCache[p];
-
-            // Calculate ROC
-            double roc;
-            if (p >= LookbackPeriods)
-            {
-                IReusable back = ProviderCache[p - LookbackPeriods];
-                roc = back.Value != 0
-                    ? 100d * (current.Value - back.Value) / back.Value
-                    : double.NaN;
-            }
-            else
-            {
-                roc = double.NaN;
-            }
-
-            // Update ROC squared buffer
-            double rocSq = roc * roc;
-            if (!double.IsNaN(roc))
-            {
-                if (rocSqBuffer.Count >= StdDevPeriods)
-                {
-                    rocSqBuffer.Dequeue();
-                }
-
-                rocSqBuffer.Enqueue(rocSq);
-            }
-
-            // Calculate EMA of ROC
-            double rocEma;
-            if (double.IsNaN(prevEma))
-            {
-                // Accumulate ROC values for initial EMA calculation
-                if (!double.IsNaN(roc))
-                {
-                    if (rocEmaInitBuffer.Count >= EmaPeriods)
-                    {
-                        rocEmaInitBuffer.Dequeue();
-                    }
-
-                    rocEmaInitBuffer.Enqueue(roc);
-                }
-
-                // Initialize EMA with SMA when we have enough values
-                if (rocEmaInitBuffer.Count >= EmaPeriods)
-                {
-                    double sum = 0;
-                    foreach (double value in rocEmaInitBuffer)
-                    {
-                        sum += value;
-                    }
-
-                    rocEma = sum / rocEmaInitBuffer.Count;
-                }
-                else
-                {
-                    rocEma = double.NaN;
-                }
-            }
-            else
-            {
-                // Normal EMA calculation
-                rocEma = Ema.Increment(k, prevEma, roc);
-            }
-
-            prevEma = rocEma;
+            _ = RocWb.Increment(
+                rocEmaBuffer, rocSqBuffer, ref prevEma, Roc(p), k, EmaPeriods, StdDevPeriods);
         }
+    }
+
+    /// <summary>
+    /// Rate of change at a cache position, or NaN while incalculable.
+    /// </summary>
+    /// <param name="index">Position in the provider cache.</param>
+    /// <returns>Rate of change, in percent.</returns>
+    private double Roc(int index)
+    {
+        if (index < LookbackPeriods)
+        {
+            return double.NaN;
+        }
+
+        double back = ProviderCache[index - LookbackPeriods].Value;
+
+        return back != 0
+            ? 100d * (ProviderCache[index].Value - back) / back
+            : double.NaN;
     }
 }
 

@@ -9,6 +9,7 @@ public class StcList : BufferList<StcResult>, IIncrementFromChain, IStc
     private readonly Queue<double> _rawKBuffer = new(3);
     private CircularDoubleBuffer _macdBuffer;  // mutable struct: never readonly
     private int _index;  // position in the full series, capped once warmup ends
+    private int _sinceNaN = int.MaxValue; // periods since the latest NaN MACD
 
     /// <summary>
     /// Initializes a new instance of the <see cref="StcList"/> class.
@@ -71,19 +72,24 @@ public class StcList : BufferList<StcResult>, IIncrementFromChain, IStc
             _index++;
         }
 
-        if (!double.IsNaN(macd))
+        // a NaN MACD in the cycle window gives NaN, as in Series
+        if (double.IsNaN(macd))
+        {
+            _sinceNaN = 0;
+        }
+        else
         {
             _macdBuffer.Add(macd);
+
+            if (_sinceNaN < int.MaxValue)
+            {
+                _sinceNaN++;
+            }
         }
 
-        double rawK = double.NaN;
-        if (!double.IsNaN(macd) && _macdBuffer.IsFull)
-        {
-            double highHigh = _macdBuffer.GetMax();
-            double lowLow = _macdBuffer.GetMin();
-
-            rawK = Stc.RawK(macd, highHigh, lowLow);
-        }
+        double rawK = _sinceNaN >= CyclePeriods && _macdBuffer.IsFull
+            ? Stc.RawK(macd, _macdBuffer.GetMax(), _macdBuffer.GetMin())
+            : double.NaN;
 
         _rawKBuffer.Enqueue(rawK);
         if (_rawKBuffer.Count > 3)
@@ -132,6 +138,7 @@ public class StcList : BufferList<StcResult>, IIncrementFromChain, IStc
         _macdBuffer.Clear();
         _rawKBuffer.Clear();
         _index = 0;
+        _sinceNaN = int.MaxValue;
     }
     /// <summary>
     /// Overrides list pruning to synchronize the nested child lists.
