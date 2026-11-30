@@ -60,20 +60,20 @@ public class SuperTrendHubTests : StreamHubTestBase, ITestBarObserver
     {
         const int maxCacheSize = 11;
         IReadOnlyList<Bar> bars = Bars.Take(100).ToList();
-        IReadOnlyList<SuperTrendResult> expected = bars
-            .ToSuperTrend(10, 3)
-            .TakeLast(maxCacheSize)
-            .ToList();
 
         BarHub barHub = new(maxCacheSize);
         SuperTrendHub observer = barHub.ToSuperTrendHub(10, 3);
 
-        foreach (Bar bar in bars)
+        for (int i = 0; i < bars.Count; i++)
         {
-            barHub.Add(bar);
-        }
+            barHub.Add(bars[i]);
 
-        observer.Results.IsExactly(expected);
+            observer.Results.IsExactly(bars
+                .Take(i + 1)
+                .ToList()
+                .ToSuperTrend(10, 3)
+                .TakeLast(maxCacheSize));
+        }
 
         observer.Unsubscribe();
         barHub.EndTransmission();

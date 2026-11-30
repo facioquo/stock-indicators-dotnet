@@ -49,7 +49,7 @@ public class VolatilityStopHub
             return (r, i);
         }
 
-        for (int p = LookbackPeriods; p < Math.Min(i, Cache.Count); p++)
+        for (int p = 0; p < Math.Min(i, Cache.Count); p++)
         {
             Cache[p] = Cache[p].Unset();
         }

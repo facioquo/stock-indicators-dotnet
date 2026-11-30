@@ -57,20 +57,21 @@ public class VolatilityStopHubTests : StreamHubTestBase, ITestBarObserver
     {
         const int maxCacheSize = 8;
         IReadOnlyList<Bar> bars = Bars.Take(100).ToList();
-        IReadOnlyList<VolatilityStopResult> expected = bars
-            .ToVolatilityStop(7, 3)
-            .TakeLast(maxCacheSize)
-            .ToList();
 
         BarHub barHub = new(maxCacheSize);
         VolatilityStopHub observer = barHub.ToVolatilityStopHub(7, 3);
 
-        foreach (Bar bar in bars)
+        // the first stop clears every earlier result, so compare after each bar
+        for (int i = 0; i < bars.Count; i++)
         {
-            barHub.Add(bar);
-        }
+            barHub.Add(bars[i]);
 
-        observer.Results.IsExactly(expected);
+            observer.Results.IsExactly(bars
+                .Take(i + 1)
+                .ToList()
+                .ToVolatilityStop(7, 3)
+                .TakeLast(maxCacheSize));
+        }
 
         observer.Unsubscribe();
         barHub.EndTransmission();
