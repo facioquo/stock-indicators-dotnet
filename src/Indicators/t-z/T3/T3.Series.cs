@@ -27,12 +27,7 @@ public static partial class T3
         List<T3Result> results = [with(length)];
 
         double k = 2d / (lookbackPeriods + 1);
-        double a = volumeFactor;
-
-        double c1 = -a * a * a;
-        double c2 = (3 * a * a) + (3 * a * a * a);
-        double c3 = (-6 * a * a) - (3 * a) - (3 * a * a * a);
-        double c4 = 1 + (3 * a) + (a * a * a) + (3 * a * a);
+        (double c1, double c2, double c3, double c4) = Coefficients(volumeFactor);
 
         double e1 = double.NaN;
         double e2 = double.NaN;
