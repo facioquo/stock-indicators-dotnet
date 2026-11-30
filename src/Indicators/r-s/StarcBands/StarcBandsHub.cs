@@ -6,7 +6,6 @@ namespace FacioQuo.Stock.Indicators;
 public class StarcBandsHub
     : StreamHub<IBar, StarcBandsResult>, IStarcBands
 {
-
     private double _prevAtr = double.NaN;
 
     internal StarcBandsHub(
@@ -22,10 +21,8 @@ public class StarcBandsHub
         AtrPeriods = atrPeriods;
         Name = $"STARCBANDS({smaPeriods},{multiplier},{atrPeriods})";
 
-        // Validate cache size for warmup requirements
         // ATR initialization accesses ProviderCache[p-1], requiring atrPeriods + 1 provider items.
-        int requiredWarmup = Math.Max(smaPeriods, atrPeriods + 1);
-        ValidateCacheSize(requiredWarmup, Name);
+        ValidateCacheSize(Math.Max(smaPeriods, atrPeriods + 1), Name);
 
         Reinitialize();
     }
@@ -38,154 +35,66 @@ public class StarcBandsHub
 
     /// <inheritdoc/>
     public int AtrPeriods { get; init; }
-    /// <inheritdoc/>
-    protected override void RollbackState(int restoreIndex)
-    {
-        // Reset ATR state
-        _prevAtr = double.NaN;
-
-        if (restoreIndex < 0)
-        {
-            return;
-        }
-
-        // Rebuild ATR state from cache
-        for (int i = 0; i <= restoreIndex; i++)
-        {
-            if (i == 0)
-            {
-                continue; // ATR starts at index 1
-            }
-
-            IBar item = ProviderCache[i];
-
-            if (i <= AtrPeriods)
-            {
-                // Initialize ATR: Sum TR from index 1 to AtrPeriods
-                if (i == AtrPeriods)
-                {
-                    double sumTr = 0;
-                    for (int p = 1; p <= AtrPeriods; p++)
-                    {
-                        sumTr += Tr.Increment(
-                            (double)ProviderCache[p].High,
-                            (double)ProviderCache[p].Low,
-                            (double)ProviderCache[p - 1].Close);
-                    }
-
-                    _prevAtr = sumTr / AtrPeriods;
-                }
-            }
-            else
-            {
-                // Incrementally update ATR using Wilder's smoothing
-                double tr = Tr.Increment(
-                    (double)item.High,
-                    (double)item.Low,
-                    (double)ProviderCache[i - 1].Close);
-
-                _prevAtr = ((_prevAtr * (AtrPeriods - 1)) + tr) / AtrPeriods;
-            }
-        }
-    }
-
-    /// <summary>
-    /// Calculates the simple moving average of Close prices.
-    /// </summary>
-    /// <param name="endIndex">Ending index for calculation</param>
-    /// <param name="periods">Number of periods</param>
-    private double CalculateSmaOfClose(int endIndex, int periods)
-    {
-        if (endIndex < periods - 1 || endIndex + 1 > ProviderCache.Count)
-        {
-            return double.NaN;
-        }
-
-        double sum = 0;
-        for (int i = endIndex - periods + 1; i <= endIndex; i++)
-        {
-            sum += (double)ProviderCache[i].Close;
-        }
-
-        return sum / periods;
-    }
 
     /// <inheritdoc/>
     protected override (StarcBandsResult result, int index)
         ToIndicator(IBar item, int? indexHint)
     {
         ArgumentNullException.ThrowIfNull(item);
-
         int i = indexHint ?? ProviderCache.IndexOf(item, true);
 
-        // Calculate SMA of Close
-        double sma = (i >= SmaPeriods - 1)
-            ? CalculateSmaOfClose(i, SmaPeriods)
-            : double.NaN;
+        _prevAtr = NextAtr(i);
 
-        // Calculate ATR
-        double atr;
-
-        if (i == 0)
-        {
-            atr = double.NaN;
-        }
-        else if (!double.IsNaN(_prevAtr))
-        {
-            // Calculate ATR normally using previous ATR
-            AtrResult atrResult = Atr.Increment(AtrPeriods, item, (double)ProviderCache[i - 1].Close, _prevAtr);
-            atr = atrResult.Atr ?? double.NaN;
-        }
-        else if (i >= AtrPeriods)
-        {
-            // Initialize ATR using same method as Series:
-            // Sum TR from index 1 to AtrPeriods, then incrementally update to current index
-            double sumTr = 0;
-
-            // Initial sum from index 1 to AtrPeriods (matching Series behavior)
-            for (int p = 1; p <= AtrPeriods; p++)
-            {
-                sumTr += Tr.Increment(
-                    (double)ProviderCache[p].High,
-                    (double)ProviderCache[p].Low,
-                    (double)ProviderCache[p - 1].Close);
-            }
-
-            double prevAtr = sumTr / AtrPeriods;
-
-            // Incrementally update ATR from AtrPeriods+1 to i
-            for (int p = AtrPeriods + 1; p <= i; p++)
-            {
-                double tr = Tr.Increment(
-                    (double)ProviderCache[p].High,
-                    (double)ProviderCache[p].Low,
-                    (double)ProviderCache[p - 1].Close);
-
-                prevAtr = ((prevAtr * (AtrPeriods - 1)) + tr) / AtrPeriods;
-            }
-
-            atr = prevAtr;
-        }
-        else
-        {
-            atr = double.NaN;
-        }
-
-        // Store current ATR for next iteration
-        _prevAtr = atr;
-
-        // Calculate bands - these will be null if SMA or ATR are NaN
-        double? atrSpan = atr.NaN2Null() * Multiplier;
-
-        StarcBandsResult r = new(
-            Timestamp: item.Timestamp,
-            UpperBand: sma.NaN2Null() + atrSpan,
-            Centerline: sma.NaN2Null(),
-            LowerBand: sma.NaN2Null() - atrSpan);
+        StarcBandsResult r = StarcBands.ToResult(
+            item.Timestamp,
+            Sma.Increment(ProviderCache, SmaPeriods, i).NaN2Null(),
+            _prevAtr.NaN2Null(),
+            Multiplier);
 
         return (r, i);
     }
 
+    /// <inheritdoc/>
+    protected override void RollbackState(int restoreIndex)
+    {
+        _prevAtr = double.NaN;
+
+        for (int i = 1; i <= restoreIndex; i++)
+        {
+            _prevAtr = NextAtr(i);
+        }
+    }
+
+    /// <summary>
+    /// Advances the ATR from <see cref="_prevAtr"/> to the period at <paramref name="i"/>,
+    /// seeded as the average TR of periods 1 through <see cref="AtrPeriods"/>, as in the Series.
+    /// </summary>
+    /// <param name="i">Provider index of the period.</param>
+    /// <returns>The ATR, or NaN during warmup.</returns>
+    private double NextAtr(int i)
+    {
+        if (i < AtrPeriods)
+        {
+            return double.NaN;
+        }
+
+        if (i > AtrPeriods)
+        {
+            IBar bar = ProviderCache[i];
+            return Atr.Increment(AtrPeriods, (double)bar.High, (double)bar.Low, (double)ProviderCache[i - 1].Close, _prevAtr);
+        }
+
+        double sumTr = 0;
+        for (int p = 1; p <= AtrPeriods; p++)
+        {
+            sumTr += Tr.Increment(
+                (double)ProviderCache[p].High,
+                (double)ProviderCache[p].Low,
+                (double)ProviderCache[p - 1].Close);
+        }
+
+        return sumTr / AtrPeriods;
+    }
 }
 
 public static partial class StarcBands
