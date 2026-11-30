@@ -6,12 +6,8 @@ namespace FacioQuo.Stock.Indicators;
 public class EpmaHub
     : ChainHub<SlopeResult, EpmaResult>, IEpma
 {
-    // Track how many items have been removed from the beginning
+    // provider items pruned so far, to keep X values at their absolute positions
     private int globalIndexOffset;
-
-    // Track how many unique items have been added (for deduplication)
-    private int itemsAdded;
-    private DateTime? lastSeenTimestamp;
     private int lastCacheSize;
 
     internal EpmaHub(
@@ -28,12 +24,6 @@ public class EpmaHub
         LookbackPeriods = lookbackPeriods;
         Name = $"EPMA({lookbackPeriods})";
 
-        // Initialize counters
-        globalIndexOffset = 0;
-        itemsAdded = 0;
-        lastSeenTimestamp = null;
-        lastCacheSize = 0;
-
         Reinitialize();
     }
 
@@ -43,10 +33,7 @@ public class EpmaHub
     /// <inheritdoc/>
     public override void OnAdd(SlopeResult item, bool notify, int? indexHint)
     {
-        // Call base to add the result to cache
         base.OnAdd(item, notify, indexHint);
-
-        // Track cache size for pruning detection
         lastCacheSize = Cache.Count;
     }
 
@@ -57,22 +44,8 @@ public class EpmaHub
         ArgumentNullException.ThrowIfNull(item);
         int i = indexHint ?? ProviderCache.IndexOf(item, true);
 
-        // Increment items added counter for new unique items only
-        bool isNewItem = item.Timestamp != lastSeenTimestamp;
-        if (isNewItem)
-        {
-            lastSeenTimestamp = item.Timestamp;
-            itemsAdded++;
-        }
-
-        // Calculate the global index (absolute position accounting for pruned items)
-        int globalIndex = globalIndexOffset + i;
-
-        // Calculate EPMA using the endpoint formula
-        // EPMA = slope × endpointX + intercept
-        // where endpointX = globalIndex + 1 (1-based, matching Slope's X values)
-        // Match Series calculation exactly: ((slope * (index + 1)) + intercept).NaN2Null()
-        double? epma = ((item.Slope * (globalIndex + 1)) + item.Intercept).NaN2Null();
+        // endpoint of the regression line, at the 1-based X value Slope uses
+        double? epma = ((item.Slope * (globalIndexOffset + i + 1)) + item.Intercept).NaN2Null();
 
         EpmaResult r = new(
             Timestamp: item.Timestamp,
@@ -82,29 +55,17 @@ public class EpmaHub
     }
 
     /// <inheritdoc/>
-    protected override void RollbackState(int restoreIndex)
-    {
-        // Reset counters to match the restore point
-        // NOTE: Do NOT reset globalIndexOffset - it tracks provider pruning and must persist across rollbacks
-        itemsAdded = restoreIndex + 1;
-        lastSeenTimestamp = restoreIndex >= 0 ? ProviderCache[restoreIndex].Timestamp : null;
-    }
+    /// <remarks>
+    /// Nothing to restore: each result reads only its own Slope result, and the
+    /// prune offset must survive rollbacks.
+    /// </remarks>
+    protected override void RollbackState(int restoreIndex) { }
 
     /// <inheritdoc/>
     protected override void PruneState(DateTime toTimestamp)
     {
-        // Calculate how many items were removed by comparing cache sizes
-        int currentCacheSize = Cache.Count;
-        int removedCount = lastCacheSize - currentCacheSize;
-
-        if (removedCount > 0)
-        {
-            // Update global index offset to maintain absolute positions
-            globalIndexOffset += removedCount;
-        }
-
-        // Update lastCacheSize for next pruning event
-        lastCacheSize = currentCacheSize;
+        globalIndexOffset += lastCacheSize - Cache.Count;
+        lastCacheSize = Cache.Count;
     }
 }
 
