@@ -42,7 +42,7 @@ public class BufferListInnerListsTests : TestBase
             () => new GatorList(), (l, b) => l.Add(b), Bars.ToGator()),
         ["ConnorsRsi"] = Case(new() { ["_rsiClose"] = 4, ["_rsiStreak"] = 3, ["_gainBuffer"] = 101 },
             () => new ConnorsRsiList(3, 2, 100), (l, b) => l.Add(b), Bars.ToConnorsRsi(3, 2, 100)),
-        ["Ichimoku"] = Case(new() { ["_historicalResults"] = 157, ["_historicalHighLow"] = 157 },
+        ["Ichimoku"] = Case(new() { ["_lagged"] = 27 },
             () => new IchimokuList(9, 26, 52), (l, b) => l.Add(b), Bars.ToIchimoku(9, 26, 52)),
         ["VolatilityStopStepwise"] = Case(new() { ["_atrList"] = 8 },
             () => new VolatilityStopList(7, 3), (l, b) => l.Add(b), Bars.ToVolatilityStop(7, 3),
