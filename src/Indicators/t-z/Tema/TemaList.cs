@@ -6,10 +6,6 @@ namespace FacioQuo.Stock.Indicators;
 public class TemaList : BufferList<TemaResult>, IIncrementFromChain, ITema
 {
     private readonly Queue<double> _buffer;
-
-    /// <summary>
-    /// State for triple EMA calculations
-    /// </summary>
     private double _lastEma1 = double.NaN;
     private double _lastEma2 = double.NaN;
     private double _lastEma3 = double.NaN;
@@ -70,26 +66,17 @@ public class TemaList : BufferList<TemaResult>, IIncrementFromChain, ITema
         {
             ema1 = ema2 = ema3 = _buffer.Average(LookbackPeriods);
         }
-        // normal TEMA calculation
         else
         {
-            ema1 = _lastEma1 + (K * (value - _lastEma1));
-            ema2 = _lastEma2 + (K * (ema1 - _lastEma2));
-            ema3 = _lastEma3 + (K * (ema2 - _lastEma3));
+            ema1 = Ema.Increment(K, _lastEma1, value);
+            ema2 = Ema.Increment(K, _lastEma2, ema1);
+            ema3 = Ema.Increment(K, _lastEma3, ema2);
         }
-
-        // calculate TEMA
-        double tema = (3 * ema1) - (3 * ema2) + ema3;
 
         AddInternal(new TemaResult(
             timestamp,
-            tema.NaN2Null()) {
-            Ema1 = ema1,
-            Ema2 = ema2,
-            Ema3 = ema3
-        });
+            Tema.Calculate(ema1, ema2, ema3).NaN2Null()));
 
-        // store state for next calculation
         _lastEma1 = ema1;
         _lastEma2 = ema2;
         _lastEma3 = ema3;

@@ -66,16 +66,13 @@ public class DemaList : BufferList<DemaResult>, IIncrementFromChain, IDema
         }
         else
         {
-            // normal DEMA calculation
             ema1 = Ema.Increment(K, _lastEma1, value);
             ema2 = Ema.Increment(K, _lastEma2, ema1);
         }
 
-        // store state for next iteration
         _lastEma1 = ema1;
         _lastEma2 = ema2;
 
-        // calculate and store DEMA result
         AddInternal(new DemaResult(
             timestamp,
             Dema.Calculate(ema1, ema2).NaN2Null()));
