@@ -144,6 +144,61 @@ public class StreamHubRollbackContractTests : TestBase
         });
     }
 
+    [TestMethod]
+    public void AllStreamHubs_AfterCorrections_MatchFreshStream()
+    {
+        List<Bar> bars = Bars.Take(WarmupLength).ToList();
+
+        AssertEveryListing((listing, factory) => {
+            // every few bars, and the newest, which only a lookahead repaint reaches
+            foreach (int k in Enumerable.Range(0, bars.Count).Where(k => k % CorrectionStride == 0 || k == bars.Count - 1))
+            {
+                Bar bar = bars[k];
+                Bar revised = new(bar.Timestamp, bar.Open, bar.High * 1.02m, bar.Low * 0.98m, bar.Close * 1.01m, bar.Volume * 1.5m);
+
+                List<Bar> withoutBar = [.. bars];
+                withoutBar.RemoveAt(k);
+
+                List<Bar> withRevision = [.. bars];
+                withRevision[k] = revised;
+
+                (string Correction, List<Bar> Expected, Action<BarHub> Apply)[] corrections = [
+                    ("late arrival", bars, source => {
+                        source.Add(withoutBar);
+                        source.Add(bar);
+                    }),
+                    ("removal", withoutBar, source => {
+                        source.Add(bars);
+                        source.RemoveAt(k);
+                    }),
+                    ("revision", withRevision, source => {
+                        source.Add(bars);
+                        source.Add(revised);
+                    })
+                ];
+
+                foreach ((string correction, List<Bar> expected, Action<BarHub> apply) in corrections)
+                {
+                    (BarHub freshSource, object freshHub) = BuildHub(factory, listing);
+                    freshSource.Add(expected);
+
+                    (BarHub source, object hub) = BuildHub(factory, listing);
+                    apply(source);
+
+                    string? mismatch = FirstMismatch(GetResults(hub), GetResults(freshHub));
+                    if (mismatch != null)
+                    {
+                        return new ContractOutcome(Verdict.Fail, $"after {correction} at index {k}: {mismatch}");
+                    }
+                }
+            }
+
+            return new ContractOutcome(Verdict.Pass, "ok");
+        });
+    }
+
+    private const int CorrectionStride = 3;
+
     private const int WarmupLength = 200;
     private const int WarmupRollbacks = 80;
 

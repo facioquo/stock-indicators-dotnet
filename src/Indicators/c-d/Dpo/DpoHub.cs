@@ -117,14 +117,17 @@ public class DpoHub
     /// </remarks>
     public override void Rebuild(DateTime fromTimestamp)
     {
+        // a removal after the newest value leaves no index at or after the timestamp
         int mutationIndex = ProviderCache.IndexGte(fromTimestamp);
-        if (mutationIndex >= 0)
+        if (mutationIndex < 0)
         {
-            int firstAffectedIndex = Math.Max(0, mutationIndex - Offset);
-            if (firstAffectedIndex < mutationIndex)
-            {
-                fromTimestamp = ProviderCache[firstAffectedIndex].Timestamp;
-            }
+            mutationIndex = ProviderCache.Count;
+        }
+
+        int firstAffectedIndex = Math.Max(0, mutationIndex - Offset);
+        if (firstAffectedIndex < mutationIndex)
+        {
+            fromTimestamp = ProviderCache[firstAffectedIndex].Timestamp;
         }
 
         base.Rebuild(fromTimestamp);
