@@ -43,17 +43,20 @@ public class NaNInputTests : TestBase
         NaNCase.Of("MAMA", s => s.ToMama(), s => s.ToMamaList(), p => p.ToMamaHub()),
         NaNCase.Of("PMO", s => s.ToPmo(), s => s.ToPmoList(), p => p.ToPmoHub()),
         NaNCase.Of("ROC", s => s.ToRoc(14), s => s.ToRocList(14), p => p.ToRocHub(14)),
+        NaNCase.Of("ROCWB", s => s.ToRocWb(), s => s.ToRocWbList(), p => p.ToRocWbHub()),
         NaNCase.Of("RSI", s => s.ToRsi(), s => s.ToRsiList(), p => p.ToRsiHub()),
         NaNCase.Of("RSI3", s => s.ToRsi(3), s => s.ToRsiList(3), p => p.ToRsiHub(3)),
         NaNCase.Of("SLOPE", s => s.ToSlope(14), s => s.ToSlopeList(14), p => p.ToSlopeHub(14)),
         NaNCase.Of("SMA", s => s.ToSma(14), s => s.ToSmaList(14), p => p.ToSmaHub(14)),
         NaNCase.Of("SMA-ANALYSIS", s => s.ToSmaAnalysis(14), s => s.ToSmaAnalysisList(14), p => p.ToSmaAnalysisHub(14)),
         NaNCase.Of("SMMA", s => s.ToSmma(14), s => s.ToSmmaList(14), p => p.ToSmmaHub(14)),
+        NaNCase.Of("STC", s => s.ToStc(), s => s.ToStcList(), p => p.ToStcHub()),
         NaNCase.Of("STDEV", s => s.ToStdDev(14), s => s.ToStdDevList(14), p => p.ToStdDevHub(14)),
         NaNCase.Of("STOCHRSI", s => s.ToStochRsi(), s => s.ToStochRsiList(), p => p.ToStochRsiHub()),
         NaNCase.Of("T3", s => s.ToT3(), s => s.ToT3List(), p => p.ToT3Hub()),
         NaNCase.Of("TEMA", s => s.ToTema(), s => s.ToTemaList(), p => p.ToTemaHub()),
         NaNCase.Of("TRIX", s => s.ToTrix(), s => s.ToTrixList(), p => p.ToTrixHub()),
+        NaNCase.Of("TSI", s => s.ToTsi(), s => s.ToTsiList(), p => p.ToTsiHub()),
         NaNCase.Of("ULCER", s => s.ToUlcerIndex(), s => s.ToUlcerIndexList(), p => p.ToUlcerIndexHub()),
         NaNCase.Of("WMA", s => s.ToWma(14), s => s.ToWmaList(14), p => p.ToWmaHub(14)),
     }.ToDictionary(static c => c.Name);
@@ -157,6 +160,11 @@ public class NaNInputTests : TestBase
 
             barHub.RemoveAt(70);
             bars.RemoveAt(70);
+            observer.Results.IsExactly(series(bars.ToRoc(1)));
+
+            // and once every indicator has recovered from the last gap
+            barHub.RemoveAt(400);
+            bars.RemoveAt(400);
             observer.Results.IsExactly(series(bars.ToRoc(1)));
 
             barHub.EndTransmission();

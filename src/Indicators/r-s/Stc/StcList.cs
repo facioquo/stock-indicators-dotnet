@@ -71,19 +71,19 @@ public class StcList : BufferList<StcResult>, IIncrementFromChain, IStc
             _index++;
         }
 
-        if (!double.IsNaN(macd))
+        // a NaN MACD in the cycle window gives NaN, as in Series
+        if (double.IsNaN(macd))
+        {
+            _macdBuffer.Clear();
+        }
+        else
         {
             _macdBuffer.Add(macd);
         }
 
-        double rawK = double.NaN;
-        if (!double.IsNaN(macd) && _macdBuffer.IsFull)
-        {
-            double highHigh = _macdBuffer.GetMax();
-            double lowLow = _macdBuffer.GetMin();
-
-            rawK = Stc.RawK(macd, highHigh, lowLow);
-        }
+        double rawK = _macdBuffer.IsFull
+            ? Stc.RawK(macd, _macdBuffer.GetMax(), _macdBuffer.GetMin())
+            : double.NaN;
 
         _rawKBuffer.Enqueue(rawK);
         if (_rawKBuffer.Count > 3)
