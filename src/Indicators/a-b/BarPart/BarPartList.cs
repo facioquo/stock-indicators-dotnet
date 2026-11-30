@@ -30,8 +30,7 @@ public class BarPartList(CandlePart candlePart) : BufferList<TimeValue>, IIncrem
     {
         ArgumentNullException.ThrowIfNull(bar);
 
-        TimeValue result = bar.ToBarPart(CandlePartSelection);
-        AddInternal(result);
+        AddInternal(bar.ToBarPart(CandlePartSelection));
     }
 
     /// <inheritdoc />
