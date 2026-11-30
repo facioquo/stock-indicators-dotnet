@@ -62,35 +62,24 @@ public class HmaList : BufferList<HmaResult>, IIncrementFromChain, IHma
         bufferN1.Update(wmaN1Periods, value);
         bufferN2.Update(wmaN2Periods, value);
 
-        double? hma = null;
-        int shiftQty = LookbackPeriods - 1;
+        double hma = double.NaN;
 
         // HMA calculation can only start after we have enough periods
         // to calculate both WMA values and then the synthetic buffer
-        if (TotalCount >= shiftQty)
+        if (TotalCount >= LookbackPeriods - 1)
         {
-            // calculate WMA(n/2) and WMA(n) for current period
-            double? wmaN2 = Wma.ComputeWeightedMovingAverage(bufferN2, wmaN2Periods, divisorN2);
-            double? wmaN1 = Wma.ComputeWeightedMovingAverage(bufferN1, wmaN1Periods, divisorN1);
+            // synthetic value: 2 * WMA(n/2) - WMA(n)
+            double synthValue
+                = (Wma.ComputeWeightedMovingAverage(bufferN2, wmaN2Periods, divisorN2) * 2d)
+                - Wma.ComputeWeightedMovingAverage(bufferN1, wmaN1Periods, divisorN1);
 
-            if (wmaN2.HasValue && wmaN1.HasValue)
-            {
-                // synthetic value: 2 * WMA(n/2) - WMA(n)
-                double synthValue = (wmaN2.Value * 2d) - wmaN1.Value;
+            synthBuffer.Update(sqrtPeriods, synthValue);
 
-                // update synthetic buffer using extension method
-                synthBuffer.Update(sqrtPeriods, synthValue);
-
-                // calculate final HMA = WMA(sqrt(n)) of synthetic values
-                // Need enough synthetic values for the final WMA calculation
-                if (synthBuffer.Count == sqrtPeriods)
-                {
-                    hma = Wma.ComputeWeightedMovingAverage(synthBuffer, sqrtPeriods, divisorSqrt);
-                }
-            }
+            // final HMA = WMA(sqrt(n)) of synthetic values
+            hma = Wma.ComputeWeightedMovingAverage(synthBuffer, sqrtPeriods, divisorSqrt);
         }
 
-        AddInternal(new HmaResult(timestamp, hma?.NaN2Null()));
+        AddInternal(new HmaResult(timestamp, hma.NaN2Null()));
     }
 
     /// <inheritdoc />

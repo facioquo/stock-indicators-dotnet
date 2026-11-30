@@ -43,12 +43,12 @@ public class WmaList : BufferList<WmaResult>, IIncrementFromChain, IWma
     {
         _buffer.Update(LookbackPeriods, value);
 
-        double? wma = Wma.ComputeWeightedMovingAverage(
+        double wma = Wma.ComputeWeightedMovingAverage(
             _buffer,
             LookbackPeriods,
             _divisor);
 
-        AddInternal(new WmaResult(timestamp, wma?.NaN2Null()));
+        AddInternal(new WmaResult(timestamp, wma.NaN2Null()));
     }
 
     /// <inheritdoc />
