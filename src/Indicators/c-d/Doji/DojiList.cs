@@ -49,11 +49,6 @@ public class DojiList : BufferList<CandleResult>, IIncrementFromBar, IDoji
             Add(bars[i]);
         }
     }
-
-    /// <summary>
-    /// Clears the list and resets internal state so the instance can be reused.
-    /// </summary>
-    public override void Clear() => base.Clear();
 }
 
 public static partial class Doji

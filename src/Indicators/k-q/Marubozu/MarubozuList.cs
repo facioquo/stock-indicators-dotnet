@@ -49,9 +49,6 @@ public class MarubozuList : BufferList<CandleResult>, IIncrementFromBar, IMarubo
             Add(bars[i]);
         }
     }
-
-    /// <inheritdoc />
-    public override void Clear() => base.Clear();
 }
 
 public static partial class Marubozu
