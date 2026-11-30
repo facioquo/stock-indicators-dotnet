@@ -143,6 +143,11 @@ public class NaNInputTests : TestBase
             bars.RemoveAt(70);
             observer.Results.IsExactly(series(bars.ToRoc(1)));
 
+            // and once every indicator has recovered from the last gap
+            barHub.RemoveAt(400);
+            bars.RemoveAt(400);
+            observer.Results.IsExactly(series(bars.ToRoc(1)));
+
             barHub.EndTransmission();
         }
 

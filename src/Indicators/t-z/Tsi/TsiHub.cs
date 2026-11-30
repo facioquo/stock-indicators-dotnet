@@ -19,7 +19,7 @@ public class TsiHub
     private double _prevAs2;
     private double _prevSignal;
 
-    // History lists for second smoothing initialization
+    // last SmoothPeriods values of the first smoothing, to seed the second
     private readonly List<double> _cs1History;
     private readonly List<double> _as1History;
 
@@ -139,6 +139,13 @@ public class TsiHub
             _prevAs1 = ((absChange - _prevAs1) * mult1) + _prevAs1;
         }
 
+        // keep only the window the second smoothing seeds from, so cache pruning can't misalign it
+        if (_cs1History.Count == SmoothPeriods)
+        {
+            _cs1History.RemoveAt(0);
+            _as1History.RemoveAt(0);
+        }
+
         _cs1History.Add(_prevCs1);
         _as1History.Add(_prevAs1);
 
@@ -148,7 +155,7 @@ public class TsiHub
             double sumCs = 0;
             double sumAs = 0;
 
-            for (int p = i - SmoothPeriods + 1; p <= i; p++)
+            for (int p = 0; p < SmoothPeriods; p++)
             {
                 sumCs += _cs1History[p];
                 sumAs += _as1History[p];
