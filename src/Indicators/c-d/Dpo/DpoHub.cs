@@ -55,7 +55,7 @@ public class DpoHub
             int maxCalculableIndex = i - Offset;
             if (notify && startIndex > 0 && maxCalculableIndex >= 0)
             {
-                for (int checkIndex = Math.Max(LookbackPeriods - Offset - 1, maxCalculableIndex - LookbackPeriods);
+                for (int checkIndex = Math.Max(Math.Max(0, LookbackPeriods - Offset - 1), maxCalculableIndex - LookbackPeriods);
                     checkIndex <= Math.Min(maxCalculableIndex, startIndex - 1);
                     checkIndex++)
                 {
