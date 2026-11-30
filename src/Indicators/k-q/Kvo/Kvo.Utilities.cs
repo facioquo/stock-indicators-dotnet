@@ -1,7 +1,5 @@
 namespace FacioQuo.Stock.Indicators;
 
-// KLINGER VOLUME OSCILLATOR (UTILIITES)
-
 public static partial class Kvo
 {
     /// <summary>
@@ -29,7 +27,6 @@ public static partial class Kvo
         int slowPeriods,
         int signalPeriods)
     {
-        // check parameter arguments
         if (fastPeriods <= 2)
         {
             throw new ArgumentOutOfRangeException(nameof(fastPeriods), fastPeriods,
@@ -47,19 +44,5 @@ public static partial class Kvo
             throw new ArgumentOutOfRangeException(nameof(signalPeriods), signalPeriods,
                 "Signal Periods must be greater than 0 for Klinger Oscillator.");
         }
-    }
-
-    /// <summary>
-    /// State structure for KVO streaming calculations.
-    /// </summary>
-    internal class KvoState
-    {
-        public double PrevHlc { get; set; }
-        public double PrevTrend { get; set; }
-        public double PrevDm { get; set; }
-        public double PrevCm { get; set; }
-        public double PrevVfFastEma { get; set; }
-        public double PrevVfSlowEma { get; set; }
-        public double SumVf { get; set; }
     }
 }

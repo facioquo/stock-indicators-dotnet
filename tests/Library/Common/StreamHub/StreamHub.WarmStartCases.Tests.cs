@@ -301,6 +301,17 @@ public abstract class WarmStartCases<TIn, TResult> : TestBase
         }
 
         const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
+
+        // "_state.Member" names a member of a struct the hub holds in a field
+        if (name.Split('.') is [string holder, string member])
+        {
+            FieldInfo holderField = hub.GetType().GetField(holder, flags);
+            object boxed = holderField.GetValue(hub);
+            boxed.GetType().GetProperty(member).SetValue(boxed, value);
+            holderField.SetValue(hub, boxed);
+            return;
+        }
+
         Type type = hub.GetType();
 
         if (type.GetField(name, flags) is FieldInfo field)
@@ -322,6 +333,13 @@ public abstract class WarmStartCases<TIn, TResult> : TestBase
         }
 
         const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
+
+        if (name.Split('.') is [string holder, string member])
+        {
+            object state = ReadMember(hub, holder);
+            return state.GetType().GetProperty(member).GetValue(state);
+        }
+
         Type type = hub.GetType();
 
         return type.GetField(name, flags)?.GetValue(hub)
@@ -381,7 +399,8 @@ public class KvoWarmStart : WarmStartCases<IBar, KvoResult>
     private protected override byte StateVersion => 1;
 
     private protected override string[] StateMembers => [
-        "_prevHlc", "_prevTrend", "_prevDm", "_prevCm", "_prevVfFastEma", "_prevVfSlowEma", "_sumVf"];
+        "_state.PrevHlc", "_state.PrevTrend", "_state.PrevDm", "_state.PrevCm",
+        "_state.PrevVfFastEma", "_state.PrevVfSlowEma", "_state.SumVf"];
 
     // empty hub, HLC basis, trend seed, first volume force, then just after the fast, slow and signal seeds
     private protected override int[] WarmupSplits => [0, 1, 2, 3, Fast + 2, Slow + 2, Slow + Signal + 1];
