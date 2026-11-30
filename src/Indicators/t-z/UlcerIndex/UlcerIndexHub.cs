@@ -36,12 +36,6 @@ public class UlcerIndexHub
 
         return (r, i);
     }
-
-    /// <inheritdoc/>
-    protected override void RollbackState(int restoreIndex)
-    {
-        // stateless: each result reads its window from the provider cache
-    }
 }
 
 public static partial class UlcerIndex

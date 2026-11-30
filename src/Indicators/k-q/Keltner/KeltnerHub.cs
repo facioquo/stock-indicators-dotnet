@@ -81,27 +81,11 @@ public class KeltnerHub
 
     private double ReplayAtr(int i)
     {
-        if (i < AtrPeriods)
-        {
-            return double.NaN;
-        }
+        double atr = double.NaN;
 
-        // seeded as the average TR of periods 1 through AtrPeriods, as in the Series
-        double sumTr = 0;
-        for (int p = 1; p <= AtrPeriods; p++)
+        for (int p = AtrPeriods; p <= i; p++)
         {
-            sumTr += Tr.Increment(
-                (double)ProviderCache[p].High,
-                (double)ProviderCache[p].Low,
-                (double)ProviderCache[p - 1].Close);
-        }
-
-        double atr = sumTr / AtrPeriods;
-
-        for (int p = AtrPeriods + 1; p <= i; p++)
-        {
-            IBar bar = ProviderCache[p];
-            atr = Atr.Increment(AtrPeriods, (double)bar.High, (double)bar.Low, (double)ProviderCache[p - 1].Close, atr);
+            atr = Atr.Increment(AtrPeriods, ProviderCache, p, atr);
         }
 
         return atr;

@@ -65,36 +65,10 @@ public class StarcBandsHub
         }
     }
 
-    /// <summary>
-    /// Advances the ATR from <see cref="_prevAtr"/> to the period at <paramref name="i"/>,
-    /// seeded as the average TR of periods 1 through <see cref="AtrPeriods"/>, as in the Series.
-    /// </summary>
-    /// <param name="i">Provider index of the period.</param>
-    /// <returns>The ATR, or NaN during warmup.</returns>
     private double NextAtr(int i)
-    {
-        if (i < AtrPeriods)
-        {
-            return double.NaN;
-        }
-
-        if (i > AtrPeriods)
-        {
-            IBar bar = ProviderCache[i];
-            return Atr.Increment(AtrPeriods, (double)bar.High, (double)bar.Low, (double)ProviderCache[i - 1].Close, _prevAtr);
-        }
-
-        double sumTr = 0;
-        for (int p = 1; p <= AtrPeriods; p++)
-        {
-            sumTr += Tr.Increment(
-                (double)ProviderCache[p].High,
-                (double)ProviderCache[p].Low,
-                (double)ProviderCache[p - 1].Close);
-        }
-
-        return sumTr / AtrPeriods;
-    }
+        => i < AtrPeriods
+            ? double.NaN
+            : Atr.Increment(AtrPeriods, ProviderCache, i, _prevAtr);
 }
 
 public static partial class StarcBands
