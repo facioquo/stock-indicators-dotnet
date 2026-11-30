@@ -21,7 +21,6 @@ public class PivotsHub
         EndType = endType;
         Name = $"PIVOTS({leftSpan},{rightSpan},{maxTrendPeriods},{endType.ToString().ToUpperInvariant()})";
 
-        // Validate cache size for warmup requirements
         int requiredWarmup = leftSpan + rightSpan + 1;
         ValidateCacheSize(requiredWarmup, Name);
 
@@ -61,7 +60,7 @@ public class PivotsHub
                 return;
             }
 
-            (decimal? highPoint, decimal? lowPoint) = FindPivot(k);
+            (decimal? highPoint, decimal? lowPoint) = Fractal.Evaluate(ProviderCache, k, LeftSpan, RightSpan, EndType);
             Cache[k] = Cache[k] with { HighPoint = highPoint, LowPoint = lowPoint };
 
             int highStart = highPoint is null ? k : PaintSegment(k, isHigh: true);
@@ -111,37 +110,6 @@ public class PivotsHub
             LowTrend: null);
 
         return (result, i);
-    }
-
-    private (decimal? highPoint, decimal? lowPoint) FindPivot(int k)
-    {
-        IBar center = ProviderCache[k];
-        decimal evalHigh = EndType == EndType.Close ? center.Close : center.High;
-        decimal evalLow = EndType == EndType.Close ? center.Close : center.Low;
-        bool isHigh = true;
-        bool isLow = true;
-
-        for (int p = k - LeftSpan; p <= k + RightSpan; p++)
-        {
-            if (p == k)
-            {
-                continue;
-            }
-
-            IBar wing = ProviderCache[p];
-
-            if (evalHigh <= (EndType == EndType.Close ? wing.Close : wing.High))
-            {
-                isHigh = false;
-            }
-
-            if (evalLow >= (EndType == EndType.Close ? wing.Close : wing.Low))
-            {
-                isLow = false;
-            }
-        }
-
-        return (isHigh ? evalHigh : null, isLow ? evalLow : null);
     }
 
     /// <summary>
