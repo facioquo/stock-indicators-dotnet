@@ -121,7 +121,7 @@ public static partial class Stoch
         for (int i = 0; i < length; i++)
         {
             BarD q = bars[i];
-            (double oscillator, double signal) = state.Increment(i, q.High, q.Low, q.Close);
+            (double oscillator, double signal) = state.Increment(q.High, q.Low, q.Close);
 
             results.Add(new(
                 Timestamp: q.Timestamp,

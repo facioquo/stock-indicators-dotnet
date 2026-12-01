@@ -8,6 +8,13 @@ public class StochHub
 {
     private readonly StochState _state;
 
+    // each period's count and raw %K, which a rollback cannot recompute once
+    // the bars behind its lookback window are pruned
+    private readonly RollbackRing<(int Periods, double RawK)> _rollback;
+
+    // periods a rollback restores from kept bars, results, and the ring
+    private readonly int _restoreSpan;
+
     internal StochHub(
         IStreamObservable<IBar> provider,
         int lookbackPeriods,
@@ -45,6 +52,8 @@ public class StochHub
         MovingAverageType = movingAverageType;
 
         _state = new StochState(lookbackPeriods, signalPeriods, smoothPeriods, movingAverageType);
+        _restoreSpan = Math.Max(1, Math.Max(Math.Max(lookbackPeriods, signalPeriods), smoothPeriods) - 1);
+        _rollback = new(Math.Max(32, _restoreSpan + 1));
 
         Name = $"STOCH({lookbackPeriods},{signalPeriods},{smoothPeriods})";
 
@@ -79,7 +88,9 @@ public class StochHub
         int i = indexHint ?? ProviderCache.IndexOf(item, true);
 
         (double oscillator, double signal) = _state.Increment(
-            i, (double)item.High, (double)item.Low, (double)item.Close);
+            (double)item.High, (double)item.Low, (double)item.Close);
+
+        _rollback.Add(item.Timestamp, (_state.Periods, _state.RawK));
 
         StochResult result = new(
             Timestamp: item.Timestamp,
@@ -95,21 +106,75 @@ public class StochHub
     {
         _state.Reset();
 
-        // replaying the windows that feed the signal is enough: SMMA carries
-        // only the prior oscillator and signal, which the kept results hold
-        // a pruned provider cache shorter than this replay leaves the revised bar null (#2530)
+        if (restoreIndex < 0)
+        {
+            return;
+        }
+
+        if (TryRestoreFromRing(restoreIndex))
+        {
+            return;
+        }
+
+        // deeper than the ring: replay the windows that feed the signal; SMMA
+        // carries only the prior oscillator and signal, which the kept results hold
         int start = Math.Max(0, restoreIndex + 1 - (LookbackPeriods + SmoothPeriods + SignalPeriods));
+        _state.Reset(start);
 
         for (int p = start; p <= restoreIndex; p++)
         {
-            if (p > 0)
-            {
-                StochResult prior = Cache[p - 1];
-                _state.SetPrior(prior.Oscillator.Null2NaN(), prior.Signal.Null2NaN());
-            }
+            SetPrior(p - 1);
 
             IBar bar = ProviderCache[p];
-            _ = _state.Increment(p, (double)bar.High, (double)bar.Low, (double)bar.Close);
+            _ = _state.Increment((double)bar.High, (double)bar.Low, (double)bar.Close);
+        }
+    }
+
+    /// <summary>
+    /// Rebuilds the windows as of the restore point from kept bars, kept results,
+    /// and the recorded raw %K, so a pruned provider cache still restores exactly.
+    /// </summary>
+    /// <param name="restoreIndex">Provider cache index of the restore point.</param>
+    /// <returns>True when every period the windows need is still recorded.</returns>
+    private bool TryRestoreFromRing(int restoreIndex)
+    {
+        int start = restoreIndex + 1 - _restoreSpan;
+        if (start < 0)
+        {
+            return false;
+        }
+
+        // look the periods up first, so a miss leaves the state untouched
+        Span<(int Periods, double RawK)> recorded = _restoreSpan <= 64
+            ? stackalloc (int, double)[_restoreSpan]
+            : new (int, double)[_restoreSpan];
+
+        for (int p = start; p <= restoreIndex; p++)
+        {
+            if (!_rollback.TryGet(ProviderCache[p].Timestamp, out recorded[p - start]))
+            {
+                return false;
+            }
+        }
+
+        for (int p = start; p <= restoreIndex; p++)
+        {
+            IBar bar = ProviderCache[p];
+            (int periods, double rawK) = recorded[p - start];
+            _state.Restore(periods, (double)bar.High, (double)bar.Low, (double)bar.Close,
+                rawK, Cache[p].Oscillator.Null2NaN());
+        }
+
+        SetPrior(restoreIndex);
+        return true;
+    }
+
+    private void SetPrior(int index)
+    {
+        if (index >= 0)
+        {
+            StochResult prior = Cache[index];
+            _state.SetPrior(prior.Oscillator.Null2NaN(), prior.Signal.Null2NaN());
         }
     }
 }

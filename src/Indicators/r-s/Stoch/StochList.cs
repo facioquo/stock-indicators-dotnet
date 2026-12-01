@@ -104,7 +104,7 @@ public class StochList : BufferList<StochResult>, IIncrementFromBar, IStoch
     /// <param name="close">Close price.</param>
     public void Add(DateTime timestamp, double high, double low, double close)
     {
-        (double oscillator, double signal) = _state.Increment(TotalCount, high, low, close);
+        (double oscillator, double signal) = _state.Increment(high, low, close);
 
         AddInternal(new StochResult(
             Timestamp: timestamp,

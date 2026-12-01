@@ -35,7 +35,7 @@ public class WilliamsRHub
         int i = indexHint ?? ProviderCache.IndexOf(item, true);
 
         (double oscillator, _) = _state.Increment(
-            i, (double)item.High, (double)item.Low, (double)item.Close);
+            (double)item.High, (double)item.Low, (double)item.Close);
 
         WilliamsResult result = new(
             Timestamp: item.Timestamp,
@@ -52,7 +52,7 @@ public class WilliamsRHub
         for (int p = Math.Max(0, restoreIndex + 1 - LookbackPeriods); p <= restoreIndex; p++)
         {
             IBar bar = ProviderCache[p];
-            _ = _state.Increment(p, (double)bar.High, (double)bar.Low, (double)bar.Close);
+            _ = _state.Increment((double)bar.High, (double)bar.Low, (double)bar.Close);
         }
     }
 }

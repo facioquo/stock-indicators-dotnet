@@ -353,4 +353,47 @@ public class StochHubTests : StreamHubTestBase, ITestBarObserver
             barHub.EndTransmission();
         }
     }
+
+    [TestMethod]
+    public void Revision_AtSmallestCacheSize_MatchesSeriesExactly()
+    {
+        // a smoothing window as long as the cache, too, which its index alone never fills
+        (int lookbackPeriods, int signalPeriods, int smoothPeriods)[] cases = [(14, 3, 3), (5, 8, 13)];
+
+        foreach ((int lookbackPeriods, int signalPeriods, int smoothPeriods) in cases)
+        {
+            foreach (MaType movingAverageType in new[] { MaType.SMA, MaType.SMMA })
+            {
+                AssertRevisionAtSmallestCacheSize(lookbackPeriods, signalPeriods, smoothPeriods, movingAverageType);
+            }
+        }
+    }
+
+    private static void AssertRevisionAtSmallestCacheSize(
+        int lookbackPeriods, int signalPeriods, int smoothPeriods, MaType movingAverageType)
+    {
+        // the smallest provider cache the hub accepts
+        int maxCacheSize = Math.Max(Math.Max(lookbackPeriods, signalPeriods), smoothPeriods);
+
+        List<Bar> bars = Bars.Take(200).ToList();
+        Bar newest = bars[^1];
+        Bar revised = new(newest.Timestamp, newest.Open, newest.High * 1.02m, newest.Low * 0.98m, newest.Close * 1.01m, newest.Volume);
+
+        BarHub barHub = new(maxCacheSize);
+        StochHub observer = barHub.ToStochHub(lookbackPeriods, signalPeriods, smoothPeriods, 3, 2, movingAverageType);
+
+        barHub.Add(bars);
+        barHub.Add(revised);
+
+        bars[^1] = revised;
+        IReadOnlyList<StochResult> expected = bars
+            .ToStoch(lookbackPeriods, signalPeriods, smoothPeriods, 3, 2, movingAverageType)
+            .TakeLast(observer.Results.Count)
+            .ToList();
+
+        observer.Results.IsExactly(expected);
+
+        observer.Unsubscribe();
+        barHub.EndTransmission();
+    }
 }
