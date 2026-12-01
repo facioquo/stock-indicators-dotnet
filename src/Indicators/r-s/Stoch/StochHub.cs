@@ -97,6 +97,7 @@ public class StochHub
 
         // replaying the windows that feed the signal is enough: SMMA carries
         // only the prior oscillator and signal, which the kept results hold
+        // a pruned provider cache shorter than this replay leaves the revised bar null (#2505)
         int start = Math.Max(0, restoreIndex + 1 - (LookbackPeriods + SmoothPeriods + SignalPeriods));
 
         for (int p = start; p <= restoreIndex; p++)

@@ -330,4 +330,27 @@ public class StochHubTests : StreamHubTestBase, ITestBarObserver
             streamResult.PercentJ.Should().Be(batchResult.PercentJ);
         }
     }
+
+    [TestMethod]
+    public void RemoveAt_WithSmma_MatchesSeriesExactly()
+    {
+        IReadOnlyList<Bar> bars = Bars.Take(60).ToList();
+
+        // removals inside and past the warmup both replay the SMMA carry
+        for (int k = 0; k <= 40; k++)
+        {
+            BarHub barHub = new();
+            StochHub observer = barHub.ToStochHub(14, 3, 3, 3, 2, MaType.SMMA);
+            barHub.Add(bars);
+            barHub.RemoveAt(k);
+
+            IReadOnlyList<StochResult> expected
+                = bars.Where((_, idx) => idx != k).ToList().ToStoch(14, 3, 3, 3, 2, MaType.SMMA);
+
+            observer.Results.IsExactly(expected);
+
+            observer.Unsubscribe();
+            barHub.EndTransmission();
+        }
+    }
 }
