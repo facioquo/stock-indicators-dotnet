@@ -81,6 +81,29 @@ public class FractalHub
         }
     }
 
+    /// <summary>
+    /// Rebuilds the cache from a specific timestamp, starting early enough to
+    /// re-evaluate the fractals whose right wing includes the changed bar.
+    /// </summary>
+    /// <param name="fromTimestamp">Point in time to rebuild from.</param>
+    public override void Rebuild(DateTime fromTimestamp)
+    {
+        // a removal after the newest bar leaves no index at or after the timestamp
+        int mutationIndex = ProviderCache.IndexGte(fromTimestamp);
+        if (mutationIndex < 0)
+        {
+            mutationIndex = ProviderCache.Count;
+        }
+
+        int firstAffectedIndex = Math.Max(0, mutationIndex - RightSpan);
+        if (firstAffectedIndex < mutationIndex)
+        {
+            fromTimestamp = ProviderCache[firstAffectedIndex].Timestamp;
+        }
+
+        base.Rebuild(fromTimestamp);
+    }
+
     /// <inheritdoc/>
     protected override (FractalResult result, int index)
         ToIndicator(IBar item, int? indexHint)

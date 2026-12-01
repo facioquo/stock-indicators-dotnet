@@ -57,8 +57,14 @@ public class VwapHub : ChainHub<IBar, VwapResult>
         _cumVolumeTp = _prunedVolumeTp;
         _stateQueue.Clear();
 
+        // an unpruned auto anchor follows the earliest bar, which a late arrival can change
         if (_autoAnchor)
         {
+            if (PrunedThrough is null)
+            {
+                _autoAnchorDate = null;
+            }
+
             StartDate = _autoAnchorDate;
         }
 

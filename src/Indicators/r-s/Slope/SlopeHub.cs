@@ -88,6 +88,25 @@ public class SlopeHub
     }
 
     /// <inheritdoc/>
+    /// <remarks>
+    /// A removal after the newest value replays nothing, so the line is repainted
+    /// over the window that now ends the cache.
+    /// </remarks>
+    public override void Rebuild(DateTime fromTimestamp)
+    {
+        lock (CacheLock)
+        {
+            base.Rebuild(fromTimestamp);
+
+            int currentIndex = Cache.Count - 1;
+            if (currentIndex >= LookbackPeriods - 1)
+            {
+                UpdateLineValues(currentIndex);
+            }
+        }
+    }
+
+    /// <inheritdoc/>
     protected override void RollbackState(int restoreIndex)
     {
         buffer.Clear();
