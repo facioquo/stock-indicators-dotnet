@@ -21,6 +21,7 @@ Source files live in `src/Indicators/{folder}/{Name}/`, where `{folder}` is the 
 | `{Name}.Catalog.cs` | `CommonListing`, `SeriesListing`, `BufferListing`, `StreamListing` |
 | `{Name}Result.cs` | Positional result `record` |
 | `{Name}.Utilities.cs` | `internal static void Validate(...)`, any shared `Increment(...)` kernel, and any `RemoveWarmupPeriods()` overload |
+| `{Name}State.cs` | Optional `internal sealed class {Name}State` with `Increment` and `Reset`, when the List and Hub carry the same per-step state (`TsiState`) |
 | `I{Name}.cs` | Public interface of configuration properties (`LookbackPeriods`, derived constants such as `K`); never result properties |
 
 Add a `RemoveWarmupPeriods()` overload only when values keep converging after the first calculated one (see `Ema.Utilities.cs`) or the result is not `IReusable`; otherwise the generic `PruningExtensions.RemoveWarmupPeriods<T>()` covers it.
@@ -47,7 +48,7 @@ An indicator is complete when every item holds. Series-only indicators skip the 
 - Calculate in `double`, use `double.NaN` for incalculable internal state, and convert with `.NaN2Null()` only when constructing the result.
 - Accept NaN inputs and let them propagate. Guard every variable denominator with `denom != 0 ? num / denom : double.NaN`, comparing to exactly zero.
 - Keep the calculation single-pass O(n) and allocate only the result array plus minimal working buffers.
-- When the List or Hub repeats the per-step math, put it in an `Increment(...)` kernel in `{Name}.Utilities.cs` and call it from every style instead of re-deriving the formula (see `Ema.Increment`).
+- When the List or Hub repeats the per-step math, put it in an `Increment(...)` kernel in `{Name}.Utilities.cs` (`Ema.Increment`), or in a `{Name}State` class when the step carries state (`TsiState`), and call it from every style instead of re-deriving the formula. A shared step must keep the Series' operand order, since parity is exact.
 
 When the result count equals the input count, fill a preallocated array, then copy it into the returned list:
 

@@ -9,7 +9,7 @@ The base class computes `restoreIndex` as the last `ProviderCache` index before 
 | State | Override | Reference |
 | ----- | -------- | --------- |
 | Window buffer (`CircularDoubleBuffer`, `Queue<double>`) | Yes | `DonchianHub`, `SmaHub` |
-| Smoothed average (Wilder, EMA kept in a field) | Yes | `RsiHub`, `AdxHub` |
+| Smoothed average (Wilder, EMA kept in a field) | Yes | `TsiHub`, `RsiHub` |
 | Previous-value scalar (`_prevClose`) | Yes | `ChandelierHub` |
 | Counter or position tracker | Yes, plus `PruneState` | `EpmaHub` |
 | Only reads `ProviderCache` and `Cache[i - 1]` | No | `EmaHub`, `GatorHub` |
@@ -45,7 +45,25 @@ A second-stage buffer (smoothing over computed values) is prefilled the same way
 
 ## Pattern: path-dependent smoothing
 
-Wilder and EMA smoothing depend on every value since initialization, so a truncated replay window breaks Series parity. Recover state in two tiers (`RsiHub`, `AdxHub`):
+Wilder and EMA smoothing carry every value since the seed, so a replay that starts a lookback window or more before `restoreIndex` does not reproduce the Series: a TSI replay starting three times its combined periods back still drifts in the fourth decimal. Restore the smoothed state without a full replay where it is available:
+
+1. The result at `restoreIndex` holds every smoothed value the next step reads: read it back from `Cache` (`AtrStopHub` restores its bands; `EmaHub` reads `Cache[i - 1]` in `ToIndicator` and needs no override).
+2. Otherwise, a snapshot ring holds the state for recent timestamps (`RsiHub`, `AdxHub`, below).
+3. Otherwise, reset the hub's `{Name}State` instance and replay from the first bar, since the seed itself averages the first periods (`TsiHub`):
+
+```csharp
+protected override void RollbackState(int restoreIndex)
+{
+    _state.Reset();
+
+    for (int i = 0; i <= restoreIndex; i++)
+    {
+        _ = _state.Increment(i, ProviderCache[i].Value);
+    }
+}
+```
+
+That replay is O(n). Where near-tail rollbacks are hot, add snapshots in two tiers (`RsiHub`, `AdxHub`):
 
 1. Record a snapshot after each item in `ToIndicator`: `_rollback.Add(item.Timestamp, (_avgGain, _avgLoss));` with `RollbackRing<TState>` (`src/Common/StreamHub/RollbackRing.cs`, 32 entries by default).
 2. In `RollbackState`, reset fields, then try the ring. On a miss, replay from the first calculable index to `restoreIndex`.
@@ -72,7 +90,7 @@ protected override void RollbackState(int restoreIndex)
         return;
     }
 
-    // full replay: seed at the first calculable index, then smooth through restoreIndex
+    // full replay through the same step ToIndicator calls
 }
 ```
 
