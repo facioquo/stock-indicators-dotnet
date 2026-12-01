@@ -65,7 +65,8 @@ These are optimization targets, not merge gates; current implementations vary by
 
 ## Do not do these
 
-- Do not pass tuning options (`--job`, `--warmupCount`, thresholds) to `perf.sh` runs; each suite pins its job in code, and plain runs stay comparable to the committed baselines.
+- Do not pass tuning options (`--job`, `--warmupCount`, thresholds) to `perf.sh` runs; each suite pins its job in code.
+- Do not compare an unpinned run with the committed baselines; they come from a run pinned to P-cores. Use the pinned command in `tools/performance/benchmarking.md`.
 - Do not run `perf.sh reset` except to record an intended, verified performance change, and commit the refreshed baselines with that change.
 - Do not compare baselines across machines or gate merges on CI timings; the committed baselines come from a developer machine, and the `test-performance*.yml` workflows are manual and informational.
 - Do not add LINQ, boxing, or per-period allocations other than the result itself to an indicator's per-period loop.

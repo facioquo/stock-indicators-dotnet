@@ -24,7 +24,13 @@ bash tools/performance/perf.sh reset --prune          # also delete baseline fil
 
 `reset` and `evaluate` run the full suite, about an hour; `spot` runs one indicator.
 
-These commands take no tuning options (`--job`, `--warmupCount`, thresholds). Each suite pins its BenchmarkDotNet job in code, so plain runs stay comparable with the committed baselines. Add options only for exploratory runs.
+These commands take no tuning options (`--job`, `--warmupCount`, thresholds). Each suite pins its BenchmarkDotNet job in code, so runs stay comparable with the committed baselines only on the same machine with the same CPU pinning. Add options only for exploratory runs.
+
+The committed baselines come from an i9-13900H pinned to its P-cores (process affinity mask `4095`). `perf.sh` does not pin, and an unpinned run on a hybrid CPU can land on E-cores and report false regressions. On that machine, start every comparison or `reset` from a pinned parent in Git Bash; child processes inherit the affinity:
+
+```bash
+powershell.exe -NoProfile -Command '[Diagnostics.Process]::GetCurrentProcess().ProcessorAffinity=[IntPtr]4095; bash tools/performance/perf.sh evaluate; exit $LASTEXITCODE'
+```
 
 ## The baseline set
 
