@@ -41,7 +41,7 @@ protected override void RollbackState(int restoreIndex)
 }
 ```
 
-A second-stage buffer (smoothing over computed values) is prefilled the same way, recomputing each of its last `SmoothPeriods` entries from the provider window; `StochHub` is the reference.
+When later stages smooth computed values, replay the chained windows (`LookbackPeriods + SmoothPeriods + SignalPeriods` back) through the hub's `{Name}State`, setting any carried value from `Cache[p - 1]` before each step; `StochHub` is the reference.
 
 ## Pattern: path-dependent smoothing
 
