@@ -131,6 +131,13 @@ public class ManualTestDirect
     {
         // Create BufferList and set MaxListSize to match test data size
         // This prevents O(n²) pruning behavior when Periods > default MaxListSize (100,000)
+        switch (Keyword)
+        {
+            case "BETA": return AddPairs(new BetaList(20, BetaType.Standard) { MaxListSize = Cap });
+            case "CORR": return AddPairs(new CorrelationList(20) { MaxListSize = Cap });
+            case "PRS": return AddPairs(new PrsList() { MaxListSize = Cap });
+        }
+
         dynamic list = Keyword switch {
             "ADL" => new AdlList() { MaxListSize = Cap },
             "ADX" => new AdxList(14) { MaxListSize = Cap },
@@ -176,12 +183,16 @@ public class ManualTestDirect
             "MARUBOZU" => new MarubozuList(95) { MaxListSize = Cap },
             "MFI" => new MfiList(14) { MaxListSize = Cap },
             "OBV" => new ObvList() { MaxListSize = Cap },
+            "PIVOT-POINTS" => new PivotPointsList(BarInterval.Month, PivotPointType.Standard) { MaxListSize = Cap },
+            "PIVOTS" => new PivotsList(2, 2, 20) { MaxListSize = Cap },
             "PMO" => new PmoList(35, 20, 10) { MaxListSize = Cap },
             "PSAR" => new ParabolicSarList() { MaxListSize = Cap },
             "PVO" => new PvoList() { MaxListSize = Cap },
+            "BARPART" => new BarPartList(CandlePart.OHL3) { MaxListSize = Cap },
             "RENKO" => new RenkoList(2.5m) { MaxListSize = Cap },
             "ROC" => new RocList(20) { MaxListSize = Cap },
             "ROC-WB" => new RocWbList(20, 5, 5) { MaxListSize = Cap },
+            "ROLLING-PIVOTS" => new RollingPivotsList(20, 0, PivotPointType.Standard) { MaxListSize = Cap },
             "RSI" => new RsiList(14) { MaxListSize = Cap },
             "SLOPE" => new SlopeList(14) { MaxListSize = Cap },
             "SMA" => new SmaList(14) { MaxListSize = Cap },
@@ -207,7 +218,7 @@ public class ManualTestDirect
             "VWMA" => new VwmaList(14) { MaxListSize = Cap },
             "WILLR" => new WilliamsRList() { MaxListSize = Cap },
             "WMA" => new WmaList(14) { MaxListSize = Cap },
-            _ => throw new NotSupportedException($"Indicator '{Keyword}' is not supported in ManualTestDirect Buffer benchmark. Some indicators only have Series implementations."),
+            _ => throw new NotSupportedException($"Indicator '{Keyword}' has no BufferList, or is not in ManualTestDirect."),
         };
 
         // Add bars to the BufferList
@@ -224,6 +235,11 @@ public class ManualTestDirect
         // Create fresh hub and set maxCacheSize to match test data size
         // This prevents O(n²) pruning behavior when Periods > default maxCacheSize (100,000)
         BarHub barHub = new(maxCacheSize: Cap);
+
+        if (Keyword is "BETA" or "CORR" or "PRS")
+        {
+            return StreamPairs(barHub);
+        }
 
         // Subscribe FIRST — observer wired up before bars arrive
         object hub = Keyword switch {
@@ -306,7 +322,7 @@ public class ManualTestDirect
             "VWMA" => barHub.ToVwmaHub(14),
             "WILLR" => barHub.ToWilliamsRHub(),
             "WMA" => barHub.ToWmaHub(14),
-            _ => throw new NotSupportedException($"Indicator '{Keyword}' is not supported in ManualTestDirect StreamHub benchmark. Some indicators only have Series implementations."),
+            _ => throw new NotSupportedException($"Indicator '{Keyword}' has no StreamHub, or is not in ManualTestDirect."),
         };
 
         // Feed bars AFTER observer is subscribed — real-time processing
@@ -316,4 +332,39 @@ public class ManualTestDirect
         return ((dynamic)hub).Results;
     }
 
+    /* TWO-SERIES HELPERS */
+
+    // Adds pairs one at a time, so neither side waits in the staging buffer.
+    private PairBufferList<TResult> AddPairs<TResult>(PairBufferList<TResult> list)
+        where TResult : ISeries
+    {
+        for (int i = 0; i < Bars.Count; i++)
+        {
+            list.Add(Bars[i], CompareBars[i]);
+        }
+
+        return list;
+    }
+
+    private object StreamPairs(BarHub barHub)
+    {
+        BarHub otherHub = new(maxCacheSize: Cap);
+
+        object hub = Keyword switch {
+            "BETA" => barHub.ToBetaHub(otherHub, 20, BetaType.Standard),
+            "CORR" => barHub.ToCorrelationHub(otherHub, 20),
+            _ => barHub.ToPrsHub(otherHub),
+        };
+
+        for (int i = 0; i < Bars.Count; i++)
+        {
+            barHub.Add(Bars[i]);
+            otherHub.Add(CompareBars[i]);
+        }
+
+        barHub.EndTransmission();
+        otherHub.EndTransmission();
+
+        return ((dynamic)hub).Results;
+    }
 }
