@@ -63,7 +63,7 @@ public class WilliamsRList : BufferList<WilliamsResult>, IIncrementFromBar, IWil
     /// <param name="close">Close price.</param>
     public void Add(DateTime timestamp, double high, double low, double close)
     {
-        (double oscillator, _) = _state.Increment(TotalCount, high, low, close);
+        (double oscillator, _) = _state.Increment(high, low, close);
 
         AddInternal(new WilliamsResult(
             Timestamp: timestamp,
