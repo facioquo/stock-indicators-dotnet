@@ -43,6 +43,16 @@ public static partial class Ichimoku
         => Math.Max(Math.Max(tenkanPeriods, kijunPeriods), senkouBPeriods) + senkouOffset;
 
     /// <summary>
+    /// Midpoint of the highest high and lowest low in a full rolling window, or null while it fills.
+    /// </summary>
+    /// <param name="highs">Rolling window of highs.</param>
+    /// <param name="lows">Rolling window of lows, the same length.</param>
+    /// <returns>The midpoint, or null while the window fills.</returns>
+    internal static double? Midpoint(
+        CircularDoubleBuffer highs, CircularDoubleBuffer lows)
+        => highs.IsFull ? (lows.GetMin() + highs.GetMax()) / 2d : null;
+
+    /// <summary>
     /// Validates the parameters for the Ichimoku Cloud calculation.
     /// </summary>
     /// <param name="tenkanPeriods">Number of periods for the Tenkan-sen (conversion line).</param>

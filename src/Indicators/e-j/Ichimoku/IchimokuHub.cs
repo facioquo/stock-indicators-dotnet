@@ -6,11 +6,14 @@ namespace FacioQuo.Stock.Indicators;
 public class IchimokuHub
     : StreamHub<IBar, IchimokuResult>, IIchimoku
 {
+    private CircularDoubleBuffer _tenkanHighs;
+    private CircularDoubleBuffer _tenkanLows;
+    private CircularDoubleBuffer _kijunHighs;
+    private CircularDoubleBuffer _kijunLows;
 
-    private CircularDoubleBuffer tenkanHighBuffer;
-    private CircularDoubleBuffer tenkanLowBuffer;
-    private CircularDoubleBuffer kijunHighBuffer;
-    private CircularDoubleBuffer kijunLowBuffer;
+    // Senkou Span B windows trail the current bar by SenkouOffset
+    private CircularDoubleBuffer _senkouBHighs;
+    private CircularDoubleBuffer _senkouBLows;
 
     internal IchimokuHub(
         IBarProvider<IBar> provider,
@@ -36,15 +39,15 @@ public class IchimokuHub
 
         Name = $"ICHIMOKU({tenkanPeriods},{kijunPeriods},{senkouBPeriods})";
 
-        // Validate cache size for warmup requirements
-        // Ichimoku needs the maximum of all component periods plus the Senkou offset.
-        int requiredWarmup = Math.Max(Math.Max(tenkanPeriods, kijunPeriods), senkouBPeriods) + senkouOffset;
-        ValidateCacheSize(requiredWarmup, Name);
+        _tenkanHighs = new CircularDoubleBuffer(tenkanPeriods);
+        _tenkanLows = new CircularDoubleBuffer(tenkanPeriods);
+        _kijunHighs = new CircularDoubleBuffer(kijunPeriods);
+        _kijunLows = new CircularDoubleBuffer(kijunPeriods);
+        _senkouBHighs = new CircularDoubleBuffer(senkouBPeriods);
+        _senkouBLows = new CircularDoubleBuffer(senkouBPeriods);
 
-        tenkanHighBuffer = new CircularDoubleBuffer(tenkanPeriods);
-        tenkanLowBuffer = new CircularDoubleBuffer(tenkanPeriods);
-        kijunHighBuffer = new CircularDoubleBuffer(kijunPeriods);
-        kijunLowBuffer = new CircularDoubleBuffer(kijunPeriods);
+        ValidateCacheSize(
+            Ichimoku.WarmupPeriod(tenkanPeriods, kijunPeriods, senkouBPeriods, senkouOffset), Name);
 
         Reinitialize();
     }
@@ -63,8 +66,10 @@ public class IchimokuHub
 
     /// <inheritdoc/>
     public int ChikouOffset { get; init; }
+
     /// <summary>
-    /// Handles adding a new bar and updates past results that now have sufficient data for ChikouSpan.
+    /// Adds a bar, then sets this bar's close as the lagging span of the result
+    /// <see cref="ChikouOffset"/> periods back.
     /// </summary>
     /// <param name="item">New item from provider.</param>
     /// <param name="notify">Whether to notify observers.</param>
@@ -75,44 +80,41 @@ public class IchimokuHub
 
         lock (CacheLock)
         {
-            // Add the new item normally
             base.OnAdd(item, notify, indexHint);
 
-            // Update past result that can now have its ChikouSpan calculated
-            // This happens when a new bar provides the forward data needed
-            if (ChikouOffset > 0 && Cache.Count > ChikouOffset && ProviderCache.Count > ChikouOffset)
+            if (ChikouOffset == 0)
             {
-                int providerIndex = indexHint ?? ProviderCache.IndexOf(item, true);
+                return;
+            }
 
-                // Find the past result that should be updated
-                // It's the result that is ChikouOffset periods before the current item
-                int backfillProviderIndex = providerIndex - ChikouOffset;
+            int providerIndex = indexHint ?? ProviderCache.IndexOf(item, true);
+            int backfillProviderIndex = providerIndex - ChikouOffset;
 
-                if (backfillProviderIndex >= 0 && backfillProviderIndex < ProviderCache.Count)
+            if (backfillProviderIndex < 0)
+            {
+                return;
+            }
+
+            DateTime backfillTimestamp = ProviderCache[backfillProviderIndex].Timestamp;
+            int backfillCacheIndex = Cache.IndexOf(backfillTimestamp, false);
+
+            if (backfillCacheIndex < 0)
+            {
+                return;
+            }
+
+            IchimokuResult pastResult = Cache[backfillCacheIndex];
+            double chikouClose = (double)ProviderCache[providerIndex].Close;
+
+            // during rebuilds (notify=false), always update to ensure correctness
+            if (!notify || pastResult.ChikouSpan != chikouClose)
+            {
+                Cache[backfillCacheIndex] = pastResult with { ChikouSpan = chikouClose };
+
+                // a revised forward bar changed an already published value
+                if (notify && pastResult.ChikouSpan.HasValue)
                 {
-                    // Find the past result in Cache by timestamp (not by index)
-                    DateTime backfillTimestamp = ProviderCache[backfillProviderIndex].Timestamp;
-                    int backfillCacheIndex = Cache.IndexOf(backfillTimestamp, false);
-
-                    if (backfillCacheIndex >= 0 && backfillCacheIndex < Cache.Count)
-                    {
-                        IchimokuResult pastResult = Cache[backfillCacheIndex];
-                        double chikouClose = (double)ProviderCache[providerIndex].Close;
-
-                        // Update if ChikouSpan is null or value has changed (forward bar revision)
-                        // During rebuilds (notify=false), always update to ensure correctness
-                        if (!notify || pastResult.ChikouSpan is null || pastResult.ChikouSpan != chikouClose)
-                        {
-                            // Update the past result
-                            Cache[backfillCacheIndex] = pastResult with { ChikouSpan = chikouClose };
-
-                            // Notify observers when value changes during normal streaming
-                            if (notify && pastResult.ChikouSpan.HasValue && pastResult.ChikouSpan != chikouClose)
-                            {
-                                NotifyObserversOnRebuild(backfillTimestamp);
-                            }
-                        }
-                    }
+                    NotifyObserversOnRebuild(backfillTimestamp);
                 }
             }
         }
@@ -123,34 +125,23 @@ public class IchimokuHub
         ToIndicator(IBar item, int? indexHint)
     {
         ArgumentNullException.ThrowIfNull(item);
-
         int i = indexHint ?? ProviderCache.IndexOf(item, true);
 
-        // Add current bar to rolling buffers
-        tenkanHighBuffer.Add((double)item.High);
-        tenkanLowBuffer.Add((double)item.Low);
-        kijunHighBuffer.Add((double)item.High);
-        kijunLowBuffer.Add((double)item.Low);
+        _tenkanHighs.Add((double)item.High);
+        _tenkanLows.Add((double)item.Low);
+        _kijunHighs.Add((double)item.High);
+        _kijunLows.Add((double)item.Low);
 
-        // Calculate Tenkan-sen (conversion line)
-        double? tenkanSen = null;
-        if (i >= TenkanPeriods - 1)
+        if (i >= SenkouOffset)
         {
-            double max = tenkanHighBuffer.GetMax();
-            double min = tenkanLowBuffer.GetMin();
-            tenkanSen = (min + max) / 2d;
+            IBar lagged = ProviderCache[i - SenkouOffset];
+            _senkouBHighs.Add((double)lagged.High);
+            _senkouBLows.Add((double)lagged.Low);
         }
 
-        // Calculate Kijun-sen (base line)
-        double? kijunSen = null;
-        if (i >= KijunPeriods - 1)
-        {
-            double max = kijunHighBuffer.GetMax();
-            double min = kijunLowBuffer.GetMin();
-            kijunSen = (min + max) / 2d;
-        }
+        double? tenkanSen = Ichimoku.Midpoint(_tenkanHighs, _tenkanLows);
+        double? kijunSen = Ichimoku.Midpoint(_kijunHighs, _kijunLows);
 
-        // Calculate Senkou Span A (leading span A)
         double? senkouSpanA = null;
         int senkouStartPeriod = Math.Max(
             2 * SenkouOffset,
@@ -169,96 +160,34 @@ public class IchimokuHub
             }
         }
 
-        // Calculate Senkou Span B (leading span B)
-        double? senkouSpanB = null;
-        if (i >= SenkouOffset + SenkouBPeriods - 1)
-        {
-            double max = double.MinValue;
-            double min = double.MaxValue;
-
-            for (int p = i - SenkouOffset - SenkouBPeriods + 1;
-                 p <= i - SenkouOffset; p++)
-            {
-                IBar d = ProviderCache[p];
-
-                if ((double)d.High > max)
-                {
-                    max = (double)d.High;
-                }
-
-                if ((double)d.Low < min)
-                {
-                    min = (double)d.Low;
-                }
-            }
-
-            senkouSpanB = min == double.MaxValue ? null : (min + max) / 2d;
-        }
-
-        // Calculate Chikou Span (lagging span)
-        // This is forward-looking: ChikouSpan at index i uses Close from index i + ChikouOffset
-        double? chikouSpan = null;
+        // forward-looking: the close ChikouOffset periods ahead, once it arrives
         int chikouIndex = i + ChikouOffset;
-        if (chikouIndex < ProviderCache.Count)
-        {
-            chikouSpan = (double)ProviderCache[chikouIndex].Close;
-        }
+        double? chikouSpan = chikouIndex < ProviderCache.Count
+            ? (double)ProviderCache[chikouIndex].Close
+            : null;
 
-        // Create result
         IchimokuResult r = new(
             Timestamp: item.Timestamp,
             TenkanSen: tenkanSen,
             KijunSen: kijunSen,
             SenkouSpanA: senkouSpanA,
-            SenkouSpanB: senkouSpanB,
+            SenkouSpanB: Ichimoku.Midpoint(_senkouBHighs, _senkouBLows),
             ChikouSpan: chikouSpan);
 
         return (r, i);
     }
 
-    /// <summary>
-    /// Restores the rolling window states up to the specified timestamp.
-    /// </summary>
     /// <inheritdoc/>
     protected override void RollbackState(int restoreIndex)
     {
-        // Clear all buffers
-        tenkanHighBuffer.Clear();
-        tenkanLowBuffer.Clear();
-        kijunHighBuffer.Clear();
-        kijunLowBuffer.Clear();
+        Refill(ref _tenkanHighs, ref _tenkanLows, restoreIndex);
+        Refill(ref _kijunHighs, ref _kijunLows, restoreIndex);
+        Refill(ref _senkouBHighs, ref _senkouBLows, restoreIndex - SenkouOffset);
 
-        if (restoreIndex < 0)
+        // after a removal, null the lagging spans that now point past the last bar
+        if (ChikouOffset > 0)
         {
-            return;
-        }
-
-        // Rebuild Tenkan buffers
-        int tenkanStart = Math.Max(0, restoreIndex - TenkanPeriods + 1);
-        for (int p = tenkanStart; p <= restoreIndex; p++)
-        {
-            IBar bar = ProviderCache[p];
-            tenkanHighBuffer.Add((double)bar.High);
-            tenkanLowBuffer.Add((double)bar.Low);
-        }
-
-        // Rebuild Kijun buffers
-        int kijunStart = Math.Max(0, restoreIndex - KijunPeriods + 1);
-        for (int p = kijunStart; p <= restoreIndex; p++)
-        {
-            IBar bar = ProviderCache[p];
-            kijunHighBuffer.Add((double)bar.High);
-            kijunLowBuffer.Add((double)bar.Low);
-        }
-
-        // After Remove operations, ChikouSpan values that point past the end need to be nulled
-        // Calculate which results might have invalid ChikouSpan values
-        if (ChikouOffset > 0 && Cache.Count > 0)
-        {
-            int firstInvalidIndex = ProviderCache.Count - ChikouOffset;
-
-            // Null out ChikouSpan for results that now reference beyond ProviderCache
-            for (int i = Math.Max(0, firstInvalidIndex); i < Cache.Count; i++)
+            for (int i = Math.Max(0, ProviderCache.Count - ChikouOffset); i < Cache.Count; i++)
             {
                 IchimokuResult result = Cache[i];
                 if (result.ChikouSpan is not null)
@@ -269,6 +198,18 @@ public class IchimokuHub
         }
     }
 
+    private void Refill(ref CircularDoubleBuffer highs, ref CircularDoubleBuffer lows, int last)
+    {
+        highs.Clear();
+        lows.Clear();
+
+        for (int p = Math.Max(0, last + 1 - highs.Capacity); p <= last; p++)
+        {
+            IBar bar = ProviderCache[p];
+            highs.Add((double)bar.High);
+            lows.Add((double)bar.Low);
+        }
+    }
 }
 
 public static partial class Ichimoku

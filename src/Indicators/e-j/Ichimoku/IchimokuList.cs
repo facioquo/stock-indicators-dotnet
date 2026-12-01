@@ -5,19 +5,17 @@ namespace FacioQuo.Stock.Indicators;
 /// </summary>
 public class IchimokuList : BufferList<IchimokuResult>, IIncrementFromBar, IIchimoku
 {
-    // Historical results buffer for lookback (needed for offset calculations)
-    private readonly List<(DateTime Timestamp, double? TenkanSen, double? KijunSen)> _historicalResults;
+    private CircularDoubleBuffer _tenkanHighs;
+    private CircularDoubleBuffer _tenkanLows;
+    private CircularDoubleBuffer _kijunHighs;
+    private CircularDoubleBuffer _kijunLows;
 
-    // Historical high/low buffer for Senkou Span B lookback (need to look back by offset)
-    private readonly List<(double High, double Low)> _historicalHighLow;
+    // Senkou Span B windows trail the current bar by SenkouOffset
+    private CircularDoubleBuffer _senkouBHighs;
+    private CircularDoubleBuffer _senkouBLows;
 
-    // rows seen since construction or Clear, and the row index of the first retained history entry
-    private int _rowsSeen;
-    private int _historyBase;
-
-    // Rolling window buffers for max/min calculations
-    private readonly Queue<(double High, double Low)> _tenkanBuffer;
-    private readonly Queue<(double High, double Low)> _kijunBuffer;
+    // the last SenkouOffset + 1 rows, so the oldest is the row the leading spans project from
+    private readonly Queue<(double? TenkanSen, double? KijunSen, double High, double Low)> _lagged;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="IchimokuList"/> class, offsetting both
@@ -72,11 +70,13 @@ public class IchimokuList : BufferList<IchimokuResult>, IIncrementFromBar, IIchi
         SenkouOffset = senkouOffset;
         ChikouOffset = chikouOffset;
 
-        // Initialize buffers
-        _historicalResults = [];
-        _historicalHighLow = [];
-        _tenkanBuffer = new Queue<(double, double)>(tenkanPeriods);
-        _kijunBuffer = new Queue<(double, double)>(kijunPeriods);
+        _tenkanHighs = new CircularDoubleBuffer(tenkanPeriods);
+        _tenkanLows = new CircularDoubleBuffer(tenkanPeriods);
+        _kijunHighs = new CircularDoubleBuffer(kijunPeriods);
+        _kijunLows = new CircularDoubleBuffer(kijunPeriods);
+        _senkouBHighs = new CircularDoubleBuffer(senkouBPeriods);
+        _senkouBLows = new CircularDoubleBuffer(senkouBPeriods);
+        _lagged = new(senkouOffset + 1);
 
         Name = $"ICHIMOKU({tenkanPeriods}, {kijunPeriods}, {senkouBPeriods}, {senkouOffset}, {chikouOffset})";
     }
@@ -125,8 +125,7 @@ public class IchimokuList : BufferList<IchimokuResult>, IIncrementFromBar, IIchi
 
         AddInternal(Calculate(bar, chikouSpan: null));
 
-        // Update ChikouSpan for past result (retroactive update)
-        // The result ChikouOffset periods back should have its ChikouSpan set to the current close
+        // this close is the lagging span of the result ChikouOffset periods back
         if (Count > ChikouOffset)
         {
             int pastIndex = Count - ChikouOffset - 1;
@@ -145,19 +144,11 @@ public class IchimokuList : BufferList<IchimokuResult>, IIncrementFromBar, IIchi
     {
         ArgumentNullException.ThrowIfNull(bars);
 
-        // Pre-populate the future close buffer with all closes for Chikou Span calculation
-        // This allows us to look ahead for Chikou values during batch processing
-        List<double> allCloses = [with(bars.Count)];
+        // within a batch the lagging span is known up front: the close ChikouOffset bars ahead
         for (int i = 0; i < bars.Count; i++)
         {
-            allCloses.Add((double)bars[i].Close);
-        }
-
-        for (int i = 0; i < bars.Count; i++)
-        {
-            // Calculate Chikou Span (lagging span) - look ahead in the pre-populated list
             int futureIndex = i + ChikouOffset;
-            double? chikouSpan = futureIndex < allCloses.Count ? allCloses[futureIndex] : null;
+            double? chikouSpan = futureIndex < bars.Count ? (double)bars[futureIndex].Close : null;
 
             AddInternal(Calculate(bars[i], chikouSpan));
         }
@@ -170,176 +161,65 @@ public class IchimokuList : BufferList<IchimokuResult>, IIncrementFromBar, IIchi
     {
         base.Clear();
 
-        _historicalResults.Clear();
-        _historicalHighLow.Clear();
-        _tenkanBuffer.Clear();
-        _kijunBuffer.Clear();
-        _rowsSeen = 0;
-        _historyBase = 0;
+        _tenkanHighs.Clear();
+        _tenkanLows.Clear();
+        _kijunHighs.Clear();
+        _kijunLows.Clear();
+        _senkouBHighs.Clear();
+        _senkouBLows.Clear();
+        _lagged.Clear();
     }
+
     /// <summary>
-    /// Calculates the result for one bar from the rolling buffers and the bounded history,
-    /// indexed by rows seen so a pruned result list does not shift the lookbacks.
+    /// Calculates the result for one bar from the rolling windows.
     /// </summary>
     /// <param name="bar">Bar to calculate from.</param>
     /// <param name="chikouSpan">Lagging span for this row when it is known up front.</param>
     /// <returns>The result for the bar.</returns>
     private IchimokuResult Calculate(IBar bar, double? chikouSpan)
     {
-        int index = _rowsSeen++;
+        double high = (double)bar.High;
+        double low = (double)bar.Low;
 
-        // Update rolling buffers using BufferUtilities
-        _tenkanBuffer.Update(TenkanPeriods, ((double)bar.High, (double)bar.Low));
-        _kijunBuffer.Update(KijunPeriods, ((double)bar.High, (double)bar.Low));
+        _tenkanHighs.Add(high);
+        _tenkanLows.Add(low);
+        _kijunHighs.Add(high);
+        _kijunLows.Add(low);
 
-        // Store historical high/low for Senkou B lookback
-        _historicalHighLow.Add(((double)bar.High, (double)bar.Low));
+        double? tenkanSen = Ichimoku.Midpoint(_tenkanHighs, _tenkanLows);
+        double? kijunSen = Ichimoku.Midpoint(_kijunHighs, _kijunLows);
 
-        // Calculate Tenkan-sen (conversion line)
-        double? tenkanSen = null;
-        if (_tenkanBuffer.Count == TenkanPeriods)
-        {
-            tenkanSen = CalculateMidpoint(_tenkanBuffer);
-        }
+        _lagged.Update(SenkouOffset + 1, (tenkanSen, kijunSen, high, low));
 
-        // Calculate Kijun-sen (base line)
-        double? kijunSen = null;
-        if (_kijunBuffer.Count == KijunPeriods)
-        {
-            kijunSen = CalculateMidpoint(_kijunBuffer);
-        }
-
-        // Store historical Tenkan and Kijun for offset lookback
-        _historicalResults.Add((bar.Timestamp, tenkanSen, kijunSen));
-
-        // Calculate Senkou Span A (leading span A)
         double? senkouSpanA = null;
-        int senkouStartPeriod = Math.Max(
-            2 * SenkouOffset,
-            Math.Max(TenkanPeriods, KijunPeriods)) - 1;
 
-        if (index >= senkouStartPeriod)
+        if (_lagged.Count == SenkouOffset + 1)
         {
-            if (SenkouOffset == 0)
+            (double? laggedTenkan, double? laggedKijun, double laggedHigh, double laggedLow) = _lagged.Peek();
+
+            _senkouBHighs.Add(laggedHigh);
+            _senkouBLows.Add(laggedLow);
+
+            int senkouStartPeriod = Math.Max(
+                2 * SenkouOffset,
+                Math.Max(TenkanPeriods, KijunPeriods)) - 1;
+
+            if (TotalCount >= senkouStartPeriod)
             {
-                senkouSpanA = (tenkanSen + kijunSen) / 2d;
-            }
-            else if (index >= SenkouOffset)
-            {
-                // Look back to get historical Tenkan and Kijun values
-                int lookbackIndex = index - SenkouOffset - _historyBase;
-                if (lookbackIndex >= 0 && lookbackIndex < _historicalResults.Count)
-                {
-                    (DateTime _, double? historicalTenkan, double? historicalKijun) = _historicalResults[lookbackIndex];
-                    senkouSpanA = (historicalTenkan + historicalKijun) / 2d;
-                }
+                senkouSpanA = (laggedTenkan + laggedKijun) / 2d;
             }
         }
-
-        // Calculate Senkou Span B (leading span B)
-        double? senkouSpanB = CalculateSenkouSpanB(index);
-
-        TrimHistory();
 
         return new IchimokuResult(
             Timestamp: bar.Timestamp,
             TenkanSen: tenkanSen,
             KijunSen: kijunSen,
             SenkouSpanA: senkouSpanA,
-            SenkouSpanB: senkouSpanB,
+            SenkouSpanB: Ichimoku.Midpoint(_senkouBHighs, _senkouBLows),
             ChikouSpan: chikouSpan);
-    }
-
-    /// <summary>
-    /// Drops history older than the Senkou lookbacks need, in blocks so each add stays O(1) amortized.
-    /// </summary>
-    private void TrimHistory()
-    {
-        // the lookbacks reach back SenkouOffset + SenkouBPeriods - 1 rows; one more is margin
-        int keep = SenkouOffset + SenkouBPeriods + 1;
-
-        if (_historicalHighLow.Count < 2 * keep)
-        {
-            return;
-        }
-
-        int remove = _historicalHighLow.Count - keep;
-        _historicalHighLow.RemoveRange(0, remove);
-        _historicalResults.RemoveRange(0, remove);
-        _historyBase += remove;
-    }
-
-    /// <summary>
-    /// Calculates the midpoint (average of high and low) for a rolling window.
-    /// </summary>
-    /// <param name="buffer">Buffer containing high/low tuples.</param>
-    /// <returns>Midpoint value.</returns>
-    private static double CalculateMidpoint(Queue<(double High, double Low)> buffer)
-    {
-        double max = double.MinValue;
-        double min = double.MaxValue;
-
-        foreach ((double high, double low) in buffer)
-        {
-            if (high > max)
-            {
-                max = high;
-            }
-
-            if (low < min)
-            {
-                min = low;
-            }
-        }
-
-        return (max + min) / 2d;
-    }
-
-    /// <summary>
-    /// Calculates the Senkou Span B value for the current position.
-    /// Uses historical data from range [currentIndex - senkouOffset - senkouBPeriods + 1, currentIndex - senkouOffset].
-    /// </summary>
-    /// <param name="currentIndex">Current position in the results list.</param>
-    /// <returns>Senkou Span B value, or null if insufficient data.</returns>
-    private double? CalculateSenkouSpanB(int currentIndex)
-    {
-        if (currentIndex < SenkouOffset + SenkouBPeriods - 1)
-        {
-            return null;
-        }
-
-        int endIndex = currentIndex - SenkouOffset - _historyBase;
-        int startIndex = endIndex - SenkouBPeriods + 1;
-
-        if (startIndex < 0 || endIndex >= _historicalHighLow.Count)
-        {
-            return null;
-        }
-
-        double max = double.MinValue;
-        double min = double.MaxValue;
-
-        for (int p = startIndex; p <= endIndex; p++)
-        {
-            (double high, double low) = _historicalHighLow[p];
-            if (high > max)
-            {
-                max = high;
-            }
-
-            if (low < min)
-            {
-                min = low;
-            }
-        }
-
-        return (max + min) / 2d;
     }
 }
 
-/// <summary>
-/// EXTENSION METHODS
-/// </summary>
 public static partial class Ichimoku
 {
     /// <summary>

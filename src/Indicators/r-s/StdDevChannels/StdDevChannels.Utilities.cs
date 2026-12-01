@@ -42,10 +42,9 @@ public static partial class StdDevChannels
     /// <param name="stdDeviations">Number of standard deviations.</param>
     /// <exception cref="ArgumentOutOfRangeException">Thrown when parameters are out of range.</exception>
     internal static void Validate(
-        int? lookbackPeriods,
+        int lookbackPeriods,
         double stdDeviations)
     {
-        // check parameter arguments
         if (lookbackPeriods <= 1)
         {
             throw new ArgumentOutOfRangeException(nameof(lookbackPeriods), lookbackPeriods,

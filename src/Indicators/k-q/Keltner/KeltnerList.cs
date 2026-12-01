@@ -5,9 +5,6 @@ namespace FacioQuo.Stock.Indicators;
 /// </summary>
 public class KeltnerList : BufferList<KeltnerResult>, IIncrementFromBar
 {
-    // rows seen since construction or Clear; Count shrinks when the list prunes
-    private int _rowsSeen;
-
     private readonly EmaList _emaList;
     private readonly AtrList _atrList;
     private readonly int _lookbackPeriods;
@@ -67,25 +64,9 @@ public class KeltnerList : BufferList<KeltnerResult>, IIncrementFromBar
         _emaList.Add(bar);
         _atrList.Add(bar);
 
-        if (_rowsSeen++ >= _lookbackPeriods - 1)
-        {
-            EmaResult ema = _emaList[^1];
-            AtrResult atr = _atrList[^1];
-            double? atrSpan = atr.Atr * Multiplier;
-
-            AddInternal(new KeltnerResult(
-                Timestamp: bar.Timestamp,
-                UpperBand: ema.Ema + atrSpan,
-                Centerline: ema.Ema,
-                LowerBand: ema.Ema - atrSpan,
-                Width: ema.Ema == 0 ? null : 2 * atrSpan / ema.Ema) {
-                Atr = atr.Atr
-            });
-        }
-        else
-        {
-            AddInternal(new KeltnerResult(bar.Timestamp));
-        }
+        AddInternal(TotalCount >= _lookbackPeriods - 1
+            ? Keltner.ToResult(bar.Timestamp, _emaList[^1].Ema, _atrList[^1].Atr, Multiplier)
+            : new KeltnerResult(bar.Timestamp));
     }
 
     /// <inheritdoc />
@@ -103,7 +84,6 @@ public class KeltnerList : BufferList<KeltnerResult>, IIncrementFromBar
     public override void Clear()
     {
         base.Clear();
-        _rowsSeen = 0;
         _emaList.Clear();
         _atrList.Clear();
     }

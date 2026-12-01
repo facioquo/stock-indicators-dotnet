@@ -51,16 +51,7 @@ public static partial class Donchian
                     }
                 }
 
-                double u = highHigh;
-                double l = lowLow;
-                double c = (u + l) / 2d;
-
-                results.Add(new DonchianResult(
-                    Timestamp: q.Timestamp,
-                    UpperBand: u,
-                    Centerline: c,
-                    LowerBand: l,
-                    Width: c == 0 ? null : (u - l) / c));
+                results.Add(ToResult(q.Timestamp, highHigh, lowLow));
             }
             else
             {
