@@ -7,9 +7,12 @@ internal sealed class ChopState
 {
     private readonly double _logLookback;
 
-    private CircularDoubleBuffer _trueHigh;
-    private CircularDoubleBuffer _trueLow;
-    private CircularDoubleBuffer _trueRange;
+    // one ring of the lookback window, so a single pass finds the sum, highest, and lowest
+    private readonly double[] _trueHigh;
+    private readonly double[] _trueLow;
+    private readonly double[] _trueRange;
+    private int _head;  // next write position
+    private int _fill;  // count of valid entries
 
     private bool _isInitialized;
     private double _prevClose;
@@ -17,9 +20,9 @@ internal sealed class ChopState
     internal ChopState(int lookbackPeriods)
     {
         _logLookback = Math.Log(lookbackPeriods);
-        _trueHigh = new(lookbackPeriods);
-        _trueLow = new(lookbackPeriods);
-        _trueRange = new(lookbackPeriods);
+        _trueHigh = new double[lookbackPeriods];
+        _trueLow = new double[lookbackPeriods];
+        _trueRange = new double[lookbackPeriods];
     }
 
     /// <summary>
@@ -42,20 +45,55 @@ internal sealed class ChopState
         double trueLow = Math.Min(low, _prevClose);
         _prevClose = close;
 
-        _trueHigh.Add(trueHigh);
-        _trueLow.Add(trueLow);
-        _trueRange.Add(trueHigh - trueLow);
+        int length = _trueRange.Length;
+        _trueHigh[_head] = trueHigh;
+        _trueLow[_head] = trueLow;
+        _trueRange[_head] = trueHigh - trueLow;
 
-        if (!_trueRange.IsFull)
+        if (++_head == length)
         {
-            return null;
+            _head = 0;
         }
 
-        double range = _trueHigh.GetMax() - _trueLow.GetMin();
+        if (_fill < length)
+        {
+            _fill++;
+            if (_fill < length)
+            {
+                return null;
+            }
+        }
 
-        // summed newest first, as a lookback loop does, so results round the same
+        // summed newest first, as a lookback loop does, so results round the same:
+        // the slots below the head, then the wrapped tail
+        double sum = 0;
+        double maxHigh = double.NegativeInfinity;
+        double minLow = double.PositiveInfinity;
+
+        for (int i = _head - 1; i >= 0; i--)
+        {
+            sum += _trueRange[i];
+            maxHigh = _trueHigh[i] > maxHigh ? _trueHigh[i] : maxHigh;
+            minLow = _trueLow[i] < minLow ? _trueLow[i] : minLow;
+        }
+
+        for (int i = length - 1; i >= _head; i--)
+        {
+            sum += _trueRange[i];
+            maxHigh = _trueHigh[i] > maxHigh ? _trueHigh[i] : maxHigh;
+            minLow = _trueLow[i] < minLow ? _trueLow[i] : minLow;
+        }
+
+        // a NaN true high or low makes its true range NaN, so the sum carries any NaN in the window
+        if (double.IsNaN(sum))
+        {
+            return double.NaN;
+        }
+
+        double range = maxHigh - minLow;
+
         return range != 0
-            ? 100 * (Math.Log(_trueRange.SumNewestFirst() / range) / _logLookback)
+            ? 100 * (Math.Log(sum / range) / _logLookback)
             : null;
     }
 
@@ -64,9 +102,8 @@ internal sealed class ChopState
     /// </summary>
     internal void Reset()
     {
-        _trueHigh.Clear();
-        _trueLow.Clear();
-        _trueRange.Clear();
+        _head = 0;
+        _fill = 0;
         _isInitialized = false;
     }
 }
