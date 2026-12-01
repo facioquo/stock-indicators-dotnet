@@ -8,6 +8,9 @@ public class AtrStopHub
 {
     private readonly AtrStopState _state;
 
+    // recent state snapshots for O(1) near-tail rollback
+    private readonly RollbackRing<(bool IsBullish, double UpperBand, double LowerBand)> _rollback = new();
+
     internal AtrStopHub(
         IBarProvider<IBar> provider,
         int lookbackPeriods,
@@ -48,28 +51,43 @@ public class AtrStopHub
             return (new AtrStopResult(item.Timestamp), i);
         }
 
-        BarD bar = item.ToBarD();
-        double prevClose = (double)ProviderCache[i - 1].Close;
         double prevAtr = Cache[i - 1].Atr.Null2NaN();
-        bool isFirst = double.IsNaN(prevAtr);
         double atr = Atr.Increment(LookbackPeriods, ProviderCache, i, prevAtr);
+        AtrStopResult r = Increment(i, double.IsNaN(prevAtr), atr);
 
-        return (_state.Increment(isFirst, bar, prevClose, atr), i);
+        _rollback.Add(item.Timestamp, _state.Capture());
+
+        return (r, i);
     }
 
     /// <inheritdoc/>
     protected override void RollbackState(int restoreIndex)
     {
+        _state.Reset();
+
         if (restoreIndex < LookbackPeriods)
         {
-            _state.Reset();
             return;
         }
 
-        // the prior stop holds the direction and its own band
-        AtrStopResult r = Cache[restoreIndex];
-        _state.Restore(r.AtrStop >= r.SellStop, r.BuyStop ?? default, r.SellStop ?? default);
+        // O(1) fast path: restore the snapshot recorded when the restore-point item was processed
+        if (_rollback.TryGet(
+            ProviderCache[restoreIndex].Timestamp,
+            out (bool IsBullish, double UpperBand, double LowerBand) snapshot))
+        {
+            _state.Restore(snapshot);
+            return;
+        }
+
+        // a result shows only the band of its trend, so replay both bands from the start
+        for (int p = LookbackPeriods; p <= restoreIndex; p++)
+        {
+            _ = Increment(p, Cache[p - 1].Atr is null, Cache[p].Atr.Null2NaN());
+        }
     }
+
+    private AtrStopResult Increment(int i, bool isFirst, double atr)
+        => _state.Increment(isFirst, ProviderCache[i].ToBarD(), (double)ProviderCache[i - 1].Close, atr);
 }
 
 public static partial class AtrStop
