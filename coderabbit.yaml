@@ -1,0 +1,16 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+# CodeRabbit config docs: https://docs.coderabbit.ai/reference/configuration
+
+# Repository-specific overrides for the inherited FacioQuo configuration.
+inheritance: true
+
+reviews:
+  review_status: false
+  commit_status: false
+
+  auto_review:
+    enabled: false
+    auto_incremental_review: false
+    drafts: false
+    base_branches:
+      - ".*"
