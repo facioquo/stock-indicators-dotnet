@@ -5,7 +5,7 @@ namespace FacioQuo.Stock.Indicators;
 /// </summary>
 public class AroonList : BufferList<AroonResult>, IIncrementFromBar, IAroon
 {
-    private readonly Queue<(DateTime Timestamp, double High, double Low)> _buffer;
+    private readonly Queue<(double High, double Low)> _buffer;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="AroonList"/> class.
@@ -16,7 +16,7 @@ public class AroonList : BufferList<AroonResult>, IIncrementFromBar, IAroon
     {
         Aroon.Validate(lookbackPeriods);
         LookbackPeriods = lookbackPeriods;
-        _buffer = new Queue<(DateTime, double, double)>(lookbackPeriods + 1);
+        _buffer = new Queue<(double, double)>(lookbackPeriods + 1);
 
         Name = $"AROON({lookbackPeriods})";
     }
@@ -42,13 +42,11 @@ public class AroonList : BufferList<AroonResult>, IIncrementFromBar, IAroon
     {
         ArgumentNullException.ThrowIfNull(bar);
 
-        // Use BufferListUtilities extension method for consistent buffer management
-        _buffer.Update(LookbackPeriods + 1, (bar.Timestamp, (double)bar.High, (double)bar.Low));
+        _buffer.Update(LookbackPeriods + 1, ((double)bar.High, (double)bar.Low));
 
         double? aroonUp = null;
         double? aroonDown = null;
 
-        // Calculate when we have enough data
         if (_buffer.Count > LookbackPeriods)
         {
             double lastHighPrice = double.MinValue;
@@ -57,8 +55,7 @@ public class AroonList : BufferList<AroonResult>, IIncrementFromBar, IAroon
             int lastLowIndex = 0;
             int currentIndex = 0;
 
-            // Find the indices of highest high and lowest low in the buffer
-            foreach ((DateTime Timestamp, double High, double Low) in _buffer)
+            foreach ((double High, double Low) in _buffer)
             {
                 if (High > lastHighPrice)
                 {
@@ -75,8 +72,6 @@ public class AroonList : BufferList<AroonResult>, IIncrementFromBar, IAroon
                 currentIndex++;
             }
 
-            // Calculate Aroon values
-            // Index 0 is oldest, currentIndex-1 is newest
             int periodsSinceHigh = currentIndex - 1 - lastHighIndex;
             int periodsSinceLow = currentIndex - 1 - lastLowIndex;
 

@@ -37,32 +37,10 @@ public class BopList : BufferList<BopResult>, IIncrementFromBar, IBop
     {
         ArgumentNullException.ThrowIfNull(bar);
 
-        DateTime timestamp = bar.Timestamp;
+        _buffer.Update(SmoothPeriods, Bop.Raw(
+            (double)bar.Open, (double)bar.High, (double)bar.Low, (double)bar.Close));
 
-        // Calculate raw BOP for this bar
-        double range = (double)bar.High - (double)bar.Low;
-        double rawBop = range != 0
-            ? ((double)bar.Close - (double)bar.Open) / range
-            : double.NaN;
-
-        // Update buffer with raw BOP value
-        _buffer.Update(SmoothPeriods, rawBop);
-
-        // Calculate smoothed BOP
-        double? bop = null;
-        if (_buffer.Count == SmoothPeriods)
-        {
-            // Average buffered values (sum then divide, same as LINQ Average)
-            double sum = 0;
-            foreach (double val in _buffer)
-            {
-                sum += val;
-            }
-
-            bop = (sum / _buffer.Count).NaN2Null();
-        }
-
-        AddInternal(new BopResult(timestamp, bop));
+        AddInternal(new BopResult(bar.Timestamp, _buffer.Average(SmoothPeriods).NaN2Null()));
     }
 
     /// <inheritdoc />

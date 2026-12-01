@@ -150,4 +150,27 @@ public class UltimateHubTests : StreamHubTestBase, ITestBarObserver, ITestChainP
         UltimateHub hub = new(new BarHub(), 7, 14, 28);
         hub.ToString().Should().Be("UO(7,14,28)");
     }
+
+    [TestMethod]
+    public void RemoveAt_InsideWarmup_MatchesSeriesExactly()
+    {
+        IReadOnlyList<Bar> bars = Bars.Take(60).ToList();
+
+        // every removal inside the warmup rolls back to a partly filled state
+        for (int k = 0; k <= 32; k++)
+        {
+            BarHub barHub = new();
+            UltimateHub observer = barHub.ToUltimateHub(7, 14, 28);
+            barHub.Add(bars);
+            barHub.RemoveAt(k);
+
+            IReadOnlyList<UltimateResult> expected
+                = bars.Where((_, idx) => idx != k).ToList().ToUltimate(7, 14, 28);
+
+            observer.Results.IsExactly(expected);
+
+            observer.Unsubscribe();
+            barHub.EndTransmission();
+        }
+    }
 }

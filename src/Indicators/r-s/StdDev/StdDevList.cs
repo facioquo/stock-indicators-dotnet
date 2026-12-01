@@ -5,7 +5,7 @@ namespace FacioQuo.Stock.Indicators;
 /// </summary>
 public class StdDevList : BufferList<StdDevResult>, IIncrementFromChain, IStdDev
 {
-    private readonly Queue<double> _buffer;
+    private readonly Queue<double> _window;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="StdDevList"/> class.
@@ -16,7 +16,7 @@ public class StdDevList : BufferList<StdDevResult>, IIncrementFromChain, IStdDev
     {
         StdDev.Validate(lookbackPeriods);
         LookbackPeriods = lookbackPeriods;
-        _buffer = new Queue<double>(lookbackPeriods);
+        _window = new Queue<double>(lookbackPeriods);
 
         Name = $"STDDEV({lookbackPeriods})";
     }
@@ -35,35 +35,7 @@ public class StdDevList : BufferList<StdDevResult>, IIncrementFromChain, IStdDev
 
     /// <inheritdoc />
     public void Add(DateTime timestamp, double value)
-    {
-        // Update the rolling buffer
-        _buffer.Update(LookbackPeriods, value);
-
-        double mean = double.NaN;
-        double stdDev = double.NaN;
-        double zScore = double.NaN;
-
-        if (_buffer.Count == LookbackPeriods)
-        {
-            mean = _buffer.Average(LookbackPeriods);
-
-            double sumSq = 0;
-            foreach (double val in _buffer)
-            {
-                sumSq += (val - mean) * (val - mean);
-            }
-
-            stdDev = Math.Sqrt(sumSq / LookbackPeriods);
-
-            zScore = stdDev == 0 ? double.NaN : (value - mean) / stdDev;
-        }
-
-        AddInternal(new StdDevResult(
-            Timestamp: timestamp,
-            StdDev: stdDev.NaN2Null(),
-            Mean: mean.NaN2Null(),
-            ZScore: zScore.NaN2Null()));
-    }
+        => AddInternal(StdDev.Increment(_window, LookbackPeriods, timestamp, value));
 
     /// <inheritdoc />
     public void Add(IReusable value)
@@ -87,7 +59,7 @@ public class StdDevList : BufferList<StdDevResult>, IIncrementFromChain, IStdDev
     public override void Clear()
     {
         base.Clear();
-        _buffer.Clear();
+        _window.Clear();
     }
 }
 

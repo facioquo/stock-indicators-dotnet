@@ -5,7 +5,7 @@ namespace FacioQuo.Stock.Indicators;
 /// </summary>
 public class CciList : BufferList<CciResult>, IIncrementFromBar, ICci
 {
-    private readonly Queue<double> _buffer; // true price
+    private readonly Queue<double> _window;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="CciList"/> class.
@@ -17,7 +17,7 @@ public class CciList : BufferList<CciResult>, IIncrementFromBar, ICci
         Cci.Validate(lookbackPeriods);
         LookbackPeriods = lookbackPeriods;
 
-        _buffer = new Queue<double>(lookbackPeriods);
+        _window = new Queue<double>(lookbackPeriods);
 
         Name = $"CCI({lookbackPeriods})";
     }
@@ -39,41 +39,10 @@ public class CciList : BufferList<CciResult>, IIncrementFromBar, ICci
     {
         ArgumentNullException.ThrowIfNull(bar);
 
-        // Calculate typical price
-        double tp = ((double)bar.High + (double)bar.Low + (double)bar.Close) / 3d;
+        double cci = Cci.Increment(
+            _window, LookbackPeriods, (double)bar.High, (double)bar.Low, (double)bar.Close);
 
-        // Update buffer using universal buffer utilities
-        _buffer.Update(LookbackPeriods, tp);
-
-        double? cci = null;
-
-        // Calculate CCI when we have enough data
-        if (_buffer.Count == LookbackPeriods)
-        {
-            // Calculate average TP over lookback (sum then divide, same as LINQ Average)
-            double sumTp = 0;
-            foreach (double tpValue in _buffer)
-            {
-                sumTp += tpValue;
-            }
-
-            double avgTp = sumTp / _buffer.Count;
-
-            // Calculate average Deviation over lookback
-            double avgDv = 0;
-            foreach (double tpValue in _buffer)
-            {
-                avgDv += Math.Abs(avgTp - tpValue);
-            }
-
-            avgDv /= LookbackPeriods;
-
-            // Calculate CCI
-            cci = avgDv == 0 ? null
-                : ((tp - avgTp) / (0.015 * avgDv)).NaN2Null();
-        }
-
-        AddInternal(new CciResult(bar.Timestamp, cci));
+        AddInternal(new CciResult(bar.Timestamp, cci.NaN2Null()));
     }
 
     /// <inheritdoc />
@@ -91,7 +60,7 @@ public class CciList : BufferList<CciResult>, IIncrementFromBar, ICci
     public override void Clear()
     {
         base.Clear();
-        _buffer.Clear();
+        _window.Clear();
     }
 }
 
