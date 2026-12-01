@@ -35,24 +35,26 @@ public class AroonHub
 
         if (i >= LookbackPeriods)
         {
-            decimal lastHighPrice = 0;
-            decimal lastLowPrice = decimal.MaxValue;
+            double lastHighPrice = double.MinValue;
+            double lastLowPrice = double.MaxValue;
             int lastHighIndex = 0;
             int lastLowIndex = 0;
 
             for (int p = i - LookbackPeriods; p <= i; p++)
             {
                 IBar d = ProviderCache[p];
+                double high = (double)d.High;
+                double low = (double)d.Low;
 
-                if (d.High > lastHighPrice)
+                if (high > lastHighPrice)
                 {
-                    lastHighPrice = d.High;
+                    lastHighPrice = high;
                     lastHighIndex = p;
                 }
 
-                if (d.Low < lastLowPrice)
+                if (low < lastLowPrice)
                 {
-                    lastLowPrice = d.Low;
+                    lastLowPrice = low;
                     lastLowIndex = p;
                 }
             }
