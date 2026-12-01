@@ -5,11 +5,7 @@ namespace FacioQuo.Stock.Indicators;
 /// </summary>
 public class AtrList : BufferList<AtrResult>, IIncrementFromBar, IAtr
 {
-    private readonly int _lookbackPeriods;
-    private double _previousClose;
-    private double? _previousAtr;
-    private double _sumTr;
-    private bool _isInitialized;
+    private readonly AtrState _state;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="AtrList"/> class.
@@ -19,10 +15,8 @@ public class AtrList : BufferList<AtrResult>, IIncrementFromBar, IAtr
     public AtrList(int lookbackPeriods)
     {
         Atr.Validate(lookbackPeriods);
-        _lookbackPeriods = lookbackPeriods;
         LookbackPeriods = lookbackPeriods;
-        _isInitialized = false;
-        _sumTr = 0;
+        _state = new AtrState(lookbackPeriods);
 
         Name = $"ATR({lookbackPeriods})";
     }
@@ -44,60 +38,8 @@ public class AtrList : BufferList<AtrResult>, IIncrementFromBar, IAtr
     {
         ArgumentNullException.ThrowIfNull(bar);
 
-        DateTime timestamp = bar.Timestamp;
-        double high = (double)bar.High;
-        double low = (double)bar.Low;
-        double close = (double)bar.Close;
-
-        // Handle first period - no ATR calculation possible
-        if (!_isInitialized)
-        {
-            _previousClose = close;
-            _isInitialized = true;
-
-            AddInternal(new AtrResult(timestamp, null, null, null));
-            return;
-        }
-
-        // Calculate True Range
-        double tr = Tr.Increment(high, low, _previousClose);
-
-        double atr;
-        double? atrp;
-
-        if (TotalCount >= _lookbackPeriods)
-        {
-            if (_previousAtr is null)
-            {
-                // Initialize ATR after accumulating enough TR values
-                _sumTr += tr;
-                atr = _sumTr / _lookbackPeriods;
-            }
-            else
-            {
-                // Use ATR incremental calculation for steady state
-                atr = ((_previousAtr.Value * (_lookbackPeriods - 1)) + tr) / _lookbackPeriods;
-            }
-
-            atrp = close == 0 ? null : atr / close * 100;
-            _previousAtr = atr;
-        }
-        else
-        {
-            // Accumulate TR for initialization
-            _sumTr += tr;
-            atr = double.NaN;
-            atrp = null;
-        }
-
-        AtrResult result = new(
-            timestamp,
-            tr.NaN2Null(),
-            atr.NaN2Null(),
-            atrp);
-
-        AddInternal(result);
-        _previousClose = close;
+        AddInternal(_state.Increment(
+            TotalCount, bar.Timestamp, (double)bar.High, (double)bar.Low, (double)bar.Close));
     }
 
     /// <inheritdoc />
@@ -115,10 +57,7 @@ public class AtrList : BufferList<AtrResult>, IIncrementFromBar, IAtr
     public override void Clear()
     {
         base.Clear();
-        _previousClose = 0;
-        _previousAtr = null;
-        _sumTr = 0;
-        _isInitialized = false;
+        _state.Reset();
     }
 }
 

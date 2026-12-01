@@ -1,0 +1,98 @@
+namespace FacioQuo.Stock.Indicators;
+
+/// <summary>
+/// Incremental ATR Trailing Stop band state shared by the buffer list and the stream hub.
+/// </summary>
+internal sealed class AtrStopState
+{
+    private readonly double _multiplier;
+    private readonly EndType _endType;
+
+    private bool _isBullish;
+    private double _upperBand;
+    private double _lowerBand;
+
+    internal AtrStopState(double multiplier, EndType endType)
+    {
+        _multiplier = multiplier;
+        _endType = endType;
+        Reset();
+    }
+
+    /// <summary>
+    /// Advances the bands and direction by one period, from <c>lookbackPeriods</c> on.
+    /// </summary>
+    /// <param name="isFirst">Whether this is the first period evaluated, which sets the direction.</param>
+    /// <param name="bar">Current bar.</param>
+    /// <param name="prevClose">Close of the prior period.</param>
+    /// <param name="atr">ATR of the period.</param>
+    /// <returns>The ATR Trailing Stop result.</returns>
+    internal AtrStopResult Increment(bool isFirst, BarD bar, double prevClose, double atr)
+    {
+        if (isFirst)
+        {
+            _isBullish = bar.Close >= prevClose;
+        }
+
+        double upperEval;
+        double lowerEval;
+
+        if (_endType == EndType.Close)
+        {
+            upperEval = bar.Close + (_multiplier * atr);
+            lowerEval = bar.Close - (_multiplier * atr);
+        }
+        else
+        {
+            upperEval = bar.High + (_multiplier * atr);
+            lowerEval = bar.Low - (_multiplier * atr);
+        }
+
+        // upper band can only go down, or reverse
+        if (upperEval < _upperBand || prevClose > _upperBand)
+        {
+            _upperBand = upperEval;
+        }
+
+        // lower band can only go up, or reverse
+        if (lowerEval > _lowerBand || prevClose < _lowerBand)
+        {
+            _lowerBand = lowerEval;
+        }
+
+        // the upper band (short / buy-to-stop)
+        if (bar.Close <= (_isBullish ? _lowerBand : _upperBand))
+        {
+            _isBullish = false;
+
+            return new AtrStopResult(
+                Timestamp: bar.Timestamp,
+                AtrStop: _upperBand,
+                BuyStop: _upperBand,
+                SellStop: null,
+                Atr: atr);
+        }
+
+        // the lower band (long / sell-to-stop)
+        _isBullish = true;
+
+        return new AtrStopResult(
+            Timestamp: bar.Timestamp,
+            AtrStop: _lowerBand,
+            BuyStop: null,
+            SellStop: _lowerBand,
+            Atr: atr);
+    }
+
+    internal void Restore(bool isBullish, double upperBand, double lowerBand)
+    {
+        _isBullish = isBullish;
+        _upperBand = upperBand;
+        _lowerBand = lowerBand;
+    }
+
+    /// <summary>
+    /// Returns the state to before the first period.
+    /// </summary>
+    internal void Reset() => Restore(true, double.MaxValue, double.MinValue);
+}

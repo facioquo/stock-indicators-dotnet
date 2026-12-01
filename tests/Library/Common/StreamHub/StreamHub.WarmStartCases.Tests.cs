@@ -292,6 +292,14 @@ public abstract class WarmStartCases<TIn, TResult> : TestBase
 
     private static void WriteMember(object hub, string name, object value)
     {
+        // a dotted name reaches a member of a state object the hub holds
+        int dot = name.LastIndexOf('.', StringComparison.Ordinal);
+        if (dot > 0)
+        {
+            WriteMember(ReadMember(hub, name[..dot]), name[(dot + 1)..], value);
+            return;
+        }
+
         const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
         Type type = hub.GetType();
 
@@ -307,6 +315,12 @@ public abstract class WarmStartCases<TIn, TResult> : TestBase
 
     private static object ReadMember(object hub, string name)
     {
+        int dot = name.LastIndexOf('.', StringComparison.Ordinal);
+        if (dot > 0)
+        {
+            return ReadMember(ReadMember(hub, name[..dot]), name[(dot + 1)..]);
+        }
+
         const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
         Type type = hub.GetType();
 
@@ -345,8 +359,9 @@ public class AdxWarmStart : WarmStartCases<IBar, AdxResult>
     private protected override byte StateVersion => 1;
 
     private protected override string[] StateMembers => [
-        "_isFirstPeriod", "_prevHigh", "_prevLow", "_prevClose", "_prevTrs", "_prevPdm", "_prevMdm",
-        "_prevAdx", "_sumTr", "_sumPdm", "_sumMdm", "_sumDx"];
+        "_state._isFirstPeriod", "_state._prevHigh", "_state._prevLow", "_state._prevClose",
+        "_state._prevTrs", "_state._prevPdm", "_state._prevMdm", "_state._prevAdx",
+        "_state._sumTr", "_state._sumPdm", "_state._sumMdm", "_state._sumDx"];
 
     // first bar, smoothing seed, first ADX, first ADXR
     private protected override int[] WarmupSplits => [0, 1, Lookback, (2 * Lookback) - 1, (3 * Lookback) - 1];
@@ -382,10 +397,11 @@ public class ParabolicSarWarmStart : WarmStartCases<IBar, ParabolicSarResult>
     private protected override byte StateVersion => 1;
 
     private protected override string[] StateMembers => [
-        "_accelerationFactor", "_extremePoint", "_priorSar", "_isRising", "_isInitialized", "_firstReversalFound"];
+        "_state._accelerationFactor", "_state._extremePoint", "_state._priorSar",
+        "_state._isRising", "_state._isInitialized", "_state._firstReversalFound"];
 
     // the prior-bar buffer count follows the members, ahead of the ring
-    private protected override string CountMemberAfterState => "_buffer";
+    private protected override string CountMemberAfterState => "_state.PriorBars";
 
     // empty hub, first bar, two bars buffered, the buffer rolling, the last bar before the first
     // reversal (AF at its maximum in this data), then the first falling trend, which a lost
@@ -447,7 +463,7 @@ public class SuperTrendWarmStart : WarmStartCases<IBar, SuperTrendResult>
 
     private protected override byte StateVersion => 1;
 
-    private protected override string[] StateMembers => ["IsBullish", "UpperBand", "LowerBand", "PrevAtr"];
+    private protected override string[] StateMembers => ["_state._isBullish", "_state._upperBand", "_state._lowerBand", "_state.PrevAtr"];
 
     // warmup with no band yet, the ATR seed, the first smoothed ATR, the last bullish bar before the
     // first flip, then the first bearish trend, which a lost direction flag would continue as bullish

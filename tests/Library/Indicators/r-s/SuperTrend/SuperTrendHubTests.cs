@@ -56,6 +56,49 @@ public class SuperTrendHubTests : StreamHubTestBase, ITestBarObserver
     }
 
     [TestMethod]
+    public void AtSmallestCacheSize_MatchesSeriesExactly()
+    {
+        const int maxCacheSize = 11;
+        IReadOnlyList<Bar> bars = Bars.Take(100).ToList();
+
+        BarHub barHub = new(maxCacheSize);
+        SuperTrendHub observer = barHub.ToSuperTrendHub(10, 3);
+
+        for (int i = 0; i < bars.Count; i++)
+        {
+            barHub.Add(bars[i]);
+
+            observer.Results.IsExactly(bars
+                .Take(i + 1)
+                .ToList()
+                .ToSuperTrend(10, 3)
+                .TakeLast(maxCacheSize));
+        }
+
+        observer.Unsubscribe();
+        barHub.EndTransmission();
+    }
+
+    [TestMethod]
+    public void Rebuild_InWarmupAndAtSeed_MatchesSeriesExactly()
+    {
+        BarHub barHub = new();
+        barHub.Add(Bars.Take(100));
+        SuperTrendHub observer = barHub.ToSuperTrendHub(10, 3);
+
+        IReadOnlyList<SuperTrendResult> expected = Bars.Take(100).ToList().ToSuperTrend(10, 3);
+
+        for (int i = 0; i <= 20; i++)
+        {
+            observer.Rebuild(i);
+            observer.Results.IsExactly(expected);
+        }
+
+        observer.Unsubscribe();
+        barHub.EndTransmission();
+    }
+
+    [TestMethod]
     public void WithCachePruning_MatchesSeriesExactly()
     {
         const int maxCacheSize = 50;

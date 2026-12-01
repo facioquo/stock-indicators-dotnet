@@ -29,73 +29,16 @@ public static partial class Atr
         this List<BarD> bars,
         int lookbackPeriods)
     {
-        // check parameter arguments
         Validate(lookbackPeriods);
 
-        // initialize
         int length = bars.Count;
         List<AtrResult> results = [with(length)];
-        double prevAtr = double.NaN;
-        double prevClose = double.NaN;
-        double sumTr = 0;
+        AtrState state = new(lookbackPeriods);
 
-        // skip first period
-        if (length > 0)
-        {
-            BarD q = bars[0];
-            results.Add(new(Timestamp: q.Timestamp));
-            prevClose = q.Close;
-        }
-
-        // roll through source values
-        for (int i = 1; i < length; i++)
+        for (int i = 0; i < length; i++)
         {
             BarD q = bars[i];
-
-            double hmpc = Math.Abs(q.High - prevClose);
-            double lmpc = Math.Abs(q.Low - prevClose);
-
-            double tr = Math.Max(q.High - q.Low, Math.Max(hmpc, lmpc));
-
-            double atr;
-            double? atrp;
-
-            if (i >= lookbackPeriods)
-            {
-                if (double.IsNaN(prevAtr))
-                {
-                    // initialize ATR
-                    sumTr += tr;
-                    atr = sumTr / lookbackPeriods;
-                }
-                else
-                {
-                    // calculate ATR
-                    atr = ((prevAtr * (lookbackPeriods - 1)) + tr) / lookbackPeriods;
-                }
-
-                atrp = q.Close == 0 ? null : atr / q.Close * 100;
-                prevAtr = atr;
-            }
-
-            // only used for initialization periods
-            else
-            {
-                sumTr += tr;
-
-                atr = double.NaN;
-                atrp = null;
-            }
-
-            AtrResult r = new(
-                Timestamp: q.Timestamp,
-                Tr: tr.NaN2Null(),
-                Atr: atr.NaN2Null(),
-                Atrp: atrp);
-
-            results.Add(r);
-
-            prevClose = q.Close;
+            results.Add(state.Increment(i, q.Timestamp, q.High, q.Low, q.Close));
         }
 
         return results;

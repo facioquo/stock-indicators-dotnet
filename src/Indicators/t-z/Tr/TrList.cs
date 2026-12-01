@@ -3,14 +3,16 @@ namespace FacioQuo.Stock.Indicators;
 /// <summary>
 /// True Range (TR) from incremental bars.
 /// </summary>
-public class TrList : BufferList<TrResult>, IIncrementFromBar  // TR has no interface members
+public class TrList : BufferList<TrResult>, IIncrementFromBar
 {
-    private readonly Queue<(double High, double Low, double Close)> _buffer;
+    private double _prevClose = double.NaN;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="TrList"/> class.
     /// </summary>
-    public TrList() => _buffer = new Queue<(double, double, double)>(2); // Only need current and previous
+    public TrList()
+    {
+    }
 
     /// <summary>
     /// Initializes a new instance of the <see cref="TrList"/> class with initial bars.
@@ -24,29 +26,11 @@ public class TrList : BufferList<TrResult>, IIncrementFromBar  // TR has no inte
     {
         ArgumentNullException.ThrowIfNull(bar);
 
-        DateTime timestamp = bar.Timestamp;
+        AddInternal(new TrResult(
+            bar.Timestamp,
+            TotalCount == 0 ? null : Tr.Increment((double)bar.High, (double)bar.Low, _prevClose)));
 
-        (double High, double Low, double Close) curr = (
-            (double)bar.High,
-            (double)bar.Low,
-            (double)bar.Close);
-
-        // skip first period
-        if (Count == 0)
-        {
-            _buffer.Update(2, curr);
-            AddInternal(new TrResult(timestamp, null));
-            return;
-        }
-
-        // get previous, then add current using extension method
-        (double _, double _, double PrevClose) = _buffer.Last();
-        _buffer.Update(2, curr);
-
-        // calculate True Range
-        double tr = Tr.Increment(curr.High, curr.Low, PrevClose);
-
-        AddInternal(new TrResult(timestamp, tr));
+        _prevClose = (double)bar.Close;
     }
 
     /// <inheritdoc />
@@ -64,7 +48,7 @@ public class TrList : BufferList<TrResult>, IIncrementFromBar  // TR has no inte
     public override void Clear()
     {
         base.Clear();
-        _buffer.Clear();
+        _prevClose = double.NaN;
     }
 }
 

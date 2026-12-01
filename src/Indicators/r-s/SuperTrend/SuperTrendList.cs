@@ -6,15 +6,8 @@ namespace FacioQuo.Stock.Indicators;
 public class SuperTrendList : BufferList<SuperTrendResult>, IIncrementFromBar
 {
     private readonly AtrList _atrList;
-    private readonly double _multiplier;
-    private bool _isBullish = true;
-    private double? _upperBand;
-    private double? _lowerBand;
-    private double? _prevClose;
-    private bool _isInitialized;
-
-    // rows seen since construction or Clear; Count shrinks when the list prunes
-    private int _rowsSeen;
+    private readonly SuperTrendState _state;
+    private double _prevClose = double.NaN;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="SuperTrendList"/> class.
@@ -28,8 +21,8 @@ public class SuperTrendList : BufferList<SuperTrendResult>, IIncrementFromBar
         LookbackPeriods = lookbackPeriods;
         Multiplier = multiplier;
 
-        _multiplier = multiplier;
         _atrList = new AtrList(lookbackPeriods);
+        _state = new SuperTrendState(multiplier);
 
         Name = $"SUPERTREND({lookbackPeriods}, {multiplier})";
     }
@@ -54,76 +47,14 @@ public class SuperTrendList : BufferList<SuperTrendResult>, IIncrementFromBar
     {
         ArgumentNullException.ThrowIfNull(bar);
 
-        // Add to ATR list
         _atrList.Add(bar);
+        BarD q = bar.ToBarD();
 
-        double? superTrend;
-        double? upperOnly;
-        double? lowerOnly;
+        AddInternal(TotalCount < LookbackPeriods
+            ? new SuperTrendResult(q.Timestamp, null, null, null)
+            : _state.Increment(q, _prevClose, _atrList[^1].Atr.Null2NaN()));
 
-        // Calculate when we have enough data
-        if (_rowsSeen++ >= LookbackPeriods)
-        {
-            double? mid = ((double)bar.High + (double)bar.Low) / 2;
-            double? atr = _atrList[^1].Atr;
-
-            // potential bands
-            double? upperEval = mid + (_multiplier * atr);
-            double? lowerEval = mid - (_multiplier * atr);
-
-            // initial values
-            if (!_isInitialized)
-            {
-                _isBullish = (double)bar.Close >= mid;
-                _upperBand = upperEval;
-                _lowerBand = lowerEval;
-                _isInitialized = true;
-            }
-            else
-            {
-                // new upper band
-                if (upperEval < _upperBand || _prevClose > _upperBand)
-                {
-                    _upperBand = upperEval;
-                }
-
-                // new lower band
-                if (lowerEval > _lowerBand || _prevClose < _lowerBand)
-                {
-                    _lowerBand = lowerEval;
-                }
-            }
-
-            // supertrend
-            if ((double)bar.Close <= (_isBullish ? _lowerBand : _upperBand))
-            {
-                superTrend = _upperBand;
-                upperOnly = _upperBand;
-                lowerOnly = null;
-                _isBullish = false;
-            }
-            else
-            {
-                superTrend = _lowerBand;
-                lowerOnly = _lowerBand;
-                upperOnly = null;
-                _isBullish = true;
-            }
-
-            _prevClose = (double)bar.Close;
-        }
-        else
-        {
-            superTrend = null;
-            upperOnly = null;
-            lowerOnly = null;
-        }
-
-        AddInternal(new SuperTrendResult(
-            Timestamp: bar.Timestamp,
-            SuperTrend: DeMath.ToDecimal(superTrend),
-            UpperBand: DeMath.ToDecimal(upperOnly),
-            LowerBand: DeMath.ToDecimal(lowerOnly)));
+        _prevClose = q.Close;
     }
 
     /// <inheritdoc />
@@ -141,13 +72,9 @@ public class SuperTrendList : BufferList<SuperTrendResult>, IIncrementFromBar
     public override void Clear()
     {
         base.Clear();
-        _rowsSeen = 0;
         _atrList.Clear();
-        _isBullish = true;
-        _upperBand = null;
-        _lowerBand = null;
-        _prevClose = null;
-        _isInitialized = false;
+        _state.Reset();
+        _prevClose = double.NaN;
     }
 
     /// <inheritdoc />
