@@ -225,4 +225,27 @@ public class ForceIndexHubTests : StreamHubTestBase, ITestBarObserver, ITestChai
         // With no price change, raw FI should be zero, leading to EMA converging to zero
         sut.Skip(lookbackPeriods).All(static r => r.ForceIndex == 0).Should().BeTrue();
     }
+
+    [TestMethod]
+    public void RemoveAt_InsideWarmup_MatchesSeriesExactly()
+    {
+        IReadOnlyList<Bar> bars = Bars.Take(40).ToList();
+
+        // every removal inside the warmup rolls back to a partly filled state
+        for (int k = 0; k <= 16; k++)
+        {
+            BarHub barHub = new();
+            ForceIndexHub observer = barHub.ToForceIndexHub(13);
+            barHub.Add(bars);
+            barHub.RemoveAt(k);
+
+            IReadOnlyList<ForceIndexResult> expected
+                = bars.Where((_, idx) => idx != k).ToList().ToForceIndex(13);
+
+            observer.Results.IsExactly(expected);
+
+            observer.Unsubscribe();
+            barHub.EndTransmission();
+        }
+    }
 }
