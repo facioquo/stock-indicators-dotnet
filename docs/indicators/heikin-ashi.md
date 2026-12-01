@@ -12,7 +12,7 @@ Created by Munehisa Homma, [Heikin-Ashi](https://en.wikipedia.org/wiki/Candlesti
 
 <StockIndicatorChart indicator="HeikinAshi" />
 
-<a id="streaming"></a>
+<div id="streaming"></div>
 
 ::: series
 

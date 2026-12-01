@@ -12,7 +12,7 @@ Created by Marc Chaikin, the [Chaikin Oscillator](https://en.wikipedia.org/wiki/
 
 <StockIndicatorChart indicator="ChaikinOsc" withOverlay />
 
-<a id="streaming"></a>
+<div id="streaming"></div>
 
 ::: series
 

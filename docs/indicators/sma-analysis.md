@@ -16,7 +16,7 @@ Each error metric charts on its own scale — MAD is in price units, MSE in pric
 <StockIndicatorChart indicator="SmaMape" />
 <StockIndicatorChart indicator="SmaMse" />
 
-<a id="streaming"></a>
+<div id="streaming"></div>
 
 ::: series
 

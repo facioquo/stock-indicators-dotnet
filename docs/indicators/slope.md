@@ -12,7 +12,7 @@ description: Slope of the best fit line is determined by an ordinary least-squar
 
 <StockIndicatorChart indicator="Slope" with="Linear" />
 
-<a id="streaming"></a>
+<div id="streaming"></div>
 
 ::: series
 

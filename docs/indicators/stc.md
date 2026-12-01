@@ -12,7 +12,7 @@ Created by Doug Schaff, the [Schaff Trend Cycle](https://www.investopedia.com/ar
 
 <StockIndicatorChart indicator="Stc" withOverlay />
 
-<a id="streaming"></a>
+<div id="streaming"></div>
 
 ::: series
 

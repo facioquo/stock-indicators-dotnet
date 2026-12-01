@@ -12,7 +12,7 @@ Created by Laurence Connors, the [ConnorsRSI](https://alvarezquanttrading.com/wp
 
 <StockIndicatorChart indicator="ConnorsRsi" withOverlay />
 
-<a id="streaming"></a>
+<div id="streaming"></div>
 
 ::: series
 

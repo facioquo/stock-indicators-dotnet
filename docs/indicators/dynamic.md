@@ -12,7 +12,7 @@ Created by John R. McGinley, the [McGinley Dynamic](https://www.investopedia.com
 
 <StockIndicatorChart indicator="Dynamic" />
 
-<a id="streaming"></a>
+<div id="streaming"></div>
 
 ::: series
 

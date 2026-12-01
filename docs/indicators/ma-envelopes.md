@@ -14,7 +14,7 @@ description:  Moving Average Envelopes is a price band channel overlay that is o
 
 <ChartKey indicator="MaEnvelopes" />
 
-<a id="streaming"></a>
+<div id="streaming"></div>
 
 ::: series
 

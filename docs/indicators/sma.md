@@ -12,7 +12,7 @@ description: Simple moving average.  Extended to include mean absolute deviation
 
 <StockIndicatorChart indicator="Sma" />
 
-<a id="streaming"></a>
+<div id="streaming"></div>
 
 ::: series
 

@@ -12,7 +12,7 @@ description: Detrended Price Oscillator depicts the difference between price and
 
 <StockIndicatorChart indicator="Dpo" withOverlay />
 
-<a id="streaming"></a>
+<div id="streaming"></div>
 
 ::: series
 

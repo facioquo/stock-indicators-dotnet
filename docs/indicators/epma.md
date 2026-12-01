@@ -12,7 +12,7 @@ Endpoint Moving Average (EPMA), also known as Least Squares Moving Average (LSMA
 
 <StockIndicatorChart indicator="Epma" />
 
-<a id="streaming"></a>
+<div id="streaming"></div>
 
 ::: series
 

@@ -12,7 +12,7 @@ Created by John Ehlers, the [Fisher Transform](https://www.investopedia.com/term
 
 <StockIndicatorChart indicator="FisherTransform" withOverlay />
 
-<a id="streaming"></a>
+<div id="streaming"></div>
 
 ::: series
 

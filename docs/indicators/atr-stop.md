@@ -14,7 +14,7 @@ Created by Welles Wilder, the ATR Trailing Stop indicator attempts to determine 
 
 <ChartKey indicator="AtrStop" />
 
-<a id="streaming"></a>
+<div id="streaming"></div>
 
 ::: series
 

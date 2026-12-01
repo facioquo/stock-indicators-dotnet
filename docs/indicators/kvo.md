@@ -12,7 +12,7 @@ Created by Stephen Klinger, the [Klinger Volume Oscillator](https://www.investop
 
 <StockIndicatorChart indicator="Kvo" withOverlay />
 
-<a id="streaming"></a>
+<div id="streaming"></div>
 
 ::: series
 

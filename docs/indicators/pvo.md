@@ -12,7 +12,7 @@ The [Percentage Volume Oscillator](https://www.google.com/search?q=Percentage+Vo
 
 <StockIndicatorChart indicator="Pvo" withOverlay />
 
-<a id="streaming"></a>
+<div id="streaming"></div>
 
 ::: series
 

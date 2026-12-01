@@ -12,7 +12,7 @@ Created by Donald Lambert, the [Commodity Channel Index](https://en.wikipedia.or
 
 <StockIndicatorChart indicator="Cci" withOverlay />
 
-<a id="streaming"></a>
+<div id="streaming"></div>
 
 ::: series
 

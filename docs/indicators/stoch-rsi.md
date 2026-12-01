@@ -11,7 +11,7 @@ Created by Tushar Chande and Stanley Kroll, [Stochastic RSI](https://chartschool
 
 <StockIndicatorChart indicator="StochRsi" withOverlay />
 
-<a id="streaming"></a>
+<div id="streaming"></div>
 
 ::: series
 

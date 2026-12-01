@@ -13,7 +13,7 @@ description: Standard deviation represents the volatility of historical financia
 <StockIndicatorChart indicator="StdDev" withOverlay />
 <StockIndicatorChart indicator="StdDevZScore" />
 
-<a id="streaming"></a>
+<div id="streaming"></div>
 
 ::: series
 

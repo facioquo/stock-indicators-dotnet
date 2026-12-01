@@ -14,7 +14,7 @@ Created by Bill Williams, Alligator is a depiction of three smoothed moving aver
 
 <ChartKey indicator="Alligator" />
 
-<a id="streaming"></a>
+<div id="streaming"></div>
 
 ::: series
 

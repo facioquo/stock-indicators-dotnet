@@ -12,7 +12,7 @@ Created by J. Welles Wilder, the [Average Directional Movement Index](https://en
 
 <StockIndicatorChart indicator="Adx" withOverlay />
 
-<a id="streaming"></a>
+<div id="streaming"></div>
 
 ::: series
 

@@ -12,7 +12,7 @@ Created by J. Welles Wilder, True Range and [Average True Range](https://en.wiki
 
 <StockIndicatorChart indicator="Atr" withOverlay />
 
-<a id="streaming"></a>
+<div id="streaming"></div>
 
 ::: series
 

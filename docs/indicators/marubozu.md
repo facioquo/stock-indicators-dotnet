@@ -12,7 +12,7 @@ description: Marubozu is a single-bar candlestick pattern that has no wicks, rep
 
 <StockIndicatorChart indicator="Marubozu" />
 
-<a id="streaming"></a>
+<div id="streaming"></div>
 
 ::: series
 

@@ -14,7 +14,7 @@ Created by J. Welles Wilder, [Volatility Stop](https://archive.org/details/newco
 
 <ChartKey indicator="VolatilityStop" />
 
-<a id="streaming"></a>
+<div id="streaming"></div>
 
 ::: series
 

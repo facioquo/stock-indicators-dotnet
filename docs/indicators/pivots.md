@@ -14,7 +14,7 @@ Pivots is an extended customizable version of [Williams Fractal](/indicators/fra
 
 <ChartKey indicator="Pivots" />
 
-<a id="streaming"></a>
+<div id="streaming"></div>
 
 ::: series
 

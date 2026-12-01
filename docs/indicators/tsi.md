@@ -12,7 +12,7 @@ Created by William Blau, the [True Strength Index](https://en.wikipedia.org/wiki
 
 <StockIndicatorChart indicator="Tsi" withOverlay />
 
-<a id="streaming"></a>
+<div id="streaming"></div>
 
 ::: series
 

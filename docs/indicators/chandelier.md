@@ -12,7 +12,7 @@ Created by Charles Le Beau, the [Chandelier Exit](https://www.google.com/search?
 
 <StockIndicatorChart indicator="Chandelier" />
 
-<a id="streaming"></a>
+<div id="streaming"></div>
 
 ::: series
 

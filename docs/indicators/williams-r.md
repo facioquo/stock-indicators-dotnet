@@ -12,7 +12,7 @@ Created by Larry Williams, the [Williams %R](https://en.wikipedia.org/wiki/Willi
 
 <StockIndicatorChart indicator="WilliamsR" withOverlay     showRightAxisLabels=false />
 
-<a id="streaming"></a>
+<div id="streaming"></div>
 
 ::: series
 

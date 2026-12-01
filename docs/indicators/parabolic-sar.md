@@ -12,7 +12,7 @@ Created by J. Welles Wilder, [Parabolic SAR](https://en.wikipedia.org/wiki/Parab
 
 <StockIndicatorChart indicator="ParabolicSar" />
 
-<a id="streaming"></a>
+<div id="streaming"></div>
 
 ::: series
 

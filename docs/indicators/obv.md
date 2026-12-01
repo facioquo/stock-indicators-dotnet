@@ -12,7 +12,7 @@ Popularized by Joseph Granville, [On-balance Volume](https://en.wikipedia.org/wi
 
 <StockIndicatorChart indicator="Obv" withOverlay />
 
-<a id="streaming"></a>
+<div id="streaming"></div>
 
 ::: series
 

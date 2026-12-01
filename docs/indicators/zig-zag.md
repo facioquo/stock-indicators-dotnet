@@ -13,7 +13,7 @@ description: Zig Zag is a financial market price chart overlay that simplifies t
 
 <ChartKey indicator="ZigZag" />
 
-<a id="streaming"></a>
+<div id="streaming"></div>
 
 ::: series
 

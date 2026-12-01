@@ -12,7 +12,7 @@ Created by Patrick G. Mulloy, the [Double exponential moving average](https://en
 
 <StockIndicatorChart indicator="Dema" />
 
-<a id="streaming"></a>
+<div id="streaming"></div>
 
 ::: series
 

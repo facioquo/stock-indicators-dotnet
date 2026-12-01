@@ -12,7 +12,7 @@ The [Volume Weighted Average Price](https://en.wikipedia.org/wiki/Volume-weighte
 
 <StockIndicatorChart indicator="Vwap" />
 
-<a id="streaming"></a>
+<div id="streaming"></div>
 
 ::: series
 

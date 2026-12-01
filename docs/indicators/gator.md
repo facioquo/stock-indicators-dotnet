@@ -11,7 +11,7 @@ Created by Bill Williams, the Gator Oscillator is an expanded oscillator view of
 
 <StockIndicatorChart indicator="Gator" withOverlay />
 
-<a id="streaming"></a>
+<div id="streaming"></div>
 
 ::: series
 

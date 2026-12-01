@@ -12,7 +12,7 @@ Created by Patrick G. Mulloy, the [Triple exponential moving average](https://en
 
 <StockIndicatorChart indicator="Tema" />
 
-<a id="streaming"></a>
+<div id="streaming"></div>
 
 ::: series
 
