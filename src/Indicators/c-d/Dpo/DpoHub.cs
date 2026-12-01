@@ -50,17 +50,19 @@ public class DpoHub
             int i = indexHint ?? ProviderCache.IndexOf(item, true);
             int startIndex = Cache.Count;
 
-            // a new value completes the DPO of earlier positions, so rebuild from the first still null
+            // a new value completes the DPO of earlier positions, so rebuild from the first still null;
+            // positions before the first DPO can't be recomputed once a pruned cache lacks their lookback
             int maxCalculableIndex = i - Offset;
             if (notify && startIndex > 0 && maxCalculableIndex >= 0)
             {
-                for (int checkIndex = Math.Max(0, maxCalculableIndex - LookbackPeriods);
+                for (int checkIndex = Math.Max(Math.Max(0, LookbackPeriods - Offset - 1), maxCalculableIndex - LookbackPeriods);
                     checkIndex <= Math.Min(maxCalculableIndex, startIndex - 1);
                     checkIndex++)
                 {
                     if (Cache[checkIndex].Dpo is null)
                     {
-                        Rebuild(ProviderCache[checkIndex].Timestamp);
+                        // already the first changed position, so skip the offset this hub's Rebuild adds
+                        base.Rebuild(ProviderCache[checkIndex].Timestamp);
                         return;
                     }
                 }

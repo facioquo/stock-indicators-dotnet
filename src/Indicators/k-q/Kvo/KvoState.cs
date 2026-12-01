@@ -11,6 +11,7 @@ namespace FacioQuo.Stock.Indicators;
 /// <param name="PrevVfFastEma">Fast EMA of volume force.</param>
 /// <param name="PrevVfSlowEma">Slow EMA of volume force.</param>
 /// <param name="SumVf">Running sum of volume force that seeds each EMA.</param>
+/// <param name="Periods">Periods seen, which gates each warmup so a pruned stream cache does not stall it.</param>
 internal readonly record struct KvoState(
     double PrevHlc,
     double PrevTrend,
@@ -18,19 +19,24 @@ internal readonly record struct KvoState(
     double PrevCm,
     double PrevVfFastEma,
     double PrevVfSlowEma,
-    double SumVf)
+    double SumVf,
+    int Periods = 0)
 {
     /// <summary>
     /// Advances the state by one period.
     /// </summary>
-    /// <param name="i">Index of the period, which gates each warmup as in the static series.</param>
     /// <param name="bar">Bar for the period.</param>
     /// <param name="fastPeriods">Number of periods for the fast EMA.</param>
     /// <param name="slowPeriods">Number of periods for the slow EMA.</param>
     /// <param name="kFast">Fast EMA smoothing factor.</param>
     /// <param name="kSlow">Slow EMA smoothing factor.</param>
-    /// <returns>State after the period; its EMAs give the oscillator from index slowPeriods + 1.</returns>
+    /// <returns>State after the period; its EMAs give the oscillator from period index slowPeriods + 1.</returns>
     internal KvoState Increment(
+        IBar bar, int fastPeriods, int slowPeriods, double kFast, double kSlow)
+        => Step(Periods, bar, fastPeriods, slowPeriods, kFast, kSlow)
+            with { Periods = Periods == int.MaxValue ? Periods : Periods + 1 };
+
+    private KvoState Step(
         int i, IBar bar, int fastPeriods, int slowPeriods, double kFast, double kSlow)
     {
         double high = (double)bar.High;

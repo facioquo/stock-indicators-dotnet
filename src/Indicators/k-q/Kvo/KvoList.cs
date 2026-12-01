@@ -66,8 +66,8 @@ public class KvoList : BufferList<KvoResult>, IIncrementFromBar, IKvo
     {
         ArgumentNullException.ThrowIfNull(bar);
 
-        int i = TotalCount;
-        _state = _state.Increment(i, bar, FastPeriods, SlowPeriods, _kFast, _kSlow);
+        int i = _state.Periods;
+        _state = _state.Increment(bar, FastPeriods, SlowPeriods, _kFast, _kSlow);
 
         double? kvo = null;
         double? sig = null;

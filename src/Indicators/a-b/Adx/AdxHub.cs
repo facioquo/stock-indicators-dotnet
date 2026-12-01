@@ -6,7 +6,7 @@ namespace FacioQuo.Stock.Indicators;
 public class AdxHub
     : ChainHub<IBar, AdxResult>, IAdx
 {
-    private const byte SnapshotStateVersion = 1;
+    private const byte SnapshotStateVersion = 2;
 
     private readonly AdxState _state;
 
@@ -44,7 +44,7 @@ public class AdxHub
         int i = indexHint ?? ProviderCache.IndexOf(item, true);
 
         (double Pdi, double Mdi, double Dx, double Adx)? step = _state.Increment(
-            i, (double)item.High, (double)item.Low, (double)item.Close);
+            (double)item.High, (double)item.Low, (double)item.Close);
 
         _rollback.Add(item.Timestamp, _state.Capture());
 
@@ -77,7 +77,7 @@ public class AdxHub
         for (int i = 0; i <= restoreIndex; i++)
         {
             IBar bar = ProviderCache[i];
-            _ = _state.Increment(i, (double)bar.High, (double)bar.Low, (double)bar.Close);
+            _ = _state.Increment((double)bar.High, (double)bar.Low, (double)bar.Close);
         }
     }
 
@@ -108,6 +108,7 @@ public class AdxHub
 
     private static void WriteState(BinaryWriter w, AdxState.Snapshot s)
     {
+        w.Write(s.Periods);
         w.Write(s.IsFirstPeriod);
         w.Write(s.PrevHigh);
         w.Write(s.PrevLow);
@@ -124,6 +125,7 @@ public class AdxHub
 
     private static AdxState.Snapshot ReadState(BinaryReader r)
         => new(
+            r.ReadInt32(),
             r.ReadBoolean(),
             r.ReadDouble(),
             r.ReadDouble(),

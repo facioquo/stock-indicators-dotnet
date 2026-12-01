@@ -38,7 +38,7 @@ public static partial class Adx
 
             results.Add(ToResult(
                 q.Timestamp,
-                state.Increment(i, q.High, q.Low, q.Close),
+                state.Increment(q.High, q.Low, q.Close),
                 priorAdx));
         }
 

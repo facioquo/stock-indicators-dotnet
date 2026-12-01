@@ -7,6 +7,8 @@ internal sealed class AdxState
 {
     private readonly int _lookbackPeriods;
 
+    // periods seen, capped once past the last warmup gate
+    private int _periods;
     private bool _isFirstPeriod;
     private double _prevHigh;
     private double _prevLow;
@@ -31,6 +33,7 @@ internal sealed class AdxState
 
     // mutable state, as the stream hub records it for rollback and warm-start snapshots
     internal readonly record struct Snapshot(
+        int Periods,
         bool IsFirstPeriod,
         double PrevHigh,
         double PrevLow,
@@ -47,7 +50,6 @@ internal sealed class AdxState
     /// <summary>
     /// Advances the state by one period.
     /// </summary>
-    /// <param name="i">Index of the period, which gates each warmup as in the static series.</param>
     /// <param name="high">High price.</param>
     /// <param name="low">Low price.</param>
     /// <param name="close">Close price.</param>
@@ -56,8 +58,15 @@ internal sealed class AdxState
     /// or null while the directional indexes are incalculable.
     /// </returns>
     internal (double Pdi, double Mdi, double Dx, double Adx)? Increment(
-        int i, double high, double low, double close)
+        double high, double low, double close)
     {
+        // the period count gates each warmup, so a pruned stream cache does not stall it
+        int i = _periods;
+        if (_periods < 2 * _lookbackPeriods)
+        {
+            _periods++;
+        }
+
         if (_isFirstPeriod)
         {
             _prevHigh = high;
@@ -140,6 +149,7 @@ internal sealed class AdxState
 
     internal Snapshot Capture()
         => new(
+            _periods,
             _isFirstPeriod,
             _prevHigh,
             _prevLow,
@@ -155,6 +165,7 @@ internal sealed class AdxState
 
     internal void Restore(in Snapshot s)
     {
+        _periods = s.Periods;
         _isFirstPeriod = s.IsFirstPeriod;
         _prevHigh = s.PrevHigh;
         _prevLow = s.PrevLow;
@@ -174,6 +185,7 @@ internal sealed class AdxState
     /// </summary>
     internal void Reset()
         => Restore(new Snapshot(
+            Periods: 0,
             IsFirstPeriod: true,
             PrevHigh: 0,
             PrevLow: 0,

@@ -38,7 +38,7 @@ public class KvoHub
     // recent state snapshots for O(1) near-tail rollback
     private readonly RollbackRing<KvoState> _rollback = new();
 
-    private const byte SnapshotStateVersion = 1;
+    private const byte SnapshotStateVersion = 2;
 
     internal KvoHub(
         IBarProvider<IBar> provider,
@@ -79,26 +79,28 @@ public class KvoHub
         ArgumentNullException.ThrowIfNull(item);
         int i = indexHint ?? ProviderCache.IndexOf(item, true);
 
-        _state = _state.Increment(i, item, FastPeriods, SlowPeriods, _kFast, _kSlow);
+        // the period count, not the cache index, gates each warmup, since a pruned cache stops growing
+        int n = _state.Periods;
+        _state = _state.Increment(item, FastPeriods, SlowPeriods, _kFast, _kSlow);
         _rollback.Add(item.Timestamp, _state);
 
         double? kvo = null;
         double? sig = null;
 
-        if (i >= SlowPeriods + 1)
+        if (n >= SlowPeriods + 1)
         {
             kvo = _state.PrevVfFastEma - _state.PrevVfSlowEma;
 
-            if (i > SlowPeriods + SignalPeriods)
+            if (n > SlowPeriods + SignalPeriods)
             {
                 double prevSignal = Cache[i - 1].Signal ?? 0;
                 sig = (kvo * _kSignal) + (prevSignal * (1 - _kSignal));
             }
-            else if (i == SlowPeriods + SignalPeriods)
+            else if (n == SlowPeriods + SignalPeriods)
             {
                 // current value first, then the earlier ones: Series' order, so the sum rounds the same
                 double sum = kvo ?? 0;
-                for (int p = SlowPeriods + 1; p < i; p++)
+                for (int p = i - SignalPeriods + 1; p < i; p++)
                 {
                     sum += Cache[p].Oscillator ?? 0;
                 }
@@ -141,7 +143,7 @@ public class KvoHub
 
         for (int i = 0; i <= restoreIndex; i++)
         {
-            _state = _state.Increment(i, ProviderCache[i], FastPeriods, SlowPeriods, _kFast, _kSlow);
+            _state = _state.Increment(ProviderCache[i], FastPeriods, SlowPeriods, _kFast, _kSlow);
         }
     }
 
@@ -179,6 +181,7 @@ public class KvoHub
         w.Write(s.PrevVfFastEma);
         w.Write(s.PrevVfSlowEma);
         w.Write(s.SumVf);
+        w.Write(s.Periods);
     }
 
     private static KvoState ReadState(BinaryReader r)
@@ -189,5 +192,6 @@ public class KvoHub
             r.ReadDouble(),
             r.ReadDouble(),
             r.ReadDouble(),
-            r.ReadDouble());
+            r.ReadDouble(),
+            r.ReadInt32());
 }
