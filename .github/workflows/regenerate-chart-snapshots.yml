@@ -66,7 +66,7 @@ jobs:
       # A pull request opened as the App, unlike one opened with GITHUB_TOKEN, runs CI.
       - name: Mint facioquobo token
         id: app-token
-        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           client-id: ${{ vars.FACIOQUOBO_CLIENT_ID }}
           private-key: ${{ secrets.FACIOQUOBO_PRIVATE_KEY }}
