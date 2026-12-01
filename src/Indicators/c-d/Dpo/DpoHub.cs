@@ -22,7 +22,6 @@ public class DpoHub
         Offset = (lookbackPeriods / 2) + 1;
         Name = $"DPO({lookbackPeriods})";
 
-        // Validate cache size for warmup requirements
         ValidateCacheSize(lookbackPeriods, Name);
 
         Reinitialize();
@@ -49,51 +48,28 @@ public class DpoHub
         lock (CacheLock)
         {
             int i = indexHint ?? ProviderCache.IndexOf(item, true);
-
-            // DPO at position dpoIndex requires SMA at position (dpoIndex + offset)
-            // Calculate the range of positions that now have sufficient lookahead data
-            int maxCalculableIndex = i - Offset;
-
-            // Determine the starting position for emission
             int startIndex = Cache.Count;
 
-            // Check if we need to recalculate any existing results due to new lookahead data
+            // a new value completes the DPO of earlier positions, so rebuild from the first still null
+            int maxCalculableIndex = i - Offset;
             if (notify && startIndex > 0 && maxCalculableIndex >= 0)
             {
-                // Check if there are positions in our cache that have null values
-                // but now have sufficient lookahead data for calculation
-                // This happens during normal streaming when bars arrive in order
-
-                // Look backwards from maxCalculableIndex to find positions with null DPO
                 for (int checkIndex = Math.Max(0, maxCalculableIndex - LookbackPeriods);
                     checkIndex <= Math.Min(maxCalculableIndex, startIndex - 1);
                     checkIndex++)
                 {
-                    if (checkIndex >= 0 && checkIndex < Cache.Count && checkIndex < ProviderCache.Count)
+                    if (Cache[checkIndex].Dpo is null)
                     {
-                        DpoResult existingResult = Cache[checkIndex];
-                        if (!existingResult.Dpo.HasValue)
-                        {
-                            // Found a null position that now has lookahead data
-                            // Trigger rebuild from this position
-                            Rebuild(ProviderCache[checkIndex].Timestamp);
-                            return;
-                        }
+                        Rebuild(ProviderCache[checkIndex].Timestamp);
+                        return;
                     }
                 }
             }
 
-            // Emit all results from current cache size up to current provider index
-            // to maintain 1:1 correspondence (some will be null if insufficient lookahead)
+            // emit one result per provider value, null while it lacks lookahead
             for (int dpoIndex = startIndex; dpoIndex <= i; dpoIndex++)
             {
-                if (dpoIndex < 0 || dpoIndex >= ProviderCache.Count)
-                {
-                    continue;
-                }
-
-                DpoResult result = CalculateDpoAtIndex(dpoIndex);
-                AppendCache(result, notify);
+                AppendCache(CalculateDpoAtIndex(dpoIndex), notify);
             }
         }
     }
@@ -104,34 +80,19 @@ public class DpoHub
     /// <param name="dpoIndex">DPO value to calculate (index position).</param>
     private DpoResult CalculateDpoAtIndex(int dpoIndex)
     {
-        IReusable dpoTargetItem = ProviderCache[dpoIndex];
+        IReusable target = ProviderCache[dpoIndex];
         int smaIndex = dpoIndex + Offset;
 
-        // Check if we can calculate DPO for this position
-        int firstValidDpoIndex = LookbackPeriods - Offset - 1;
-
-        // Need sufficient historical data AND lookahead data
-        if (dpoIndex >= firstValidDpoIndex
-            && smaIndex < ProviderCache.Count
-            && smaIndex >= LookbackPeriods - 1)
+        if (dpoIndex < LookbackPeriods - Offset - 1 || smaIndex >= ProviderCache.Count)
         {
-            // Calculate SMA at the lookahead position using Sma.Increment utility
-            double smaValue = Sma.Increment(ProviderCache, LookbackPeriods, smaIndex);
-            double? sma = smaValue.NaN2Null();
-            double? dpoVal = sma.HasValue ? dpoTargetItem.Value - sma.Value : null;
-
-            return new DpoResult(dpoTargetItem.Timestamp, dpoVal, sma);
+            return new DpoResult(target.Timestamp);
         }
 
-        // Return empty result if we can't calculate
-        return new DpoResult(dpoTargetItem.Timestamp);
+        double? sma = Sma.Increment(ProviderCache, LookbackPeriods, smaIndex).NaN2Null();
+        return new DpoResult(target.Timestamp, (target.Value - sma).NaN2Null(), sma);
     }
 
     /// <inheritdoc/>
-    /// <remarks>
-    /// ToIndicator is used during explicit calls and must handle lookahead correctly.
-    /// This implementation delegates to CalculateDpoAtIndex for consistency.
-    /// </remarks>
     protected override (DpoResult result, int index)
         ToIndicator(IReusable item, int? indexHint)
     {
@@ -140,42 +101,6 @@ public class DpoHub
         int i = indexHint ?? ProviderCache.IndexOf(item, true);
         DpoResult result = CalculateDpoAtIndex(i);
         return (result, i);
-    }
-
-    /// <summary>
-    /// Restores the DPO state and adjusts cache for retroactive calculation requirements.
-    /// </summary>
-    /// <param name="restoreIndex">Last ProviderCache index to preserve, or -1 to reset.</param>
-    /// <remarks>
-    /// DPO calculation at any position relies on data values with an offset: DPO[i] = Value[i] - SMA[i + offset].
-    /// When a bar is inserted/removed at position p, all positions from (p - offset) onward
-    /// are affected because their calculations depend on SMA values that include the mutation position.
-    /// This override clears cache entries from the earlier affected position to ensure
-    /// all offset-dependent positions are retroactively recalculated during rebuild.
-    /// </remarks>
-    protected override void RollbackState(int restoreIndex)
-    {
-        // Derive mutation index (first entry being removed)
-        int mutationIndex = restoreIndex + 1;
-        if (mutationIndex >= ProviderCache.Count)
-        {
-            return;
-        }
-
-        // Calculate first affected index accounting for lookahead
-        // Positions as early as (mutationIndex - Offset) are affected
-        // because they need SMA values that include the mutation position
-        int firstAffectedIndex = Math.Max(0, mutationIndex - Offset);
-
-        // Remove cache entries from the earlier affected position
-        // This ensures all lookahead-dependent positions are recalculated
-        if (firstAffectedIndex < mutationIndex && Cache.Count > firstAffectedIndex)
-        {
-            DateTime adjustedTimestamp = ProviderCache[firstAffectedIndex].Timestamp;
-            Cache.RemoveAll(c => c.Timestamp >= adjustedTimestamp);
-        }
-
-        // No internal state to restore for DPO (stateless indicator)
     }
 
     /// <summary>
@@ -190,7 +115,6 @@ public class DpoHub
     /// </remarks>
     public override void Rebuild(DateTime fromTimestamp)
     {
-        // Calculate adjusted timestamp accounting for backward offset
         int mutationIndex = ProviderCache.IndexGte(fromTimestamp);
         if (mutationIndex >= 0)
         {
@@ -201,7 +125,6 @@ public class DpoHub
             }
         }
 
-        // Call base implementation with adjusted timestamp
         base.Rebuild(fromTimestamp);
     }
 }

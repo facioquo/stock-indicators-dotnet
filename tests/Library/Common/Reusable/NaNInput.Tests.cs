@@ -29,6 +29,7 @@ public class NaNInputTests : TestBase
         NaNCase.Of("CRSI", s => s.ToConnorsRsi(), s => s.ToConnorsRsiList(), p => p.ToConnorsRsiHub()),
         NaNCase.Of("DEMA", s => s.ToDema(14), s => s.ToDemaList(14), p => p.ToDemaHub(14)),
         NaNCase.Of("DPO", s => s.ToDpo(14), s => s.ToDpoList(14), p => p.ToDpoHub(14)),
+        NaNCase.Of("DPO2", s => s.ToDpo(2), s => s.ToDpoList(2), p => p.ToDpoHub(2)),
         NaNCase.Of("DYNAMIC", s => s.ToDynamic(14), s => s.ToDynamicList(14), p => p.ToDynamicHub(14)),
         NaNCase.Of("EMA", s => s.ToEma(14), s => s.ToEmaList(14), p => p.ToEmaHub(14)),
         NaNCase.Of("EPMA", s => s.ToEpma(), s => s.ToEpmaList(), p => p.ToEpmaHub()),

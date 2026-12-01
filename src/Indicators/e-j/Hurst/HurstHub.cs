@@ -8,7 +8,7 @@ public class HurstHub
 {
     private readonly Queue<double> _buffer;
     private readonly double[] _alCorrections;
-    private readonly double[] _windowValues;
+    private readonly double[] _returns;
 
     internal HurstHub(
         IChainProvider<IReusable> provider,
@@ -19,10 +19,9 @@ public class HurstHub
         Name = $"HURST({lookbackPeriods})";
         _buffer = new Queue<double>(lookbackPeriods + 1);
         _alCorrections = Hurst.PrecomputeAlCorrections(lookbackPeriods);
-        _windowValues = new double[lookbackPeriods];
+        _returns = new double[lookbackPeriods];
 
-        // Validate cache size for warmup requirements
-        // Hurst requires (lookbackPeriods + 1) values in ProviderCache to compute lookbackPeriods returns.
+        // lookbackPeriods returns need lookbackPeriods + 1 values
         ValidateCacheSize(lookbackPeriods + 1, Name);
 
         Reinitialize();
@@ -39,50 +38,14 @@ public class HurstHub
 
         int i = indexHint ?? ProviderCache.IndexOf(item, true);
 
-        // Add current value to buffer
         _buffer.Update(LookbackPeriods + 1, item.Value);
 
-        double? h = null;
-        double? hAl = null;
+        (double h, double hAl) = Hurst.Increment(_buffer, _returns, _alCorrections);
 
-        // Need enough periods to calculate Hurst (lookbackPeriods + 1 values to get lookbackPeriods returns)
-        if (_buffer.Count == LookbackPeriods + 1)
-        {
-            // Get evaluation batch - calculate returns from buffer values
-            double[] values = _windowValues;
-
-            int x = 0;
-            double l = double.NaN;
-            bool isFirst = true;
-
-            // Skip first value (used as initial l) and calculate returns for the rest
-            foreach (double ps in _buffer)
-            {
-                if (isFirst)
-                {
-                    l = ps;
-                    isFirst = false;
-                    continue;
-                }
-
-                // log returns require strictly positive prices on both ends
-                values[x] = (l > 0 && ps > 0) ? DeMath.Log(ps / l) : double.NaN;
-
-                l = ps;
-                x++;
-            }
-
-            // calculate hurst exponent
-            (double rawH, double correctedH) = Hurst.CalcHurstWindow(values, _alCorrections);
-            h = rawH.NaN2Null();
-            hAl = correctedH.NaN2Null();
-        }
-
-        // Candidate result
         HurstResult r = new(
             Timestamp: item.Timestamp,
-            HurstExponent: h,
-            HurstExponentAL: hAl);
+            HurstExponent: h.NaN2Null(),
+            HurstExponentAL: hAl.NaN2Null());
 
         return (r, i);
     }
@@ -93,22 +56,12 @@ public class HurstHub
     /// <inheritdoc/>
     protected override void RollbackState(int restoreIndex)
     {
-        // Clear buffer
         _buffer.Clear();
 
-        if (restoreIndex < 0)
-        {
-            return;
-        }
-
-        // Rebuild buffer from cache
-        // We need at most the last (lookbackPeriods + 1) values
-        int startIdx = Math.Max(0, restoreIndex + 1 - (LookbackPeriods + 1));
-
+        int startIdx = Math.Max(0, restoreIndex - LookbackPeriods);
         for (int p = startIdx; p <= restoreIndex; p++)
         {
-            IReusable item = ProviderCache[p];
-            _buffer.Update(LookbackPeriods + 1, item.Value);
+            _buffer.Update(LookbackPeriods + 1, ProviderCache[p].Value);
         }
     }
 }
