@@ -5,7 +5,7 @@ namespace FacioQuo.Stock.Indicators;
 /// </summary>
 public class MarubozuList : BufferList<CandleResult>, IIncrementFromBar, IMarubozu
 {
-    private readonly double minBodyPercent;
+    private readonly double _minBodyFraction;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="MarubozuList"/> class.
@@ -16,7 +16,7 @@ public class MarubozuList : BufferList<CandleResult>, IIncrementFromBar, IMarubo
     {
         Marubozu.Validate(minBodyPercent);
         MinBodyPercent = minBodyPercent;
-        this.minBodyPercent = minBodyPercent / 100;
+        _minBodyFraction = minBodyPercent / 100;
 
         Name = $"MARUBOZU({minBodyPercent})";
     }
@@ -36,27 +36,7 @@ public class MarubozuList : BufferList<CandleResult>, IIncrementFromBar, IMarubo
     public void Add(IBar bar)
     {
         ArgumentNullException.ThrowIfNull(bar);
-
-        DateTime timestamp = bar.Timestamp;
-        CandleProperties candle = bar.ToCandle();
-
-        decimal? matchPrice = null;
-        Match matchType = Match.None;
-
-        // check for current signal
-        if (candle.BodyPct >= minBodyPercent)
-        {
-            matchPrice = bar.Close;
-            matchType = candle.IsBullish ? Match.BullSignal : Match.BearSignal;
-        }
-
-        CandleResult result = new(
-            timestamp: timestamp,
-            candle: candle,
-            match: matchType,
-            price: matchPrice);
-
-        AddInternal(result);
+        AddInternal(Marubozu.Increment(bar, _minBodyFraction));
     }
 
     /// <inheritdoc />
@@ -69,9 +49,6 @@ public class MarubozuList : BufferList<CandleResult>, IIncrementFromBar, IMarubo
             Add(bars[i]);
         }
     }
-
-    /// <inheritdoc />
-    public override void Clear() => base.Clear();
 }
 
 public static partial class Marubozu

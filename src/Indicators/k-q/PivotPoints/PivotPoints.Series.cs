@@ -21,88 +21,14 @@ public static partial class PivotPoints
     {
         ArgumentNullException.ThrowIfNull(bars);
 
-        // initialize
         int length = bars.Count;
         List<PivotPointsResult> results = [with(length)];
+        PivotPointsState state = new(windowSize, pointType);
 
-        WindowPoint windowPoint = new();
-
-        if (length == 0)
-        {
-            return results;
-        }
-
-        IBar h0 = bars[0];
-
-        int windowId = GetWindowNumber(h0.Timestamp, windowSize);
-
-        bool firstWindow = true;
-
-        double windowHigh = (double)h0.High;
-        double windowLow = (double)h0.Low;
-        double windowOpen = (double)h0.Open;
-        double windowClose = (double)h0.Close;
-
-        // roll through source values
         for (int i = 0; i < length; i++)
         {
             IBar q = bars[i];
-
-            // new window evaluation
-            int windowEval = GetWindowNumber(q.Timestamp, windowSize);
-
-            if (windowEval != windowId)
-            {
-                windowId = windowEval;
-                firstWindow = false;
-
-                // set new levels
-                if (pointType == PivotPointType.Woodie)
-                {
-                    windowOpen = (double)q.Open;
-                }
-
-                windowPoint = GetPivotPoint(
-                    pointType, windowOpen, windowHigh, windowLow, windowClose);
-
-                // reset window min/max thresholds
-                windowOpen = (double)q.Open;
-                windowHigh = (double)q.High;
-                windowLow = (double)q.Low;
-            }
-
-            // add levels
-            PivotPointsResult r
-                = !firstWindow
-                ? new() {
-
-                    Timestamp = q.Timestamp,
-
-                    // pivot point
-                    PP = windowPoint.PP,
-
-                    // support
-                    S1 = windowPoint.S1,
-                    S2 = windowPoint.S2,
-                    S3 = windowPoint.S3,
-                    S4 = windowPoint.S4,
-
-                    // resistance
-                    R1 = windowPoint.R1,
-                    R2 = windowPoint.R2,
-                    R3 = windowPoint.R3,
-                    R4 = windowPoint.R4
-                }
-                : new PivotPointsResult {
-                    Timestamp = q.Timestamp
-                };
-
-            results.Add(r);
-
-            // capture window threholds (for next iteration)
-            windowHigh = (double)q.High > windowHigh ? (double)q.High : windowHigh;
-            windowLow = (double)q.Low < windowLow ? (double)q.Low : windowLow;
-            windowClose = (double)q.Close;
+            results.Add(ToResult(q.Timestamp, state.Increment(q)));
         }
 
         return results;

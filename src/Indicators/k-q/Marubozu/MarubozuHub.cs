@@ -6,7 +6,7 @@ namespace FacioQuo.Stock.Indicators;
 public class MarubozuHub
     : StreamHub<IBar, CandleResult>, IMarubozu
 {
-    private readonly double _minBodyPercentDecimal;
+    private readonly double _minBodyFraction;
 
     internal MarubozuHub(
         IStreamObservable<IBar> provider,
@@ -14,43 +14,24 @@ public class MarubozuHub
     {
         Marubozu.Validate(minBodyPercent);
         MinBodyPercent = minBodyPercent;
-        _minBodyPercentDecimal = minBodyPercent / 100;
+        _minBodyFraction = minBodyPercent / 100;
         Name = $"MARUBOZU({minBodyPercent:F1})";
 
-        // Validate cache size for warmup requirements
-        ValidateCacheSize(1, Name);  // Pattern detection requires at least 1 period
+        ValidateCacheSize(1, Name);
 
         Reinitialize();
     }
 
     /// <inheritdoc/>
     public double MinBodyPercent { get; init; }
+
     /// <inheritdoc/>
     protected override (CandleResult result, int index)
         ToIndicator(IBar item, int? indexHint)
     {
         ArgumentNullException.ThrowIfNull(item);
         int i = indexHint ?? ProviderCache.IndexOf(item, true);
-
-        CandleProperties candle = item.ToCandle();
-        decimal? matchPrice = null;
-        Match matchType = Match.None;
-
-        // check for current signal
-        if (candle.BodyPct >= _minBodyPercentDecimal)
-        {
-            matchPrice = item.Close;
-            matchType = candle.IsBullish ? Match.BullSignal : Match.BearSignal;
-        }
-
-        // Candidate result
-        CandleResult r = new(
-            timestamp: item.Timestamp,
-            candle: candle,
-            match: matchType,
-            price: matchPrice);
-
-        return (r, i);
+        return (Marubozu.Increment(item, _minBodyFraction), i);
     }
 }
 

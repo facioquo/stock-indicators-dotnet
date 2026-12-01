@@ -27,9 +27,7 @@ public static partial class RollingPivots
 public class RollingPivotsHub
     : StreamHub<IBar, RollingPivotsResult>
 {
-    private CircularDoubleBuffer _highWindow;
-    private CircularDoubleBuffer _lowWindow;
-    private readonly Queue<IBar> _offsetBuffer;
+    private readonly RollingPivotsState _state;
 
     internal RollingPivotsHub(
         IBarProvider<IBar> provider,
@@ -43,12 +41,8 @@ public class RollingPivotsHub
         OffsetPeriods = offsetPeriods;
         PointType = pointType;
         Name = $"ROLLING-PIVOTS({windowPeriods},{offsetPeriods},{pointType})";
-        _highWindow = new CircularDoubleBuffer(windowPeriods);
-        _lowWindow = new CircularDoubleBuffer(windowPeriods);
-        _offsetBuffer = new Queue<IBar>(offsetPeriods + 1);
+        _state = new RollingPivotsState(windowPeriods, offsetPeriods, pointType);
 
-        // Validate cache size for warmup requirements
-        // RollingPivots needs windowPeriods + offsetPeriods + 1 items before first valid result.
         ValidateCacheSize(windowPeriods + offsetPeriods + 1, Name);
 
         Reinitialize();
@@ -68,6 +62,7 @@ public class RollingPivotsHub
 
     /// <inheritdoc/>
     public PivotPointType PointType { get; init; }
+
     /// <inheritdoc/>
     protected override (RollingPivotsResult result, int index)
         ToIndicator(IBar item, int? indexHint)
@@ -75,81 +70,20 @@ public class RollingPivotsHub
         ArgumentNullException.ThrowIfNull(item);
         int i = indexHint ?? ProviderCache.IndexOf(item, true);
 
-        if (i < WindowPeriods + OffsetPeriods)
-        {
-            Advance(item);
-            return (new RollingPivotsResult { Timestamp = item.Timestamp }, i);
-        }
-
-        // Get window close value from offset buffer
-        // The offset buffer contains the last (OffsetPeriods + 1) bars
-        // We want the close from OffsetPeriods bars ago (the first item in buffer)
-        double windowClose = (double)_offsetBuffer.Peek().Close;
-
-        // the windows hold the WindowPeriods bars ending OffsetPeriods + 1 bars back, as in Series
-        double windowHigh = _highWindow.GetMax();
-        double windowLow = _lowWindow.GetMin();
-
-        // Calculate pivot points
-        WindowPoint wp = PivotPoints.GetPivotPoint(
-            PointType, (double)item.Open, windowHigh, windowLow, windowClose);
-
-        Advance(item);
-
-        RollingPivotsResult r = new() {
-            Timestamp = item.Timestamp,
-            PP = wp.PP,
-            S1 = wp.S1, S2 = wp.S2, S3 = wp.S3, S4 = wp.S4,
-            R1 = wp.R1, R2 = wp.R2, R3 = wp.R3, R4 = wp.R4
-        };
-
-        return (r, i);
+        return (RollingPivots.ToResult(item.Timestamp, _state.Increment(i, item)), i);
     }
 
-    // The bar leaving the offset lag joins the windows, so they trail the current bar by OffsetPeriods.
-    private void Advance(IBar item)
-    {
-        _offsetBuffer.Update(OffsetPeriods + 1, item);
-
-        if (_offsetBuffer.Count == OffsetPeriods + 1)
-        {
-            IBar lagged = _offsetBuffer.Peek();
-            _highWindow.Add((double)lagged.High);
-            _lowWindow.Add((double)lagged.Low);
-        }
-    }
-
-    /// <summary>
-    /// Restores the rolling window and offset buffer state up to the specified timestamp.
-    /// Clears and rebuilds state from ProviderCache for Add/Remove operations.
-    /// </summary>
     /// <inheritdoc/>
+    /// <remarks>
+    /// Refills only the bars the window and offset lag hold at <paramref name="restoreIndex"/>.
+    /// </remarks>
     protected override void RollbackState(int restoreIndex)
     {
-        // Clear state
-        _highWindow.Clear();
-        _lowWindow.Clear();
-        _offsetBuffer.Clear();
+        _state.Reset();
 
-        if (restoreIndex < 0)
+        for (int p = Math.Max(0, restoreIndex - OffsetPeriods - WindowPeriods + 1); p <= restoreIndex; p++)
         {
-            return;
-        }
-
-        // Rebuild the state Advance leaves after restoreIndex: the windows end at
-        // restoreIndex - OffsetPeriods, and the offset buffer holds the bars after it
-        int windowEnd = restoreIndex - OffsetPeriods;
-
-        for (int p = Math.Max(0, windowEnd - WindowPeriods + 1); p <= windowEnd; p++)
-        {
-            IBar bar = ProviderCache[p];
-            _highWindow.Add((double)bar.High);
-            _lowWindow.Add((double)bar.Low);
-        }
-
-        for (int p = Math.Max(0, windowEnd); p <= restoreIndex; p++)
-        {
-            _offsetBuffer.Enqueue(ProviderCache[p]);
+            _state.Advance(ProviderCache[p]);
         }
     }
 }

@@ -5,7 +5,7 @@ namespace FacioQuo.Stock.Indicators;
 /// </summary>
 public class DojiList : BufferList<CandleResult>, IIncrementFromBar, IDoji
 {
-    private readonly double maxPriceChangeFraction;
+    private readonly double _maxPriceChangeFraction;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="DojiList"/> class.
@@ -16,7 +16,7 @@ public class DojiList : BufferList<CandleResult>, IIncrementFromBar, IDoji
     {
         Doji.Validate(maxPriceChangePercent);
         MaxPriceChangePercent = maxPriceChangePercent;
-        maxPriceChangeFraction = maxPriceChangePercent / 100;
+        _maxPriceChangeFraction = maxPriceChangePercent / 100;
 
         Name = $"DOJI({maxPriceChangePercent})";
     }
@@ -36,24 +36,7 @@ public class DojiList : BufferList<CandleResult>, IIncrementFromBar, IDoji
     public void Add(IBar bar)
     {
         ArgumentNullException.ThrowIfNull(bar);
-
-        DateTime timestamp = bar.Timestamp;
-        decimal? matchPrice = null;
-        Match matchType = Match.None;
-
-        // Check for Doji pattern
-        if (bar.Open != 0
-            && Math.Abs((double)(bar.Close / bar.Open) - 1d) <= maxPriceChangeFraction)
-        {
-            matchPrice = bar.Close;
-            matchType = Match.Neutral;
-        }
-
-        AddInternal(new CandleResult(
-            timestamp: timestamp,
-            bar: bar,
-            match: matchType,
-            price: matchPrice));
+        AddInternal(Doji.Increment(bar, _maxPriceChangeFraction));
     }
 
     /// <inheritdoc />
@@ -66,11 +49,6 @@ public class DojiList : BufferList<CandleResult>, IIncrementFromBar, IDoji
             Add(bars[i]);
         }
     }
-
-    /// <summary>
-    /// Clears the list and resets internal state so the instance can be reused.
-    /// </summary>
-    public override void Clear() => base.Clear();
 }
 
 public static partial class Doji
