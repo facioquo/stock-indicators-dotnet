@@ -13,7 +13,6 @@ public static partial class Cmf
     internal static void Validate(
         int lookbackPeriods)
     {
-        // check parameter arguments
         if (lookbackPeriods <= 0)
         {
             throw new ArgumentOutOfRangeException(nameof(lookbackPeriods), lookbackPeriods,

@@ -43,49 +43,31 @@ public static partial class Vwap
         this List<BarD> bars,
         DateTime startDate)
     {
-        // If caller passed default(DateTime) treat as unspecified and start at first bar
+        // default(DateTime) means unspecified: start at the first bar
         if (startDate == default && bars.Count > 0)
         {
             startDate = bars[0].Timestamp;
         }
 
-        // check parameter arguments
         Validate(bars, startDate);
 
-        // initialize
         int length = bars.Count;
         List<VwapResult> results = [with(length)];
 
-        if (length == 0)
-        {
-            return results;
-        }
+        double cumVolume = 0;
+        double cumVolumeTp = 0;
 
-        double? cumVolume = 0;
-        double? cumVolumeTp = 0;
-
-        // roll through source values
         for (int i = 0; i < length; i++)
         {
             BarD q = bars[i];
-
-            double? v = q.Volume;
-            double? h = q.High;
-            double? l = q.Low;
-            double? c = q.Close;
-
-            double? vwap;
+            double? vwap = null;
 
             if (q.Timestamp >= startDate)
             {
-                cumVolume += v;
-                cumVolumeTp += v * (h + l + c) / 3;
+                cumVolume += q.Volume;
+                cumVolumeTp += q.Volume * (q.High + q.Low + q.Close) / 3;
 
                 vwap = cumVolume != 0 ? cumVolumeTp / cumVolume : null;
-            }
-            else
-            {
-                vwap = null;
             }
 
             results.Add(new(

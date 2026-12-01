@@ -290,26 +290,34 @@ public abstract class WarmStartCases<TIn, TResult> : TestBase
             .Invoke(collection, null)).Cast<object>().Count()
     };
 
+    private const BindingFlags MemberFlags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+
+    // a dotted name reaches a member of a state object the hub holds; a struct holder is written back
     private static void WriteMember(object hub, string name, object value)
     {
-        // a dotted name reaches a member of a state object the hub holds
         int dot = name.LastIndexOf('.', StringComparison.Ordinal);
         if (dot > 0)
         {
-            WriteMember(ReadMember(hub, name[..dot]), name[(dot + 1)..], value);
+            string holder = name[..dot];
+            object state = ReadMember(hub, holder);
+            WriteMember(state, name[(dot + 1)..], value);
+            if (state.GetType().IsValueType)
+            {
+                WriteMember(hub, holder, state);
+            }
+
             return;
         }
 
-        const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
         Type type = hub.GetType();
 
-        if (type.GetField(name, flags) is FieldInfo field)
+        if (type.GetField(name, MemberFlags) is FieldInfo field)
         {
             field.SetValue(hub, value);
         }
         else
         {
-            type.GetProperty(name, flags).SetValue(hub, value);
+            type.GetProperty(name, MemberFlags).SetValue(hub, value);
         }
     }
 
@@ -321,11 +329,10 @@ public abstract class WarmStartCases<TIn, TResult> : TestBase
             return ReadMember(ReadMember(hub, name[..dot]), name[(dot + 1)..]);
         }
 
-        const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
         Type type = hub.GetType();
 
-        return type.GetField(name, flags)?.GetValue(hub)
-            ?? type.GetProperty(name, flags)?.GetValue(hub)
+        return type.GetField(name, MemberFlags)?.GetValue(hub)
+            ?? type.GetProperty(name, MemberFlags)?.GetValue(hub)
             ?? throw new InvalidOperationException($"{type.Name} has no member {name}.");
     }
 }
@@ -381,7 +388,8 @@ public class KvoWarmStart : WarmStartCases<IBar, KvoResult>
     private protected override byte StateVersion => 1;
 
     private protected override string[] StateMembers => [
-        "_prevHlc", "_prevTrend", "_prevDm", "_prevCm", "_prevVfFastEma", "_prevVfSlowEma", "_sumVf"];
+        "_state.PrevHlc", "_state.PrevTrend", "_state.PrevDm", "_state.PrevCm",
+        "_state.PrevVfFastEma", "_state.PrevVfSlowEma", "_state.SumVf"];
 
     // empty hub, HLC basis, trend seed, first volume force, then just after the fast, slow and signal seeds
     private protected override int[] WarmupSplits => [0, 1, 2, 3, Fast + 2, Slow + 2, Slow + Signal + 1];

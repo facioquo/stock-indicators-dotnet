@@ -20,11 +20,7 @@ public static partial class Adl
         double volume,
         double prevAdl)
     {
-        double mfm = high == low
-            ? 0
-            : (close - low - (high - close))
-            / (high - low);
-
+        double mfm = MoneyFlowMultiplier(high, low, close);
         double mfv = mfm * volume;
         double adl = mfv + prevAdl;
 
@@ -59,4 +55,16 @@ public static partial class Adl
             (double)close,
             (double)volume,
             prevAdl);
+
+    /// <summary>
+    /// Money Flow Multiplier: where the close sits in the period's range, from -1 to 1.
+    /// </summary>
+    /// <param name="high">High price of the current period.</param>
+    /// <param name="low">Low price of the current period.</param>
+    /// <param name="close">Close price of the current period.</param>
+    internal static double MoneyFlowMultiplier(double high, double low, double close)
+        => high == low
+            ? 0
+            : (close - low - (high - close))
+            / (high - low);
 }

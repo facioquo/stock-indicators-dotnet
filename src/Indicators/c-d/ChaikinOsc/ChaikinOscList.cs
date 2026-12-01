@@ -5,9 +5,7 @@ namespace FacioQuo.Stock.Indicators;
 /// </summary>
 public class ChaikinOscList : BufferList<ChaikinOscResult>, IIncrementFromBar, IChaikinOsc
 {
-    private readonly AdlList _adlList;
-    private readonly EmaList _fastEmaList;
-    private readonly EmaList _slowEmaList;
+    private readonly ChaikinOscState _state;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="ChaikinOscList"/> class.
@@ -21,9 +19,7 @@ public class ChaikinOscList : BufferList<ChaikinOscResult>, IIncrementFromBar, I
         FastPeriods = fastPeriods;
         SlowPeriods = slowPeriods;
 
-        _adlList = [];
-        _fastEmaList = new EmaList(fastPeriods);
-        _slowEmaList = new EmaList(slowPeriods);
+        _state = new ChaikinOscState(fastPeriods, slowPeriods);
 
         Name = $"CHAIKINOSC({fastPeriods}, {slowPeriods})";
     }
@@ -48,30 +44,7 @@ public class ChaikinOscList : BufferList<ChaikinOscResult>, IIncrementFromBar, I
     {
         ArgumentNullException.ThrowIfNull(bar);
 
-        DateTime timestamp = bar.Timestamp;
-
-        // Calculate ADL
-        _adlList.Add(bar);
-        AdlResult adlResult = _adlList[^1];
-
-        // Calculate fast and slow EMAs of ADL
-        _fastEmaList.Add(adlResult);
-        _slowEmaList.Add(adlResult);
-
-        EmaResult fastEma = _fastEmaList[^1];
-        EmaResult slowEma = _slowEmaList[^1];
-
-        // Calculate oscillator
-        double? oscillator = fastEma.Ema - slowEma.Ema;
-
-        AddInternal(new ChaikinOscResult(
-            timestamp,
-            adlResult.MoneyFlowMultiplier,
-            adlResult.MoneyFlowVolume,
-            adlResult.Adl,
-            oscillator,
-            fastEma.Ema,
-            slowEma.Ema));
+        AddInternal(_state.Increment(bar));
     }
 
     /// <inheritdoc />
@@ -89,20 +62,7 @@ public class ChaikinOscList : BufferList<ChaikinOscResult>, IIncrementFromBar, I
     public override void Clear()
     {
         base.Clear();
-        _adlList.Clear();
-        _fastEmaList.Clear();
-        _slowEmaList.Clear();
-    }
-
-    /// <inheritdoc />
-    protected override void PruneList()
-    {
-        // inner lists only need the newest rows; bound them with the outer list
-        _adlList.MaxListSize = MaxListSize + 1;
-        _fastEmaList.MaxListSize = Math.Max(FastPeriods + 1, MaxListSize + 1);
-        _slowEmaList.MaxListSize = Math.Max(SlowPeriods + 1, MaxListSize + 1);
-
-        base.PruneList();
+        _state.Reset();
     }
 }
 
