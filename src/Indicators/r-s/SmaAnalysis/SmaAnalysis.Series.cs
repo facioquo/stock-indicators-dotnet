@@ -29,36 +29,8 @@ public static partial class SmaAnalysis
         {
             IReusable s = source[i];
 
-            // advance the rolling window and emit once it is full
             buffer.Update(lookbackPeriods, s.Value);
-
-            double sma = buffer.Average(lookbackPeriods);
-
-            if (double.IsNaN(sma))
-            {
-                results.Add(new SmaAnalysisResult(Timestamp: s.Timestamp));
-                continue;
-            }
-
-            // analysis metrics over the same rolling window of raw values
-            double sumMad = 0;
-            double sumMse = 0;
-            double sumMape = 0;
-
-            foreach (double val in buffer)
-            {
-                double diff = val - sma;
-                sumMad += Math.Abs(diff);
-                sumMse += diff * diff;
-                sumMape += val == 0 ? double.NaN : Math.Abs(diff) / val;
-            }
-
-            results.Add(new SmaAnalysisResult(
-                Timestamp: s.Timestamp,
-                Sma: sma.NaN2Null(),
-                Mad: (sumMad / lookbackPeriods).NaN2Null(),
-                Mse: (sumMse / lookbackPeriods).NaN2Null(),
-                Mape: (sumMape / lookbackPeriods).NaN2Null()));
+            results.Add(Increment(s.Timestamp, buffer, lookbackPeriods));
         }
 
         return results;

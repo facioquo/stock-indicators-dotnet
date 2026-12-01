@@ -6,7 +6,6 @@ namespace FacioQuo.Stock.Indicators;
 public class SmaAnalysisList : BufferList<SmaAnalysisResult>, IIncrementFromChain, ISma
 {
     private readonly Queue<double> _buffer;
-    private readonly int lookbackPeriods;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="SmaAnalysisList"/> class.
@@ -17,7 +16,6 @@ public class SmaAnalysisList : BufferList<SmaAnalysisResult>, IIncrementFromChai
     {
         Sma.Validate(lookbackPeriods);
         LookbackPeriods = lookbackPeriods;
-        this.lookbackPeriods = lookbackPeriods;
         _buffer = new Queue<double>(lookbackPeriods);
 
         Name = $"SMAANALYSIS({lookbackPeriods})";
@@ -38,36 +36,8 @@ public class SmaAnalysisList : BufferList<SmaAnalysisResult>, IIncrementFromChai
     /// <inheritdoc />
     public void Add(DateTime timestamp, double value)
     {
-        // advance the rolling window and emit once it is full
-        _buffer.Update(lookbackPeriods, value);
-
-        double sma = _buffer.Average(lookbackPeriods);
-
-        if (double.IsNaN(sma))
-        {
-            AddInternal(new SmaAnalysisResult(Timestamp: timestamp));
-            return;
-        }
-
-        // analysis metrics over the same rolling window of raw values
-        double sumMad = 0;
-        double sumMse = 0;
-        double sumMape = 0;
-
-        foreach (double val in _buffer)
-        {
-            double diff = val - sma;
-            sumMad += Math.Abs(diff);
-            sumMse += diff * diff;
-            sumMape += val == 0 ? double.NaN : Math.Abs(diff) / val;
-        }
-
-        AddInternal(new SmaAnalysisResult(
-            Timestamp: timestamp,
-            Sma: sma,
-            Mad: (sumMad / lookbackPeriods).NaN2Null(),
-            Mse: (sumMse / lookbackPeriods).NaN2Null(),
-            Mape: (sumMape / lookbackPeriods).NaN2Null()));
+        _buffer.Update(LookbackPeriods, value);
+        AddInternal(SmaAnalysis.Increment(timestamp, _buffer, LookbackPeriods));
     }
 
     /// <inheritdoc />

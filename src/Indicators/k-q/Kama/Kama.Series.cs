@@ -50,35 +50,15 @@ public static partial class Kama
             if (i > 0 && results[i - 1].Kama is not null)
             {
                 double newVal = source[i].Value;
-
-                // ER period change
                 double change = Math.Abs(newVal - source[i - erPeriods].Value);
 
-                // volatility
                 double sumPv = 0;
                 for (int p = i - erPeriods + 1; p <= i; p++)
                 {
                     sumPv += Math.Abs(source[p].Value - source[p - 1].Value);
                 }
 
-                if (sumPv != 0)
-                {
-                    // efficiency ratio
-                    er = change / sumPv;
-
-                    // smoothing constant
-                    double sc = (er * (scFast - scSlow)) + scSlow;  // squared later
-
-                    // kama calculation
-                    kama = prevKama + (sc * sc * (newVal - prevKama));
-                }
-
-                // handle flatline case
-                else
-                {
-                    er = 0;
-                    kama = source[i].Value;
-                }
+                (er, kama) = Increment(scFast, scSlow, prevKama, newVal, change, sumPv);
             }
 
             // re/initialize
