@@ -8,8 +8,8 @@ public class TrHub
         : base(provider)
     {
         Name = "TRUE RANGE";
-        // Validate cache size for warmup requirements
-        ValidateCacheSize(2, Name);  // Requires current + previous period
+
+        ValidateCacheSize(2, Name);
 
         Reinitialize();
     }
@@ -21,21 +21,9 @@ public class TrHub
         ArgumentNullException.ThrowIfNull(item);
         int i = indexHint ?? ProviderCache.IndexOf(item, true);
 
-        // skip first period
-        if (i == 0)
-        {
-            return (new TrResult(item.Timestamp, null), i);
-        }
-
-        IBar prev = ProviderCache[i - 1];
-
-        // candidate result
         TrResult r = new(
             item.Timestamp,
-            Tr.Increment(
-                (double)item.High,
-                (double)item.Low,
-                (double)prev.Close));
+            i == 0 ? null : Tr.Increment((double)item.High, (double)item.Low, (double)ProviderCache[i - 1].Close));
 
         return (r, i);
     }

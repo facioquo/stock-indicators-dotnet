@@ -1,7 +1,5 @@
 namespace FacioQuo.Stock.Indicators;
 
-// BARPART TYPE UTILITIES
-
 public static partial class BarParts
 {
     /// <summary>

@@ -52,7 +52,7 @@ Skills live in `.agents/skills/`; `.claude/skills` is a tracked symlink to that 
 | indicator-series | Implementing or changing a Series indicator, or adding any new indicator |
 | indicator-stream | Implementing or changing a StreamHub (`{Name}Hub`) indicator |
 | markdown | Creating or editing any Markdown file |
-| performance-testing | Adding benchmarks or investigating performance regressions |
+| performance-testing | Adding any new indicator, adding benchmarks, or investigating performance regressions |
 | testing-standards | Writing or debugging tests |
 | vitepress | Changing the docs site's VitePress config, theme, or components |
 

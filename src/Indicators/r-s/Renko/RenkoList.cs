@@ -5,14 +5,8 @@ namespace FacioQuo.Stock.Indicators;
 /// </summary>
 public class RenkoList : BufferList<RenkoResult>, IIncrementFromBar, IRenko
 {
-    /// <summary>
-    /// State tracking
-    /// </summary>
-    private RenkoResult _lastBrick;
-    private decimal _h = decimal.MinValue;
-    private decimal _l = decimal.MaxValue;
-    private decimal _sumV;
-    private bool _isInitialized;
+    private readonly RenkoState _state;
+    private readonly List<RenkoResult> _bricks = [];
 
     /// <inheritdoc/>
     /// <remarks>
@@ -36,14 +30,7 @@ public class RenkoList : BufferList<RenkoResult>, IIncrementFromBar, IRenko
         BrickSize = brickSize;
         EndType = endType;
 
-        _lastBrick = new(
-            default,
-            Open: default,
-            High: default,
-            Low: default,
-            Close: default,
-            Volume: default,
-            IsUp: false);
+        _state = new RenkoState(brickSize, endType);
 
         Name = FormattableString.Invariant($"RENKO({brickSize}, {endType})");
     }
@@ -72,66 +59,14 @@ public class RenkoList : BufferList<RenkoResult>, IIncrementFromBar, IRenko
     {
         ArgumentNullException.ThrowIfNull(bar);
 
-        // Initialize baseline brick on first bar
-        if (!_isInitialized)
+        _state.Increment(bar, _bricks);
+
+        for (int b = 0; b < _bricks.Count; b++)
         {
-            int decimals = BrickSize.GetDecimalPlaces();
-            decimal baseline = Math.Round(bar.Close, Math.Max(decimals - 1, 0));
-
-            _lastBrick = new(
-                bar.Timestamp,
-                Open: baseline,
-                High: 0,
-                Low: 0,
-                Close: baseline,
-                Volume: 0,
-                IsUp: false);
-
-            _isInitialized = true;
-            return;
+            AddInternal(_bricks[b]);
         }
 
-        // Track high/low/volume between bricks
-        _h = Math.Max(_h, bar.High);
-        _l = Math.Min(_l, bar.Low);
-        _sumV += bar.Volume;
-
-        // Determine new brick quantity
-        int newBrickQty = Renko.GetNewBrickQuantity(bar, _lastBrick, BrickSize, EndType);
-        int absBrickQty = Math.Abs(newBrickQty);
-        bool isUp = newBrickQty >= 0;
-
-        // Add new brick(s) - can add more than one brick!
-        for (int b = 0; b < absBrickQty; b++)
-        {
-            decimal o;
-            decimal c;
-            decimal v = _sumV / absBrickQty;
-
-            if (isUp)
-            {
-                o = Math.Max(_lastBrick.Open, _lastBrick.Close);
-                c = o + BrickSize;
-            }
-            else
-            {
-                o = Math.Min(_lastBrick.Open, _lastBrick.Close);
-                c = o - BrickSize;
-            }
-
-            RenkoResult r = new(bar.Timestamp, o, _h, _l, c, v, isUp);
-
-            AddInternal(r);
-            _lastBrick = r;
-        }
-
-        // Reset high/low/volume tracking
-        if (absBrickQty != 0)
-        {
-            _h = decimal.MinValue;
-            _l = decimal.MaxValue;
-            _sumV = 0;
-        }
+        _bricks.Clear();
     }
 
     /// <inheritdoc />
@@ -149,18 +84,7 @@ public class RenkoList : BufferList<RenkoResult>, IIncrementFromBar, IRenko
     public override void Clear()
     {
         base.Clear();
-        _lastBrick = new(
-            default,
-            Open: default,
-            High: default,
-            Low: default,
-            Close: default,
-            Volume: default,
-            IsUp: false);
-        _h = decimal.MinValue;
-        _l = decimal.MaxValue;
-        _sumV = 0;
-        _isInitialized = false;
+        _state.Reset();
     }
 }
 

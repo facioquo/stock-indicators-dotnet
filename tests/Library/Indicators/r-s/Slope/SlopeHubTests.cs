@@ -54,6 +54,25 @@ public class SlopeHubTests : StreamHubTestBase, ITestChainObserver, ITestChainPr
     }
 
     [TestMethod]
+    public void Rebuild_InWarmup_MatchesSeriesExactly()
+    {
+        BarHub barHub = new();
+        barHub.Add(Bars.Take(100));
+        SlopeHub observer = barHub.ToSlopeHub(14);
+
+        IReadOnlyList<SlopeResult> expected = Bars.Take(100).ToList().ToSlope(14);
+
+        for (int i = 0; i <= 20; i++)
+        {
+            observer.Rebuild(i);
+            observer.Results.IsExactly(expected);
+        }
+
+        observer.Unsubscribe();
+        barHub.EndTransmission();
+    }
+
+    [TestMethod]
     public void WithCachePruning_MatchesSeriesExactly()
     {
         const int maxCacheSize = 100;  // 14 (lookback) + 86 extra for full linear regression warmup

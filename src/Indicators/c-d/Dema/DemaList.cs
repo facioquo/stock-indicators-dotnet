@@ -6,7 +6,6 @@ namespace FacioQuo.Stock.Indicators;
 public class DemaList : BufferList<DemaResult>, IIncrementFromChain, IDema
 {
     private readonly Queue<double> _buffer;
-    private double _bufferSum;
     private double _lastEma1 = double.NaN;
     private double _lastEma2 = double.NaN;
 
@@ -24,7 +23,6 @@ public class DemaList : BufferList<DemaResult>, IIncrementFromChain, IDema
         K = 2d / (lookbackPeriods + 1);
 
         _buffer = new Queue<double>(lookbackPeriods);
-        _bufferSum = 0;
 
         Name = $"DEMA({lookbackPeriods})";
     }
@@ -49,18 +47,7 @@ public class DemaList : BufferList<DemaResult>, IIncrementFromChain, IDema
     /// <inheritdoc />
     public void Add(DateTime timestamp, double value)
     {
-        // Use BufferListUtilities extension method with dequeue tracking for running sum maintenance
-        double? dequeuedValue = _buffer.UpdateWithDequeue(LookbackPeriods, value);
-
-        // Update running sum efficiently
-        if (dequeuedValue.HasValue)
-        {
-            _bufferSum = _bufferSum - dequeuedValue.Value + value;
-        }
-        else
-        {
-            _bufferSum += value;
-        }
+        _buffer.Update(LookbackPeriods, value);
 
         // add nulls for incalculable periods
         if (TotalCount < LookbackPeriods - 1)
@@ -75,23 +62,20 @@ public class DemaList : BufferList<DemaResult>, IIncrementFromChain, IDema
         // when no prior EMA, reset as SMA
         if (double.IsNaN(_lastEma2))
         {
-            ema1 = ema2 = _bufferSum / LookbackPeriods;
+            ema1 = ema2 = _buffer.Average(LookbackPeriods);
         }
         else
         {
-            // normal DEMA calculation
             ema1 = Ema.Increment(K, _lastEma1, value);
             ema2 = Ema.Increment(K, _lastEma2, ema1);
         }
 
-        // store state for next iteration
         _lastEma1 = ema1;
         _lastEma2 = ema2;
 
-        // calculate and store DEMA result
         AddInternal(new DemaResult(
             timestamp,
-            Dema.Calculate(ema1, ema2)));
+            Dema.Calculate(ema1, ema2).NaN2Null()));
     }
 
     /// <inheritdoc />
@@ -117,7 +101,6 @@ public class DemaList : BufferList<DemaResult>, IIncrementFromChain, IDema
     {
         base.Clear();
         _buffer.Clear();
-        _bufferSum = 0;
         _lastEma1 = double.NaN;
         _lastEma2 = double.NaN;
     }

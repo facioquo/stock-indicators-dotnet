@@ -5,7 +5,7 @@ namespace FacioQuo.Stock.Indicators;
 /// </summary>
 public class StdDevList : BufferList<StdDevResult>, IIncrementFromChain, IStdDev
 {
-    private readonly Queue<double> _buffer;
+    private readonly Queue<double> _window;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="StdDevList"/> class.
@@ -16,7 +16,7 @@ public class StdDevList : BufferList<StdDevResult>, IIncrementFromChain, IStdDev
     {
         StdDev.Validate(lookbackPeriods);
         LookbackPeriods = lookbackPeriods;
-        _buffer = new Queue<double>(lookbackPeriods);
+        _window = new Queue<double>(lookbackPeriods);
 
         Name = $"STDDEV({lookbackPeriods})";
     }
@@ -35,46 +35,7 @@ public class StdDevList : BufferList<StdDevResult>, IIncrementFromChain, IStdDev
 
     /// <inheritdoc />
     public void Add(DateTime timestamp, double value)
-    {
-        // Update the rolling buffer
-        _buffer.Update(LookbackPeriods, value);
-
-        // Calculate when we have enough data
-        double? stdDev = null;
-        double? mean = null;
-        double? zScore = null;
-
-        if (_buffer.Count == LookbackPeriods)
-        {
-            // Calculate mean
-            double sum = 0;
-            foreach (double val in _buffer)
-            {
-                sum += val;
-            }
-
-            mean = sum / _buffer.Count;
-
-            // Calculate standard deviation
-            double sumSq = 0;
-            foreach (double val in _buffer)
-            {
-                sumSq += (val - mean.Value) * (val - mean.Value);
-            }
-
-            stdDev = Math.Sqrt(sumSq / LookbackPeriods);
-
-            // Calculate Z-score
-            zScore = stdDev == 0 ? double.NaN : (value - mean.Value) / stdDev.Value;
-            zScore = zScore.Value.NaN2Null();
-        }
-
-        AddInternal(new StdDevResult(
-            Timestamp: timestamp,
-            StdDev: stdDev,
-            Mean: mean,
-            ZScore: zScore));
-    }
+        => AddInternal(StdDev.Increment(_window, LookbackPeriods, timestamp, value));
 
     /// <inheritdoc />
     public void Add(IReusable value)
@@ -98,7 +59,7 @@ public class StdDevList : BufferList<StdDevResult>, IIncrementFromChain, IStdDev
     public override void Clear()
     {
         base.Clear();
-        _buffer.Clear();
+        _window.Clear();
     }
 }
 

@@ -29,16 +29,13 @@ public static partial class WilliamsR
         this List<BarD> bars,
         int lookbackPeriods)
     {
-        // check parameter arguments
         Validate(lookbackPeriods);
 
-        // convert Fast Stochastic to William %R
+        // Williams %R is the fast Stochastic oscillator shifted down by 100
         return bars.CalcStoch(lookbackPeriods, 1, 1, 3, 2, MaType.SMA)
             .ConvertAll(static s => new WilliamsResult(
                 Timestamp: s.Timestamp,
-                WilliamsR: s.Oscillator - 100
-             ))
-;
+                WilliamsR: s.Oscillator - 100));
     }
 
     /// <summary>

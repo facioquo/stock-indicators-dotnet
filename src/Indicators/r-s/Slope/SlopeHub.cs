@@ -7,10 +7,6 @@ namespace FacioQuo.Stock.Indicators;
 /// The Slope indicator exhibits legitimate historical repaint behavior where Line values
 /// for the last lookbackPeriods results are recalculated using the most recent slope/intercept.
 /// This matches the Series implementation's behavior.
-/// <para>
-/// <see cref="CalculateStatistics"/> retains the two-pass deviation form for the same
-/// numerical-stability reason documented on <see cref="SlopeList"/> — see those remarks.
-/// </para>
 /// </remarks>
 public class SlopeHub
     : ChainHub<IReusable, SlopeResult>, ISlope
@@ -20,16 +16,8 @@ public class SlopeHub
     // Track how many items have been removed from the beginning (like BufferList)
     private int globalIndexOffset;
 
-    // Track how many unique items have been added (for deduplication)
-    private int itemsAdded;
-    private DateTime? lastSeenTimestamp;
-
     // Track cache size to detect pruning
     private int lastCacheSize;
-
-    // Cache latest slope/intercept to avoid cache lookups in OnAdd
-    private double? currentSlope;
-    private double? currentIntercept;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="SlopeHub"/> class.
@@ -47,14 +35,7 @@ public class SlopeHub
         Name = $"SLOPE({lookbackPeriods})";
         buffer = new Queue<double>(lookbackPeriods);
 
-        // Validate cache size for warmup requirements
         ValidateCacheSize(lookbackPeriods, Name);
-
-        // Initialize counters
-        globalIndexOffset = 0;
-        itemsAdded = 0;
-        lastSeenTimestamp = null;
-        lastCacheSize = 0;
 
         Reinitialize();
     }
@@ -64,18 +45,15 @@ public class SlopeHub
     /// <inheritdoc/>
     public override void OnAdd(IReusable item, bool notify, int? indexHint)
     {
-        // Call base to add the result to cache
         base.OnAdd(item, notify, indexHint);
 
-        // Track cache size for pruning detection
         lastCacheSize = Cache.Count;
 
-        // Update Line values for the last lookbackPeriods results
-        // This is done after the result is in the cache
+        // the line repaints over the window once the result is cached
         int currentIndex = Cache.Count - 1;
         if (currentIndex >= LookbackPeriods - 1)
         {
-            UpdateLineValues(currentIndex, currentSlope, currentIntercept);
+            UpdateLineValues(currentIndex);
         }
     }
 
@@ -87,71 +65,53 @@ public class SlopeHub
 
         int i = indexHint ?? ProviderCache.IndexOf(item, true);
 
-        // Increment items added counter for new unique items only
-        // Duplicates (same timestamp) don't increment the counter
-        bool isNewItem = item.Timestamp != lastSeenTimestamp;
-        if (isNewItem)
-        {
-            lastSeenTimestamp = item.Timestamp;
-            itemsAdded++;
-        }
-
-        // Update buffer
         buffer.Update(LookbackPeriods, item.Value);
 
-        // Skip initialization period
         if (i < LookbackPeriods - 1)
         {
             return (new SlopeResult(item.Timestamp), i);
         }
 
-        // Calculate the global index (absolute position accounting for pruned items)
-        int globalIndex = globalIndexOffset + i;
+        (double slope, double intercept, double stdDev, double rSquared)
+            = Slope.Increment(buffer, LookbackPeriods, globalIndexOffset + i);
 
-        // Calculate slope, intercept, and statistics using global index
-        (double? slope, double? intercept, double? stdDev, double? rSquared)
-            = CalculateStatistics(globalIndex);
-
-        // Cache slope and intercept for use in OnAdd
-        currentSlope = slope;
-        currentIntercept = intercept;
-
-        // Create result (Line will be updated in OnAdd after this is added to Cache)
+        // the line is set in OnAdd, once this result is cached
         SlopeResult r = new(
             Timestamp: item.Timestamp,
-            Slope: slope,
-            Intercept: intercept,
-            StdDev: stdDev,
-            RSquared: rSquared,
+            Slope: slope.NaN2Null(),
+            Intercept: intercept.NaN2Null(),
+            StdDev: stdDev.NaN2Null(),
+            RSquared: rSquared.NaN2Null(),
             Line: null);
 
         return (r, i);
     }
 
     /// <inheritdoc/>
+    /// <remarks>
+    /// A removal after the newest value replays nothing, so the line is repainted
+    /// over the window that now ends the cache.
+    /// </remarks>
+    public override void Rebuild(DateTime fromTimestamp)
+    {
+        lock (CacheLock)
+        {
+            base.Rebuild(fromTimestamp);
+
+            int currentIndex = Cache.Count - 1;
+            if (currentIndex >= LookbackPeriods - 1)
+            {
+                UpdateLineValues(currentIndex);
+            }
+        }
+    }
+
+    /// <inheritdoc/>
     protected override void RollbackState(int restoreIndex)
     {
-        // Clear buffer
         buffer.Clear();
 
-        // Clear cached slope/intercept
-        currentSlope = null;
-        currentIntercept = null;
-
-        // Reset counters to match the restore point
-        // NOTE: Do NOT reset globalIndexOffset - it tracks provider pruning and must persist across rollbacks
-        itemsAdded = restoreIndex + 1;
-        lastSeenTimestamp = restoreIndex >= 0 ? ProviderCache[restoreIndex].Timestamp : null;
-
-        if (restoreIndex < LookbackPeriods - 1)
-        {
-            return;
-        }
-
-        // Rebuild buffer from cache up to restoreIndex
-        int startIdx = Math.Max(0, restoreIndex - LookbackPeriods + 1);
-
-        for (int p = startIdx; p <= restoreIndex; p++)
+        for (int p = Math.Max(0, restoreIndex - LookbackPeriods + 1); p <= restoreIndex; p++)
         {
             buffer.Enqueue(ProviderCache[p].Value);
         }
@@ -164,118 +124,37 @@ public class SlopeHub
     /// <param name="toTimestamp">Timestamp of last item being removed.</param>
     protected override void PruneState(DateTime toTimestamp)
     {
-        // Calculate how many items were removed by comparing cache sizes
-        // This is called AFTER items are removed from Cache
-        int currentCacheSize = Cache.Count;
-        int removedCount = lastCacheSize - currentCacheSize;
-
+        // runs after the cache front is removed
+        int removedCount = lastCacheSize - Cache.Count;
         if (removedCount > 0)
         {
-            // Update global index offset to maintain absolute positions
             globalIndexOffset += removedCount;
         }
 
-        // Update lastCacheSize for next pruning event
-        lastCacheSize = currentCacheSize;
+        lastCacheSize = Cache.Count;
     }
 
     /// <summary>
-    /// Calculates slope, intercept, standard deviation, and R-squared using global X values.
-    /// </summary>
-    /// <param name="globalIndex">Global index (0-based absolute position) of the current item.</param>
-    private (double? slope, double? intercept, double? stdDev, double? rSquared)
-        CalculateStatistics(int globalIndex)
-    {
-        // Calculate global X values mathematically (like BufferList for precision)
-        // X values are: (globalIndex - lookbackPeriods + 2) to (globalIndex + 1)
-        // This matches Series which uses 1-based X values: (index + 1)
-        double firstX = globalIndex - LookbackPeriods + 2d;
-        double sumX = (LookbackPeriods * firstX) + (LookbackPeriods * (LookbackPeriods - 1) / 2.0);
-        double avgX = sumX / LookbackPeriods;
-
-        // Calculate avgY
-        double sumY = 0;
-        foreach (double bufferValue in buffer)
-        {
-            sumY += bufferValue;
-        }
-
-        double avgY = sumY / LookbackPeriods;
-
-        // Calculate deviations and their products
-        double sumSqX = 0;
-        double sumSqY = 0;
-        double sumSqXy = 0;
-        int relativeIndex = 0;
-
-        foreach (double bufferValue in buffer)
-        {
-            double xValue = firstX + relativeIndex;
-            double devX = xValue - avgX;
-            double devY = bufferValue - avgY;
-
-            sumSqX += devX * devX;
-            sumSqY += devY * devY;
-            sumSqXy += devX * devY;
-            relativeIndex++;
-        }
-
-        // Calculate slope and intercept directly using global X values
-        double? slope = (sumSqXy / sumSqX).NaN2Null();
-        double? intercept = (avgY - (slope * avgX)).NaN2Null();
-
-        // Calculate Standard deviation and R-squared
-        double stdDevX = Math.Sqrt(sumSqX / LookbackPeriods);
-        double stdDevY = Math.Sqrt(sumSqY / LookbackPeriods);
-
-        double? rSquared = null;
-
-        if (stdDevX * stdDevY != 0)
-        {
-            double arrr = sumSqXy / (stdDevX * stdDevY) / LookbackPeriods;
-            rSquared = (arrr * arrr).NaN2Null();
-        }
-
-        return (slope, intercept, stdDevY.NaN2Null(), rSquared);
-    }
-
-    /// <summary>
-    /// Updates Line values for the last lookbackPeriods results using the current slope/intercept.
-    /// This is legitimate historical repaint behavior matching the Series implementation.
+    /// Updates Line values for the last LookbackPeriods results using the newest slope and intercept.
     /// </summary>
     /// <param name="currentIndex">Current index in the cache.</param>
-    /// <param name="slope">Calculated slope value.</param>
-    /// <param name="intercept">Calculated global intercept value.</param>
-    private void UpdateLineValues(int currentIndex, double? slope, double? intercept)
+    private void UpdateLineValues(int currentIndex)
     {
-        // Calculate the range of indices that should have Line values
+        SlopeResult last = Cache[currentIndex];
         int startIndex = currentIndex - LookbackPeriods + 1;
 
-        // Nullify the SINGLE Line value that just exited the window (if any)
+        // the value that just left the window loses its line
         int exitedIndex = startIndex - 1;
-        if (exitedIndex >= 0)
+        if (exitedIndex >= 0 && Cache[exitedIndex].Line is not null)
         {
-            SlopeResult exited = Cache[exitedIndex];
-            // Only update if Line was previously set (optimization)
-            if (exited.Line is not null)
-            {
-                Cache[exitedIndex] = exited with { Line = null };
-            }
+            Cache[exitedIndex] = Cache[exitedIndex] with { Line = null };
         }
 
-        // Update Line values using global X values: line = slope × X + intercept
-        // where X = globalIndex + 1 (1-based, matching Series)
         for (int p = startIndex; p <= currentIndex; p++)
         {
-            SlopeResult existing = Cache[p];
-
-            // Calculate global index for this position
             int globalIndex = globalIndexOffset + p;
-
-            // Calculate Line using global X value (1-based)
-            decimal? line = DeMath.ToDecimal(((slope * (globalIndex + 1)) + intercept).NaN2Null());
-
-            Cache[p] = existing with { Line = line };
+            decimal? line = DeMath.ToDecimal(((last.Slope * (globalIndex + 1)) + last.Intercept).NaN2Null());
+            Cache[p] = Cache[p] with { Line = line };
         }
     }
 }

@@ -30,8 +30,7 @@ public class BarPartList(CandlePart candlePart) : BufferList<TimeValue>, IIncrem
     {
         ArgumentNullException.ThrowIfNull(bar);
 
-        TimeValue result = bar.ToBarPart(CandlePartSelection);
-        AddInternal(result);
+        AddInternal(bar.ToBarPart(CandlePartSelection));
     }
 
     /// <inheritdoc />
@@ -44,11 +43,6 @@ public class BarPartList(CandlePart candlePart) : BufferList<TimeValue>, IIncrem
             Add(bars[i]);
         }
     }
-
-    /// <summary>
-    /// Clears the list and resets internal state so the instance can be reused.
-    /// </summary>
-    public override void Clear() => base.Clear();
 }
 
 public static partial class BarParts

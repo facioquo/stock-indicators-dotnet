@@ -22,36 +22,43 @@ public static partial class Cmo
     }
 
     /// <summary>
-    /// Calculates CMO from a collection of ticks.
+    /// Adds a price change to the window and calculates the CMO.
     /// </summary>
-    /// <param name="ticks">Collection of ticks with direction and value.</param>
-    /// <returns>Calculated CMO value, or null if not enough valid data.</returns>
-    internal static double? PeriodCalculation(IEnumerable<(bool? isUp, double value)> ticks)
+    /// <param name="changes">Price changes of the lookback window, updated in place.</param>
+    /// <param name="lookbackPeriods">Quantity of periods in lookback window.</param>
+    /// <param name="change">Change from the prior value.</param>
+    /// <returns>CMO, NaN while incalculable.</returns>
+    internal static double Increment(Queue<double> changes, int lookbackPeriods, double change)
     {
+        changes.Update(lookbackPeriods, change);
+
+        if (changes.Count < lookbackPeriods)
+        {
+            return double.NaN;
+        }
+
         double sH = 0;
         double sL = 0;
 
-        foreach ((bool? isUp, double pDiff) in ticks)
+        foreach (double c in changes)
         {
-            if (double.IsNaN(pDiff))
+            if (double.IsNaN(c))
             {
-                return null;
+                return double.NaN;
             }
 
-            // up
-            if (isUp is true)
+            if (c > 0)
             {
-                sH += pDiff;
+                sH += Math.Abs(c);
             }
-            // down
             else
             {
-                sL += pDiff;
+                sL += Math.Abs(c);
             }
         }
 
         return sH + sL != 0
-            ? (100 * (sH - sL) / (sH + sL)).NaN2Null()
+            ? 100 * (sH - sL) / (sH + sL)
             : 0d;
     }
 }

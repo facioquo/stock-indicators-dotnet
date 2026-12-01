@@ -6,8 +6,7 @@ namespace FacioQuo.Stock.Indicators;
 public class PvoHub
     : ChainHub<IReusable, PvoResult>, IPvo
 {
-    private double _prevFastEma = double.NaN;
-    private double _prevSlowEma = double.NaN;
+    private readonly PvoState _state;
 
     internal PvoHub(
         IChainProvider<IReusable> provider,
@@ -24,9 +23,10 @@ public class PvoHub
         SlowK = 2d / (slowPeriods + 1);
         SignalK = 2d / (signalPeriods + 1);
 
+        _state = new PvoState(fastPeriods, slowPeriods, signalPeriods);
+
         Name = $"PVO({fastPeriods},{slowPeriods},{signalPeriods})";
 
-        // Validate cache size for warmup requirements
         int requiredWarmup = Math.Max(fastPeriods, slowPeriods) + signalPeriods;
         ValidateCacheSize(requiredWarmup, Name);
 
@@ -57,67 +57,8 @@ public class PvoHub
         ArgumentNullException.ThrowIfNull(item);
         int i = indexHint ?? ProviderCache.IndexOf(item, true);
 
-        // Calculate Fast EMA
-        double fastEma;
-        if (i < FastPeriods - 1)
-        {
-            fastEma = double.NaN;
-        }
-        else if (double.IsNaN(_prevFastEma))
-        {
-            // Initialize as SMA
-            fastEma = Sma.Increment(ProviderCache, FastPeriods, i);
-        }
-        else
-        {
-            // Calculate EMA normally
-            fastEma = Ema.Increment(FastK, _prevFastEma, item.Value);
-        }
+        (double pvo, double signal) = _state.Increment(item.Value);
 
-        // Calculate Slow EMA
-        double slowEma;
-        if (i < SlowPeriods - 1)
-        {
-            slowEma = double.NaN;
-        }
-        else if (double.IsNaN(_prevSlowEma))
-        {
-            // Initialize as SMA
-            slowEma = Sma.Increment(ProviderCache, SlowPeriods, i);
-        }
-        else
-        {
-            // Calculate EMA normally
-            slowEma = Ema.Increment(SlowK, _prevSlowEma, item.Value);
-        }
-
-        // Update state for next iteration
-        _prevFastEma = fastEma;
-        _prevSlowEma = slowEma;
-
-        // Calculate PVO
-        double pvo = slowEma != 0 ? 100 * ((fastEma - slowEma) / slowEma) : double.NaN;
-
-        // Calculate Signal
-        double signal;
-        if (i >= SignalPeriods + SlowPeriods - 2 && (i == 0 || Cache[i - 1].Signal is null))
-        {
-            // Initialize signal as SMA of PVO values
-            double sum = pvo;
-            for (int j = i - SignalPeriods + 1; j < i; j++)
-            {
-                sum += Cache[j].Value;
-            }
-
-            signal = sum / SignalPeriods;
-        }
-        else
-        {
-            // Calculate signal EMA normally
-            signal = Ema.Increment(SignalK, i > 0 ? Cache[i - 1].Signal ?? double.NaN : double.NaN, pvo);
-        }
-
-        // Candidate result
         PvoResult r = new(
             Timestamp: item.Timestamp,
             Pvo: pvo.NaN2Null(),
@@ -130,45 +71,11 @@ public class PvoHub
     /// <inheritdoc/>
     protected override void RollbackState(int restoreIndex)
     {
-        // Reset state
-        _prevFastEma = double.NaN;
-        _prevSlowEma = double.NaN;
+        _state.Reset();
 
-        if (restoreIndex < 0)
-        {
-            return;
-        }
-
-        // Rebuild state up to restoreIndex
         for (int i = 0; i <= restoreIndex; i++)
         {
-            IReusable item = ProviderCache[i];
-
-            // Calculate Fast EMA
-            if (i >= FastPeriods - 1)
-            {
-                if (double.IsNaN(_prevFastEma))
-                {
-                    _prevFastEma = Sma.Increment(ProviderCache, FastPeriods, i);
-                }
-                else
-                {
-                    _prevFastEma = Ema.Increment(FastK, _prevFastEma, item.Value);
-                }
-            }
-
-            // Calculate Slow EMA
-            if (i >= SlowPeriods - 1)
-            {
-                if (double.IsNaN(_prevSlowEma))
-                {
-                    _prevSlowEma = Sma.Increment(ProviderCache, SlowPeriods, i);
-                }
-                else
-                {
-                    _prevSlowEma = Ema.Increment(SlowK, _prevSlowEma, item.Value);
-                }
-            }
+            _ = _state.Increment(ProviderCache[i].Value);
         }
     }
 }

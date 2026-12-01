@@ -71,26 +71,8 @@ public class BollingerBandsList : BufferList<BollingerBandsResult>, IIncrementFr
 
             double stdDev = Math.Sqrt(sumSq / LookbackPeriods);
 
-            // Calculate bands
-            double upperBand = sma + (StandardDeviations * stdDev);
-            double lowerBand = sma - (StandardDeviations * stdDev);
-
-            // Calculate derived values
-            double? percentB = upperBand == lowerBand ? null
-                : (value - lowerBand) / (upperBand - lowerBand);
-
-            double? zScore = stdDev == 0 ? null : (value - sma) / stdDev;
-            double? width = sma == 0 ? null : (upperBand - lowerBand) / sma;
-
-            AddInternal(new BollingerBandsResult(
-                Timestamp: timestamp,
-                Sma: sma,
-                UpperBand: upperBand,
-                LowerBand: lowerBand,
-                PercentB: percentB,
-                ZScore: zScore,
-                Width: width
-            ));
+            AddInternal(BollingerBands.ToResult(
+                timestamp, value, sma, stdDev, StandardDeviations));
         }
         else
         {

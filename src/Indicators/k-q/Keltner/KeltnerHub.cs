@@ -6,7 +6,6 @@ namespace FacioQuo.Stock.Indicators;
 public class KeltnerHub
     : StreamHub<IBar, KeltnerResult>, IKeltner
 {
-
     private readonly int _lookbackPeriods;
 
     internal KeltnerHub(
@@ -24,10 +23,8 @@ public class KeltnerHub
         EmaK = 2d / (emaPeriods + 1);
         Name = $"KELTNER({emaPeriods},{multiplier},{atrPeriods})";
 
-        // Validate cache size for warmup requirements
         // ATR requires a prior close for TR, so atrPeriods needs +1
-        int requiredWarmup = Math.Max(emaPeriods, atrPeriods + 1);
-        ValidateCacheSize(requiredWarmup, Name);
+        ValidateCacheSize(Math.Max(emaPeriods, atrPeriods + 1), Name);
 
         Reinitialize();
     }
@@ -43,131 +40,56 @@ public class KeltnerHub
 
     /// <inheritdoc/>
     public double EmaK { get; private init; }
-    /// <summary>
-    /// Calculates the simple moving average of Close prices.
-    /// </summary>
-    /// <param name="endIndex">Ending index for calculation</param>
-    /// <param name="periods">Number of periods</param>
-    private double CalculateSmaOfClose(int endIndex, int periods)
-    {
-        if (endIndex < periods - 1 || endIndex + 1 > ProviderCache.Count)
-        {
-            return double.NaN;
-        }
-
-        double sum = 0;
-        for (int i = endIndex - periods + 1; i <= endIndex; i++)
-        {
-            sum += (double)ProviderCache[i].Close;
-        }
-
-        return sum / periods;
-    }
 
     /// <inheritdoc/>
     protected override (KeltnerResult result, int index)
         ToIndicator(IBar item, int? indexHint)
     {
         ArgumentNullException.ThrowIfNull(item);
-
         int i = indexHint ?? ProviderCache.IndexOf(item, true);
 
-        // Calculate EMA of Close
-        double ema;
-        if (i >= EmaPeriods - 1 && Cache[i - 1].Centerline is not null)
+        if (i < _lookbackPeriods - 1)
         {
-            // Calculate EMA normally
-            ema = Ema.Increment(EmaK, Cache[i - 1].Centerline!.Value, (double)item.Close);
-        }
-        else if (i >= EmaPeriods - 1)
-        {
-            // Series' EMA runs through warmup rows this hub leaves blank, so replay it from its SMA seed
-            ema = CalculateSmaOfClose(EmaPeriods - 1, EmaPeriods);
-
-            for (int p = EmaPeriods; p <= i; p++)
-            {
-                ema = Ema.Increment(EmaK, ema, (double)ProviderCache[p].Close);
-            }
-        }
-        else
-        {
-            // warmup periods are never calculable
-            ema = double.NaN;
+            return (new KeltnerResult(item.Timestamp), i);
         }
 
-        // Calculate ATR
-        double atr;
+        // warmup rows are blank, so the first calculated row replays each kernel from its seed
+        KeltnerResult prior = Cache[i - 1];
 
-        if (i == 0)
-        {
-            atr = double.NaN;
-        }
-        else if (Cache[i - 1].Atr is not null)
-        {
-            // Calculate ATR normally using previous ATR
-            AtrResult atrResult = Atr.Increment(AtrPeriods, item, (double)ProviderCache[i - 1].Close, Cache[i - 1].Atr);
-            atr = atrResult.Atr ?? double.NaN;
-        }
-        else if (i >= AtrPeriods)
-        {
-            // Initialize ATR using same method as Series:
-            // Sum TR from index 1 to AtrPeriods, then incrementally update to current index
-            double sumTr = 0;
+        double ema = prior.Centerline is double prevEma
+            ? Ema.Increment(EmaK, prevEma, (double)item.Close)
+            : ReplayEma(i);
 
-            // Initial sum from index 1 to AtrPeriods (matching Series behavior)
-            for (int p = 1; p <= AtrPeriods; p++)
-            {
-                sumTr += Tr.Increment(
-                    (double)ProviderCache[p].High,
-                    (double)ProviderCache[p].Low,
-                    (double)ProviderCache[p - 1].Close);
-            }
+        double atr = prior.Atr is double prevAtr
+            ? Atr.Increment(AtrPeriods, (double)item.High, (double)item.Low, (double)ProviderCache[i - 1].Close, prevAtr)
+            : ReplayAtr(i);
 
-            double prevAtr = sumTr / AtrPeriods;
-
-            // Incrementally update ATR from AtrPeriods+1 to i
-            for (int p = AtrPeriods + 1; p <= i; p++)
-            {
-                double tr = Tr.Increment(
-                    (double)ProviderCache[p].High,
-                    (double)ProviderCache[p].Low,
-                    (double)ProviderCache[p - 1].Close);
-
-                prevAtr = ((prevAtr * (AtrPeriods - 1)) + tr) / AtrPeriods;
-            }
-
-            atr = prevAtr;
-        }
-        else
-        {
-            atr = double.NaN;
-        }
-
-        // Only calculate bands when both EMA and ATR are ready
-        if (i >= _lookbackPeriods - 1)
-        {
-            double? atrSpan = atr.NaN2Null() * Multiplier;
-
-            KeltnerResult r = new(
-                Timestamp: item.Timestamp,
-                UpperBand: ema.NaN2Null() + atrSpan,
-                Centerline: ema.NaN2Null(),
-                LowerBand: ema.NaN2Null() - atrSpan,
-                Width: ema == 0 ? null : 2 * atrSpan / ema) {
-                Atr = atr.NaN2Null()
-            };
-
-            return (r, i);
-        }
-        else
-        {
-            // During warmup, return empty result with just timestamp
-            KeltnerResult r = new(Timestamp: item.Timestamp);
-
-            return (r, i);
-        }
+        return (Keltner.ToResult(item.Timestamp, ema.NaN2Null(), atr.NaN2Null(), Multiplier), i);
     }
 
+    private double ReplayEma(int i)
+    {
+        double ema = Sma.Increment(ProviderCache, EmaPeriods, EmaPeriods - 1);
+
+        for (int p = EmaPeriods; p <= i; p++)
+        {
+            ema = Ema.Increment(EmaK, ema, (double)ProviderCache[p].Close);
+        }
+
+        return ema;
+    }
+
+    private double ReplayAtr(int i)
+    {
+        double atr = double.NaN;
+
+        for (int p = AtrPeriods; p <= i; p++)
+        {
+            atr = Atr.Increment(AtrPeriods, ProviderCache, p, atr);
+        }
+
+        return atr;
+    }
 }
 
 public static partial class Keltner

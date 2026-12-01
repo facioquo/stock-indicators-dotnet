@@ -41,11 +41,6 @@ public static partial class StdDevChannels
             // add regression line (y = mx + b) and channels
             for (int p = i - lookbackPeriods + 1; p <= i; p++)
             {
-                if (p < 0)
-                {
-                    continue;
-                }
-
                 StdDevChannelsResult d = results[p];
 
                 double? c = (s.Slope * (p + 1)) + s.Intercept;

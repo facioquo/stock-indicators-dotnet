@@ -30,7 +30,6 @@ public static partial class ZigZag
     internal static void Validate(
         decimal percentChange)
     {
-        // check parameter arguments
         if (percentChange <= 0)
         {
             throw new ArgumentOutOfRangeException(nameof(percentChange), percentChange,

@@ -38,7 +38,7 @@
     "vitepress": "2.0.0-alpha.21",
     "vitepress-plugin-llms": "1.15.0",
     "vue": "^3.5.46",
-    "wrangler": "^4.168.0"
+    "wrangler": "^4.169.1"
   },
   "dependencies": {
     "@facioquo/indy-charts": "^0.18.2",

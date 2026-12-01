@@ -16,7 +16,6 @@ public class DynamicHub
         KFactor = kFactor;
         Name = $"DYNAMIC({lookbackPeriods},{kFactor})";
 
-        // Validate cache size for warmup requirements
         ValidateCacheSize(lookbackPeriods, Name);
 
         Reinitialize();
@@ -27,33 +26,22 @@ public class DynamicHub
 
     /// <inheritdoc/>
     public double KFactor { get; init; }
+
     /// <inheritdoc/>
     protected override (DynamicResult result, int index)
         ToIndicator(IReusable item, int? indexHint)
     {
         ArgumentNullException.ThrowIfNull(item);
-
         int i = indexHint ?? ProviderCache.IndexOf(item, true);
 
-        // skip first period
-        if (i == 0)
-        {
-            DynamicResult firstResult = new(
-                Timestamp: item.Timestamp,
-                Dynamic: null);
+        double dyn = i == 0
+            ? double.NaN
+            : MgDynamic.Increment(
+                LookbackPeriods,
+                KFactor,
+                newVal: item.Value,
+                prevDyn: Cache[i - 1].Dynamic ?? ProviderCache[i - 1].Value);
 
-            return (firstResult, i);
-        }
-
-        // calculate dynamic
-        double prevDyn = Cache[i - 1].Dynamic ?? ProviderCache[i - 1].Value;
-        double dyn = MgDynamic.Increment(
-            LookbackPeriods,
-            KFactor,
-            newVal: item.Value,
-            prevDyn: prevDyn);
-
-        // candidate result
         DynamicResult r = new(
             Timestamp: item.Timestamp,
             Dynamic: dyn.NaN2Null());

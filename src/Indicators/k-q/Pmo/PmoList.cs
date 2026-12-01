@@ -5,18 +5,7 @@ namespace FacioQuo.Stock.Indicators;
 /// </summary>
 public class PmoList : BufferList<PmoResult>, IIncrementFromChain, IPmo
 {
-    private readonly double _smoothingConstant1;
-    private readonly double _smoothingConstant2;
-    private readonly double _smoothingConstant3;
-
-    private double _prevPrice = double.NaN;
-    private double _prevRocEma = double.NaN;
-    private double _prevPmo = double.NaN;
-    private double _prevSignal = double.NaN;
-
-    private readonly Queue<double> _rocHistory;
-    private readonly Queue<double> _rocEmaHistory;
-    private readonly Queue<double> _pmoHistory;
+    private readonly PmoState _state;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="PmoList"/> class.
@@ -36,13 +25,7 @@ public class PmoList : BufferList<PmoResult>, IIncrementFromChain, IPmo
         SmoothPeriods = smoothPeriods;
         SignalPeriods = signalPeriods;
 
-        _smoothingConstant1 = 2d / smoothPeriods;
-        _smoothingConstant2 = 2d / timePeriods;
-        _smoothingConstant3 = 2d / (signalPeriods + 1);
-
-        _rocHistory = new();
-        _rocEmaHistory = new();
-        _pmoHistory = new();
+        _state = new PmoState(timePeriods, smoothPeriods, signalPeriods);
 
         Name = $"PMO({timePeriods}, {smoothPeriods}, {signalPeriods})";
     }
@@ -73,95 +56,12 @@ public class PmoList : BufferList<PmoResult>, IIncrementFromChain, IPmo
     /// <inheritdoc />
     public void Add(DateTime timestamp, double value)
     {
-        // Calculate rate of change (ROC)
-        double roc = _prevPrice == 0 ? double.NaN : 100 * ((value / _prevPrice) - 1);
-        _prevPrice = value;
-        _rocHistory.Enqueue(roc);
+        (double pmo, double signal) = _state.Increment(value);
 
-        // each history only seeds the first average of its stage, which reads the newest period
-        if (_rocHistory.Count > TimePeriods)
-        {
-            _rocHistory.Dequeue();
-        }
-
-        // Calculate ROC smoothed moving average
-        double rocEma;
-        if (double.IsNaN(_prevRocEma) && _rocHistory.Count >= TimePeriods)
-        {
-            double sum = 0;
-            foreach (double v in _rocHistory)
-            {
-                sum += v;
-            }
-
-            rocEma = sum / TimePeriods;
-        }
-        else
-        {
-            rocEma = _prevRocEma + (_smoothingConstant2 * (roc - _prevRocEma));
-        }
-
-        double rocEmaScaled = rocEma * 10;
-        _rocEmaHistory.Enqueue(rocEmaScaled);
-
-        if (_rocEmaHistory.Count > SmoothPeriods)
-        {
-            _rocEmaHistory.Dequeue();
-        }
-
-        _prevRocEma = rocEma;
-
-        // Calculate price momentum oscillator
-        double pmo;
-        if (double.IsNaN(_prevPmo) && _rocEmaHistory.Count >= SmoothPeriods)
-        {
-            double sum = 0;
-            foreach (double v in _rocEmaHistory)
-            {
-                sum += v;
-            }
-
-            pmo = sum / SmoothPeriods;
-        }
-        else
-        {
-            pmo = _prevPmo + (_smoothingConstant1 * (rocEmaScaled - _prevPmo));
-        }
-
-        _pmoHistory.Enqueue(pmo);
-
-        if (_pmoHistory.Count > SignalPeriods)
-        {
-            _pmoHistory.Dequeue();
-        }
-
-        _prevPmo = pmo;
-
-        // Calculate signal (EMA of PMO)
-        double signal;
-        if (double.IsNaN(_prevSignal) && _pmoHistory.Count >= SignalPeriods)
-        {
-            double sum = 0;
-            foreach (double v in _pmoHistory)
-            {
-                sum += v;
-            }
-
-            signal = sum / SignalPeriods;
-        }
-        else
-        {
-            signal = Ema.Increment(_smoothingConstant3, _prevSignal, pmo);
-        }
-
-        _prevSignal = signal;
-
-        PmoResult result = new(
+        AddInternal(new PmoResult(
             Timestamp: timestamp,
             Pmo: pmo.NaN2Null(),
-            Signal: signal.NaN2Null());
-
-        AddInternal(result);
+            Signal: signal.NaN2Null()));
     }
 
     /// <inheritdoc />
@@ -178,7 +78,7 @@ public class PmoList : BufferList<PmoResult>, IIncrementFromChain, IPmo
 
         for (int i = 0; i < values.Count; i++)
         {
-            Add(values[i].Timestamp, values[i].Value);
+            Add(values[i]);
         }
     }
 
@@ -186,13 +86,7 @@ public class PmoList : BufferList<PmoResult>, IIncrementFromChain, IPmo
     public override void Clear()
     {
         base.Clear();
-        _rocHistory.Clear();
-        _rocEmaHistory.Clear();
-        _pmoHistory.Clear();
-        _prevPrice = double.NaN;
-        _prevRocEma = double.NaN;
-        _prevPmo = double.NaN;
-        _prevSignal = double.NaN;
+        _state.Reset();
     }
 }
 

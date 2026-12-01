@@ -50,7 +50,7 @@ public static partial class Dpo
             {
                 SmaResult s = sma[i + offset];
                 dpoSma = s.Sma;
-                dpoVal = s.Sma is null ? null : src.Value - s.Sma;
+                dpoVal = (src.Value - s.Sma).NaN2Null();
             }
 
             DpoResult r = new(

@@ -5,9 +5,8 @@ namespace FacioQuo.Stock.Indicators;
 /// </summary>
 public class CmoList : BufferList<CmoResult>, IIncrementFromChain, ICmo
 {
-    private readonly Queue<(bool? isUp, double value)> _tickBuffer;
-    private double _prevValue = double.NaN;
-    private bool _isInitialized;
+    private readonly Queue<double> _changes;
+    private double _prevValue;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="CmoList"/> class.
@@ -19,7 +18,7 @@ public class CmoList : BufferList<CmoResult>, IIncrementFromChain, ICmo
         Cmo.Validate(lookbackPeriods);
         LookbackPeriods = lookbackPeriods;
 
-        _tickBuffer = new Queue<(bool? isUp, double value)>(lookbackPeriods);
+        _changes = new Queue<double>(lookbackPeriods);
 
         Name = $"CMO({lookbackPeriods})";
     }
@@ -39,36 +38,13 @@ public class CmoList : BufferList<CmoResult>, IIncrementFromChain, ICmo
     /// <inheritdoc />
     public void Add(DateTime timestamp, double value)
     {
-        double? cmo = null;
+        double cmo = TotalCount > 0
+            ? Cmo.Increment(_changes, LookbackPeriods, value - _prevValue)
+            : double.NaN;
 
-        // First value - just initialize
-        if (!_isInitialized)
-        {
-            _prevValue = value;
-            _isInitialized = true;
-        }
-        else
-        {
-            // Determine tick direction and size
-            (bool? isUp, double tickValue) tick = (null, Math.Abs(value - _prevValue));
+        _prevValue = value;
 
-            tick.isUp = double.IsNaN(tick.tickValue) || value == _prevValue
-                ? null
-                : value > _prevValue;
-
-            // Update buffer using universal buffer utilities
-            _tickBuffer.Update(LookbackPeriods, tick);
-
-            // Calculate CMO when we have enough data
-            if (_tickBuffer.Count == LookbackPeriods)
-            {
-                cmo = Cmo.PeriodCalculation(_tickBuffer);
-            }
-
-            _prevValue = value;
-        }
-
-        AddInternal(new CmoResult(timestamp, cmo));
+        AddInternal(new CmoResult(timestamp, cmo.NaN2Null()));
     }
 
     /// <inheritdoc />
@@ -93,9 +69,7 @@ public class CmoList : BufferList<CmoResult>, IIncrementFromChain, ICmo
     public override void Clear()
     {
         base.Clear();
-        _tickBuffer.Clear();
-        _prevValue = double.NaN;
-        _isInitialized = false;
+        _changes.Clear();
     }
 }
 

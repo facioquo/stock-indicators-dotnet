@@ -6,6 +6,11 @@ namespace FacioQuo.Stock.Indicators;
 public class AtrStopHub
     : StreamHub<IBar, AtrStopResult>, IAtrStop
 {
+    private readonly AtrStopState _state;
+
+    // recent state snapshots for O(1) near-tail rollback
+    private readonly RollbackRing<(bool IsBullish, double UpperBand, double LowerBand)> _rollback = new();
+
     internal AtrStopHub(
         IBarProvider<IBar> provider,
         int lookbackPeriods,
@@ -17,9 +22,9 @@ public class AtrStopHub
         LookbackPeriods = lookbackPeriods;
         Multiplier = multiplier;
         EndType = endType;
+        _state = new AtrStopState(multiplier, endType);
         Name = $"ATR-STOP({lookbackPeriods},{multiplier},{endType.ToString().ToUpperInvariant()})";
 
-        // Validate cache size for warmup requirements
         ValidateCacheSize(lookbackPeriods + 1, Name);
 
         Reinitialize();
@@ -34,155 +39,55 @@ public class AtrStopHub
     /// <inheritdoc/>
     public EndType EndType { get; init; }
 
-    /// <summary>
-    /// prevailing direction and band thresholds
-    /// </summary>
-    private bool IsBullish { get; set; } = true;
-    private double UpperBand { get; set; } = double.MaxValue;
-    private double LowerBand { get; set; } = double.MinValue;
-
     /// <inheritdoc/>
     protected override (AtrStopResult result, int index)
         ToIndicator(IBar item, int? indexHint)
     {
         ArgumentNullException.ThrowIfNull(item);
-
-        // reminder: should only process "new" instructions
-
         int i = indexHint ?? ProviderCache.IndexOf(item, true);
 
-        // handle warmup periods
         if (i < LookbackPeriods)
         {
             return (new AtrStopResult(item.Timestamp), i);
         }
 
-        BarD newBar = item.ToBarD();
-        double prevClose = (double)ProviderCache[i - 1].Close;
+        double prevAtr = Cache[i - 1].Atr.Null2NaN();
+        double atr = Atr.Increment(LookbackPeriods, ProviderCache, i, prevAtr);
+        AtrStopResult r = Increment(i, double.IsNaN(prevAtr), atr);
 
-        // initialize direction on first evaluation (when no prior ATR exists)
-        if (Cache[i - 1].Atr is null)
-        {
-            IsBullish = newBar.Close >= prevClose;
-        }
-
-        // calculate ATR
-        double atr;
-
-        if (Cache[i - 1].Atr is not null)
-        {
-            atr = Atr.Increment(
-                LookbackPeriods,
-                newBar.High,
-                newBar.Low,
-                prevClose,
-                Cache[i - 1].Atr ?? double.NaN);
-        }
-
-        // initialize ATR
-        else
-        {
-            double sumTr = 0;
-
-            for (int p = i - LookbackPeriods + 1; p <= i; p++)
-            {
-                sumTr += Tr.Increment(
-                    (double)ProviderCache[p].High,
-                    (double)ProviderCache[p].Low,
-                    (double)ProviderCache[p - 1].Close);
-            }
-
-            atr = sumTr / LookbackPeriods;
-        }
-
-        // evaluate bands
-        double upperEval;
-        double lowerEval;
-
-        // potential bands for CLOSE
-        if (EndType == EndType.Close)
-        {
-            upperEval = newBar.Close + (Multiplier * atr);
-            lowerEval = newBar.Close - (Multiplier * atr);
-        }
-
-        // potential bands for HIGH/LOW
-        else
-        {
-            upperEval = newBar.High + (Multiplier * atr);
-            lowerEval = newBar.Low - (Multiplier * atr);
-        }
-
-        // new upper band: can only go down, or reverse
-        if (upperEval < UpperBand || prevClose > UpperBand)
-        {
-            UpperBand = upperEval;
-        }
-
-        // new lower band: can only go up, or reverse
-        if (lowerEval > LowerBand || prevClose < LowerBand)
-        {
-            LowerBand = lowerEval;
-        }
-
-        // trailing stop: based on direction
-
-        AtrStopResult r;
-
-        // the upper band (short / buy-to-stop)
-        if (newBar.Close <= (IsBullish ? LowerBand : UpperBand))
-        {
-            IsBullish = false;
-
-            r = new AtrStopResult(
-                Timestamp: newBar.Timestamp,
-                AtrStop: UpperBand,
-                BuyStop: UpperBand,
-                SellStop: null,
-                Atr: atr);
-        }
-
-        // the lower band (long / sell-to-stop)
-        else
-        {
-            IsBullish = true;
-
-            r = new AtrStopResult(
-                Timestamp: newBar.Timestamp,
-                AtrStop: LowerBand,
-                BuyStop: null,
-                SellStop: LowerBand,
-                Atr: atr);
-        }
+        _rollback.Add(item.Timestamp, _state.Capture());
 
         return (r, i);
     }
 
-    /// <summary>
-    /// Restores the prior ATR Stop state.
-    /// </summary>
     /// <inheritdoc/>
     protected override void RollbackState(int restoreIndex)
     {
-        // restore prior stop point
-        if (restoreIndex >= LookbackPeriods)
-        {
-            AtrStopResult resetStop = Cache[restoreIndex];
+        _state.Reset();
 
-            // prevailing direction and bands
-            IsBullish = resetStop.AtrStop >= resetStop.SellStop;
-            UpperBand = resetStop.BuyStop ?? default;
-            LowerBand = resetStop.SellStop ?? default;
+        if (restoreIndex < LookbackPeriods)
+        {
+            return;
         }
 
-        // or reset if no prior stop found
-        else
+        // O(1) fast path: restore the snapshot recorded when the restore-point item was processed
+        if (_rollback.TryGet(
+            ProviderCache[restoreIndex].Timestamp,
+            out (bool IsBullish, double UpperBand, double LowerBand) snapshot))
         {
-            IsBullish = default;
-            UpperBand = default;
-            LowerBand = default;
+            _state.Restore(snapshot);
+            return;
+        }
+
+        // a result shows only the band of its trend, so replay both bands from the start
+        for (int p = LookbackPeriods; p <= restoreIndex; p++)
+        {
+            _ = Increment(p, Cache[p - 1].Atr is null, Cache[p].Atr.Null2NaN());
         }
     }
+
+    private AtrStopResult Increment(int i, bool isFirst, double atr)
+        => _state.Increment(isFirst, ProviderCache[i].ToBarD(), (double)ProviderCache[i - 1].Close, atr);
 }
 
 public static partial class AtrStop

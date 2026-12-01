@@ -5,8 +5,7 @@ namespace FacioQuo.Stock.Indicators;
 /// </summary>
 public class FcbList : BufferList<FcbResult>, IIncrementFromBar, IFcb
 {
-    private readonly Queue<IBar> _barBuffer;
-    private readonly int _windowSpan;
+    private readonly List<IBar> _window;
     private decimal? _upperLine;
     private decimal? _lowerLine;
 
@@ -22,10 +21,7 @@ public class FcbList : BufferList<FcbResult>, IIncrementFromBar, IFcb
         Fcb.Validate(windowSpan);
         WindowSpan = windowSpan;
 
-        _windowSpan = windowSpan;
-        _barBuffer = new Queue<IBar>((2 * windowSpan) + 1);
-        _upperLine = null;
-        _lowerLine = null;
+        _window = [with((2 * windowSpan) + 1)];
 
         Name = $"FCB({windowSpan})";
     }
@@ -49,77 +45,18 @@ public class FcbList : BufferList<FcbResult>, IIncrementFromBar, IFcb
     {
         ArgumentNullException.ThrowIfNull(bar);
 
-        // maintain buffer of bars needed for fractal calculation
-        _barBuffer.Update((2 * _windowSpan) + 1, bar);
-
-        // check if we can identify fractals
-        if (_barBuffer.Count >= (2 * _windowSpan) + 1)
+        if (_window.Count == (2 * WindowSpan) + 1)
         {
-            // locate middle bar without copying the buffer
-            int midIndex = _windowSpan;
-            IBar? midBar = null;
-            int index = 0;
-
-            foreach (IBar q in _barBuffer)
-            {
-                if (index == midIndex)
-                {
-                    midBar = q;
-                    break;
-                }
-
-                index++;
-            }
-
-            decimal midHigh = midBar!.High;
-            decimal midLow = midBar.Low;
-
-            // check for bearish fractal (high point)
-            bool isBearishFractal = true;
-            index = 0;
-
-            foreach (IBar q in _barBuffer)
-            {
-                if (index != midIndex && q.High >= midHigh)
-                {
-                    isBearishFractal = false;
-                    break;
-                }
-
-                index++;
-            }
-
-            // check for bullish fractal (low point)
-            bool isBullishFractal = true;
-            index = 0;
-
-            foreach (IBar q in _barBuffer)
-            {
-                if (index != midIndex && q.Low <= midLow)
-                {
-                    isBullishFractal = false;
-                    break;
-                }
-
-                index++;
-            }
-
-            // update lines based on fractals detected windowSpan periods ago
-            if (TotalCount >= _windowSpan)
-            {
-                if (isBearishFractal)
-                {
-                    _upperLine = midHigh;
-                }
-
-                if (isBullishFractal)
-                {
-                    _lowerLine = midLow;
-                }
-            }
+            _window.RemoveAt(0);
         }
 
-        // add result
+        _window.Add(bar);
+
+        if (_window.Count == (2 * WindowSpan) + 1)
+        {
+            Fcb.UpdateBands(_window, WindowSpan, WindowSpan, ref _upperLine, ref _lowerLine);
+        }
+
         AddInternal(new FcbResult(
             Timestamp: bar.Timestamp,
             UpperBand: _upperLine,
@@ -141,7 +78,7 @@ public class FcbList : BufferList<FcbResult>, IIncrementFromBar, IFcb
     public override void Clear()
     {
         base.Clear();
-        _barBuffer.Clear();
+        _window.Clear();
         _upperLine = null;
         _lowerLine = null;
     }

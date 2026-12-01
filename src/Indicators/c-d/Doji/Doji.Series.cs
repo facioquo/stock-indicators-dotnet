@@ -21,36 +21,17 @@ public static partial class Doji
         this IReadOnlyList<IBar> bars,
         double maxPriceChangePercent = 0.1)
     {
-        // check parameter arguments
         ArgumentNullException.ThrowIfNull(bars);
         Validate(maxPriceChangePercent);
 
-        // initialize
         int length = bars.Count;
         List<CandleResult> results = [with(length)];
 
-        maxPriceChangePercent /= 100;
+        double maxPriceChangeFraction = maxPriceChangePercent / 100;
 
-        // roll through candles
         for (int i = 0; i < length; i++)
         {
-            IBar q = bars[i];
-            decimal? matchPrice = null;
-            Match matchType = Match.None;
-
-            // check for current signal
-            if (q.Open != 0
-                && Math.Abs((double)(q.Close / q.Open) - 1d) <= maxPriceChangePercent)
-            {
-                matchPrice = q.Close;
-                matchType = Match.Neutral;
-            }
-
-            results.Add(new CandleResult(
-                timestamp: q.Timestamp,
-                bar: q,
-                match: matchType,
-                price: matchPrice));
+            results.Add(Increment(bars[i], maxPriceChangeFraction));
         }
 
         return results;

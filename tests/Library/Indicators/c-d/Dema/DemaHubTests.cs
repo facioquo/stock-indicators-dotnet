@@ -49,6 +49,25 @@ public class DemaHubTests : StreamHubTestBase, ITestChainObserver, ITestChainPro
     }
 
     [TestMethod]
+    public void Rebuild_InWarmupAndAtSeed_MatchesSeriesExactly()
+    {
+        BarHub barHub = new();
+        barHub.Add(Bars.Take(100));
+        DemaHub observer = barHub.ToDemaHub(5);
+
+        IReadOnlyList<DemaResult> expected = Bars.Take(100).ToList().ToDema(5);
+
+        for (int i = 0; i <= 15; i++)
+        {
+            observer.Rebuild(i);
+            observer.Results.IsExactly(expected);
+        }
+
+        observer.Unsubscribe();
+        barHub.EndTransmission();
+    }
+
+    [TestMethod]
     public void WithCachePruning_MatchesSeriesExactly()
     {
         const int maxCacheSize = 50;

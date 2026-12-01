@@ -59,18 +59,7 @@ public static partial class Keltner
 
             if (i >= lookbackPeriods - 1)
             {
-                EmaResult ema = emaResults[i];
-                AtrResult atr = atrResults[i];
-                double? atrSpan = atr.Atr * multiplier;
-
-                results.Add(new KeltnerResult(
-                    Timestamp: q.Timestamp,
-                    UpperBand: ema.Ema + atrSpan,
-                    Centerline: ema.Ema,
-                    LowerBand: ema.Ema - atrSpan,
-                    Width: ema.Ema == 0 ? null : 2 * atrSpan / ema.Ema) {
-                    Atr = atr.Atr
-                });
+                results.Add(ToResult(q.Timestamp, emaResults[i].Ema, atrResults[i].Atr, multiplier));
             }
             else
             {

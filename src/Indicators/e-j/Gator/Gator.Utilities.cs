@@ -29,4 +29,23 @@ public static partial class Gator
     /// <returns>Gator Oscillator results with the warmup periods removed.</returns>
     public static IReadOnlyList<GatorResult> RemoveWarmupPeriods(
         this IReadOnlyList<GatorResult> results) => results.Remove(150);
+
+    /// <summary>
+    /// Calculates one Gator result from its Alligator result and the prior Gator result.
+    /// </summary>
+    /// <param name="a">Alligator result for the period.</param>
+    /// <param name="prior">Gator result for the prior period.</param>
+    /// <returns>The Gator result.</returns>
+    internal static GatorResult Increment(AlligatorResult a, GatorResult prior)
+    {
+        double? upper = (a.Jaw - a.Teeth).Abs();
+        double? lower = -(a.Teeth - a.Lips).Abs();
+
+        return new GatorResult(
+            Timestamp: a.Timestamp,
+            Upper: upper,
+            Lower: lower,
+            UpperIsExpanding: prior.Upper is not null ? upper > prior.Upper : null,
+            LowerIsExpanding: prior.Lower is not null ? lower < prior.Lower : null);
+    }
 }

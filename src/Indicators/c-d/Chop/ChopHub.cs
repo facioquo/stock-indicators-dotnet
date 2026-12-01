@@ -6,9 +6,7 @@ namespace FacioQuo.Stock.Indicators;
 public class ChopHub
     : ChainHub<IBar, ChopResult>, IChop
 {
-    private CircularDoubleBuffer _trueHighBuffer;
-    private CircularDoubleBuffer _trueLowBuffer;
-    private CircularDoubleBuffer _trueRangeBuffer;
+    private readonly ChopState _state;
 
     internal ChopHub(
         IBarProvider<IBar> provider,
@@ -16,12 +14,9 @@ public class ChopHub
     {
         Chop.Validate(lookbackPeriods);
         LookbackPeriods = lookbackPeriods;
-        _trueHighBuffer = new CircularDoubleBuffer(lookbackPeriods);
-        _trueLowBuffer = new CircularDoubleBuffer(lookbackPeriods);
-        _trueRangeBuffer = new CircularDoubleBuffer(lookbackPeriods);
+        _state = new ChopState(lookbackPeriods);
         Name = $"CHOP({lookbackPeriods})";
 
-        // Validate cache size for warmup requirements
         ValidateCacheSize(lookbackPeriods + 1, Name);
 
         Reinitialize();
@@ -29,6 +24,7 @@ public class ChopHub
 
     /// <inheritdoc/>
     public int LookbackPeriods { get; init; }
+
     /// <inheritdoc/>
     protected override (ChopResult result, int index)
         ToIndicator(IBar item, int? indexHint)
@@ -36,73 +32,23 @@ public class ChopHub
         ArgumentNullException.ThrowIfNull(item);
         int i = indexHint ?? ProviderCache.IndexOf(item, true);
 
-        // skip first period (no previous close)
-        if (i == 0)
-        {
-            return (new ChopResult(item.Timestamp, null), i);
-        }
-
-        double? chop = null;
-
-        double prevClose = (double)ProviderCache[i - 1].Close;
-        double trueHigh = Math.Max((double)item.High, prevClose);
-        double trueLow = Math.Min((double)item.Low, prevClose);
-        double trueRange = trueHigh - trueLow;
-
-        _trueHighBuffer.Add(trueHigh);
-        _trueLowBuffer.Add(trueLow);
-        _trueRangeBuffer.Add(trueRange);
-
-        if (i >= LookbackPeriods)
-        {
-            double maxTrueHigh = _trueHighBuffer.GetMax();
-            double minTrueLow = _trueLowBuffer.GetMin();
-            double range = maxTrueHigh - minTrueLow;
-
-            if (range != 0)
-            {
-                // summed newest first, as the Series does, so results round the same
-                double sumTrueRange = _trueRangeBuffer.SumNewestFirst();
-                chop = 100 * (Math.Log(sumTrueRange / range) / Math.Log(LookbackPeriods));
-            }
-        }
-
         ChopResult r = new(
             Timestamp: item.Timestamp,
-            Chop: chop);
+            Chop: _state.Increment((double)item.High, (double)item.Low, (double)item.Close));
 
         return (r, i);
     }
 
-    /// <summary>
-    /// Restores the rolling window state up to the specified timestamp.
-    /// </summary>
     /// <inheritdoc/>
     protected override void RollbackState(int restoreIndex)
     {
-        _trueHighBuffer.Clear();
-        _trueLowBuffer.Clear();
-        _trueRangeBuffer.Clear();
+        _state.Reset();
 
-        if (restoreIndex < 0)
+        // the window holds the last LookbackPeriods ranges, so it refills from the bar before them
+        for (int p = Math.Max(0, restoreIndex - LookbackPeriods); p <= restoreIndex; p++)
         {
-            return;
-        }
-
-        int startIdx = Math.Max(1, restoreIndex + 1 - LookbackPeriods);
-
-        for (int p = startIdx; p <= restoreIndex; p++)
-        {
-            IBar current = ProviderCache[p];
-            double prevClose = (double)ProviderCache[p - 1].Close;
-
-            double trueHigh = Math.Max((double)current.High, prevClose);
-            double trueLow = Math.Min((double)current.Low, prevClose);
-            double trueRange = trueHigh - trueLow;
-
-            _trueHighBuffer.Add(trueHigh);
-            _trueLowBuffer.Add(trueLow);
-            _trueRangeBuffer.Add(trueRange);
+            IBar bar = ProviderCache[p];
+            _ = _state.Increment((double)bar.High, (double)bar.Low, (double)bar.Close);
         }
     }
 }

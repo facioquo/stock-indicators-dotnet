@@ -4,6 +4,8 @@ import { defineConfig, type DefaultTheme, type HeadConfig } from 'vitepress'
 import llmstxt, { copyOrDownloadAsMarkdownButtons } from 'vitepress-plugin-llms'
 import { AGENT_DETAILS, identityBlock, readBuildInfo, SITE_URL, writeAgentArtifacts } from './agent-artifacts.ts'
 import { pageRoute } from './routes.ts'
+import { styleContainers } from './style-containers.ts'
+import { INDICATOR_STYLE_DEFAULT, INDICATOR_STYLE_KEY, INDICATOR_STYLES } from './theme/indicator-style-keys.ts'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
@@ -159,6 +161,16 @@ export default defineConfig({
         const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches
         if (!preference || preference === 'auto' ? prefersDark : preference === 'dark')
           document.documentElement.classList.add('dark')
+      })()`],
+    // Applies the reader's saved indicator style (Series, Buffer, or Stream)
+    // before first paint, so `custom.scss` hides the other styles' content
+    // with no flash. Same Rocket Loader opt-out as the dark-mode script above.
+    ['script', { id: 'check-indicator-style-early', 'data-cfasync': 'false' },
+      `;(() => {
+        let style
+        try { style = localStorage.getItem('${INDICATOR_STYLE_KEY}') } catch {}
+        document.documentElement.dataset.indicatorStyle =
+          ${JSON.stringify(INDICATOR_STYLES)}.includes(style) ? style : '${INDICATOR_STYLE_DEFAULT}'
       })()`],
     ['meta', { property: 'og:type', content: 'website' }],
     ['meta', { property: 'og:image', content: `${SITE_URL}/assets/social-banner.png` }],
@@ -468,7 +480,19 @@ export default defineConfig({
       provider: 'local',
       options: {
         miniSearch: {
+          // VitePress sends these functions to the client as source text, so
+          // they cannot reference anything outside their own body.
+          options: {
+            // Leaves common words out of body text, so the index chunk stays small; titles keep every word
+            processTerm: (term: string, field?: string) => {
+              const word = term.toLowerCase()
+              const common = /^(?:an?|and|are|as|at|be|been|but|by|can|do|does|from|for|has|have|if|in|into|is|it|its|itself|of|on|or|that|the|their|then|there|these|they|this|to|was|when|which|will|with|you|your)$/
+              return field === 'text' && common.test(word) ? null : word
+            }
+          },
           searchOptions: {
+            // Queries keep every word: "for" is also a prefix of "force"
+            processTerm: (term: string) => term.toLowerCase(),
             // Replaces the default boost object whole, so the defaults are restated
             boost: { title: 4, text: 2, titles: 2 },
             // A page's H1 entry (no parent headings) outranks its section fragments
@@ -524,7 +548,10 @@ export default defineConfig({
     // ```prompt fences are copy-paste agent prompts; render as plain text
     languageAlias: { prompt: 'txt' },
     config(md) {
-      md.use(copyOrDownloadAsMarkdownButtons)
+      md.use(copyOrDownloadAsMarkdownButtons, { showDownload: false })
+
+      // ::: series / ::: buffer / ::: stream blocks; see style-containers.ts
+      md.use(styleContainers)
 
       // name the copy control for what it copies; custom.scss shows it as a labelled button
       const fence = md.renderer.rules.fence!
@@ -579,7 +606,7 @@ export default defineConfig({
       noExternal: ['@facioquo/indy-charts', 'chartjs-plugin-annotation', 'chart.js']
     },
     build: {
-      // Local search index grows with docs; raise threshold to suppress false warning
+      // Above Vite's default for the local search index, which loads only when search opens
       chunkSizeWarningLimit: 600
     }
   },
@@ -588,7 +615,6 @@ export default defineConfig({
   srcExclude: [
     '.offline/**',
     '.vs/**',
-    'decisions/**',
     'assets/**',
     'examples/Backtest/**',
     'examples/ConsoleApp/**',
