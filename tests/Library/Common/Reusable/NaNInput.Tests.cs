@@ -168,6 +168,13 @@ public class NaNInputTests : TestBase
             bars.RemoveAt(400);
             observer.Results.IsExactly(series(bars.ToRoc(1)));
 
+            // revising the last zeroed bar to its real values clears its NaN
+            Bar revised = Bars[200];
+            int at = bars.FindIndex(b => b.Timestamp == revised.Timestamp);
+            barHub.Add(revised);
+            bars[at] = revised;
+            observer.Results.IsExactly(series(bars.ToRoc(1)));
+
             barHub.EndTransmission();
         }
 

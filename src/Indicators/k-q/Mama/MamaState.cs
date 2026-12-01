@@ -46,7 +46,6 @@ internal sealed class MamaState
             double sum = 0;
             for (int p = i - 5; p <= i; p++)
             {
-                s[p] = new Step { Pr = s[p].Pr, Mama = s[p].Mama, Fama = s[p].Fama };
                 sum += s[p].Pr;
             }
 
@@ -54,34 +53,43 @@ internal sealed class MamaState
             return (c.Mama, c.Fama);
         }
 
-        double adj = (0.075 * s[i - 1].Pd) + 0.54;
+        // steps from the last seed back read as zero, so the seed never rewrites history
+        int age = s[i - 1].Age;
+        ref readonly Step s1 = ref Prior(s, i, 1, age);
+        ref readonly Step s2 = ref Prior(s, i, 2, age);
+        ref readonly Step s3 = ref Prior(s, i, 3, age);
+        ref readonly Step s4 = ref Prior(s, i, 4, age);
+        ref readonly Step s6 = ref Prior(s, i, 6, age);
+        c.Age = Math.Min(age + 1, 6);
+
+        double adj = (0.075 * s1.Pd) + 0.54;
 
         // smooth and detrender
         c.Sm = ((4 * c.Pr) + (3 * s[i - 1].Pr) + (2 * s[i - 2].Pr) + s[i - 3].Pr) / 10;
-        c.Dt = ((0.0962 * c.Sm) + (0.5769 * s[i - 2].Sm) - (0.5769 * s[i - 4].Sm) - (0.0962 * s[i - 6].Sm)) * adj;
+        c.Dt = ((0.0962 * c.Sm) + (0.5769 * s2.Sm) - (0.5769 * s4.Sm) - (0.0962 * s6.Sm)) * adj;
 
         // in-phase and quadrature
-        c.Q1 = ((0.0962 * c.Dt) + (0.5769 * s[i - 2].Dt) - (0.5769 * s[i - 4].Dt) - (0.0962 * s[i - 6].Dt)) * adj;
-        c.I1 = s[i - 3].Dt;
+        c.Q1 = ((0.0962 * c.Dt) + (0.5769 * s2.Dt) - (0.5769 * s4.Dt) - (0.0962 * s6.Dt)) * adj;
+        c.I1 = s3.Dt;
 
         // advance the phases by 90 degrees
-        double jI = ((0.0962 * c.I1) + (0.5769 * s[i - 2].I1) - (0.5769 * s[i - 4].I1) - (0.0962 * s[i - 6].I1)) * adj;
-        double jQ = ((0.0962 * c.Q1) + (0.5769 * s[i - 2].Q1) - (0.5769 * s[i - 4].Q1) - (0.0962 * s[i - 6].Q1)) * adj;
+        double jI = ((0.0962 * c.I1) + (0.5769 * s2.I1) - (0.5769 * s4.I1) - (0.0962 * s6.I1)) * adj;
+        double jQ = ((0.0962 * c.Q1) + (0.5769 * s2.Q1) - (0.5769 * s4.Q1) - (0.0962 * s6.Q1)) * adj;
 
         // phasor addition for 3-bar averaging, then smoothing
         c.I2 = c.I1 - jQ;
         c.Q2 = c.Q1 + jI;
-        c.I2 = (0.2 * c.I2) + (0.8 * s[i - 1].I2);
-        c.Q2 = (0.2 * c.Q2) + (0.8 * s[i - 1].Q2);
+        c.I2 = (0.2 * c.I2) + (0.8 * s1.I2);
+        c.Q2 = (0.2 * c.Q2) + (0.8 * s1.Q2);
 
         // homodyne discriminator, then smoothing
-        c.Re = (c.I2 * s[i - 1].I2) + (c.Q2 * s[i - 1].Q2);
-        c.Im = (c.I2 * s[i - 1].Q2) - (c.Q2 * s[i - 1].I2);
-        c.Re = (0.2 * c.Re) + (0.8 * s[i - 1].Re);
-        c.Im = (0.2 * c.Im) + (0.8 * s[i - 1].Im);
+        c.Re = (c.I2 * s1.I2) + (c.Q2 * s1.Q2);
+        c.Im = (c.I2 * s1.Q2) - (c.Q2 * s1.I2);
+        c.Re = (0.2 * c.Re) + (0.8 * s1.Re);
+        c.Im = (0.2 * c.Im) + (0.8 * s1.Im);
 
         // period, bounded and smoothed
-        double prevPd = s[i - 1].Pd;
+        double prevPd = s1.Pd;
         c.Pd = c.Im != 0 && c.Re != 0
             ? 2 * Math.PI / DeMath.Atan(c.Im / c.Re)
             : 0d;
@@ -93,13 +101,25 @@ internal sealed class MamaState
 
         // phase, its change, and the adaptive alpha
         c.Ph = c.I1 != 0 ? DeMath.Atan(c.Q1 / c.I1) * 180d / Math.PI : 0d;
-        double delta = Math.Max(s[i - 1].Ph - c.Ph, 1);
+        double delta = Math.Max(s1.Ph - c.Ph, 1);
         double alpha = Math.Max(_fastLimit / delta, _slowLimit);
 
         c.Mama = (alpha * c.Pr) + ((1d - alpha) * prevMama);
         c.Fama = (0.5 * alpha * c.Mama) + ((1d - (0.5 * alpha)) * prevFama);
         return (c.Mama, c.Fama);
     }
+
+    /// <summary>
+    /// Returns the step <paramref name="back"/> periods before <paramref name="i"/>,
+    /// or an empty step when that is at or before the last seed.
+    /// </summary>
+    /// <param name="s">Steps so far.</param>
+    /// <param name="i">Index of the current step.</param>
+    /// <param name="back">Number of periods to look back.</param>
+    /// <param name="age">Periods from the previous step back to the last seed.</param>
+    /// <returns>The prior step, or an empty one.</returns>
+    private static ref readonly Step Prior(ReadOnlySpan<Step> s, int i, int back, int age)
+        => ref back > age ? ref Empty : ref s[i - back];
 
     /// <summary>
     /// Drops all but the oldest <paramref name="count"/> steps.
@@ -130,8 +150,11 @@ internal sealed class MamaState
     /// </summary>
     internal void Reset() => _steps.Clear();
 
+    private static readonly Step Empty;
+
     private record struct Step
     {
+        public int Age; // periods since the last seed, capped at the deepest lookback
         public double Pr; // price
         public double Sm; // smooth
         public double Dt; // detrender
