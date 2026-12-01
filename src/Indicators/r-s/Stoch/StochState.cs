@@ -17,7 +17,6 @@ internal sealed class StochState
 
     private double _prevSmoothK;
     private double _prevSignal;
-    private int _periods;
 
     internal StochState(
         int lookbackPeriods,
@@ -40,7 +39,7 @@ internal sealed class StochState
     /// <summary>
     /// Gets the number of periods the state has taken in.
     /// </summary>
-    internal int Periods => _periods;
+    internal int Periods { get; private set; }
 
     /// <summary>
     /// Gets the raw %K of the latest period, NaN while incalculable.
@@ -57,7 +56,7 @@ internal sealed class StochState
     internal (double oscillator, double signal) Increment(double high, double low, double close)
     {
         // the period count, not a cache index, gates each warmup, since a pruned cache stops growing
-        int i = _periods++;
+        int i = Periods++;
 
         _bars.Update(_lookbackPeriods, (high, low, close));
 
@@ -134,7 +133,7 @@ internal sealed class StochState
             _smoothKs.Update(_signalPeriods, oscillator);
         }
 
-        _periods = periods;
+        Periods = periods;
         RawK = rawK;
     }
 
@@ -149,7 +148,7 @@ internal sealed class StochState
         _smoothKs.Clear();
         _prevSmoothK = double.NaN;
         _prevSignal = double.NaN;
-        _periods = periods;
+        Periods = periods;
         RawK = double.NaN;
     }
 
