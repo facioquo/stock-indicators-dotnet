@@ -41,7 +41,7 @@ Compute constants such as smoothing factors once in the constructor (`K` in `Ema
 
 ## Pattern: bounded windows
 
-For highest/lowest over a lookback window, keep the window in a `CircularDoubleBuffer` (`src/Common/StreamHub/CircularDoubleBuffer.cs`) instead of indexing back through `ProviderCache`. `Add` is O(1) with no allocation; `GetMax`/`GetMin` scan the filled entries, O(window), which is fast for small windows. `DonchianHub`, `WilliamsRHub`, `StochRsiHub`, and `IchimokuHub` use it.
+For highest/lowest over a lookback window, keep the window in a `CircularDoubleBuffer` (`src/Common/StreamHub/CircularDoubleBuffer.cs`) instead of indexing back through `ProviderCache`. `Add` is O(1) with no allocation; `GetMax`/`GetMin` scan the filled entries, O(window), which is fast for small windows. `DonchianHub`, `StochRsiHub`, and `IchimokuHub` use it.
 
 - Declare the field without `readonly`: the buffer is a mutable struct.
 - `GetMax`/`GetMin` return `NaN` while empty.
