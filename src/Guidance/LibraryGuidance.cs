@@ -106,7 +106,7 @@ internal sealed class LibraryGuidance : IDisposable
         + $" and lists {_catalog.Select(l => l.Id).Distinct(StringComparer.Ordinal).Count()} indicators in its catalog."
         + (Package.RepositoryCommit is null
             ? " Its .nuspec names no source commit, so its documentation pages are missing."
-            : $" It was built from {Package.SourceName}; its documentation pages are {_content.Origin}.")
+            : $" It was built from {Package.SourceName}; its documentation pages are {PagesOrigin(Package.RepositoryCommit)}.")
         + $"\n\nSource: {Package.Folder}";
 
     /// <summary>The indicator ids this version's catalog lists.</summary>
@@ -438,7 +438,11 @@ internal sealed class LibraryGuidance : IDisposable
 
     private string PageSource(string path) => Package.RepositoryCommit is null
         ? $"{path} (the {Version} package names no source commit)"
-        : $"{path} at {Package.SourceName}, the commit {ResolvedVersionFinder.PackageId} {Version} was built from, {_content.Origin}";
+        : $"{path} at {Package.SourceName}, the commit {ResolvedVersionFinder.PackageId} {Version} was built from, {PagesOrigin(Package.RepositoryCommit)}";
+
+    private string PagesOrigin(string commit) => Package.Repository is { } repository
+        ? _content.Origin(repository, commit)
+        : "missing, because its .nuspec names no repository";
 
     private static string? Join(IReadOnlyCollection<string> parts) => parts.Count == 0 ? null : string.Join("\n\n", parts);
 }

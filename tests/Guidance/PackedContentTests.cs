@@ -33,7 +33,7 @@ public sealed class PackedContentTests : IDisposable
         VersionedFile file = await content.GetAsync(Repository, TwoVersions.NewCommit, "docs/indicators/rsi.md", TestContext.CancellationToken).ConfigureAwait(false);
 
         Assert.AreEqual(new VersionedFile(ContentState.Found, "# RSI"), file);
-        Assert.AreEqual("packed with this server", content.Origin);
+        Assert.AreEqual("packed with this server", content.Origin(Repository, TwoVersions.NewCommit));
     }
 
     [TestMethod]
@@ -57,6 +57,7 @@ public sealed class PackedContentTests : IDisposable
 
         Assert.AreEqual(ContentState.Unreadable, file.State);
         Assert.IsNull(file.Text);
+        Assert.AreEqual("not packed with this server, which carries the pages of another release", content.Origin(new Uri(repository), commit));
     }
 
     [TestMethod]

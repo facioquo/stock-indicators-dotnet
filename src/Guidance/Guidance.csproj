@@ -35,9 +35,4 @@
     <InternalsVisibleTo Include="Tests.Guidance" />
   </ItemGroup>
 
-  <!-- Set to a library version, the server answers only for projects that resolve that version. -->
-  <ItemGroup Condition="'$(ShippedInLibraryVersion)' != ''">
-    <AssemblyMetadata Include="ShippedInLibraryVersion" Value="$(ShippedInLibraryVersion)" />
-  </ItemGroup>
-
 </Project>

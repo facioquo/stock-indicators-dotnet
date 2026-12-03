@@ -8,21 +8,16 @@ using ModelContextProtocol.Server;
 // stdout carries only MCP JSON-RPC messages, so every log line goes to stderr.
 using StderrLoggerFactory loggerFactory = new(Console.Error, LogLevel.Information);
 
-// Present only in a server packed into a library package, which then answers only for that version.
-string? shippedIn = typeof(GuidanceTools).Assembly
-    .GetCustomAttributes<AssemblyMetadataAttribute>()
-    .FirstOrDefault(a => a.Key == "ShippedInLibraryVersion")?.Value;
-
-// A server packed into a library package carries that version's documentation pages and makes no network calls.
-// One built from source has no pages, and says so in each answer.
+// A server with a docs/ folder beside it serves those pages, read at the commit they were packed from, and makes
+// no network calls. One built from source has no pages, and says so in each answer.
 IVersionedContent content = (IVersionedContent?)PackedContent.Find(AppContext.BaseDirectory) ?? new UnpackedContent();
-using GuidanceTools tools = new(Environment.CurrentDirectory, content, shippedIn);
+using GuidanceTools tools = new(Environment.CurrentDirectory, content);
 
 McpServerOptions options = new() {
     ServerInfo = new Implementation {
         Name = "stock-indicators-guidance",
         Title = "FaciōQuō Stock Indicators developer guidance",
-        Version = shippedIn ?? "0.0.0",
+        Version = typeof(GuidanceTools).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion.Split('+')[0] ?? "0.0.0",
     },
     ServerInstructions = GuidanceTools.Instructions,
     ToolCollection = [],

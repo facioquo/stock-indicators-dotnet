@@ -28,8 +28,13 @@ internal sealed record VersionedFile(ContentState State, string? Text = null)
 /// <summary>Reads a file from the library's source repository at one commit.</summary>
 internal interface IVersionedContent
 {
-    /// <summary>Where the files come from, as an answer's source line names it, such as <c>packed with this server</c>.</summary>
-    string Origin { get; }
+    /// <summary>
+    /// Where the files of <paramref name="repository"/> at <paramref name="commit"/> come from, as an answer's
+    /// source line names it, such as <c>packed with this server</c>.
+    /// </summary>
+    /// <param name="repository">The repository the files belong to.</param>
+    /// <param name="commit">The commit they are read at.</param>
+    string Origin(Uri repository, string commit);
 
     /// <summary>Reads the file at <paramref name="path"/> in <paramref name="repository"/> at <paramref name="commit"/>.</summary>
     /// <param name="repository">The repository, such as <c>https://github.com/facioquo/stock-indicators-dotnet</c>.</param>
@@ -43,7 +48,7 @@ internal interface IVersionedContent
 internal sealed class UnpackedContent : IVersionedContent
 {
     /// <inheritdoc/>
-    public string Origin => "not packed with this server";
+    public string Origin(Uri repository, string commit) => "not packed with this server";
 
     /// <inheritdoc/>
     public Task<VersionedFile> GetAsync(Uri repository, string commit, string path, CancellationToken cancellationToken) =>
@@ -69,7 +74,9 @@ internal sealed class PackedContent : IVersionedContent
     }
 
     /// <inheritdoc/>
-    public string Origin => "packed with this server";
+    public string Origin(Uri repository, string commit) => Covers(repository, commit)
+        ? "packed with this server"
+        : "not packed with this server, which carries the pages of another release";
 
     /// <summary>The packed files beside a server, or <see langword="null"/> when none are packed.</summary>
     /// <param name="folder">The server's folder, which holds <c>docs/source.json</c> when files are packed.</param>
@@ -102,6 +109,10 @@ internal sealed class PackedContent : IVersionedContent
             : throw new InvalidDataException($"{manifest} must name a repository URL and a commit.");
     }
 
+    private bool Covers(Uri repository, string commit) =>
+        LibraryPackage.RepositoryPath(repository).Equals(_repository, StringComparison.OrdinalIgnoreCase)
+        && commit.Equals(_commit, StringComparison.OrdinalIgnoreCase);
+
     private static string? Text(JsonElement root, string name) =>
         root.ValueKind == JsonValueKind.Object && root.TryGetProperty(name, out JsonElement value) && value.ValueKind == JsonValueKind.String
             ? value.GetString()
@@ -115,8 +126,7 @@ internal sealed class PackedContent : IVersionedContent
         ArgumentNullException.ThrowIfNull(path);
 
         // Files packed at another commit say nothing about this one, and are never shown in its place.
-        if (!LibraryPackage.RepositoryPath(repository).Equals(_repository, StringComparison.OrdinalIgnoreCase)
-            || !commit.Equals(_commit, StringComparison.OrdinalIgnoreCase))
+        if (!Covers(repository, commit))
         {
             return VersionedFile.Unreadable;
         }
