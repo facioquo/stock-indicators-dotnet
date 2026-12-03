@@ -13,22 +13,14 @@
     {
       "id": "perfStyle",
       "description": "Style for spot check",
-      "options": [
-        "All",
-        "Series",
-        "Buffer",
-        "Stream"
-      ],
+      "options": ["All", "Series", "Buffer", "Stream"],
       "default": "All",
       "type": "pickString"
     },
     {
       "id": "coinbaseMode",
       "description": "Coinbase feed type: coinbase (klines/candles) or coinbase-ticker (trades)",
-      "options": [
-        "coinbase",
-        "coinbase-ticker"
-      ],
+      "options": ["coinbase", "coinbase-ticker"],
       "default": "coinbase",
       "type": "pickString"
     },
@@ -47,13 +39,7 @@
     {
       "id": "barIntervalCode",
       "description": "Bar interval / timestamp spacing (e.g., 1s, 1m, 5m, 1h, 1d)",
-      "options": [
-        "1s",
-        "1m",
-        "5m",
-        "1h",
-        "1d"
-      ],
+      "options": ["1s", "1m", "5m", "1h", "1d"],
       "default": "1m",
       "type": "pickString"
     },
@@ -89,10 +75,7 @@
     {
       "label": "Initialize: All",
       "detail": "Git pull, rebuild, fixers, and full test suites",
-      "dependsOn": [
-        "Initialize: Docs",
-        "Initialize: .NET"
-      ],
+      "dependsOn": ["Initialize: Docs", "Initialize: .NET"],
       "dependsOrder": "sequence"
     },
     {
@@ -126,10 +109,7 @@
     {
       "label": "Setup: Dev tools",
       "detail": "Complete one-time environment setup (global tools and packages)",
-      "dependsOn": [
-        "Install: .NET tools",
-        "Install: All code dependencies"
-      ],
+      "dependsOn": ["Install: .NET tools", "Install: All code dependencies"],
       "dependsOrder": "parallel"
     },
     {
@@ -163,11 +143,7 @@
     {
       "label": "Update: All code dependencies",
       "detail": "Update (upgrade) .NET and NPM packages",
-      "dependsOn": [
-        "Update: .NET packages",
-        "Update: Node packages",
-        "Update: Skills"
-      ],
+      "dependsOn": ["Update: .NET packages", "Update: Node packages", "Update: Skills"],
       "dependsOrder": "sequence"
     },
     {
@@ -206,20 +182,14 @@
       "detail": "Upgrade outdated NuGet packages in the root solution using dotnet-outdated",
       "type": "shell",
       "command": "dotnet outdated --upgrade",
-      "dependsOn": [
-        "Install: .NET tools",
-        "Install: .NET packages"
-      ]
+      "dependsOn": ["Install: .NET tools", "Install: .NET packages"]
     },
     {
       "label": "Update: .NET packages (examples)",
       "detail": "Upgrade outdated NuGet packages in the Examples using dotnet-outdated",
       "type": "shell",
       "command": "dotnet outdated docs/examples --upgrade",
-      "dependsOn": [
-        "Install: .NET tools",
-        "Install: .NET packages"
-      ]
+      "dependsOn": ["Install: .NET tools", "Install: .NET packages"]
     },
     {
       "label": "Check: Node packages",
@@ -229,7 +199,7 @@
       "dependsOn": "Install: Node packages",
       "options": {
         "cwd": "${workspaceFolder}/docs"
-      },
+      }
     },
     {
       "label": "Install: Node packages",
@@ -284,9 +254,7 @@
       "detail": "Clean VitePress build outputs and docs caches",
       "type": "shell",
       "command": "bash tools/scripts/docs-clean.sh",
-      "dependsOn": [
-        "Stop: All hosted servers"
-      ],
+      "dependsOn": ["Stop: All hosted servers"],
       "dependsOrder": "sequence"
     },
     {
@@ -294,9 +262,7 @@
       "detail": "Run package-manager clean for docs (pnpm)",
       "type": "shell",
       "command": "pnpm --prefix docs run cleanup",
-      "dependsOn": [
-        "Stop: All hosted servers"
-      ],
+      "dependsOn": ["Stop: All hosted servers"],
       "dependsOrder": "sequence"
     },
     {
@@ -313,10 +279,7 @@
     {
       "label": "Clean: All",
       "detail": "Run full workspace clean for docs and .NET artifacts",
-      "dependsOn": [
-        "Clean: Docs (full)",
-        "Clean: .NET (full)"
-      ],
+      "dependsOn": ["Clean: Docs (full)", "Clean: .NET (full)"],
       "dependsOrder": "sequence"
     },
     // ===================================
@@ -381,10 +344,7 @@
     {
       "label": "Lint: .NET code",
       "detail": "Verify .NET code style and analyzer rules (fast for dev loop)",
-      "dependsOn": [
-        "Build: .NET Solution (incremental)",
-        "Lint: .NET format"
-      ],
+      "dependsOn": ["Build: .NET Solution (incremental)", "Lint: .NET format"],
       "dependsOrder": "sequence",
       "group": "test",
       "problemMatcher": "$msCompile"
@@ -392,9 +352,7 @@
     {
       "label": "Lint: .NET code (fix)",
       "detail": "Auto-fix .NET code style and analyzer issues (fast for dev loop)",
-      "dependsOn": [
-        "Lint: .NET format (fix)"
-      ],
+      "dependsOn": ["Lint: .NET format (fix)"],
       "dependsOrder": "sequence",
       "group": "none",
       "problemMatcher": "$msCompile"
@@ -417,45 +375,25 @@
     {
       "label": "Lint: .NET code & markdown files",
       "detail": "Run .NET code and markdown lint (fast for dev loop)",
-      "dependsOn": [
-        "Build: .NET Solution (incremental)",
-        "Lint: Markdown",
-        "Lint: .NET code"
-      ],
+      "dependsOn": ["Build: .NET Solution (incremental)", "Lint: Markdown", "Lint: .NET code"],
       "dependsOrder": "sequence",
       "group": "test",
-      "problemMatcher": [
-        "$msCompile",
-        "$markdownlint"
-      ]
+      "problemMatcher": ["$msCompile", "$markdownlint"]
     },
     {
       "label": "Lint: .NET code & markdown files (fix)",
       "detail": "Auto-fix .NET code and markdown issues (fast for dev loop)",
-      "dependsOn": [
-        "Lint: Markdown (fix)",
-        "Lint: .NET code (fix)"
-      ],
+      "dependsOn": ["Lint: Markdown (fix)", "Lint: .NET code (fix)"],
       "dependsOrder": "sequence",
-      "problemMatcher": [
-        "$msCompile",
-        "$markdownlint"
-      ]
+      "problemMatcher": ["$msCompile", "$markdownlint"]
     },
     {
       "label": "Lint: All",
       "detail": "Run complete linting (dotnet format + markdown)",
-      "dependsOn": [
-        "Build: .NET Solution (incremental)",
-        "Lint: Markdown",
-        "Lint: .NET format"
-      ],
+      "dependsOn": ["Build: .NET Solution (incremental)", "Lint: Markdown", "Lint: .NET format"],
       "dependsOrder": "sequence",
       "group": "test",
-      "problemMatcher": [
-        "$msCompile",
-        "$markdownlint"
-      ]
+      "problemMatcher": ["$msCompile", "$markdownlint"]
     },
     {
       "label": "Lint: All (fix)",
@@ -466,10 +404,7 @@
         "Lint: .NET format (fix)"
       ],
       "dependsOrder": "sequence",
-      "problemMatcher": [
-        "$msCompile",
-        "$markdownlint"
-      ]
+      "problemMatcher": ["$msCompile", "$markdownlint"]
     },
     {
       "label": "Test: Unit tests",
@@ -515,10 +450,7 @@
     {
       "label": "Test: All",
       "detail": "Run all unit, regression, integration, and website tests (excluding performance tests)",
-      "dependsOn": [
-        "Test: All (library)",
-        "Test: All (website)"
-      ],
+      "dependsOn": ["Test: All (library)", "Test: All (website)"],
       "dependsOrder": "parallel",
       "group": "test"
     },
@@ -594,10 +526,7 @@
       "options": {
         "cwd": "${workspaceFolder}/docs"
       },
-      "dependsOn": [
-        "Install: Node packages",
-        "Start: Docker Desktop"
-      ],
+      "dependsOn": ["Install: Node packages", "Start: Docker Desktop"],
       "dependsOrder": "sequence"
     },
     {
@@ -673,10 +602,7 @@
       "detail": "Serve VitePress website with hot reload (port 5173)",
       "type": "shell",
       "command": "pnpm run docs:dev",
-      "dependsOn": [
-        "Stop: All hosted servers",
-        "Install: Node packages"
-      ],
+      "dependsOn": ["Stop: All hosted servers", "Install: Node packages"],
       "dependsOrder": "sequence",
       "isBackground": true,
       "runOptions": {
@@ -691,10 +617,7 @@
       "detail": "Preview production build of VitePress website",
       "type": "shell",
       "command": "pnpm run docs:preview",
-      "dependsOn": [
-        "Build: Website",
-        "Stop: VitePress servers"
-      ],
+      "dependsOn": ["Build: Website", "Stop: VitePress servers"],
       "isBackground": true,
       "options": {
         "cwd": "${workspaceFolder}/docs"
@@ -715,10 +638,7 @@
       "command": "dotnet run --project tools/simulate/Test.Simulation.csproj -- sse bar ${input:deliveryInterval} \"${input:count}\" ${input:barIntervalCode}",
       "group": "none",
       "isBackground": true,
-      "dependsOn": [
-        "Stop: Simulation hosts",
-        "Stop: SseServer hosts"
-      ],
+      "dependsOn": ["Stop: Simulation hosts", "Stop: SseServer hosts"],
       "dependsOrder": "sequence",
       "problemMatcher": {
         "pattern": {
@@ -800,10 +720,7 @@
       },
       "group": "none",
       "isBackground": true,
-      "dependsOn": [
-        "Stop: Simulation hosts",
-        "Stop: SseServer hosts"
-      ],
+      "dependsOn": ["Stop: Simulation hosts", "Stop: SseServer hosts"],
       "dependsOrder": "sequence",
       "problemMatcher": {
         "pattern": {
@@ -887,11 +804,7 @@
     {
       "label": "Stop: All hosted servers",
       "detail": "Stop all hosted servers: VitePress, Simulation, and SSE Server",
-      "dependsOn": [
-        "Stop: VitePress servers",
-        "Stop: Simulation hosts",
-        "Stop: SseServer hosts"
-      ],
+      "dependsOn": ["Stop: VitePress servers", "Stop: Simulation hosts", "Stop: SseServer hosts"],
       "dependsOrder": "parallel",
       "problemMatcher": [],
       "presentation": {
@@ -933,9 +846,7 @@
         "options": {
           "shell": {
             "executable": "powershell.exe",
-            "args": [
-              "-Command"
-            ]
+            "args": ["-Command"]
           }
         }
       },

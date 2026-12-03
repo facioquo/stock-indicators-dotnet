@@ -1,20 +1,20 @@
 <script setup lang="ts">
-import { useId } from 'vue'
-import { withBase } from 'vitepress'
+import { useId } from "vue";
+import { withBase } from "vitepress";
 import {
   INDICATOR_STYLES,
   INDICATOR_STYLE_LABELS,
   useIndicatorStyle
-} from '../theme/indicator-style.ts'
+} from "../theme/indicator-style.ts";
 
 // `nav` sits beside the appearance toggle; `screen` is the mobile menu copy;
 // `page` is the in-page copy at the top of indicator pages.
-const props = withDefaults(defineProps<{ placement?: 'nav' | 'screen' | 'page' }>(), {
-  placement: 'page'
-})
+const props = withDefaults(defineProps<{ placement?: "nav" | "screen" | "page" }>(), {
+  placement: "page"
+});
 
-const { style, setStyle } = useIndicatorStyle()
-const name = `indicator-style-${useId()}`
+const { style, setStyle } = useIndicatorStyle();
+const name = `indicator-style-${useId()}`;
 </script>
 
 <template>
@@ -25,7 +25,8 @@ const name = `indicator-style-${useId()}`
       :id="`${name}-label`"
       :href="withBase('/guide/styles/')"
       title="Compare indicator styles"
-    >Indicator style</a>
+      >Indicator style</a
+    >
     <div
       class="style-switch__group"
       role="radiogroup"
@@ -45,7 +46,7 @@ const name = `indicator-style-${useId()}`
           :value="option"
           :checked="style === option"
           @change="setStyle(option)"
-        >
+        />
         <span>{{ INDICATOR_STYLE_LABELS[option] }}</span>
       </label>
     </div>
@@ -127,7 +128,9 @@ const name = `indicator-style-${useId()}`
   font-weight: 500;
   line-height: 24px;
   color: var(--vp-c-text-2);
-  transition: color 0.25s, background-color 0.25s;
+  transition:
+    color 0.25s,
+    background-color 0.25s;
 }
 
 .style-switch__option:hover span {

@@ -1,4 +1,4 @@
-import { execSync } from 'child_process'
+import { execSync } from "child_process";
 
 /**
  * Resolves GitHub token from environment or GitHub CLI
@@ -13,42 +13,42 @@ import { execSync } from 'child_process'
  * @returns GitHub token or null if unavailable
  */
 export function getGitHubToken(options: { verbose?: boolean } = {}): string | null {
-  const { verbose = false } = options
+  const { verbose = false } = options;
 
   // Check environment variable first
   if (process.env.GITHUB_TOKEN) {
     if (verbose) {
-      console.log('[GitHub Token] Using GITHUB_TOKEN environment variable')
+      console.log("[GitHub Token] Using GITHUB_TOKEN environment variable");
     }
-    return process.env.GITHUB_TOKEN
+    return process.env.GITHUB_TOKEN;
   }
 
   // Attempt to use GitHub CLI
   try {
-    const token = execSync('gh auth token', {
-      encoding: 'utf8',
-      stdio: ['pipe', 'pipe', 'ignore'], // Suppress stderr
+    const token = execSync("gh auth token", {
+      encoding: "utf8",
+      stdio: ["pipe", "pipe", "ignore"], // Suppress stderr
       timeout: 5000 // 5 second timeout
-    }).trim()
+    }).trim();
 
     if (token) {
       if (verbose) {
-        console.log('[GitHub Token] Using token from GitHub CLI (gh auth token)')
+        console.log("[GitHub Token] Using token from GitHub CLI (gh auth token)");
       }
-      return token
+      return token;
     }
   } catch (error) {
     // gh CLI not installed or not authenticated - silent failure
     if (verbose) {
-      console.log('[GitHub Token] GitHub CLI not available or not authenticated')
+      console.log("[GitHub Token] GitHub CLI not available or not authenticated");
     }
   }
 
   // No token available
   if (verbose) {
-    console.log('[GitHub Token] No token found. Contributors list will be empty.')
-    console.log('[GitHub Token] Tip: Install and authenticate with GitHub CLI: gh auth login')
+    console.log("[GitHub Token] No token found. Contributors list will be empty.");
+    console.log("[GitHub Token] Tip: Install and authenticate with GitHub CLI: gh auth login");
   }
 
-  return null
+  return null;
 }

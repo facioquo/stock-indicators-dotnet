@@ -1,11 +1,16 @@
 <script setup lang="ts">
-import { data as contributors } from '../contributors.data'
+import { data as contributors } from "../contributors.data";
 </script>
 
 <template>
   <ul class="contributors-list">
     <li v-for="contributor in contributors" :key="contributor.login" class="contributor-item">
-      <a :href="contributor.url" :title="`${contributor.login} - ${contributor.contributions} contributions`" target="_blank" rel="noopener noreferrer">
+      <a
+        :href="contributor.url"
+        :title="`${contributor.login} - ${contributor.contributions} contributions`"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
         <img
           :src="contributor.avatar"
           :alt="`${contributor.login} avatar`"

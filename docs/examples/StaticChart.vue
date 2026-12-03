@@ -1,86 +1,81 @@
 <script setup lang="ts">
-import { ref, watch, onMounted, onBeforeUnmount } from 'vue'
-import { useData } from 'vitepress'
+import { ref, watch, onMounted, onBeforeUnmount } from "vue";
+import { useData } from "vitepress";
 
-import {
-  OverlayChart,
-  loadStaticQuotes,
-  setupIndyCharts,
-  type Bar
-} from '@facioquo/indy-charts'
+import { OverlayChart, loadStaticQuotes, setupIndyCharts, type Bar } from "@facioquo/indy-charts";
 
-import type { ChartDataset, ScatterDataPoint } from 'chart.js'
+import type { ChartDataset, ScatterDataPoint } from "chart.js";
 
-import { SAMPLE_QUOTES } from './sample-quotes'
+import { SAMPLE_QUOTES } from "./sample-quotes";
 
-const quotes = loadStaticQuotes(SAMPLE_QUOTES)
+const quotes = loadStaticQuotes(SAMPLE_QUOTES);
 
-const { isDark } = useData()
-const canvasEl = ref<HTMLCanvasElement | null>(null)
-let overlayChart: OverlayChart | null = null
+const { isDark } = useData();
+const canvasEl = ref<HTMLCanvasElement | null>(null);
+let overlayChart: OverlayChart | null = null;
 
 function computeEma(closes: number[], period: number): number[] {
   if (!Number.isInteger(period) || period <= 0) {
-    throw new Error(`EMA period must be a positive integer, got ${period}`)
+    throw new Error(`EMA period must be a positive integer, got ${period}`);
   }
-  const k = 2 / (period + 1)
-  const result: number[] = new Array(closes.length).fill(NaN)
-  if (closes.length < period) return result
+  const k = 2 / (period + 1);
+  const result: number[] = new Array(closes.length).fill(NaN);
+  if (closes.length < period) return result;
 
-  let sum = 0
-  for (let i = 0; i < period; i++) sum += closes[i]
-  result[period - 1] = sum / period
+  let sum = 0;
+  for (let i = 0; i < period; i++) sum += closes[i];
+  result[period - 1] = sum / period;
 
   for (let i = period; i < closes.length; i++) {
-    result[i] = closes[i] * k + result[i - 1] * (1 - k)
+    result[i] = closes[i] * k + result[i - 1] * (1 - k);
   }
-  return result
+  return result;
 }
 
-function buildEmaDataset(
-  quotes: Bar[],
-  period: number
-): ChartDataset<'line', ScatterDataPoint[]> {
-  const ema = computeEma(quotes.map(q => q.close), period)
+function buildEmaDataset(quotes: Bar[], period: number): ChartDataset<"line", ScatterDataPoint[]> {
+  const ema = computeEma(
+    quotes.map((q) => q.close),
+    period
+  );
   return {
-    type: 'line',
+    type: "line",
     label: `EMA(${period})`,
     data: quotes.map((q, i) => ({ x: new Date(q.timestamp).valueOf(), y: ema[i] })),
-    yAxisID: 'y',
-    borderColor: '#FFA726',
-    backgroundColor: '#FFA726',
+    yAxisID: "y",
+    borderColor: "#FFA726",
+    backgroundColor: "#FFA726",
     borderWidth: 1.5,
     pointRadius: 0,
     fill: false,
     spanGaps: false,
     order: 0
-  }
+  };
 }
 
 function renderChart(): void {
-  if (!canvasEl.value) return
-  setupIndyCharts()
+  if (!canvasEl.value) return;
+  setupIndyCharts();
   // OverlayChart.destroy() releases the wrapper state and the underlying Chart.js instance.
-  overlayChart?.destroy()
+  overlayChart?.destroy();
   overlayChart = new OverlayChart(canvasEl.value, {
     isDarkTheme: isDark.value,
     showTooltips: false
-  })
-  overlayChart.render(quotes)
+  });
+  overlayChart.render(quotes);
 
   // Push an EMA(20) line onto the candlestick + volume chart.
-  overlayChart.chart?.data.datasets.push(buildEmaDataset(quotes, 20))
-  overlayChart.chart?.update('none')
+  overlayChart.chart?.data.datasets.push(buildEmaDataset(quotes, 20));
+  overlayChart.chart?.update("none");
 }
 
-watch(isDark, renderChart)
+watch(isDark, renderChart);
 
-onMounted(renderChart)
+onMounted(renderChart);
 
 onBeforeUnmount(() => {
-  overlayChart?.destroy()
-  overlayChart = null
-})
+  overlayChart?.destroy();
+  overlayChart = null;
+});
 </script>
 
 <template>

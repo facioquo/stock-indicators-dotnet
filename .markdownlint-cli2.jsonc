@@ -1,9 +1,6 @@
 {
   "$schema": "https://raw.githubusercontent.com/DavidAnson/markdownlint-cli2/main/schema/markdownlint-cli2-config-schema.json",
-  "globs": [
-    "**/*.md",
-    "**/*.markdown"
-  ],
+  "globs": ["**/*.md", "**/*.markdown"],
   "gitignore": true,
   "ignores": [
     // not otherwise in root .gitignore

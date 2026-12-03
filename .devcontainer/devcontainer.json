@@ -28,10 +28,7 @@
   "containerEnv": {
     "DOTNET_CLI_TELEMETRY_OPTOUT": "1"
   },
-  "forwardPorts": [
-    5173,
-    5174
-  ],
+  "forwardPorts": [5173, 5174],
   "portsAttributes": {
     "5173": {
       "label": "website",

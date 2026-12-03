@@ -10,8 +10,8 @@
     "MD024": { "siblings_only": true },
     "MD025": false,
     "MD028": false,
-    "MD033": false,  // accomodate vue components
-    "MD034": false,  // allowed HTML elements in VitePress
-    "MD041": false   // accomodate website markdown
+    "MD033": false, // accomodate vue components
+    "MD034": false, // allowed HTML elements in VitePress
+    "MD041": false // accomodate website markdown
   }
 }

@@ -18,7 +18,7 @@ branches:
     #   Create a Git tag with the desired suffix before publishing:
     #   git tag v2.8.0-preview.1 && git push origin v2.8.0-preview.1
     #   Then trigger manual deployment with preview=true
-    label: ''
+    label: ""
 
   # Support branches for maintaining old major versions (v2, etc.)
   # These produce stable maintenance releases without preview suffix
@@ -29,7 +29,7 @@ branches:
     is-release-branch: false
     is-main-branch: true
     # Empty label = stable maintenance versions (2.7.2, 2.8.0)
-    label: ''
+    label: ""
     track-merge-target: false
 
   # Release branches for next major version development (v3, v4, etc.)
@@ -41,24 +41,24 @@ branches:
     is-release-branch: true
     is-main-branch: false
     # Preview label for pre-GA versions (3.0.0-preview.1)
-    label: 'preview'
+    label: "preview"
 
   # Feature branches get branch name as suffix
   feature:
     regex: ^feature/.*
     increment: Minor
     source-branches: [main, release, support]
-    label: '{BranchName}'
+    label: "{BranchName}"
 
   # Pull request branches
   pull-request:
     increment: Inherit
-    label: 'pr'
+    label: "pr"
 
   # Unknown/other branches
   unknown:
     increment: Inherit
-    label: '{BranchName}'
+    label: "{BranchName}"
 
 ignore:
   sha: []
