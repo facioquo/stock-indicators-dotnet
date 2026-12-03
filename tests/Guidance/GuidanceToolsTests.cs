@@ -103,7 +103,10 @@ public sealed class GuidanceToolsTests : IDisposable
     [TestMethod]
     public void Tools_ShippedServer_ProjectOnAnotherVersion_SaysSoInsteadOfAnswering()
     {
-        _workspace.AddProject("App", "3.0.4");
+        string app = _workspace.AddProject("App", "3.0.4");
+        string staged = Path.Combine(app, "obj", "stock-indicators-guidance", "stock-indicators-guidance.dll");
+        Directory.CreateDirectory(Path.GetDirectoryName(staged)!);
+        File.WriteAllText(staged, string.Empty);
         using GuidanceTools tools = new(_workspace.Root, _content, "3.1.0");
 
         CallToolResult result = tools.FindIndicators();
@@ -111,14 +114,29 @@ public sealed class GuidanceToolsTests : IDisposable
         Assert.IsTrue(result.IsError);
         Assert.Contains("resolves FacioQuo.Stock.Indicators 3.0.4", Text(result), StringComparison.Ordinal);
         Assert.Contains("This server shipped in FacioQuo.Stock.Indicators 3.1.0, not 3.0.4", Text(result), StringComparison.Ordinal);
-        Assert.Contains($"`dotnet exec \"{Path.Combine(_workspace.Root, "App", "obj", "stock-indicators-guidance", "stock-indicators-guidance.dll")}\"`", Text(result), StringComparison.Ordinal);
+        Assert.Contains($"`dotnet exec \"{staged}\"`", Text(result), StringComparison.Ordinal);
         Assert.AreEqual(0, tools.LoadedCount);
+    }
+
+    [TestMethod]
+    public void Tools_ShippedServer_ProjectOnAnotherVersionWithNoServerOfItsOwn_SaysHowToStageOne()
+    {
+        _workspace.AddProject("App", "3.0.4");
+        using GuidanceTools tools = new(_workspace.Root, _content, "3.1.0");
+
+        CallToolResult result = tools.FindIndicators();
+
+        Assert.IsTrue(result.IsError);
+        Assert.DoesNotContain("dotnet exec", Text(result), StringComparison.Ordinal);
+        Assert.Contains("stages a server of its own when its project file sets `StockIndicatorsGuidancePath`", Text(result), StringComparison.Ordinal);
     }
 
     [TestMethod]
     public void Tools_ShippedServer_ProjectsOnDifferentVersions_AsksForAProjectOnItsVersion()
     {
-        _workspace.AddProject("Old", "3.0.4");
+        string staged = Path.Combine(_workspace.AddProject("Old", "3.0.4"), "obj", "stock-indicators-guidance", "stock-indicators-guidance.dll");
+        Directory.CreateDirectory(Path.GetDirectoryName(staged)!);
+        File.WriteAllText(staged, string.Empty);
         _workspace.AddProject("New", "3.1.0");
         using GuidanceTools tools = new(_workspace.Root, _content, "3.1.0");
 
