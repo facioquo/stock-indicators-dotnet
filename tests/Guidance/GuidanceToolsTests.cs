@@ -63,7 +63,7 @@ public sealed class GuidanceToolsTests : IDisposable
 
             Assert.AreNotEqual(true, result.IsError);
             Assert.Contains("resolves FacioQuo.Stock.Indicators 3.0.4", Text(result), StringComparison.Ordinal);
-            Assert.Contains("its documentation pages are not packed with this server, which carries the pages of another release.", Text(result), StringComparison.Ordinal);
+            Assert.Contains("its documentation pages are not packed with this server, which carries another release's pages; restarting the server after a restore or upgrade loads the matching release's, where one exists.", Text(result), StringComparison.Ordinal);
         }
         finally
         {
