@@ -66,10 +66,39 @@ internal sealed class PackedContent : IVersionedContent
     private readonly string _repository;
     private readonly string _commit;
 
-    private PackedContent(string root, string repository, string commit)
+    /// <summary>Reads versioned documentation pages packed beside the server.</summary>
+    /// <param name="folder">The server's folder, which holds <c>docs/source.json</c> and the packed pages.</param>
+    /// <exception cref="FileNotFoundException">The folder has no packed documentation manifest.</exception>
+    /// <exception cref="InvalidDataException">The manifest is not JSON, or does not name a repository and a commit.</exception>
+    public PackedContent(DirectoryInfo folder)
     {
-        _root = root;
-        _repository = repository;
+        ArgumentNullException.ThrowIfNull(folder);
+
+        FileInfo manifest = FindManifest(folder)
+            ?? throw new FileNotFoundException("The packed documentation manifest was not found.", Path.Combine(folder.FullName, "docs", "source.json"));
+
+        string? repository = null;
+        string? commit = null;
+
+        try
+        {
+            using JsonDocument source = JsonDocument.Parse(File.ReadAllText(manifest.FullName));
+            repository = Text(source.RootElement, "repository");
+            commit = Text(source.RootElement, "commit");
+        }
+        catch (JsonException e)
+        {
+            throw new InvalidDataException($"{manifest.FullName} is not valid JSON.", e);
+        }
+
+        if (repository is not { Length: > 0 } || commit is not { Length: > 0 }
+            || !Uri.TryCreate(repository, UriKind.Absolute, out Uri? url))
+        {
+            throw new InvalidDataException($"{manifest.FullName} must name a repository URL and a commit.");
+        }
+
+        _root = Path.GetFullPath(folder.FullName);
+        _repository = LibraryPackage.RepositoryPath(url);
         _commit = commit;
     }
 
@@ -83,31 +112,20 @@ internal sealed class PackedContent : IVersionedContent
     /// <exception cref="InvalidDataException"><c>source.json</c> is not JSON, or does not name a repository and a commit.</exception>
     public static PackedContent? Find(string folder)
     {
-        string manifest = Path.Combine(folder, "docs", "source.json");
-
-        if (!File.Exists(manifest))
-        {
-            return null;
-        }
-
-        string? repository = null;
-        string? commit = null;
+        ArgumentNullException.ThrowIfNull(folder);
 
         try
         {
-            using JsonDocument source = JsonDocument.Parse(File.ReadAllText(manifest));
-            repository = Text(source.RootElement, "repository");
-            commit = Text(source.RootElement, "commit");
+            return new PackedContent(new DirectoryInfo(folder));
         }
-        catch (JsonException e)
+        catch (FileNotFoundException)
         {
-            throw new InvalidDataException($"{manifest} is not valid JSON.", e);
+            return null;
         }
-
-        return repository is { Length: > 0 } && commit is { Length: > 0 } && Uri.TryCreate(repository, UriKind.Absolute, out Uri? url)
-            ? new PackedContent(Path.GetFullPath(folder), LibraryPackage.RepositoryPath(url), commit)
-            : throw new InvalidDataException($"{manifest} must name a repository URL and a commit.");
     }
+
+    private static FileInfo? FindManifest(DirectoryInfo folder) =>
+        folder.GetDirectories("docs").FirstOrDefault()?.GetFiles("source.json").FirstOrDefault();
 
     private bool Covers(Uri repository, string commit) =>
         LibraryPackage.RepositoryPath(repository).Equals(_repository, StringComparison.OrdinalIgnoreCase)
@@ -117,6 +135,44 @@ internal sealed class PackedContent : IVersionedContent
         root.ValueKind == JsonValueKind.Object && root.TryGetProperty(name, out JsonElement value) && value.ValueKind == JsonValueKind.String
             ? value.GetString()
             : null;
+
+    private string? ResolvePackedPath(string path)
+    {
+        if (Path.IsPathRooted(path))
+        {
+            return null;
+        }
+
+        string[] parts = path.Split(['/', '\\'], StringSplitOptions.RemoveEmptyEntries);
+
+        if (parts.Length < 2 || !parts[0].Equals("docs", StringComparison.Ordinal))
+        {
+            return null;
+        }
+
+        string[] safeParts = new string[parts.Length];
+
+        for (int i = 0; i < parts.Length; i++)
+        {
+            string? fileName = Path.GetFileName(parts[i]);
+
+            if (fileName is null || fileName is "." or ".." || Path.IsPathRooted(fileName)
+                || !parts[i].Equals(fileName, StringComparison.Ordinal))
+            {
+                return null;
+            }
+
+            safeParts[i] = fileName;
+        }
+
+        string docs = Path.GetFullPath(Path.Combine(_root, "docs"));
+        string file = Path.GetFullPath(Path.Combine([_root, .. safeParts]));
+        string relative = Path.GetRelativePath(docs, file);
+
+        return Path.IsPathRooted(relative) || relative == ".." || relative.StartsWith($"..{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
+            ? null
+            : file;
+    }
 
     /// <inheritdoc/>
     public async Task<VersionedFile> GetAsync(Uri repository, string commit, string path, CancellationToken cancellationToken)
@@ -131,10 +187,9 @@ internal sealed class PackedContent : IVersionedContent
             return VersionedFile.Unreadable;
         }
 
-        string docs = Path.Combine(_root, "docs") + Path.DirectorySeparatorChar;
-        string file = Path.GetFullPath(Path.Combine(_root, path));
+        string? file = ResolvePackedPath(path);
 
-        if (!file.StartsWith(docs, StringComparison.Ordinal) || !File.Exists(file))
+        if (file is null || !File.Exists(file))
         {
             return VersionedFile.Absent;
         }

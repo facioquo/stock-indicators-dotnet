@@ -61,12 +61,26 @@ public sealed class PackedContentTests : IDisposable
     }
 
     [TestMethod]
-    public async Task GetAsync_PathOutsideDocs_IsAbsent()
+    [DataRow("docs/../secret.txt")]
+    [DataRow("docs/../docs/indicators/rsi.md")]
+    public async Task GetAsync_PathOutsideDocs_IsAbsent(string path)
     {
         PackedContent content = Pack(TwoVersions.NewCommit, ("docs/indicators/rsi.md", "# RSI"));
         await File.WriteAllTextAsync(Path.Combine(_folder, "secret.txt"), "not documentation", TestContext.CancellationToken).ConfigureAwait(false);
 
-        VersionedFile file = await content.GetAsync(Repository, TwoVersions.NewCommit, "docs/../secret.txt", TestContext.CancellationToken).ConfigureAwait(false);
+        VersionedFile file = await content.GetAsync(Repository, TwoVersions.NewCommit, path, TestContext.CancellationToken).ConfigureAwait(false);
+
+        Assert.AreEqual(ContentState.Absent, file.State);
+    }
+
+    [TestMethod]
+    public async Task GetAsync_AbsolutePath_IsAbsent()
+    {
+        PackedContent content = Pack(TwoVersions.NewCommit, ("docs/indicators/rsi.md", "# RSI"));
+        string secret = Path.Combine(_folder, "secret.txt");
+        await File.WriteAllTextAsync(secret, "not documentation", TestContext.CancellationToken).ConfigureAwait(false);
+
+        VersionedFile file = await content.GetAsync(Repository, TwoVersions.NewCommit, secret, TestContext.CancellationToken).ConfigureAwait(false);
 
         Assert.AreEqual(ContentState.Absent, file.State);
     }
