@@ -47,6 +47,31 @@ public sealed class GuidanceToolsTests : IDisposable
     }
 
     [TestMethod]
+    public void GetLibraryVersion_PagesPackedForAnotherRelease_AnswersAndSaysThePagesAreMissing()
+    {
+        string server = Directory.CreateTempSubdirectory("guidance-server-").FullName;
+
+        try
+        {
+            Directory.CreateDirectory(Path.Combine(server, "docs", "indicators"));
+            File.WriteAllText(Path.Combine(server, "docs", "source.json"),
+                $$"""{ "repository": "https://github.com/facioquo/stock-indicators-dotnet", "commit": "{{TwoVersions.NewCommit}}" }""");
+            _workspace.AddProject("App", "3.0.4");
+            using GuidanceTools tools = new(_workspace.Root, PackedContent.Find(server)!);
+
+            CallToolResult result = tools.GetLibraryVersion();
+
+            Assert.AreNotEqual(true, result.IsError);
+            Assert.Contains("resolves FacioQuo.Stock.Indicators 3.0.4", Text(result), StringComparison.Ordinal);
+            Assert.Contains("its documentation pages are not packed with this server, which carries the pages of another release.", Text(result), StringComparison.Ordinal);
+        }
+        finally
+        {
+            Directory.Delete(server, recursive: true);
+        }
+    }
+
+    [TestMethod]
     public void GetLibraryVersion_TwoProjectsOnDifferentVersions_AnswersWithoutAnError()
     {
         _workspace.AddProject("Old", "3.0.4");
@@ -112,108 +137,6 @@ public sealed class GuidanceToolsTests : IDisposable
         Assert.IsTrue(result.IsError);
         Assert.StartsWith($"\"{id}\" is not an indicator id in FacioQuo.Stock.Indicators 3.1.0's catalog.", Text(result), StringComparison.Ordinal);
         Assert.Contains(expected, Text(result), StringComparison.Ordinal);
-    }
-
-    [TestMethod]
-    [DataRow("3.1.0")]
-    [DataRow("3.1")]
-    public void Tools_ShippedServer_AnswersForTheVersionItShippedIn(string shippedIn)
-    {
-        _workspace.AddProject("App", "3.1.0");
-        using GuidanceTools tools = new(_workspace.Root, _content, shippedIn);
-
-        CallToolResult result = tools.FindIndicators("PLUS");
-
-        Assert.AreNotEqual(true, result.IsError);
-        Assert.Contains("- PLUS-SERIES:", Text(result), StringComparison.Ordinal);
-    }
-
-    [TestMethod]
-    public void Tools_ShippedServer_ProjectOnAnotherVersion_SaysSoInsteadOfAnswering()
-    {
-        string app = _workspace.AddProject("App", "3.0.4");
-        string staged = Path.Combine(app, "obj", "stock-indicators-guidance", "stock-indicators-guidance.dll");
-        Directory.CreateDirectory(Path.GetDirectoryName(staged)!);
-        File.WriteAllText(staged, string.Empty);
-        using GuidanceTools tools = new(_workspace.Root, _content, "3.1.0");
-
-        CallToolResult result = tools.FindIndicators();
-
-        Assert.IsTrue(result.IsError);
-        Assert.Contains("resolves FacioQuo.Stock.Indicators 3.0.4", Text(result), StringComparison.Ordinal);
-        Assert.Contains("This server shipped in FacioQuo.Stock.Indicators 3.1.0, not 3.0.4", Text(result), StringComparison.Ordinal);
-        Assert.Contains($"`dotnet exec \"{staged}\"`", Text(result), StringComparison.Ordinal);
-        Assert.AreEqual(0, tools.LoadedCount);
-    }
-
-    [TestMethod]
-    public void Tools_ShippedServer_ProjectOnAnotherVersionWithNoServerOfItsOwn_NamesNoServer()
-    {
-        _workspace.AddProject("App", "3.0.4");
-        using GuidanceTools tools = new(_workspace.Root, _content, "3.1.0");
-
-        CallToolResult result = tools.FindIndicators();
-
-        Assert.IsTrue(result.IsError);
-        Assert.DoesNotContain("dotnet exec", Text(result), StringComparison.Ordinal);
-        Assert.EndsWith("the server the project's build stages instead.", Text(result), StringComparison.Ordinal);
-    }
-
-    [TestMethod]
-    public void Tools_ShippedServer_ProjectsOnDifferentVersions_AsksForAProjectOnItsVersion()
-    {
-        string staged = Path.Combine(_workspace.AddProject("Old", "3.0.4"), "obj", "stock-indicators-guidance", "stock-indicators-guidance.dll");
-        Directory.CreateDirectory(Path.GetDirectoryName(staged)!);
-        File.WriteAllText(staged, string.Empty);
-        _workspace.AddProject("New", "3.1.0");
-        using GuidanceTools tools = new(_workspace.Root, _content, "3.1.0");
-
-        string mixed = Text(tools.GetLibraryVersion());
-        CallToolResult old = tools.GetLibraryVersion("Old");
-        CallToolResult current = tools.GetLibraryVersion("New");
-
-        Assert.Contains("Projects resolve different FacioQuo.Stock.Indicators versions", mixed, StringComparison.Ordinal);
-        Assert.Contains("answers only for a project that resolves 3.1.0", mixed, StringComparison.Ordinal);
-        Assert.Contains(Path.Combine(_workspace.Root, "Old", "obj", "stock-indicators-guidance"), mixed, StringComparison.Ordinal);
-        Assert.DoesNotContain(Path.Combine(_workspace.Root, "New", "obj"), mixed, StringComparison.Ordinal);
-        Assert.IsTrue(old.IsError);
-        Assert.Contains("not 3.0.4", Text(old), StringComparison.Ordinal);
-        Assert.AreNotEqual(true, current.IsError);
-        Assert.Contains("resolves FacioQuo.Stock.Indicators 3.1.0", Text(current), StringComparison.Ordinal);
-    }
-
-    [TestMethod]
-    public void Tools_ShippedServer_EveryProjectIncludesItsVersion_NamesNoOtherServer()
-    {
-        // One project that resolves both versions, one per target framework, has no other server to name.
-        string folder = _workspace.AddProject("Both", "3.1.0");
-        string packages = JsonEncodedText.Encode(TwoVersions.PackageRoot).ToString();
-        File.WriteAllText(Path.Combine(folder, "obj", "project.assets.json"), $$"""
-            {
-              "targets": {
-                "net10.0": { "FacioQuo.Stock.Indicators/3.1.0": { "type": "package" } },
-                "net9.0": { "FacioQuo.Stock.Indicators/3.0.4": { "type": "package" } }
-              },
-              "libraries": {
-                "FacioQuo.Stock.Indicators/3.1.0": { "type": "package", "path": "facioquo.stock.indicators/3.1.0" },
-                "FacioQuo.Stock.Indicators/3.0.4": { "type": "package", "path": "facioquo.stock.indicators/3.0.4" }
-              },
-              "packageFolders": { "{{packages}}": {} },
-              "project": {
-                "frameworks": {
-                  "net10.0": { "dependencies": { "FacioQuo.Stock.Indicators": { "target": "Package", "version": "[3.1.0, )" } } },
-                  "net9.0": { "dependencies": { "FacioQuo.Stock.Indicators": { "target": "Package", "version": "[3.0.4, )" } } }
-                }
-              }
-            }
-            """);
-        using GuidanceTools tools = new(_workspace.Root, _content, "3.1.0");
-
-        string text = Text(tools.GetLibraryVersion());
-
-        Assert.Contains("answers only for a project that resolves 3.1.0", text, StringComparison.Ordinal);
-        Assert.EndsWith("build stages instead.", text, StringComparison.Ordinal);
-        Assert.DoesNotContain("dotnet exec", text, StringComparison.Ordinal);
     }
 
     [TestMethod]

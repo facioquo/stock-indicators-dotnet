@@ -7,7 +7,7 @@ This folder holds `stock-indicators-guidance`, a local stdio MCP server that ans
 - `ResolvedVersionFinder` reads each project's `obj/project.assets.json` below the path it is given and reports the library version every target framework resolves: a plain `PackageReference`, central package management, a floating version, or the library arriving through a referenced project. Restore output kept outside `obj/` is not searched, and the answer says so.
 - `LibraryGuidance` loads the resolved package's assembly into a collectible load context and calls the library's own `Catalog.ToJson`. It reads signatures, parameter text, and exceptions from the package's XML docs, and warmup notes, examples, and migration paragraphs from documentation pages in a `docs/` folder beside the server (`PackedContent`).
 - Every part of an answer names its source. A part the version lacks is reported missing, never filled from another version.
-- A server built with `ShippedInLibraryVersion` set answers only for projects that resolve that version. A server built without it answers for any version.
+- The server answers for whichever version a project resolves. Pages packed at another commit are never shown in that version's place: they are reported missing.
 
 ## Tools
 

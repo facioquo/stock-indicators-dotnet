@@ -78,7 +78,7 @@ internal sealed class FakeContent : IVersionedContent
 {
     private readonly Dictionary<(string Commit, string Path), string> _files = [];
 
-    public string Origin => "served by the test";
+    public string Origin(Uri repository, string commit) => "served by the test";
 
     internal List<(string Commit, string Path)> Reads { get; } = [];
 
@@ -100,7 +100,7 @@ internal sealed class FakeContent : IVersionedContent
 // Serves a fixed outcome per path; any other path is absent.
 internal sealed class ScriptedContent(Dictionary<string, VersionedFile> files) : IVersionedContent
 {
-    public string Origin => "served by the test";
+    public string Origin(Uri repository, string commit) => "served by the test";
 
     public Task<VersionedFile> GetAsync(Uri repository, string commit, string path, CancellationToken cancellationToken) =>
         Task.FromResult(files.GetValueOrDefault(path) ?? new VersionedFile(ContentState.Absent));
@@ -111,7 +111,7 @@ internal sealed class FlakyContent : IVersionedContent
 {
     private int _reads;
 
-    public string Origin => "served by the test";
+    public string Origin(Uri repository, string commit) => "served by the test";
 
     internal bool Recovered { get; set; }
 

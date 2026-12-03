@@ -11,17 +11,12 @@ namespace FacioQuo.Stock.Indicators.Guidance;
 /// </summary>
 /// <param name="workspace">The folder the client started the server in; projects are read only below it.</param>
 /// <param name="content">Where versioned documentation pages are read from.</param>
-/// <param name="shippedIn">
-/// The library version whose package this server shipped in, or <see langword="null"/> for a server built
-/// from source. A shipped server answers only for projects that resolve that version.
-/// </param>
 /// <param name="trustedPackageFolders">
 /// The packages folders whose packages may be loaded; NuGet's global packages folder by default.
 /// </param>
 internal sealed class GuidanceTools(
     string workspace,
     IVersionedContent content,
-    string? shippedIn = null,
     IReadOnlyCollection<string>? trustedPackageFolders = null) : IDisposable
 {
     /// <summary>What a client receives on connect.</summary>
@@ -168,20 +163,7 @@ internal sealed class GuidanceTools(
         {
             return (report, null, report.Versions.Count <= 1
                 ? report.Summary
-                : shippedIn is null
-                    ? $"{report.Summary}\n\nPass `project` naming one of these projects to answer for its version."
-                    : $"{report.Summary}\n\nThis server shipped in {ResolvedVersionFinder.PackageId} {shippedIn}, so it answers only for a project "
-                        + $"that resolves {shippedIn}: pass `project` naming one, if any does. For a project on another version, ask the person to "
-                        + $"start the server that project's build stages instead.{StagedServers(report, shippedIn)}");
-        }
-
-        // A shipped server holds that version's code, so answering for another would describe the wrong package.
-        if (shippedIn is not null && !LibraryPackage.SameVersion(shippedIn, version))
-        {
-            return (report, null, $"{report.Summary}\n\nThis server shipped in {ResolvedVersionFinder.PackageId} {shippedIn}, not {version}, "
-                + "so it can't answer for this project. If the project staged this server and has moved to another version since, ask the "
-                + "person to stop the server, run `dotnet build` on the project, then start the server again. Otherwise ask them to start "
-                + $"the server the project's build stages instead.{StagedServers(report, shippedIn)}");
+                : $"{report.Summary}\n\nPass `project` naming one of these projects to answer for its version.");
         }
 
         TargetResolution[] matching = [.. report.Projects
@@ -225,21 +207,6 @@ internal sealed class GuidanceTools(
             string reason = (ex as TargetInvocationException)?.InnerException?.Message ?? ex.Message;
             return (report, null, $"{report.Summary}\n\n{ResolvedVersionFinder.PackageId} {version} could not be loaded: {reason}");
         }
-    }
-
-    // Where each project on another version than shippedIn stages its own server by default, as a client would start it.
-    // The server can't see a project's build properties, so the paths are defaults, not facts about the project.
-    private static string StagedServers(LibraryVersionReport report, string shippedIn)
-    {
-        // Only servers a project staged in its own obj/ are named; a repository-wide stage holds one version.
-        ProjectResolution[] others = [.. report.Projects
-            .Where(p => p.State == RestoreState.Resolved && !p.Versions.Any(v => LibraryPackage.SameVersion(shippedIn, v)))];
-        string[] servers = [.. others
-            .Select(p => (p.ProjectPath, Server: Path.Combine(Path.GetDirectoryName(p.ProjectFile)!, "obj", "stock-indicators-guidance", "stock-indicators-guidance.dll")))
-            .Where(p => File.Exists(p.Server))
-            .Select(p => $"- {p.ProjectPath}: `dotnet exec \"{p.Server}\"`")];
-
-        return servers.Length == 0 ? string.Empty : "\n\nThese projects staged a server of their own:\n" + string.Join('\n', servers);
     }
 
     // Links are resolved first, so a link inside the workspace can't reach outside it.
