@@ -1,0 +1,44 @@
+{
+  "name": "stock-indicators-dotnet",
+  "private": true,
+  "description": "Repository tooling for Stock Indicators for .NET",
+  "type": "module",
+  "packageManager": "pnpm@12.26.0",
+  "engines": {
+    "node": ">=26"
+  },
+  "devEngines": {
+    "runtime": {
+      "name": "node",
+      "version": "26",
+      "onFail": "download"
+    }
+  },
+  "scripts": {
+    "lint": "pnpm run lint:ts && pnpm run lint:prettier && pnpm run lint:md && pnpm run typecheck",
+    "lint:fix": "pnpm run lint:ts:fix && pnpm run lint:prettier:fix && pnpm run lint:md:fix",
+    "lint:md": "markdownlint-cli2",
+    "lint:md:fix": "markdownlint-cli2 --fix",
+    "lint:prettier": "prettier --check .",
+    "lint:prettier:fix": "prettier --write .",
+    "lint:ts": "eslint . --max-warnings=0",
+    "lint:ts:fix": "eslint . --fix",
+    "typecheck": "tsc && pnpm -r --if-present run typecheck"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@eslint/markdown": "^9.0.0",
+    "@types/node": "^26.6.11",
+    "@typescript/native": "npm:typescript@^7.0.2",
+    "eslint": "^10.16.0",
+    "eslint-config-prettier": "^10.1.9",
+    "eslint-plugin-vue": "^10.13.0",
+    "globals": "^17.15.0",
+    "jiti": "^2.7.0",
+    "markdownlint-cli2": "^0.24.2",
+    "prettier": "^3.10.2",
+    "typescript": "npm:@typescript/typescript6@^6.0.2",
+    "typescript-eslint": "^8.74.0",
+    "vue-eslint-parser": "^10.5.1"
+  }
+}
