@@ -84,7 +84,8 @@ function guideSidebar(withStreamPages: boolean): DefaultTheme.SidebarItem[] {
           text: 'Getting started',
           link: '/guide/getting-started',
           items: [
-            { text: 'Agent setup', link: '/guide/agent-setup' }
+            { text: 'Agent setup', link: '/guide/agent-setup' },
+            { text: 'Agent MCP server', link: '/guide/guidance-server' }
           ]
         },
         {
@@ -212,6 +213,7 @@ export default defineConfig({
         text: 'AI tools',
         items: [
           { text: 'Agent setup', link: '/guide/agent-setup' },
+          { text: 'Agent MCP server', link: '/guide/guidance-server' },
           { text: 'Docs index (LLMs)', link: '/llms.txt' },
           { text: 'Complete docs (LLMs)', link: '/llms-full.txt' },
         ]
