@@ -40,6 +40,8 @@ setx ALPACA_SECRET "MY-ALPACA-SECRET"
 
      ![how to execute the code](run.png)
 
+The ZIP also includes an `.mcp.json` that connects coding agents such as Claude Code and GitHub Copilot to the [guidance MCP server](/guide/guidance-server). Build the solution once, then open the extracted folder in your agent, so it answers from the library version these projects restore.
+
 ## Backtest example
 
 ``` csharp
