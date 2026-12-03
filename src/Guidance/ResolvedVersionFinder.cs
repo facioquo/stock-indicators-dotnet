@@ -35,8 +35,15 @@ internal static partial class ResolvedVersionFinder
     /// <exception cref="ArgumentException"><paramref name="path"/> is a file of another kind.</exception>
     /// <exception cref="System.Xml.XmlException">A <c>.slnx</c> file is not well-formed XML.</exception>
     /// <exception cref="IOException">A solution file cannot be read.</exception>
+    /// <param name="workspace">
+    /// The folder the reads are confined to, or <see langword="null"/> for none: a project a solution lists outside it,
+    /// through a link or a climbing path, is reported but not read.
+    /// </param>
+    /// <param name="trustedPackageFolders">
+    /// The packages folders whose packages may be loaded; NuGet's global packages folder by default.
+    /// </param>
     /// <exception cref="UnauthorizedAccessException">Access to a solution file is denied.</exception>
-    public static LibraryVersionReport Find(string path)
+    public static LibraryVersionReport Find(string path, string? workspace = null, IReadOnlyCollection<string>? trustedPackageFolders = null)
     {
         string fullPath = Path.GetFullPath(path);
         string folder = Path.GetDirectoryName(fullPath) ?? fullPath;
@@ -50,14 +57,17 @@ internal static partial class ResolvedVersionFinder
             _ => throw new ArgumentException($"'{fullPath}' is not a project file, a solution file, or a folder.", nameof(path)),
         };
 
-        string[] workspace = [root, Directory.GetCurrentDirectory()];
+        string? boundary = workspace is null ? null : RealPath(workspace);
+        string[] trusted = [.. (trustedPackageFolders ?? GlobalPackagesFolders()).Select(RealPath)];
 
         return new LibraryVersionReport(
             fullPath,
             [.. projects
                 .Distinct(StringComparer.Ordinal)
                 .Order(StringComparer.Ordinal)
-                .Select(project => Resolve(project, Path.GetRelativePath(root, project), workspace))]);
+                .Select(project => boundary is null || IsWithin(RealPath(project), boundary)
+                    ? Resolve(project, Path.GetRelativePath(root, project), trusted)
+                    : new ProjectResolution(Path.GetRelativePath(root, project), project, RestoreState.OutsideWorkspace, []))]);
     }
 
     private static bool HasExtension(string path, string extension) =>
@@ -99,7 +109,7 @@ internal static partial class ResolvedVersionFinder
         return here.Concat(below);
     }
 
-    private static ProjectResolution Resolve(string projectFile, string displayPath, string[] workspace)
+    private static ProjectResolution Resolve(string projectFile, string displayPath, string[] trusted)
     {
         if (!File.Exists(projectFile))
         {
@@ -117,7 +127,7 @@ internal static partial class ResolvedVersionFinder
         {
             using FileStream stream = File.OpenRead(assetsFile);
             using JsonDocument assets = JsonDocument.Parse(stream);
-            List<TargetResolution> targets = ReadTargets(assets.RootElement, [.. workspace, .. RepositoryRoot(projectFile)]);
+            List<TargetResolution> targets = ReadTargets(assets.RootElement, Path.GetDirectoryName(assetsFile)!, trusted);
 
             // Declared but unresolved means the last restore failed or is stale, not that the library is absent.
             RestoreState state = targets.Count > 0 ? RestoreState.Resolved
@@ -133,7 +143,7 @@ internal static partial class ResolvedVersionFinder
         }
     }
 
-    private static List<TargetResolution> ReadTargets(JsonElement assets, string[] workspace)
+    private static List<TargetResolution> ReadTargets(JsonElement assets, string assetsFolder, string[] trusted)
     {
         List<TargetResolution> found = [];
 
@@ -162,16 +172,16 @@ internal static partial class ResolvedVersionFinder
             }
 
             (string? range, bool central) = ReadRequest(assets, target.Name);
-            string? folder = FindPackageFolder(assets, version);
-            bool trusted = folder is null || IsTrustedPackageFolder(folder, workspace);
-            found.Add(new TargetResolution(target.Name, version, range, central, trusted ? folder : null, trusted ? null : folder));
+            string? folder = FindPackageFolder(assets, assetsFolder, version);
+            bool allowed = folder is null || trusted.Any(root => IsWithin(RealPath(folder), root));
+            found.Add(new TargetResolution(target.Name, version, range, central, allowed ? folder : null, allowed ? null : folder));
         }
 
         return found;
     }
 
     // The library's entry names its folder below a packages folder; otherwise NuGet's layout is <id>/<version>.
-    private static string? FindPackageFolder(JsonElement assets, string version)
+    private static string? FindPackageFolder(JsonElement assets, string assetsFolder, string version)
     {
         if (!assets.TryGetProperty("packageFolders", out JsonElement folders) || folders.ValueKind != JsonValueKind.Object)
         {
@@ -189,23 +199,16 @@ internal static partial class ResolvedVersionFinder
             relative = listed;
         }
 
+        // A relative key resolves against the assets file, not the server's working folder.
         return folders.EnumerateObject()
-            .Select(folder => relative is null
-                ? Child(Child(Path.GetFullPath(folder.Name), PackageId), version)
-                : Inside(folder.Name, relative))
+            .Select(folder => Path.GetFullPath(folder.Name, assetsFolder))
+            .Select(folder => relative is null ? Child(Child(folder, PackageId), version) : Inside(folder, relative))
             .FirstOrDefault(Directory.Exists);
     }
 
-    // The assets file is workspace content: a cloned repository can commit one whose packages folder sits beside it,
-    // holding a planted package whose code a tool call would then load. A folder inside the workspace or its repository
-    // is refused unless it is NuGet's global packages folder, which the server finds itself rather than from the assets file.
-    private static bool IsTrustedPackageFolder(string packageFolder, string[] workspace)
-    {
-        string folder = Path.GetFullPath(packageFolder);
-        return GlobalPackagesFolders().Any(root => IsWithin(folder, root))
-            || !workspace.Any(root => IsWithin(folder, root));
-    }
-
+    // The assets file is workspace content, so it can name any packages folder, including one beside a cloned
+    // repository or an extracted archive that holds a planted package whose code a tool call would then load.
+    // Only NuGet's global packages folder is trusted, which the server finds itself rather than from the assets file.
     private static IEnumerable<string> GlobalPackagesFolders()
     {
         if (Environment.GetEnvironmentVariable("NUGET_PACKAGES") is { Length: > 0 } configured)
@@ -221,17 +224,25 @@ internal static partial class ResolvedVersionFinder
         }
     }
 
-    private static IEnumerable<string> RepositoryRoot(string projectFile)
+    // The full path with every link along it resolved, so a link inside a folder can't reach outside it.
+    // The part of the path that doesn't exist yet is kept as written.
+    internal static string RealPath(string path)
     {
-        for (DirectoryInfo? folder = new FileInfo(projectFile).Directory; folder is not null; folder = folder.Parent)
+        string full = Path.GetFullPath(path);
+        string current = Path.GetPathRoot(full)!;
+
+        foreach (string part in full[current.Length..].Split(Path.DirectorySeparatorChar, StringSplitOptions.RemoveEmptyEntries))
         {
-            if (Directory.Exists(Path.Combine(folder.FullName, ".git")) || File.Exists(Path.Combine(folder.FullName, ".git")))
+            current = Path.Combine(current, part);
+            FileSystemInfo entry = Directory.Exists(current) ? new DirectoryInfo(current) : new FileInfo(current);
+
+            if (entry.Exists && entry.LinkTarget is not null && entry.ResolveLinkTarget(returnFinalTarget: true) is { } target)
             {
-                return [folder.FullName];
+                current = RealPath(target.FullName);
             }
         }
 
-        return [];
+        return current;
     }
 
     private static bool IsWithin(string path, string folder)

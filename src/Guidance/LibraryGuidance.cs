@@ -116,12 +116,7 @@ internal sealed class LibraryGuidance : IDisposable
     /// <param name="query">Keeps only ids or names that contain it; <see langword="null"/> keeps all.</param>
     public string ListIndicators(string? query = null)
     {
-        IEnumerable<IGrouping<string, CatalogListing>> indicators = _catalog
-            .GroupBy(l => l.Id, StringComparer.Ordinal)
-            .Where(g => query is null
-                || g.Key.Contains(query, StringComparison.OrdinalIgnoreCase)
-                || g.First().Name.Contains(query, StringComparison.OrdinalIgnoreCase))
-            .OrderBy(g => g.Key, StringComparer.Ordinal);
+        IEnumerable<IGrouping<string, CatalogListing>> indicators = Matching(query);
 
         StringBuilder text = new();
 
@@ -135,6 +130,10 @@ internal sealed class LibraryGuidance : IDisposable
             ? $"{ResolvedVersionFinder.PackageId} {Version}'s catalog lists no indicator matching \"{query}\".\n\nSource: {AssemblySource}"
             : $"{text}\nSource: {AssemblySource}";
     }
+
+    /// <summary>The ids of indicators whose id or name contains <paramref name="query"/>.</summary>
+    /// <param name="query">The text to look for, ignoring case.</param>
+    public IReadOnlyList<string> FindIds(string query) => [.. Matching(query).Select(g => g.Key)];
 
     /// <summary>Everything this version says about one indicator.</summary>
     /// <param name="id">The catalog id, such as <c>RSI</c>.</param>
@@ -172,6 +171,14 @@ internal sealed class LibraryGuidance : IDisposable
 
     /// <inheritdoc/>
     public void Dispose() => _context.Unload();
+
+    private IEnumerable<IGrouping<string, CatalogListing>> Matching(string? query) =>
+        _catalog
+            .GroupBy(l => l.Id, StringComparer.Ordinal)
+            .Where(g => query is null
+                || g.Key.Contains(query, StringComparison.OrdinalIgnoreCase)
+                || g.First().Name.Contains(query, StringComparison.OrdinalIgnoreCase))
+            .OrderBy(g => g.Key, StringComparer.Ordinal);
 
     // The library serializes its own catalog, so the shape read here is the shape that version ships.
     // Its ToJson uses reflection-based JSON, so the host must not turn that off.

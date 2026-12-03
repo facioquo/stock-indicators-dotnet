@@ -2,7 +2,7 @@
   {
     "name": "describe_indicator",
     "title": "Describe an indicator",
-    "description": "Describes one indicator for the library version the workspace's project restores: method signatures, parameters with defaults and ranges, validation, result properties, warmup and convergence, C# examples, and migration notes. The catalog and signatures come from the restored package; examples and notes come from the library's documentation at the commit that version was built from, packed with the server. Each part names its source; a part that version lacks is reported missing.",
+    "description": "Describes one indicator for the library version the workspace's project restores: method signatures, parameters with defaults and ranges, validation, result properties, warmup and convergence, C# examples, and migration notes. The catalog and signatures come from the restored package; examples and notes come from the library's documentation at the commit that version was built from, when the server has that documentation. Each part names its source; a part that version lacks is reported missing.",
     "inputSchema": {
       "type": "object",
       "properties": {

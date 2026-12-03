@@ -39,11 +39,24 @@ public sealed class GuidanceToolsTests : IDisposable
         CallToolResult result = tools.FindIndicators();
 
         Assert.IsTrue(result.IsError);
-        Assert.Contains("inside this workspace, so the server won't load code from it", Text(result), StringComparison.Ordinal);
+        Assert.Contains("outside NuGet's global packages folder, so the server won't load code from it", Text(result), StringComparison.Ordinal);
         Assert.DoesNotContain(
             assembly => !assembly.IsDynamic && assembly.Location.StartsWith(planted, StringComparison.OrdinalIgnoreCase),
             System.Runtime.Loader.AssemblyLoadContext.All.SelectMany(context => context.Assemblies),
             "An assembly was loaded from the planted packages folder.");
+    }
+
+    [TestMethod]
+    public void GetLibraryVersion_TwoProjectsOnDifferentVersions_AnswersWithoutAnError()
+    {
+        _workspace.AddProject("Old", "3.0.4");
+        _workspace.AddProject("New", "3.1.0");
+        using GuidanceTools tools = new(_workspace.Root, _content);
+
+        CallToolResult result = tools.GetLibraryVersion();
+
+        Assert.AreNotEqual(true, result.IsError);
+        Assert.Contains("Projects resolve different FacioQuo.Stock.Indicators versions", Text(result), StringComparison.Ordinal);
     }
 
     [TestMethod]
@@ -87,6 +100,21 @@ public sealed class GuidanceToolsTests : IDisposable
     }
 
     [TestMethod]
+    [DataRow("Relative Strength Index", "Indicators whose id or name contains it: RSI")]
+    [DataRow("NOPE", "catalog. Call find_indicators to list the ids")]
+    public async Task DescribeIndicator_UnknownId_PointsToFindIndicators(string id, string expected)
+    {
+        _workspace.AddProject("App", "3.1.0");
+        using GuidanceTools tools = new(_workspace.Root, _content);
+
+        CallToolResult result = await tools.DescribeIndicator(id, cancellationToken: TestContext.CancellationToken).ConfigureAwait(false);
+
+        Assert.IsTrue(result.IsError);
+        Assert.StartsWith($"\"{id}\" is not an indicator id in FacioQuo.Stock.Indicators 3.1.0's catalog.", Text(result), StringComparison.Ordinal);
+        Assert.Contains(expected, Text(result), StringComparison.Ordinal);
+    }
+
+    [TestMethod]
     [DataRow("3.1.0")]
     [DataRow("3.1")]
     public void Tools_ShippedServer_AnswersForTheVersionItShippedIn(string shippedIn)
@@ -119,7 +147,7 @@ public sealed class GuidanceToolsTests : IDisposable
     }
 
     [TestMethod]
-    public void Tools_ShippedServer_ProjectOnAnotherVersionWithNoServerOfItsOwn_SaysHowToStageOne()
+    public void Tools_ShippedServer_ProjectOnAnotherVersionWithNoServerOfItsOwn_NamesNoServer()
     {
         _workspace.AddProject("App", "3.0.4");
         using GuidanceTools tools = new(_workspace.Root, _content, "3.1.0");
@@ -128,7 +156,7 @@ public sealed class GuidanceToolsTests : IDisposable
 
         Assert.IsTrue(result.IsError);
         Assert.DoesNotContain("dotnet exec", Text(result), StringComparison.Ordinal);
-        Assert.Contains("stages a server of its own when its project file sets `StockIndicatorsGuidancePath`", Text(result), StringComparison.Ordinal);
+        Assert.EndsWith("the server the project's build stages instead.", Text(result), StringComparison.Ordinal);
     }
 
     [TestMethod]
@@ -208,7 +236,7 @@ public sealed class GuidanceToolsTests : IDisposable
 
         CallToolResult result = tools.GetLibraryVersion();
 
-        Assert.IsTrue(result.IsError);
+        Assert.AreNotEqual(true, result.IsError);
         Assert.StartsWith("No .NET project was found at", Text(result), StringComparison.Ordinal);
     }
 
@@ -245,6 +273,27 @@ public sealed class GuidanceToolsTests : IDisposable
     }
 
     [TestMethod]
+    public void Tools_LinkOutOfTheWorkspace_IsRefused()
+    {
+        string outside = Directory.CreateTempSubdirectory("guidance-outside-").FullName;
+
+        try
+        {
+            Directory.CreateSymbolicLink(Path.Combine(_workspace.Root, "linked"), outside);
+            using GuidanceTools tools = new(_workspace.Root, _content);
+
+            CallToolResult result = tools.GetLibraryVersion("linked");
+
+            Assert.IsTrue(result.IsError);
+            Assert.Contains("is outside the workspace", Text(result), StringComparison.Ordinal);
+        }
+        finally
+        {
+            Directory.Delete(outside);
+        }
+    }
+
+    [TestMethod]
     public void Tools_ProjectWithAnInvalidPathCharacter_ReturnsTheReason()
     {
         using GuidanceTools tools = new(_workspace.Root, _content);
@@ -270,7 +319,7 @@ public sealed class GuidanceToolsTests : IDisposable
     [TestMethod]
     public void Tools_PackageThatFailsToLoad_SaysWhy()
     {
-        // Outside the workspace, since a packages folder inside it is refused before any load.
+        // Trusted for this test, since any other packages folder is refused before a load.
         string packages = Directory.CreateTempSubdirectory("guidance-packages-").FullName;
 
         try
@@ -278,7 +327,7 @@ public sealed class GuidanceToolsTests : IDisposable
             string folder = Directory.CreateDirectory(Path.Combine(packages, "facioquo.stock.indicators", "3.1.0")).FullName;
             File.WriteAllText(Path.Combine(folder, "facioquo.stock.indicators.nuspec"), "<package><metadata>");
             _workspace.AddProject("App", "3.1.0", packages);
-            using GuidanceTools tools = new(_workspace.Root, _content);
+            using GuidanceTools tools = new(_workspace.Root, _content, trustedPackageFolders: [packages]);
 
             CallToolResult result = tools.FindIndicators();
 

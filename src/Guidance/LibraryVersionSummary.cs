@@ -34,6 +34,11 @@ internal static class LibraryVersionSummary
             lines.Add($"{project.ProjectPath} is listed in the solution but not found at {project.ProjectFile}: fix or remove the entry, or check the path's letter case.");
         }
 
+        foreach (ProjectResolution project in report.Projects.Where(p => p.State == RestoreState.OutsideWorkspace))
+        {
+            lines.Add($"{project.ProjectPath} is listed in the solution but sits outside the workspace, so it isn't read: start the server in a folder that holds it.");
+        }
+
         foreach (ProjectResolution project in report.Projects.Where(p => p.State == RestoreState.NotReferenced))
         {
             lines.Add($"{project.ProjectPath} does not use {ResolvedVersionFinder.PackageId}: to add it, run `dotnet add \"{project.ProjectFile}\" package {ResolvedVersionFinder.PackageId}`.");
