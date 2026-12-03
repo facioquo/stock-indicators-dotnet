@@ -32,9 +32,9 @@ During discovery and planning, read this repository's [Discussions](https://gith
 # Unit tests (excludes regression and integration categories)
 dotnet test tests/Library/Tests.Indicators.csproj --no-restore --settings tests/tests.unit.runsettings
 
-# Lint and fix (run markdownlint from the repo root so its config loads)
+# Lint and fix: .NET analyzers, then ESLint, Prettier, and markdownlint (pnpm install once, from the repo root)
 dotnet format --severity info --no-restore
-npx markdownlint-cli2 --fix
+pnpm run lint:fix
 ```
 
 The code-completion skill holds the full quality-gate sequence, its commands, and VS Code task names.

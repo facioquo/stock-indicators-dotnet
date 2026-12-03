@@ -19,6 +19,9 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
+env:
+  NODE_VERSION: 26
+
 jobs:
   quick-check:
     name: quick check
@@ -44,9 +47,6 @@ jobs:
           --property:ContinuousIntegrationBuild=true
           -warnAsError
 
-      - name: Lint markdown
-        run: echo y | npx markdownlint-cli2
-
       - name: Audit StreamHub tests
         run: bash tools/scripts/audit-streamhub.sh
 
@@ -56,6 +56,41 @@ jobs:
           --configuration Release
           --property:ContinuousIntegrationBuild=true
           -warnAsError
+
+  lint:
+    name: lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    permissions:
+      contents: read
+      packages: read # the docs site installs @facioquo/indy-charts from GitHub Packages
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup pnpm and Node.js
+        uses: pnpm/setup@v3
+        with:
+          cache: true
+          save-cache: ${{ github.ref == 'refs/heads/main' }}
+          runtime: node@${{ env.NODE_VERSION }}
+          install: false
+
+      - name: Configure pnpm registry auth
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: pnpm config set //npm.pkg.github.com/:_authToken "$GITHUB_TOKEN"
+
+      - name: Install pnpm packages
+        run: pnpm install --frozen-lockfile
+
+      # ESLint, Prettier, markdownlint, then the TypeScript type check
+      - name: Lint
+        run: pnpm run lint
 
   lint-and-test:
     runs-on: ubuntu-latest

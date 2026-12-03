@@ -11,21 +11,21 @@
 //     the only source that survives a visitor with an empty cache and a dead
 //     API. Regenerate it with `pnpm run snapshot:charts`.
 
-import type { ApiClientConfig } from '@facioquo/indy-charts'
+import type { ApiClientConfig } from "@facioquo/indy-charts";
 
-export const CHART_API_BASE_URL = 'https://charts-api.stockindicators.dev'
+export const CHART_API_BASE_URL = "https://charts-api.stockindicators.dev";
 
 /** Note in the dev console when a chart falls back to the last-good cache. */
 function handleStale(context: string): void {
-  console.warn(`[stock-charts] Live "${context}" request failed; showing recent cached data.`)
+  console.warn(`[stock-charts] Live "${context}" request failed; showing recent cached data.`);
 }
 
 /** Snapshot root, served from `public/`; the site is hosted at the domain root, so no base prefix. */
-export const CHART_SNAPSHOT_PATH = '/data/chart-api'
+export const CHART_SNAPSHOT_PATH = "/data/chart-api";
 
 /** Note in the dev console when a chart falls back to the committed snapshot. */
 function handleOffline(context: string): void {
-  console.warn(`[stock-charts] Live "${context}" request failed; showing the bundled snapshot.`)
+  console.warn(`[stock-charts] Live "${context}" request failed; showing the bundled snapshot.`);
 }
 
 /**
@@ -34,10 +34,10 @@ function handleOffline(context: string): void {
  */
 export const CHART_API_RESILIENCE: Pick<
   ApiClientConfig,
-  'staleCache' | 'onStale' | 'offlineFallback' | 'onOffline'
+  "staleCache" | "onStale" | "offlineFallback" | "onOffline"
 > = {
   staleCache: true,
   onStale: handleStale,
   offlineFallback: { baseUrl: CHART_SNAPSHOT_PATH },
   onOffline: handleOffline
-}
+};

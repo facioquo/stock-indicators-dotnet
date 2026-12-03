@@ -53,6 +53,17 @@ Install the .NET 11 SDK for local development. The library targets .NET 10 and 1
 ```bash
 dotnet tool restore   # install .NET CLI tools
 dotnet restore        # restore NuGet packages
+pnpm install          # install Node.js tooling and the docs site; see docs/README.md for package auth
+```
+
+### Linting
+
+Run these from the repository root before you submit changes. CI runs the same checks, and a warning fails them.
+
+```bash
+dotnet format --verify-no-changes --severity info --no-restore   # .NET analyzers and formatting
+pnpm run lint       # ESLint, Prettier, markdownlint, then the TypeScript type check
+pnpm run lint:fix   # apply ESLint, Prettier, and markdownlint fixes
 ```
 
 ## Testing
@@ -205,12 +216,12 @@ If you want to contribute administratively, do code reviews, or provide general 
 
 We use [GitVersion](https://gitversion.net) for automated [semantic versioning](https://semver.org). Version numbers are automatically generated based on branch names, commit messages, and Git history.
 
-| Component | Format    | Description |
+| Component | Format | Description |
 | --------- | --------- | ----------- |
-| Major     | `x.-.-`   | Breaking changes. Use `+semver: major` in commit message. |
-| Minor     | `-.x.-`   | New features, backward compatible. Use `+semver: minor` in commit message. |
-| Patch     | `-.-.x`   | Bug fixes, documentation. Use `+semver: patch` (or default auto-increment). |
-| Suffix    | `-label.N` | Pre-release identifier. Automatically set based on branch and build type. |
+| Major | `x.-.-` | Breaking changes. Use `+semver: major` in commit message. |
+| Minor | `-.x.-` | New features, backward compatible. Use `+semver: minor` in commit message. |
+| Patch | `-.-.x` | Bug fixes, documentation. Use `+semver: patch` (or default auto-increment). |
+| Suffix | `-label.N` | Pre-release identifier. Automatically set based on branch and build type. |
 
 ### Branch-based versioning
 

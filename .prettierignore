@@ -1,0 +1,35 @@
+# Packages
+node_modules/
+*.lock
+*.log
+*-lock.json
+pnpm-lock.yaml
+pnpm-workspace.yaml
+
+# Build and test caches
+dist/
+coverage/
+test-results/
+playwright-report/
+
+# IDE configs and caches
+.idea/
+.vs/
+
+# markdownlint formats Markdown; Prettier would pad table delimiter rows
+*.md
+*.markdown
+
+# Repository: generated output and data the test tooling writes byte for byte
+.vitepress/cache/
+.vitepress/dist/
+.vitepress/.temp/
+docs/.vitepress/public/data/
+tests/Library/TestData/
+tools/performance/baselines/
+BenchmarkDotNet.Artifacts/
+packages.lock.json
+bin/
+obj/
+.agents/skills/vitepress/
+.claude/skills/

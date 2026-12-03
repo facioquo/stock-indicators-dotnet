@@ -80,12 +80,12 @@ You must have at least `N` periods of `sourceEval` and `sourceMrkt` to cover the
 
 ### `BetaType` options
 
-| type                | description                                                                                |
+| type | description |
 | ------------------- | ------------------------------------------------------------------------------------------ |
-| `BetaType.Standard` | Standard Beta only.  Uses all historical price bars. (default)                             |
-| `BetaType.Up`       | Upside Beta only.  Uses market up bars only.                                               |
-| `BetaType.Down`     | Downside Beta only.  Uses market down bars only.                                           |
-| `BetaType.All`      | Returns all of the above.  Required for `Ratio` and `Convexity` values.  Note: 3× slower.  |
+| `BetaType.Standard` | Standard Beta only.  Uses all historical price bars. (default) |
+| `BetaType.Up` | Upside Beta only.  Uses market up bars only. |
+| `BetaType.Down` | Downside Beta only.  Uses market down bars only. |
+| `BetaType.All` | Returns all of the above.  Required for `Ratio` and `Convexity` values.  Note: 3× slower. |
 
 ::: tip ✨ Pro tip
 Financial institutions often depict a single number for Beta on their sites.  To get that same long-term Beta value, use 5 years of monthly bars for `bars` and a value of 60 for `lookbackPeriods`.  If you only have smaller bars, use the [Aggregate()](/utilities/bars#resize-bar-history) utility to convert it.
