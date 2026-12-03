@@ -131,7 +131,9 @@ internal static partial class GuidePages
             id = id[SiteUrl.Length..];
         }
 
-        id = id.Split(['#', '?'])[0].Trim('/');
+        // A site URL can end in an anchor or a query, which name no page.
+        int end = id.IndexOfAny(['#', '?']);
+        id = (end < 0 ? id : id[..end]).Trim('/');
 
         if (id.StartsWith("docs/", StringComparison.OrdinalIgnoreCase))
         {
