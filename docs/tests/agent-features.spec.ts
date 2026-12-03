@@ -76,6 +76,25 @@ test("Markdown page actions expose and retrieve source content", async ({ contex
   await expect(await popupPromise).toHaveURL(/\/indicators\/sma\.md$/);
 });
 
+test("Copy MD link copies the Markdown page URL as the second page action", async ({
+  context,
+  page
+}) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("/indicators/sma", { waitUntil: "domcontentloaded" });
+
+  await page.getByRole("button", { name: "More page actions" }).click();
+  const actions = page.locator(".markdown-copy-buttons .dropdown-item");
+  await expect(actions.nth(0)).toHaveText("View as Markdown");
+  await expect(actions.nth(1)).toHaveText("Copy MD link");
+
+  await actions.nth(1).click();
+  await expect(page.getByRole("button", { name: "Link copied" })).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+    "http://localhost:4173/indicators/sma.md"
+  );
+});
+
 test("Copy page control appears once, in the hero, on hub pages", async ({ page }) => {
   // guide/index.md, indicators.md, and utilities/index.md render via VitePress's
   // `layout: home`, which has no markdown H1 for the plugin's own injection
