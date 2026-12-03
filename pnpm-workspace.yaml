@@ -9,4 +9,4 @@ allowBuilds:
 minimumReleaseAge: 0
 minimumReleaseAgeStrict: false
 patchedDependencies:
-  vitepress-plugin-llms@1.15.0: docs/patches/vitepress-plugin-llms@1.15.0.patch
+  vitepress-plugin-llms@1.15.0: patches/vitepress-plugin-llms@1.15.0.patch
