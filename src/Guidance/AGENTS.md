@@ -1,13 +1,13 @@
 # Developer guidance server
 
-This folder holds `stock-indicators-guidance`, a local stdio MCP server that answers a coding agent's questions about `FacioQuo.Stock.Indicators` for the version the consumer's project restores. It ships inside the library package under `mcp/`; it is never a package of its own.
+This folder holds `stock-indicators-guidance`, a local stdio MCP server that answers a coding agent's questions about `FacioQuo.Stock.Indicators` for the version the consumer's project restores. It runs from a build of this folder: the library package doesn't carry it, and it is never a package of its own.
 
 ## How it answers
 
 - `ResolvedVersionFinder` reads each project's `obj/project.assets.json` below the path it is given and reports the library version every target framework resolves: a plain `PackageReference`, central package management, a floating version, or the library arriving through a referenced project. Restore output kept outside `obj/` is not searched, and the answer says so.
-- `LibraryGuidance` loads the resolved package's assembly into a collectible load context and calls the library's own `Catalog.ToJson`. It reads signatures, parameter text, and exceptions from the package's XML docs, and warmup notes, examples, and migration paragraphs from the documentation pages packed beside the server (`PackedContent`).
+- `LibraryGuidance` loads the resolved package's assembly into a collectible load context and calls the library's own `Catalog.ToJson`. It reads signatures, parameter text, and exceptions from the package's XML docs, and warmup notes, examples, and migration paragraphs from documentation pages in a `docs/` folder beside the server (`PackedContent`).
 - Every part of an answer names its source. A part the version lacks is reported missing, never filled from another version.
-- A server packed into a library package carries `ShippedInLibraryVersion` and answers only for projects that resolve that version. A server built from source answers for any version, without documentation pages.
+- A server built with `ShippedInLibraryVersion` set answers only for projects that resolve that version. A server built without it answers for any version.
 
 ## Tools
 
@@ -21,10 +21,10 @@ The workspace is the folder the client starts the server in. Each tool takes an 
 
 ## Constraints
 
-- **No public API.** Every type is internal; the server never references the library project and adds no dependency to the library package.
+- **No public API.** Every type is internal, and the server never references the library project.
 - **Framework-dependent, untrimmed.** It targets `net10.0` with `RollForward=Major`. `Catalog.ToJson` needs reflection-based JSON, so the server is never trimmed or published as NativeAOT, and it stays out of the library's `IsAotCompatible` build.
-- **Read-only and offline.** Tools only read files below the workspace and the restored package; the server makes no network calls.
-- **Loading a package runs its code**, as building the project would. The package folder must sit inside a packages folder the project's assets file lists and hold the version restore resolved. The assets file is workspace content, so a packages folder inside the workspace or its repository is refused unless it is NuGet's global packages folder (`NUGET_PACKAGES`, or `.nuget/packages` in the home folder).
+- **Read-only and offline.** Tools only read files below the workspace and the restored package; the server makes no network calls. Links are resolved before that check, and a project a solution lists outside the workspace is named but not read.
+- **Loading a package runs its code**, as building the project would. The package folder must hold the version restore resolved, inside NuGet's global packages folder (`NUGET_PACKAGES`, or `.nuget/packages` in the home folder). The assets file is workspace content that can name any packages folder, so every other folder is refused.
 - **stdout carries only JSON-RPC.** Logs go to stderr through `StderrLogger`, which stands in for `Microsoft.Extensions.Logging.Console` to keep the package small.
 
 ## Commands

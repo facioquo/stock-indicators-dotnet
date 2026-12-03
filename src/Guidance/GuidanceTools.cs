@@ -15,7 +15,14 @@ namespace FacioQuo.Stock.Indicators.Guidance;
 /// The library version whose package this server shipped in, or <see langword="null"/> for a server built
 /// from source. A shipped server answers only for projects that resolve that version.
 /// </param>
-internal sealed class GuidanceTools(string workspace, IVersionedContent content, string? shippedIn = null) : IDisposable
+/// <param name="trustedPackageFolders">
+/// The packages folders whose packages may be loaded; NuGet's global packages folder by default.
+/// </param>
+internal sealed class GuidanceTools(
+    string workspace,
+    IVersionedContent content,
+    string? shippedIn = null,
+    IReadOnlyCollection<string>? trustedPackageFolders = null) : IDisposable
 {
     /// <summary>What a client receives on connect.</summary>
     public const string Instructions =
@@ -30,7 +37,7 @@ internal sealed class GuidanceTools(string workspace, IVersionedContent content,
         "A project file, a .sln or .slnx file, or a folder, relative to the workspace. Defaults to the workspace. "
         + "Needed only when projects there resolve different library versions.";
 
-    private readonly string _workspace = Path.GetFullPath(workspace);
+    private readonly string _workspace = ResolvedVersionFinder.RealPath(workspace);
     private readonly Dictionary<string, LibraryGuidance> _loaded = new(StringComparer.Ordinal);
     private readonly Lock _lock = new();
 
@@ -57,8 +64,15 @@ internal sealed class GuidanceTools(string workspace, IVersionedContent content,
     [McpServerTool(Name = "get_library_version", Title = "Get the restored library version", ReadOnly = true, Idempotent = true, Destructive = false, OpenWorld = false)]
     [Description("Reports the FacioQuo.Stock.Indicators version the workspace's project restores, read from obj/project.assets.json, "
         + "with the target frameworks that version ships and the source commit it was built from. When nothing resolves, says what to run.")]
-    public CallToolResult GetLibraryVersion([Description(ProjectDescription)] string? project = null) =>
-        Answer(project, (report, guidance) => $"{report.Summary}\n\n{guidance.Overview}");
+    public CallToolResult GetLibraryVersion([Description(ProjectDescription)] string? project = null)
+    {
+        (LibraryVersionReport? report, LibraryGuidance? guidance, string? problem) = Resolve(project);
+
+        // No single version, such as projects on different versions or none using the library, is still this tool's answer.
+        return guidance is not null ? Text($"{report!.Summary}\n\n{guidance.Overview}")
+            : report is { Version: null } ? Text(problem!)
+            : Error(problem!);
+    }
 
     /// <summary>The <c>find_indicators</c> tool.</summary>
     /// <param name="query">Keeps ids or names that contain it.</param>
@@ -79,7 +93,7 @@ internal sealed class GuidanceTools(string workspace, IVersionedContent content,
     [Description("Describes one indicator for the library version the workspace's project restores: method signatures, parameters with "
         + "defaults and ranges, validation, result properties, warmup and convergence, C# examples, and migration notes. The catalog and "
         + "signatures come from the restored package; examples and notes come from the library's documentation at the commit that version "
-        + "was built from, packed with the server. Each part names "
+        + "was built from, when the server has that documentation. Each part names "
         + "its source; a part that version lacks is reported missing.")]
     public async Task<CallToolResult> DescribeIndicator(
         [Description("The indicator's catalog id from find_indicators, such as \"RSI\" or \"MACD\".")] string id,
@@ -87,11 +101,25 @@ internal sealed class GuidanceTools(string workspace, IVersionedContent content,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(id);
-        (LibraryVersionReport? _, LibraryGuidance? guidance, string? problem) = Resolve(project);
+        (LibraryVersionReport? report, LibraryGuidance? guidance, string? problem) = Resolve(project);
 
-        return guidance is null
-            ? Error(problem!)
-            : Text((await guidance.DescribeAsync(id.Trim(), cancellationToken).ConfigureAwait(false)).Markdown);
+        if (guidance is null)
+        {
+            return Error(problem!);
+        }
+
+        string wanted = id.Trim();
+
+        // A name or a guessed id is the likeliest mistake, and find_indicators lists the ids.
+        if (!guidance.IndicatorIds.Contains(wanted, StringComparer.OrdinalIgnoreCase))
+        {
+            string[] close = [.. guidance.FindIds(wanted).Take(5)];
+            return Error($"\"{wanted}\" is not an indicator id in {ResolvedVersionFinder.PackageId} {report!.Version}'s catalog. "
+                + (close.Length > 0 ? $"Indicators whose id or name contains it: {string.Join(", ", close)}. " : string.Empty)
+                + "Call find_indicators to list the ids, with a query such as \"rsi\" to narrow them.");
+        }
+
+        return Text((await guidance.DescribeAsync(wanted, cancellationToken).ConfigureAwait(false)).Markdown);
     }
 
     /// <inheritdoc/>
@@ -129,7 +157,7 @@ internal sealed class GuidanceTools(string workspace, IVersionedContent content,
                 return (null, null, $"'{project}' is outside the workspace {_workspace}: name a project, solution, or folder below it.");
             }
 
-            report = ResolvedVersionFinder.Find(path);
+            report = ResolvedVersionFinder.Find(path, _workspace, trustedPackageFolders);
         }
         catch (Exception ex) when (ex is FileNotFoundException or ArgumentException or System.Xml.XmlException or IOException or UnauthorizedAccessException)
         {
@@ -163,9 +191,10 @@ internal sealed class GuidanceTools(string workspace, IVersionedContent content,
 
         if (target is null && Array.Find(matching, t => t.RefusedPackageFolder is not null) is { RefusedPackageFolder: { } refused })
         {
-            return (report, null, $"{report.Summary}\n\n{ResolvedVersionFinder.PackageId} {version} was restored to '{refused}', inside this workspace, "
-                + "so the server won't load code from it. Ask the person to restore the project into NuGet's global packages folder "
-                + "(NUGET_PACKAGES, or .nuget/packages in their home folder), then call this tool again.");
+            return (report, null, $"{report.Summary}\n\n{ResolvedVersionFinder.PackageId} {version} was restored to '{refused}', outside NuGet's "
+                + "global packages folder, so the server won't load code from it. Ask the person to restore the project into the global "
+                + "packages folder (.nuget/packages in their home folder), or to set NUGET_PACKAGES to the folder their restore uses in "
+                + "the server's environment, then call this tool again.");
         }
 
         if (target is null)
@@ -210,16 +239,13 @@ internal sealed class GuidanceTools(string workspace, IVersionedContent content,
             .Where(p => File.Exists(p.Server))
             .Select(p => $"- {p.ProjectPath}: `dotnet exec \"{p.Server}\"`")];
 
-        return others.Length == 0 ? string.Empty
-            : servers.Length == 0
-            ? "\n\nIn a repository whose projects restore different versions, a project stages a server of its own when its project "
-                + "file sets `StockIndicatorsGuidancePath`, such as `obj/stock-indicators-guidance`."
-            : "\n\nThese projects staged a server of their own:\n" + string.Join('\n', servers);
+        return servers.Length == 0 ? string.Empty : "\n\nThese projects staged a server of their own:\n" + string.Join('\n', servers);
     }
 
+    // Links are resolved first, so a link inside the workspace can't reach outside it.
     private bool Inside(string path)
     {
-        string relative = Path.GetRelativePath(_workspace, path);
+        string relative = Path.GetRelativePath(_workspace, ResolvedVersionFinder.RealPath(path));
         return relative == "." || (!Path.IsPathRooted(relative) && relative != ".." && !relative.StartsWith($"..{Path.DirectorySeparatorChar}", StringComparison.Ordinal));
     }
 

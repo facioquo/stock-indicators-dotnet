@@ -1,9 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    The developer guidance MCP server that ships inside the FacioQuo.Stock.Indicators package under mcp/.
-    Indicators.csproj publishes it there when it packs. It never references the library: it loads the
-    package a consuming project restores, so it adds no dependency to the library package.
+    The developer guidance MCP server for FacioQuo.Stock.Indicators. It never references the library:
+    it loads the package a consuming project restores, so it answers for whichever version that is.
   -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
@@ -36,7 +35,7 @@
     <InternalsVisibleTo Include="Tests.Guidance" />
   </ItemGroup>
 
-  <!-- Set when Indicators.csproj packs the server, so it answers only for the library version it ships in. -->
+  <!-- Set to a library version, the server answers only for projects that resolve that version. -->
   <ItemGroup Condition="'$(ShippedInLibraryVersion)' != ''">
     <AssemblyMetadata Include="ShippedInLibraryVersion" Value="$(ShippedInLibraryVersion)" />
   </ItemGroup>

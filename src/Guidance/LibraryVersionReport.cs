@@ -17,6 +17,9 @@ internal enum RestoreState
 
     /// <summary>The solution lists the project, but its file is not on disk.</summary>
     Missing = 3,
+
+    /// <summary>The solution lists the project outside the workspace, so it is not read.</summary>
+    OutsideWorkspace = 4,
 }
 
 /// <summary>The library version one target framework of a project resolves.</summary>

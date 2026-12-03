@@ -361,7 +361,7 @@ public sealed class ResolvedVersionFinderTests : IDisposable
                 """);
         }
 
-        LibraryVersionReport report = ResolvedVersionFinder.Find(_root);
+        LibraryVersionReport report = ResolvedVersionFinder.Find(_root, trustedPackageFolders: [Path.Combine(_root, "packages")]);
 
         Assert.HasCount(2, report.Projects);
         foreach (ProjectResolution project in report.Projects)
@@ -390,6 +390,82 @@ public sealed class ResolvedVersionFinderTests : IDisposable
 
         Assert.IsNull(target.PackageFolder);
         Assert.AreEqual(planted, target.RefusedPackageFolder, ignoreCase: true);
+    }
+
+    [TestMethod]
+    public void Find_PackagesFolderBesideTheWorkspace_IsRefused()
+    {
+        // An extracted archive or a neighboring checkout can hold a packages folder next to the workspace.
+        string beside = Directory.CreateTempSubdirectory("guidance-beside-").FullName;
+
+        try
+        {
+            string planted = Directory.CreateDirectory(Path.Combine(beside, "facioquo.stock.indicators", "3.0.4")).FullName;
+            string packages = JsonEncodedText.Encode(beside).ToString();
+            AddProjectWithAssets("Planted", $$"""
+                {
+                  "targets": { "net10.0": { "FacioQuo.Stock.Indicators/3.0.4": { "type": "package" } } },
+                  "packageFolders": { "{{packages}}": {} }
+                }
+                """);
+
+            TargetResolution target = Assert.ContainsSingle(Assert.ContainsSingle(ResolvedVersionFinder.Find(_root).Projects).Targets);
+
+            Assert.IsNull(target.PackageFolder);
+            Assert.AreEqual(planted, target.RefusedPackageFolder, ignoreCase: true);
+        }
+        finally
+        {
+            Directory.Delete(beside, recursive: true);
+        }
+    }
+
+    [TestMethod]
+    public void Find_RelativePackagesFolder_ResolvesAgainstTheAssetsFile()
+    {
+        string package = Directory.CreateDirectory(Path.Combine(_root, "packages", "facioquo.stock.indicators", "3.0.4")).FullName;
+        AddProjectWithAssets("Relative", """
+            {
+              "targets": { "net10.0": { "FacioQuo.Stock.Indicators/3.0.4": { "type": "package" } } },
+              "packageFolders": { "../../packages": {} }
+            }
+            """);
+
+        TargetResolution target = Assert.ContainsSingle(Assert.ContainsSingle(
+            ResolvedVersionFinder.Find(_root, trustedPackageFolders: [Path.Combine(_root, "packages")]).Projects).Targets);
+
+        Assert.AreEqual(package, target.PackageFolder, ignoreCase: true);
+    }
+
+    [TestMethod]
+    public void Find_SolutionListsProjectOutsideTheWorkspace_NamesItWithoutReadingIt()
+    {
+        AddProject(Path.Combine("app", "Plain"), "plain");
+        AddProject("Outside", "floating");
+        string solution = Path.Combine(_root, "app", "App.slnx");
+        File.WriteAllText(solution, """<Solution><Project Path="Plain/Plain.csproj" /><Project Path="..\Outside\Outside.csproj" /></Solution>""");
+
+        LibraryVersionReport report = ResolvedVersionFinder.Find(solution, workspace: Path.Combine(_root, "app"));
+
+        ProjectResolution outside = report.Projects.Single(p => p.State == RestoreState.OutsideWorkspace);
+        Assert.IsEmpty(outside.Targets);
+        Assert.AreEqual("3.1.0", report.Version);
+        Assert.Contains($"{Path.Combine("..", "Outside", "Outside.csproj")} is listed in the solution but sits outside the workspace", report.Summary, StringComparison.Ordinal);
+    }
+
+    [TestMethod]
+    public void Find_SolutionListsProjectThroughALinkOutOfTheWorkspace_NamesItWithoutReadingIt()
+    {
+        AddProject("Outside", "floating");
+        string app = Directory.CreateDirectory(Path.Combine(_root, "app")).FullName;
+        Directory.CreateSymbolicLink(Path.Combine(app, "linked"), Path.Combine(_root, "Outside"));
+        string solution = Path.Combine(app, "App.slnx");
+        File.WriteAllText(solution, """<Solution><Project Path="linked/Outside.csproj" /></Solution>""");
+
+        LibraryVersionReport report = ResolvedVersionFinder.Find(solution, workspace: app);
+
+        Assert.AreEqual(RestoreState.OutsideWorkspace, Assert.ContainsSingle(report.Projects).State);
+        Assert.IsNull(report.Version);
     }
 
     [TestMethod]

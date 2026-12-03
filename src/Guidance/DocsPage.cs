@@ -10,19 +10,21 @@ internal static partial class DocsPage
         [.. CSharpFence().Matches(Normalize(page)).Select(m => m.Value.Trim())];
 
     // The body under the first heading titled heading, up to the next heading at its level or above.
+    // A # line inside a code fence, such as a shell comment, is not a heading.
     internal static string? Section(string page, string heading)
     {
         string[] lines = Normalize(page).Split('\n');
-        int start = Array.FindIndex(lines, l => HeadingLevel(l) > 0 && l.TrimStart('#').Trim().Equals(heading, StringComparison.OrdinalIgnoreCase));
+        int[] levels = HeadingLevels(lines);
+        int start = Enumerable.Range(0, lines.Length)
+            .FirstOrDefault(i => levels[i] > 0 && lines[i].TrimStart('#').Trim().Equals(heading, StringComparison.OrdinalIgnoreCase), -1);
 
         if (start < 0)
         {
             return null;
         }
 
-        int level = HeadingLevel(lines[start]);
-        IEnumerable<string> body = lines.Skip(start + 1).TakeWhile(l => HeadingLevel(l) is 0 || HeadingLevel(l) > level);
-        string text = string.Join('\n', body).Trim();
+        int end = Array.FindIndex(levels, start + 1, l => l > 0 && l <= levels[start]);
+        string text = string.Join('\n', lines[(start + 1)..(end < 0 ? lines.Length : end)]).Trim();
         return text.Length > 0 ? text : null;
     }
 
@@ -53,6 +55,23 @@ internal static partial class DocsPage
         return found;
     }
 
+    // Each line's heading level, or 0 for a line that isn't a heading or sits inside a code fence.
+    private static int[] HeadingLevels(string[] lines)
+    {
+        int[] levels = new int[lines.Length];
+        bool fenced = false;
+
+        for (int i = 0; i < lines.Length; i++)
+        {
+            fenced ^= IsFence(lines[i]);
+            levels[i] = fenced ? 0 : HeadingLevel(lines[i]);
+        }
+
+        return levels;
+    }
+
+    private static bool IsFence(string line) => line.TrimStart().StartsWith("```", StringComparison.Ordinal);
+
     // Paragraphs split on blank lines, except inside a code fence.
     private static IEnumerable<string> Blocks(string page)
     {
@@ -61,10 +80,7 @@ internal static partial class DocsPage
 
         foreach (string line in page.Split('\n'))
         {
-            if (line.TrimStart().StartsWith("```", StringComparison.Ordinal))
-            {
-                fenced = !fenced;
-            }
+            fenced ^= IsFence(line);
 
             if (!fenced && line.Trim().Length == 0)
             {
