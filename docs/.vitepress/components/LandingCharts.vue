@@ -30,6 +30,12 @@ let resizeHandler: (() => void) | null = null;
 let disposed = false;
 let loadToken = 0;
 
+// A function, not an inline test: TypeScript would otherwise keep its narrowing
+// of these module variables across the awaits that let them change.
+function isStale(token: number): boolean {
+  return disposed || token !== loadToken;
+}
+
 function currentSettings() {
   return {
     isDarkTheme: isDark.value,
@@ -85,7 +91,7 @@ async function renderCharts(): Promise<void> {
 
     const client = createApiClient({ baseUrl: CHART_API_BASE_URL, ...CHART_API_RESILIENCE });
     const [quotes, listings] = await Promise.all([client.getQuotes(), client.getListings()]);
-    if (disposed || token !== loadToken) return;
+    if (isStale(token)) return;
 
     const manager = new ChartManager({ settings: currentSettings() });
     chartManager = manager;
@@ -108,19 +114,19 @@ async function renderCharts(): Promise<void> {
         return { selection, listing, data };
       })
     );
-    if (disposed || token !== loadToken) return;
+    if (isStale(token)) return;
 
     for (const { selection, listing, data } of overlays) {
       manager.processSelectionData(selection, listing, data);
       manager.displaySelection(selection, listing);
     }
 
-    if (disposed || token !== loadToken) return;
+    if (isStale(token)) return;
     phase.value = "ready";
     await Promise.resolve();
     manager.resize();
   } catch (error) {
-    if (disposed || token !== loadToken) return;
+    if (isStale(token)) return;
     destroyChart();
     phase.value = "error";
     errorMessage.value = error instanceof Error ? error.message : errorMessage.value;
@@ -171,8 +177,8 @@ onBeforeUnmount(() => {
       </div>
     </div>
 
-    <StockIndicatorChart indicator="Macd" id="landing-macd" :bar-count="BAR_COUNT" />
-    <StockIndicatorChart indicator="Stc" id="landing-stc" :bar-count="BAR_COUNT" />
+    <StockIndicatorChart id="landing-macd" indicator="Macd" :bar-count="BAR_COUNT" />
+    <StockIndicatorChart id="landing-stc" indicator="Stc" :bar-count="BAR_COUNT" />
   </section>
 </template>
 

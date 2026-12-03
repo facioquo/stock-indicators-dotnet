@@ -67,7 +67,7 @@ export function assertBuildHasNoAnalytics(distDir: string): void {
         "driving it would send automated traffic to a live property.\n" +
         "Rebuild with ANALYTICS_ENABLED unset (`pnpm run docs:build`).\n\n" +
         offenders.slice(0, 10).join("\n") +
-        (offenders.length > 10 ? `\n...and ${offenders.length - 10} more` : "")
+        (offenders.length > 10 ? `\n...and ${String(offenders.length - 10)} more` : "")
     );
   }
 }

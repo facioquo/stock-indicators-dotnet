@@ -37,7 +37,7 @@ export function getGitHubToken(options: { verbose?: boolean } = {}): string | nu
       }
       return token;
     }
-  } catch (error) {
+  } catch {
     // gh CLI not installed or not authenticated - silent failure
     if (verbose) {
       console.log("[GitHub Token] GitHub CLI not available or not authenticated");

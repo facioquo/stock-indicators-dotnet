@@ -20,6 +20,6 @@ export function indicatorPages(): Array<{ page: string; indicator: string }> {
       if (matches.length === 0) return [];
 
       const page = file.replace(/\.md$/, "");
-      return matches.map((m) => ({ page, indicator: m[1] }));
+      return matches.map(([, indicator = ""]) => ({ page, indicator }));
     });
 }

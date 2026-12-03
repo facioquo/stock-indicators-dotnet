@@ -66,7 +66,7 @@ function inputError(message: string): { error: string } {
 async function fetchText(url: URL, signal: AbortSignal): Promise<string> {
   const response = await fetch(url, { signal });
   if (!response.ok) {
-    throw new Error(`Documentation request failed with status ${response.status}.`);
+    throw new Error(`Documentation request failed with status ${String(response.status)}.`);
   }
   return response.text();
 }
@@ -121,7 +121,7 @@ async function searchDocumentation(
 ): Promise<unknown> {
   const query = typeof input.query === "string" ? input.query.trim() : "";
   if (!query || query.length > MAX_QUERY_LENGTH) {
-    return inputError(`query must contain between 1 and ${MAX_QUERY_LENGTH} characters.`);
+    return inputError(`query must contain between 1 and ${String(MAX_QUERY_LENGTH)} characters.`);
   }
 
   const phrase = query.toLocaleLowerCase();
@@ -144,7 +144,7 @@ async function getDocumentationPage(
 ): Promise<unknown> {
   const raw = typeof input.path === "string" ? input.path.trim() : "";
   if (!raw || raw.length > MAX_PATH_LENGTH) {
-    return inputError(`path must contain between 1 and ${MAX_PATH_LENGTH} characters.`);
+    return inputError(`path must contain between 1 and ${String(MAX_PATH_LENGTH)} characters.`);
   }
 
   const requested = URL.parse(raw, window.location.origin);

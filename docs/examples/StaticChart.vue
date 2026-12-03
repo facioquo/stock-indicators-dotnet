@@ -16,18 +16,18 @@ let overlayChart: OverlayChart | null = null;
 
 function computeEma(closes: number[], period: number): number[] {
   if (!Number.isInteger(period) || period <= 0) {
-    throw new Error(`EMA period must be a positive integer, got ${period}`);
+    throw new Error(`EMA period must be a positive integer, got ${String(period)}`);
   }
   const k = 2 / (period + 1);
-  const result: number[] = new Array(closes.length).fill(NaN);
+  const result = closes.map(() => NaN);
   if (closes.length < period) return result;
 
-  let sum = 0;
-  for (let i = 0; i < period; i++) sum += closes[i];
-  result[period - 1] = sum / period;
+  let ema = closes.slice(0, period).reduce((sum, close) => sum + close, 0) / period;
+  result[period - 1] = ema;
 
   for (let i = period; i < closes.length; i++) {
-    result[i] = closes[i] * k + result[i - 1] * (1 - k);
+    ema = (closes[i] ?? NaN) * k + ema * (1 - k);
+    result[i] = ema;
   }
   return result;
 }
@@ -39,8 +39,8 @@ function buildEmaDataset(quotes: Bar[], period: number): ChartDataset<"line", Sc
   );
   return {
     type: "line",
-    label: `EMA(${period})`,
-    data: quotes.map((q, i) => ({ x: new Date(q.timestamp).valueOf(), y: ema[i] })),
+    label: `EMA(${String(period)})`,
+    data: quotes.map((q, i) => ({ x: new Date(q.timestamp).valueOf(), y: ema[i] ?? NaN })),
     yAxisID: "y",
     borderColor: "#FFA726",
     backgroundColor: "#FFA726",

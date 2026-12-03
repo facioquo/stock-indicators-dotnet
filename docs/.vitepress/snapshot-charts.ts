@@ -35,7 +35,7 @@ function findListing(listings: IndicatorListing[], uiid: string): IndicatorListi
 
 const listings = await createApiClient(config).getListings();
 
-const requests: Array<{ uiid: string; params?: Record<string, number> }> = [
+const requests: Array<{ uiid: string; params: Record<string, number> | undefined }> = [
   ...Object.values(CHART_INDICATORS).flatMap(({ uiid, params }) =>
     uiid ? [{ uiid, params }] : []
   ),
@@ -72,4 +72,4 @@ try {
   // Staging sits beside the target, so a leftover would be served and published.
   await rm(staging, { recursive: true, force: true });
 }
-console.log(`Wrote ${written.size} snapshot files to ${target}`);
+console.log(`Wrote ${String(written.size)} snapshot files to ${target}`);

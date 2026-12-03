@@ -10,6 +10,7 @@ import markdown from "@eslint/markdown";
 import prettier from "eslint-config-prettier";
 import { defineConfig, globalIgnores } from "eslint/config";
 import vue from "eslint-plugin-vue";
+import globals from "globals";
 import tseslint from "typescript-eslint";
 
 export default defineConfig(
@@ -52,6 +53,8 @@ export default defineConfig(
     ignores: ["**/*.md/**"],
     extends: [vue.configs["flat/recommended"]],
     languageOptions: {
+      // Components render in the browser; `.ts` files leave `no-undef` to TypeScript.
+      globals: globals.browser,
       parserOptions: {
         parser: tseslint.parser
       }

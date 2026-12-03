@@ -12,9 +12,17 @@ const ANY_OPEN = /^:{3,}\s*\S/;
 const CLOSE = /^:{3,}\s*$/;
 const FENCE = /^(`{3,}|~{3,})/;
 
+// markdown-it sizes its per-line arrays to the document, so a missing entry
+// means the rule read past the block it was given.
+function mark(marks: number[], line: number): number {
+  const value = marks[line];
+  if (value === undefined) throw new Error(`No markdown-it line data for line ${String(line)}`);
+  return value;
+}
+
 function lineText(state: StateBlock, line: number): string {
-  const start = state.bMarks[line] + state.tShift[line];
-  return state.src.slice(start, state.eMarks[line]);
+  const start = mark(state.bMarks, line) + mark(state.tShift, line);
+  return state.src.slice(start, mark(state.eMarks, line));
 }
 
 function styleContainer(
@@ -23,10 +31,10 @@ function styleContainer(
   endLine: number,
   silent: boolean
 ): boolean {
-  if (state.sCount[startLine] - state.blkIndent >= 4) return false;
+  if (mark(state.sCount, startLine) - state.blkIndent >= 4) return false;
 
-  const open = lineText(state, startLine).match(OPEN);
-  if (!open) return false;
+  const style = lineText(state, startLine).match(OPEN)?.[1];
+  if (!style) return false;
   if (silent) return true;
 
   // Find the matching close, counting nested `:::` containers and skipping
@@ -36,7 +44,7 @@ function styleContainer(
   let closed = false;
   let line = startLine + 1;
   for (; line < endLine; line++) {
-    if (state.sCount[line] < state.blkIndent) break;
+    if (mark(state.sCount, line) < state.blkIndent) break;
     const text = lineText(state, line);
     const marker = text.match(FENCE)?.[1];
     if (marker && (!fence || marker.startsWith(fence))) {
@@ -59,10 +67,11 @@ function styleContainer(
   if (!closed) {
     const page =
       (state.env as { relativePath?: string } | undefined)?.relativePath ?? "unknown page";
-    throw new Error(`Unclosed \`::: ${open[1]}\` container at line ${startLine + 1} of ${page}`);
+    throw new Error(
+      `Unclosed \`::: ${style}\` container at line ${String(startLine + 1)} of ${page}`
+    );
   }
 
-  const style = open[1];
   const openToken = state.push("style_container_open", "div", 1);
   openToken.block = true;
   openToken.map = [startLine, line];

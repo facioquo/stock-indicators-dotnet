@@ -54,7 +54,8 @@ export function readBuildInfo(): BuildInfo {
       commit = undefined;
     }
   }
-  return { generated: new Date().toISOString(), commit };
+  const generated = new Date().toISOString();
+  return commit ? { generated, commit } : { generated };
 }
 
 export function identityBlock({ generated, commit }: BuildInfo): string {
@@ -162,14 +163,14 @@ export function renderContainers(content: string): string {
     const marker = line.match(FENCE)?.[1];
     if (afterStyle && line.trim()) {
       afterStyle = false;
-      const nextStyle = isIndicatorStyle(line.match(/^ {0,3}:::\s*(\w+)/)?.[1].toLowerCase());
+      const nextStyle = isIndicatorStyle(line.match(/^ {0,3}:::\s*(\w+)/)?.[1]?.toLowerCase());
       if (!nextStyle && !/^#{1,6}\s/.test(line)) out.push("**All styles:**", "");
     }
     if (marker && (!fence || marker.startsWith(fence))) {
       fence = fence ? undefined : marker;
     } else if (!fence) {
       const opener = line.match(/^ {0,3}:::\s*(\w+)\s*(.*)$/);
-      const name = opener?.[1].toLowerCase();
+      const name = opener?.[1]?.toLowerCase();
       const style = isIndicatorStyle(name) ? STYLE_LABELS[name] : undefined;
       if (style) {
         out.push(`${quote}**${style}**`, quote.trimEnd());
@@ -177,8 +178,8 @@ export function renderContainers(content: string): string {
         continue;
       }
       if (opener) {
-        const alert = ALERTS[opener[1].toLowerCase()];
-        const title = opener[2].replace(/\{[^}]*\}/g, "").trim(); // drops `{no-title}`-style attributes
+        const alert = name ? ALERTS[name] : undefined;
+        const title = (opener[2] ?? "").replace(/\{[^}]*\}/g, "").trim(); // drops `{no-title}`-style attributes
         const inner = `${quote}>`;
         if (alert) out.push(`${inner} [!${alert}]`);
         if (title) out.push(`${inner} **${title}**`, inner);
@@ -221,7 +222,7 @@ export function resolveFrontmatterTemplates(
  */
 export function rewriteInternalLinks(content: string, markdownRoutes: Set<string>): string {
   const toMarkdown = (target: string): string => {
-    const [pathname, fragment] = target.split(/(?=#)/, 2);
+    const [pathname = "", fragment] = target.split(/(?=#)/, 2);
     if (!pathname.startsWith("/") || pathname.startsWith("//")) return target;
     const route = pathname.replace(/\/$/, "");
     if (!route || path.posix.extname(route)) return target;
@@ -249,10 +250,11 @@ export function parseFrontmatter(yaml: string): Record<string, string> {
   for (const line of yaml.split("\n")) {
     const entry = line.match(/^([\w-]+):\s*(.*)$/);
     if (entry) {
-      key = entry[1];
-      result[key] = /^[>|][-+]?$/.test(entry[2]) ? "" : entry[2].replace(/^(['"])(.*)\1$/, "$2");
+      const [, name = "", value = ""] = entry;
+      key = name;
+      result[key] = /^[>|][-+]?$/.test(value) ? "" : value.replace(/^(['"])(.*)\1$/, "$2");
     } else if (key && /^\s+\S/.test(line)) {
-      result[key] = `${result[key]} ${line.trim()}`.trim();
+      result[key] = `${result[key] ?? ""} ${line.trim()}`.trim();
     }
   }
   return result;
@@ -290,7 +292,7 @@ export function normalizeDocument(
  */
 export function normalizeBundle(content: string, markdownRoutes: Set<string>): string {
   const starts = [...content.matchAll(/(?:^|\n)(?=---\nurl: )/g)].map(
-    (m) => m.index! + (m[0] ? 1 : 0)
+    (m) => m.index + (m[0] ? 1 : 0)
   );
   if (!starts.length) return normalizeDocument(content, markdownRoutes);
 
@@ -316,7 +318,7 @@ export function buildSearchIndex(
   readPage: (url: string) => string
 ): SearchIndexEntry[] {
   return [...llmsTxt.matchAll(/^- \[([^\]]+)\]\((\/[^)]+\.md)\)(?:: (.*))?$/gm)].map(
-    ([, title, url, description]) => {
+    ([, title = "", url = "", description = ""]) => {
       const content = readPage(url);
       const body = content.slice(content.match(FRONTMATTER)?.[0].length ?? 0);
       const headings: string[] = [];
@@ -332,7 +334,7 @@ export function buildSearchIndex(
         .toLowerCase()
         .split(/[^\p{L}\p{N}.#+-]+/u);
       const text = [...new Set(words.filter((word) => /[\p{L}\p{N}]/u.test(word)))].join(" ");
-      return { title, url, description: description ?? "", headings, text };
+      return { title, url, description, headings, text };
     }
   );
 }

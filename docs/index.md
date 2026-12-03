@@ -134,4 +134,4 @@ The library directly targets all actively [supported .NET versions](https://dotn
 
 Special thanks to all of our community code contributors!
 
-<Contributors />
+<ContributorList />

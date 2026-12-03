@@ -3,7 +3,7 @@ import type { Theme } from "vitepress";
 import { useData } from "vitepress";
 import DefaultTheme from "vitepress/theme";
 import "./custom.scss";
-import Contributors from "../components/Contributors.vue";
+import ContributorList from "../components/ContributorList.vue";
 import ChartKey from "../components/ChartKey.vue";
 import NuGetBadge from "../components/NuGetBadge.vue";
 import StyleSwitch from "../components/StyleSwitch.vue";
@@ -98,7 +98,7 @@ export default {
       indicators: CHART_INDICATORS
     });
 
-    app.component("Contributors", Contributors);
+    app.component("ContributorList", ContributorList);
     app.component("ChartKey", ChartKey);
     app.component("StyleSwitch", StyleSwitch);
     app.component("CopyOrDownloadAsMarkdownButtons", CopyOrDownloadAsMarkdownButtons);

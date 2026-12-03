@@ -20,7 +20,9 @@ test.describe("analytics controls", () => {
   test("the build under test carries no analytics markup", () => {
     // The primary control. Passes because no test workflow sets
     // ANALYTICS_ENABLED, so config.mts injects no gtag snippet.
-    expect(() => assertBuildHasNoAnalytics(DIST)).not.toThrow();
+    expect(() => {
+      assertBuildHasNoAnalytics(DIST);
+    }).not.toThrow();
   });
 
   test("the production measurement ID appears in no built page", () => {

@@ -32,7 +32,9 @@ function sitemapPaths(): string[] {
     );
   }
 
-  const paths = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => new URL(m[1]).pathname).sort();
+  const paths = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)]
+    .map(([, loc = ""]) => new URL(loc).pathname)
+    .sort();
 
   if (paths.length === 0) {
     throw new Error(`No <loc> entries parsed from ${SITEMAP}`);
@@ -89,7 +91,7 @@ for (const path of PAGES) {
     expect(
       violations,
       violations.length
-        ? `${violations.length} accessibility violation(s) on ${path}:\n\n${formatViolations(violations)}`
+        ? `${String(violations.length)} accessibility violation(s) on ${path}:\n\n${formatViolations(violations)}`
         : ""
     ).toEqual([]);
 

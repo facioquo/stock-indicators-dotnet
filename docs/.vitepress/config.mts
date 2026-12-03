@@ -28,17 +28,20 @@ function createLlmsSidebar(
   const seenLinks = new Set<string>();
 
   const deduplicate = (item: DefaultTheme.SidebarItem): DefaultTheme.SidebarItem | undefined => {
-    const link = item.link?.split("#", 1)[0].replace(/\/$/, "");
+    const link = item.link?.split("#", 1)[0]?.replace(/\/$/, "");
     const hasNewLink = link !== undefined && !link.startsWith("http") && !seenLinks.has(link);
 
     if (hasNewLink) seenLinks.add(link);
     const items = item.items
       ?.map(deduplicate)
       .filter((child): child is DefaultTheme.SidebarItem => child !== undefined);
-    if (!hasNewLink && items?.length) return { ...item, link: undefined, items };
+    if (!hasNewLink && items?.length) {
+      const { link: _link, ...group } = item;
+      return { ...group, items };
+    }
     if (!hasNewLink) return undefined;
 
-    return { ...item, items };
+    return items ? { ...item, items } : item;
   };
 
   return sections
@@ -108,12 +111,12 @@ function guideSidebar(withStreamPages: boolean): DefaultTheme.SidebarItem[] {
             {
               text: "Stream hubs",
               link: "/guide/styles/stream",
-              items: withStreamPages
-                ? [
-                    { text: "Threading and live feeds", link: "/guide/styles/stream/threading" },
-                    { text: "Corrections and memory", link: "/guide/styles/stream/corrections" }
-                  ]
-                : undefined
+              ...(withStreamPages && {
+                items: [
+                  { text: "Threading and live feeds", link: "/guide/styles/stream/threading" },
+                  { text: "Corrections and memory", link: "/guide/styles/stream/corrections" }
+                ]
+              })
             }
           ]
         },
@@ -563,7 +566,8 @@ export default defineConfig({
         { property: "og:description", content: pageData.description || siteConfig.site.description }
       ]
     ];
-    pageData.frontmatter.head = [...(pageData.frontmatter.head ?? []), ...head];
+    const pageHead = pageData.frontmatter.head as HeadConfig[] | undefined;
+    pageData.frontmatter.head = [...(pageHead ?? []), ...head];
   },
 
   buildEnd(siteConfig) {
@@ -594,10 +598,11 @@ export default defineConfig({
       md.use(styleContainers);
 
       // name the copy control for what it copies; custom.scss shows it as a labelled button
-      const fence = md.renderer.rules.fence!;
+      const fence = md.renderer.rules.fence;
+      if (!fence) throw new Error("markdown-it has no fence renderer to wrap");
       md.renderer.rules.fence = (...args) => {
         const html = fence(...args);
-        return args[0][args[1]].info.trim() === "prompt"
+        return args[0][args[1]]?.info.trim() === "prompt"
           ? html.replace('title="Copy code"', 'title="Copy prompt" aria-label="Copy prompt"')
           : html;
       };

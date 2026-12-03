@@ -58,7 +58,9 @@ test.describe("indicator style selection", () => {
   });
 
   test("applies a saved style before the app hydrates", async ({ page }) => {
-    await page.addInitScript((key) => localStorage.setItem(key, "stream"), KEY);
+    await page.addInitScript((key) => {
+      localStorage.setItem(key, "stream");
+    }, KEY);
     // block the app bundle: only the inline head script and CSS can act
     await page.route("**/*.js", (route) => route.abort());
     await page.goto(PAGE);
@@ -68,7 +70,9 @@ test.describe("indicator style selection", () => {
   });
 
   test("falls back to Series for an unknown saved value", async ({ page }) => {
-    await page.addInitScript((key) => localStorage.setItem(key, "bogus"), KEY);
+    await page.addInitScript((key) => {
+      localStorage.setItem(key, "bogus");
+    }, KEY);
     await page.goto(PAGE);
 
     await expect(page.locator("html")).toHaveAttribute("data-indicator-style", "series");
@@ -109,7 +113,9 @@ test.describe("indicator style selection", () => {
     // wait for hydration so the click is a client-side navigation
     await page.waitForFunction(() => "__vue_app__" in (document.querySelector("#app") ?? {}));
     // another tab saves a style while no switch is mounted to hear it
-    await page.evaluate((key) => localStorage.setItem(key, "stream"), KEY);
+    await page.evaluate((key) => {
+      localStorage.setItem(key, "stream");
+    }, KEY);
     // a full page load would clear this marker, and its head script would stamp the style
     await page.evaluate(() => {
       (window as Window & { spaMarker?: boolean }).spaMarker = true;
@@ -176,7 +182,9 @@ test.describe("indicator style selection", () => {
 test.describe("style container markdown rule", () => {
   const render = async (src: string, relativePath = "indicators/test.md") => {
     const md = await createMarkdownRenderer(join(INDICATORS, ".."), {
-      config: (m) => m.use(styleContainers)
+      config: (m) => {
+        m.use(styleContainers);
+      }
     });
     return md.render(src, { relativePath });
   };

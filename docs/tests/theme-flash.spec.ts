@@ -35,7 +35,8 @@ test.describe("theme flash on load (#2169)", () => {
         () =>
           page.evaluate(() => ({
             bg: getComputedStyle(document.documentElement).backgroundColor,
-            bodyBg: getComputedStyle(document.body ?? document.documentElement).backgroundColor,
+            bodyBg: getComputedStyle(document.querySelector("body") ?? document.documentElement)
+              .backgroundColor,
             externalCssLoaded: [...document.styleSheets].some((s) => s.href),
             hasColorSchemeMeta: !!document.querySelector(
               'meta[name="color-scheme"][content="dark"]'
@@ -92,7 +93,9 @@ test.describe("theme flash on load (#2169)", () => {
   }
 
   test("explicit light preference restores light canvas and controls", async ({ page }) => {
-    await page.addInitScript((key) => localStorage.setItem(key, "light"), APPEARANCE_KEY);
+    await page.addInitScript((key) => {
+      localStorage.setItem(key, "light");
+    }, APPEARANCE_KEY);
 
     await page.goto("/", { waitUntil: "load" });
 

@@ -90,12 +90,12 @@ export default defineConfig({
   ],
 
   // The parity project reads source files only and needs no server.
-  webServer: process.env.PARITY_ONLY
-    ? undefined
-    : {
-        command: "pnpm run docs:build && pnpm run docs:preview",
-        url: "http://localhost:4173",
-        reuseExistingServer: !process.env.CI,
-        timeout: 180_000
-      }
+  ...(!process.env.PARITY_ONLY && {
+    webServer: {
+      command: "pnpm run docs:build && pnpm run docs:preview",
+      url: "http://localhost:4173",
+      reuseExistingServer: !process.env.CI,
+      timeout: 180_000
+    }
+  })
 });

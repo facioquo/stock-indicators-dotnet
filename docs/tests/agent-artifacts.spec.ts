@@ -243,20 +243,26 @@ test.describe("Markdown negotiation middleware", () => {
 
     // every negotiated route must resolve in the build output
     for (const route of ["/", "/guide/", "/utilities/", "/indicators", "/indicators/sma"]) {
-      expect(existsSync(join(DIST, markdownPath(route)!))).toBe(true);
+      const file = markdownPath(route);
+      expect(file !== undefined && existsSync(join(DIST, file)), route).toBe(true);
     }
   });
 
   test("serves Markdown when preferred and HTML otherwise", async () => {
-    const assets = async (request: Request): Promise<Response> => {
+    const assets = (request: Request): Promise<Response> => {
       const file = join(DIST, new URL(request.url).pathname);
-      return existsSync(file)
-        ? new Response(readFileSync(file, "utf8"), { headers: { "Content-Type": "text/plain" } })
-        : new Response("missing", { status: 404 });
+      return Promise.resolve(
+        existsSync(file)
+          ? new Response(readFileSync(file, "utf8"), { headers: { "Content-Type": "text/plain" } })
+          : new Response("missing", { status: 404 })
+      );
     };
     const context = (url: string, accept: string) => ({
       request: new Request(url, { headers: { Accept: accept } }),
-      next: async () => new Response("<html></html>", { headers: { "Content-Type": "text/html" } }),
+      next: () =>
+        Promise.resolve(
+          new Response("<html></html>", { headers: { "Content-Type": "text/html" } })
+        ),
       env: { ASSETS: { fetch: assets } }
     });
 
@@ -311,7 +317,7 @@ test.describe("Build output", () => {
 
       // no internal link should point at an HTML page that has a Markdown twin
       const htmlLinks = [...prose(content).matchAll(/\]\((\/[^)\s#]*)/g)]
-        .map((match) => match[1].replace(/\/$/, ""))
+        .map(([, route = ""]) => route.replace(/\/$/, ""))
         .filter((route) => route && routes.has(`${route}.md`));
       expect(htmlLinks, file).toEqual([]);
     }
@@ -392,7 +398,7 @@ test.describe("Build output", () => {
       const links = [
         ...read(file).matchAll(/https:\/\/dotnet\.stockindicators\.dev(\/[^)\s#`>]+)/g)
       ]
-        .map((match) => match[1].replace(/^\//, ""))
+        .map(([, link = ""]) => link.replace(/^\//, ""))
         .filter((link) => !link.includes("{")); // URL templates such as /indicators/{name}.md
       for (const link of links) {
         expect(existsSync(join(DIST, link)), `${file} → /${link}`).toBe(true);
@@ -404,7 +410,7 @@ test.describe("Build output", () => {
         ...body.matchAll(
           /(?:raw\.githubusercontent\.com\/facioquo\/stock-indicators-dotnet\/main|github\.com\/facioquo\/stock-indicators-dotnet\/(?:tree|blob)\/main)\/([^)\s#`>"']+)/g
         )
-      ].map((match) => match[1]);
+      ].map(([, path = ""]) => path);
       for (const path of repoLinks) {
         expect(existsSync(join(REPO_ROOT, path)), `${file} → repo ${path}`).toBe(true);
       }
@@ -460,11 +466,11 @@ test.describe("Build output", () => {
       .map((line) => line.trim().split(/\s+/));
     const sources = new Set(rules.map(([source]) => source));
     const canonical = [...read("sitemap.xml").matchAll(/<loc>([^<]+)<\/loc>/g)].map(
-      (match) => match[1].slice(SITE_URL.length) || "/"
+      ([, url = ""]) => url.slice(SITE_URL.length) || "/"
     );
 
     expect(rules.length).toBeGreaterThan(100);
-    expect(rules.filter(([, target]) => !isPage(target))).toEqual([]);
+    expect(rules.filter(([, target = ""]) => !isPage(target))).toEqual([]);
     expect(canonical.filter((route) => sources.has(route))).toEqual([]);
   });
 });

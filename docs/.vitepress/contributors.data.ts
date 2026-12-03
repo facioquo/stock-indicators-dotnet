@@ -20,11 +20,11 @@ export { data };
 function extractCoAuthorUsername(line: string): string | null {
   // Match: <12345+username@users.noreply.github.com>
   const emailMatch = line.match(/<(?:\d+\+)?([^@]+)@users\.noreply\.github\.com>/);
-  if (emailMatch) return emailMatch[1];
+  if (emailMatch?.[1]) return emailMatch[1];
 
   // Match: `@username` (standalone, not inside an email address)
   const atMatch = line.match(/(?:^|[\s:])@([a-zA-Z0-9-]+)(?:\s|$)/);
-  if (atMatch) return atMatch[1];
+  if (atMatch?.[1]) return atMatch[1];
 
   return null;
 }
@@ -59,12 +59,10 @@ export default defineLoader({
       };
 
       // Get co-authors from commit messages
-      const coAuthors = new Map<string, any>(); // username -> user data
-      let page = 1;
-      let hasMore = true;
+      const coAuthors = new Map<string, Contributor>();
 
-      while (hasMore && page <= 10) {
-        // Limit to 10 pages to avoid excessive API calls and build time
+      // Limit to 10 pages to avoid excessive API calls and build time
+      for (let page = 1; page <= 10; page++) {
         const { data: commits } = await octokit.repos.listCommits({
           owner: "facioquo",
           repo: "stock-indicators-dotnet",
@@ -72,10 +70,7 @@ export default defineLoader({
           page
         });
 
-        if (commits.length === 0) {
-          hasMore = false;
-          break;
-        }
+        if (commits.length === 0) break;
 
         for (const commit of commits) {
           const message = commit.commit.message;
@@ -96,19 +91,17 @@ export default defineLoader({
                   const { data: user } = await octokit.users.getByUsername({ username });
                   coAuthors.set(username, {
                     login: user.login,
-                    avatar_url: user.avatar_url,
-                    html_url: user.html_url,
+                    avatar: `${user.avatar_url}&s=75`,
+                    url: user.html_url,
                     contributions: 0
                   });
-                } catch (error) {
+                } catch {
                   // Silently skip users that can't be fetched
                 }
               }
             }
           }
         }
-
-        page++;
       }
 
       // Combine contributors
@@ -119,7 +112,7 @@ export default defineLoader({
         if (contributor.login && !isBotUser(contributor.login)) {
           contributorMap.set(contributor.login, {
             login: contributor.login,
-            avatar: `${contributor.avatar_url}&s=75`,
+            avatar: contributor.avatar_url ? `${contributor.avatar_url}&s=75` : "",
             url: contributor.html_url || "#",
             contributions: contributor.contributions || 0
           });
@@ -127,15 +120,8 @@ export default defineLoader({
       }
 
       // Add co-authors (if not already in the list)
-      for (const [username, userData] of coAuthors) {
-        if (!contributorMap.has(username)) {
-          contributorMap.set(username, {
-            login: userData.login,
-            avatar: `${userData.avatar_url}&s=75`,
-            url: userData.html_url || "#",
-            contributions: 0
-          });
-        }
+      for (const [username, coAuthor] of coAuthors) {
+        if (!contributorMap.has(username)) contributorMap.set(username, coAuthor);
       }
 
       // Convert to array and sort by contributions

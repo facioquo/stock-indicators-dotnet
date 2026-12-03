@@ -35,7 +35,7 @@ declare global {
 
 test("LLM index contains unique resolvable Markdown links", () => {
   const content = readFileSync(LLMS_TXT, "utf8");
-  const links = [...content.matchAll(/\]\((\/[^)#?]+\.md)\)/g)].map((match) => match[1]);
+  const links = [...content.matchAll(/\]\((\/[^)#?]+\.md)\)/g)].map(([, link = ""]) => link);
   const duplicates = links.filter((link, index) => links.indexOf(link) !== index);
   const missing = links.filter((link) => {
     const outputPath = join(DIST, link.slice(1));
@@ -118,8 +118,9 @@ test("WebMCP ignores navigator.modelContext, which the spec does not define", as
     const names: string[] = [];
     Object.defineProperty(navigator, "modelContext", {
       value: {
-        registerTool: async ({ name }: { name: string }) => {
+        registerTool: ({ name }: { name: string }) => {
           names.push(name);
+          return Promise.resolve();
         }
       },
       configurable: true
@@ -141,8 +142,9 @@ test("WebMCP exposes read-only documentation tools", async ({ page }) => {
     const tools: TestWebMcpTool[] = [];
     Object.defineProperty(document, "modelContext", {
       value: {
-        registerTool: async (tool: TestWebMcpTool) => {
+        registerTool: (tool: TestWebMcpTool) => {
           tools.push(tool);
+          return Promise.resolve();
         }
       },
       configurable: true
@@ -156,11 +158,16 @@ test("WebMCP exposes read-only documentation tools", async ({ page }) => {
 
   const result = await page.evaluate(async () => {
     const tools = window.__webMcpTools;
-    const search = tools.find((tool) => tool.name === "search_documentation")!;
-    const currentPage = tools.find((tool) => tool.name === "get_current_page_markdown")!;
-    const getPage = tools.find((tool) => tool.name === "get_documentation_page")!;
+    const toolNamed = (name: string): TestWebMcpTool => {
+      const tool = tools.find((candidate) => candidate.name === name);
+      if (!tool) throw new Error(`No WebMCP tool named ${name}`);
+      return tool;
+    };
+    const search = toolNamed("search_documentation");
+    const currentPage = toolNamed("get_current_page_markdown");
+    const getPage = toolNamed("get_documentation_page");
     const options = { signal: new AbortController().signal };
-    const originalFetch = window.fetch;
+    const originalFetch = window.fetch.bind(window);
     let cancellationPropagated = false;
     window.fetch = (input, init) => {
       cancellationPropagated = init?.signal === options.signal;
@@ -232,15 +239,15 @@ test("WebMCP exposes read-only documentation tools", async ({ page }) => {
     title: "Getting started",
     url: "http://localhost:4173/guide/getting-started.md"
   });
-  expect(result.coverageSearch.results[0].title).toBe("Bar utilities");
+  expect(result.coverageSearch.results[0]?.title).toBe("Bar utilities");
   expect(result.pages.map(({ url }) => url)).toEqual([
     "http://localhost:4173/indicators/rsi.md",
     "http://localhost:4173/indicators/rsi.md",
     "http://localhost:4173/indicators/rsi.md",
     "http://localhost:4173/guide/getting-started.md"
   ]);
-  expect(result.pages[0].title).toBe("Relative Strength Index (RSI)");
-  expect(result.pages[0].markdown).toMatch(
+  expect(result.pages[0]?.title).toBe("Relative Strength Index (RSI)");
+  expect(result.pages[0]?.markdown).toMatch(
     /^---\nurl: \/indicators\/rsi\.md\n[\s\S]*?\ncanonical: https:\/\/dotnet\.stockindicators\.dev\/indicators\/rsi\n/
   );
   const tooShortOrLong = /path must contain between 1 and 200 characters/;
@@ -263,15 +270,20 @@ test("WebMCP exposes read-only documentation tools", async ({ page }) => {
 
   await page.goto("/", { waitUntil: "domcontentloaded" });
   const homePage = await page.evaluate(async () => {
-    const tool = window.__webMcpTools.find(({ name }) => name === "get_current_page_markdown")!;
-    return tool.execute({}, { signal: new AbortController().signal }) as Promise<TestPageResult>;
+    const tool = window.__webMcpTools.find(({ name }) => name === "get_current_page_markdown");
+    if (!tool) throw new Error("No WebMCP tool named get_current_page_markdown");
+    return (await tool.execute(
+      {},
+      { signal: new AbortController().signal }
+    )) as unknown as TestPageResult;
   });
   expect(homePage.url).toBe("http://localhost:4173/llms.txt");
   expect(homePage.markdown).toContain("# Stock Indicators for .NET");
 
   await page.route("**/search-index.json", (route) => route.fulfill({ status: 503 }));
   const fetchError = await page.evaluate(async () => {
-    const tool = window.__webMcpTools.find(({ name }) => name === "search_documentation")!;
+    const tool = window.__webMcpTools.find(({ name }) => name === "search_documentation");
+    if (!tool) throw new Error("No WebMCP tool named search_documentation");
     try {
       await tool.execute({ query: "SMA" }, { signal: new AbortController().signal });
       return "";

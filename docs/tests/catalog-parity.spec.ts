@@ -67,13 +67,15 @@ for (const file of walk(join(ROOT, "src/Indicators"), ".Series.cs")) {
     String.raw`public static [^\n(=]*?\b(To\w+|${INDYMATH_METHODS.join("|")})(?:<[^>(]*>)?\s*\(\s*this\s+([^,)]+?)\s+(\w+)\s*(?:,([^)]*))?\)`,
     "g"
   );
-  for (const m of src.matchAll(re)) {
-    const params = topLevelSplit(m[4] ?? "").flatMap((p) => {
+  for (const [, method = "", subjectType = "", subject = "", rest = ""] of src.matchAll(re)) {
+    const params = topLevelSplit(rest).flatMap((p) => {
       const pm = /^(.+?)\s+(\w+)\s*(?:=\s*(.+))?$/s.exec(p);
-      return pm ? [{ type: pm[1].trim(), name: pm[2], def: pm[3]?.trim() ?? null }] : [];
+      if (!pm) return [];
+      const [, type = "", name = "", def] = pm;
+      return [{ type: type.trim(), name, def: def?.trim() ?? null }];
     });
-    params.unshift({ type: m[2].trim(), name: m[3], def: null });
-    methods.set(m[1], [...(methods.get(m[1]) ?? []), params]);
+    params.unshift({ type: subjectType.trim(), name: subject, def: null });
+    methods.set(method, [...(methods.get(method) ?? []), params]);
   }
 }
 
@@ -85,23 +87,23 @@ for (const file of walk(join(ROOT, "src/Indicators"), ".Catalog.cs")) {
   const blocks = src.split(/internal static readonly IndicatorListing /).slice(1);
   const common = new Map<string, Map<string, number>>();
   for (const block of blocks) {
-    const ident = block.split("=")[0].trim();
+    const ident = (block.split("=")[0] ?? "").trim();
     const mins = new Map<string, number>();
-    for (const m of block.matchAll(
+    for (const [, name = "", options = ""] of block.matchAll(
       /\.Add(?:Enum)?Parameter<\w+>\(\s*"(\w+)"([^;]*?)(?=\n\s*\.(?:Add|With|Build)|\n\s*;|$)/gs
     )) {
-      const min = /minimum:\s*(-?[\d.]+)/.exec(m[2]);
-      if (min) mins.set(m[1], Number(min[1]));
+      const min = /minimum:\s*(-?[\d.]+)/.exec(options)?.[1];
+      if (min !== undefined) mins.set(name, Number(min));
     }
     if (block.includes("new CatalogListingBuilder()")) {
       common.set(ident, mins);
       continue;
     }
-    const builder = /new CatalogListingBuilder\((\w+)\)/.exec(block);
-    const method = /WithMethodName\((?:typeof\(\w+\),\s*)?"(\w+)"\)/.exec(block);
-    const style = /WithStyle\(Style\.(\w+)\)/.exec(block);
-    if (builder && method && style?.[1] === "Series")
-      minimums.set(method[1], common.get(builder[1]) ?? new Map());
+    const builder = /new CatalogListingBuilder\((\w+)\)/.exec(block)?.[1];
+    const method = /WithMethodName\((?:typeof\(\w+\),\s*)?"(\w+)"\)/.exec(block)?.[1];
+    const style = /WithStyle\(Style\.(\w+)\)/.exec(block)?.[1];
+    if (builder && method && style === "Series")
+      minimums.set(method, common.get(builder) ?? new Map<string, number>());
   }
 }
 
@@ -115,13 +117,14 @@ for (const file of walk(join(ROOT, "src"), ".cs")) {
   if (!/Result\.cs$/.test(file)) continue;
   const src = stripComments(readFileSync(file, "utf8"));
   for (const m of src.matchAll(/public (?:sealed )?record (?:class )?(\w+Result)\b/g)) {
+    const [declaration, recordName = ""] = m;
     const props = new Map<string, string>();
-    const rest = src.slice(m.index! + m[0].length);
+    const rest = src.slice(m.index + declaration.length);
     const ctor = /^\s*\(([\s\S]*?)\)\s*(?::|\{|;)/.exec(rest);
     if (ctor) {
-      for (const p of topLevelSplit(ctor[1])) {
-        const pm = /^(?:\[[^\]]*\]\s*)*([\w<>?.,\[\] ]+?)\s+(\w+)\s*(?:=[\s\S]*)?$/.exec(p);
-        if (pm) props.set(pm[2], pm[1].trim());
+      for (const p of topLevelSplit(ctor[1] ?? "")) {
+        const pm = /^(?:\[[^\]]*\]\s*)*([\w<>?.,[\] ]+?)\s+(\w+)\s*(?:=[\s\S]*)?$/.exec(p);
+        if (pm?.[1] && pm[2]) props.set(pm[2], pm[1].trim());
       }
     } else {
       const open = rest.indexOf("{");
@@ -134,10 +137,12 @@ for (const file of walk(join(ROOT, "src"), ".cs")) {
           break;
         }
       }
-      for (const pm of rest.slice(open, end).matchAll(/public ([\w<>?]+) (\w+)\s*\{\s*get;/g))
-        props.set(pm[2], pm[1]);
+      for (const [, type = "", name = ""] of rest
+        .slice(open, end)
+        .matchAll(/public ([\w<>?]+) (\w+)\s*\{\s*get;/g))
+        props.set(name, type);
     }
-    records.set(m[1], props);
+    records.set(recordName, props);
   }
 }
 
@@ -160,15 +165,15 @@ for (const file of walk(join(ROOT, "src/Indicators"), ".Catalog.cs")) {
   ];
   if (calls !== matches.length)
     throw new Error(
-      `${file}: ${calls - matches.length} WithPane call(s) the parity regex cannot parse`
+      `${file}: ${String(calls - matches.length)} WithPane call(s) the parity regex cannot parse`
     );
-  for (const m of matches) {
+  for (const [, pane = "", min = "", max = "", extra = ""] of matches) {
     if (!id) throw new Error(`${file}: WithPane without a WithId`);
-    const thresholds = m[4]
+    const thresholds = extra
       .split(",")
       .filter((t) => t.trim())
       .map(Number);
-    catalogPanes.set(`${id}/${m[1]}`, { range: [num(m[2]), num(m[3])], thresholds });
+    catalogPanes.set(`${id}/${pane}`, { range: [num(min), num(max)], thresholds });
   }
 }
 
@@ -220,8 +225,9 @@ function tableAfter(lines: string[], from: number): Row[] {
       .slice(1, -1)
       .map((c) => c.trim());
     const m = /^`([^`]+)`(?:\s+or\s+`[^`]+`)?\s*(?:<br>)?\s*_?`?([^`_]*)`?_?/.exec(cells[0] ?? "");
-    if (m && !/^-+$/.test(m[1]))
-      rows.push({ name: m[1], type: m[2].trim(), text: cells.slice(1).join(" ") });
+    const [, name, type = ""] = m ?? [];
+    if (name && !/^-+$/.test(name))
+      rows.push({ name, type: type.trim(), text: cells.slice(1).join(" ") });
   }
   return rows;
 }
@@ -253,8 +259,9 @@ function minimumDrift(method: string, row: Row, type: string) {
   const catalog = minimums.get(method)?.get(row.name);
   const gt = /(greater than (?:or equal to )?|at least )`?(-?\d+)`?(?!\d|\.\d)/.exec(row.text);
   if (!gt || catalog === undefined || type !== "int") return null;
-  const inclusive = gt[1].includes("or equal to") || gt[1].startsWith("at least");
-  const documented = Number(gt[2]) + (inclusive ? 0 : 1);
+  const [, phrase = "", value = ""] = gt;
+  const inclusive = phrase.includes("or equal to") || phrase.startsWith("at least");
+  const documented = Number(value) + (inclusive ? 0 : 1);
   return documented === catalog ? null : { key: `${method}.${row.name}`, documented, catalog };
 }
 
@@ -314,7 +321,7 @@ for (const file of pages) {
     const known = new Map<string, Param>();
     for (const overload of overloads)
       for (const p of overload) known.set(p.name, known.get(p.name) ?? p);
-    const subject = overloads[0][0].name;
+    const subject = overloads[0]?.[0]?.name;
     const sig = [...known.values()].filter(
       (p) => !(p.name === subject && ["bars", "quotes", "source"].includes(p.name))
     );
@@ -332,47 +339,50 @@ for (const file of pages) {
       if (row.type && p.type.replace("?", "") !== row.type.replace("?", "")) {
         problems.push(`${method}.${row.name}: docs type ${row.type}, signature ${p.type}`);
       }
-      const stated = /Default is `?(-?\d+(?:\.\d+)?|[A-Za-z_][\w.]*)`?/.exec(row.text);
+      const stated = /Default is `?(-?\d+(?:\.\d+)?|[A-Za-z_][\w.]*)`?/.exec(row.text)?.[1];
       if (
-        stated &&
+        stated !== undefined &&
         p.def !== null &&
         p.def !== "null" &&
-        normalizeDefault(stated[1]) !== normalizeDefault(p.def)
+        normalizeDefault(stated) !== normalizeDefault(p.def)
       ) {
-        problems.push(`${method}.${row.name}: docs default ${stated[1]}, signature ${p.def}`);
+        problems.push(`${method}.${row.name}: docs default ${stated}, signature ${p.def}`);
       }
-      if (!stated && p.def !== null && p.def !== "null" && p.def !== "default") {
+      if (stated === undefined && p.def !== null && p.def !== "null" && p.def !== "default") {
         problems.push(`${method}.${row.name}: signature default ${p.def} is not stated`);
       }
       for (const name of names) {
         const drift = minimumDrift(name, row, p.type);
         if (
           drift &&
-          KNOWN_MINIMUM_DRIFT.get(drift.key) !== `${drift.documented}/${drift.catalog}`
+          KNOWN_MINIMUM_DRIFT.get(drift.key) !==
+            `${String(drift.documented)}/${String(drift.catalog)}`
         ) {
-          problems.push(`${drift.key}: docs minimum ${drift.documented}, catalog ${drift.catalog}`);
+          problems.push(
+            `${drift.key}: docs minimum ${String(drift.documented)}, catalog ${String(drift.catalog)}`
+          );
         }
       }
     }
 
     lines.forEach((line, i) => {
-      const heading = /^###\s+`?(\w+Result)\b`?/.exec(line);
-      if (!heading) return;
-      const record = records.get(heading[1]);
+      const recordName = /^###\s+`?(\w+Result)\b`?/.exec(line)?.[1];
+      if (!recordName) return;
+      const record = records.get(recordName);
       if (!record) {
-        problems.push(`${heading[1]}: no matching record found in src`);
+        problems.push(`${recordName}: no matching record found in src`);
         return;
       }
       const rows = tableAfter(lines, i);
       const names = rows.map((r) => r.name);
       for (const n of record.keys())
-        if (!names.includes(n)) problems.push(`${heading[1]}: property ${n} is not documented`);
+        if (!names.includes(n)) problems.push(`${recordName}: property ${n} is not documented`);
       for (const r of rows) {
         const declared = record.get(r.name);
         if (declared === undefined) {
-          problems.push(`${heading[1]}: documented property ${r.name} is not in the record`);
+          problems.push(`${recordName}: documented property ${r.name} is not in the record`);
         } else if (r.type && r.type !== declared) {
-          problems.push(`${heading[1]}.${r.name}: docs type ${r.type}, record ${declared}`);
+          problems.push(`${recordName}.${r.name}: docs type ${r.type}, record ${declared}`);
         }
       }
     });
@@ -393,7 +403,7 @@ test("every known minimum drift still drifts", () => {
       const types = new Map(overloads.flat().map((p) => [p.name, p.type]));
       for (const row of start < 0 ? [] : tableAfter(lines, start)) {
         const drift = minimumDrift(method, row, types.get(row.name) ?? "");
-        if (drift) observed.set(drift.key, `${drift.documented}/${drift.catalog}`);
+        if (drift) observed.set(drift.key, `${String(drift.documented)}/${String(drift.catalog)}`);
       }
     }
   }

@@ -21,8 +21,8 @@ const name = `indicator-style-${useId()}`;
   <div class="style-switch" :class="`style-switch--${props.placement}`">
     <a
       v-if="props.placement !== 'nav'"
-      class="style-switch__label"
       :id="`${name}-label`"
+      class="style-switch__label"
       :href="withBase('/guide/styles/')"
       title="Compare indicator styles"
       >Indicator style</a
