@@ -1,0 +1,34 @@
+{
+  "version": 4,
+  "targets": {
+    "net10.0": {
+      "FacioQuo.Stock.Indicators/3.1.0": {
+        "type": "package"
+      },
+      "Plain/1.0.0": {
+        "type": "project"
+      }
+    }
+  },
+  "libraries": {
+    "FacioQuo.Stock.Indicators/3.1.0": {
+      "type": "package"
+    },
+    "Plain/1.0.0": {
+      "type": "project"
+    }
+  },
+  "project": {
+    "version": "1.0.0",
+    "restore": {
+      "projectName": "Transitive",
+      "projectPath": "/repo/Transitive/Transitive.csproj",
+      "projectStyle": "PackageReference"
+    },
+    "frameworks": {
+      "net10.0": {
+        "targetAlias": "net10.0"
+      }
+    }
+  }
+}

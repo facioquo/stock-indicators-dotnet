@@ -1,0 +1,39 @@
+# Developer guidance server
+
+This folder holds `stock-indicators-guidance`, a local stdio MCP server that answers a coding agent's questions about `FacioQuo.Stock.Indicators` for the version the consumer's project restores. It runs from a build of this folder: the library package doesn't carry it, and it is never a package of its own.
+
+## How it answers
+
+- `ResolvedVersionFinder` reads each project's `obj/project.assets.json` below the path it is given and reports the library version every target framework resolves: a plain `PackageReference`, central package management, a floating version, or the library arriving through a referenced project. Restore output kept outside `obj/` is not searched, and the answer says so.
+- `LibraryGuidance` loads the resolved package's assembly into a collectible load context and calls the library's own `Catalog.ToJson`. It reads signatures, parameter text, and exceptions from the package's XML docs, and warmup notes, examples, and migration paragraphs from documentation pages in a `docs/` folder beside the server (`PackedContent`).
+- Every part of an answer names its source. A part the version lacks is reported missing, never filled from another version.
+- The server answers for whichever version a project resolves. Pages packed at another commit are never shown in that version's place: they are reported missing.
+
+## Tools
+
+| Tool | Answers |
+| ---- | ------- |
+| `get_library_version` | The version the workspace's project restores, the target frameworks it ships, and its source commit |
+| `find_indicators` | That version's catalog, one line per indicator, optionally filtered by id or name |
+| `describe_indicator` | One indicator for that version: signatures, parameters, validation, results, warmup, examples, and migration notes |
+
+The workspace is the folder the client starts the server in. Each tool takes an optional `project` below it; a path outside it is refused. The tool list is held to `tests/Guidance/Contract/tools.json`: after a deliberate change, run the tests once with `BLESS_GUIDANCE_TOOLS=1`, which rewrites that file and fails, then review the diff and run them again.
+
+## Constraints
+
+- **No public API.** Every type is internal, and the server never references the library project.
+- **Framework-dependent, untrimmed.** It targets `net10.0` with `RollForward=Major`. `Catalog.ToJson` needs reflection-based JSON, so the server is never trimmed or published as NativeAOT, and it stays out of the library's `IsAotCompatible` build.
+- **Read-only and offline.** Tools only read files below the workspace and the restored package; the server makes no network calls. Links are resolved before that check, and a project a solution lists outside the workspace is named but not read.
+- **Loading a package runs its code**, as building the project would. The package folder must hold the version restore resolved, inside NuGet's global packages folder (`NUGET_PACKAGES`, or `.nuget/packages` in the home folder). The assets file is workspace content that can name any packages folder, so every other folder is refused.
+- **stdout carries only JSON-RPC.** Logs go to stderr through `StderrLogger`, which stands in for `Microsoft.Extensions.Logging.Console` to keep the package small.
+
+## Commands
+
+```bash
+dotnet test tests/Guidance/Tests.Guidance.csproj
+
+# try a development build against a restored project
+dotnet build src/Guidance
+cd path/to/your/project
+dotnet exec path/to/src/Guidance/bin/Debug/net10.0/stock-indicators-guidance.dll
+```

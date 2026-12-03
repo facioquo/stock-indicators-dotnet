@@ -1,0 +1,92 @@
+[
+  {
+    "name": "describe_indicator",
+    "title": "Describe an indicator",
+    "description": "Describes one indicator for the library version the workspace's project restores: method signatures, parameters with defaults and ranges, validation, result properties, warmup and convergence, C# examples, and migration notes. The catalog and signatures come from the restored package; examples and notes come from the library's documentation at the commit that version was built from, when the server has that documentation. Each part names its source; a part that version lacks is reported missing.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "description": "The indicator's catalog id from find_indicators, such as \"RSI\" or \"MACD\".",
+          "type": "string"
+        },
+        "project": {
+          "description": "A project file, a .sln or .slnx file, or a folder, relative to the workspace. Defaults to the workspace. Needed only when projects there resolve different library versions.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    "annotations": {
+      "title": "Describe an indicator",
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true
+    }
+  },
+  {
+    "name": "find_indicators",
+    "title": "Find indicators",
+    "description": "Lists the indicators in the catalog of the library version the workspace's project restores: id, name, category, and the method for each style (Series, Buffer, Stream). Pass the id to describe_indicator.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "query": {
+          "description": "Keeps only indicators whose id or name contains this text, such as \"rsi\" or \"average\". Omit to list all.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        },
+        "project": {
+          "description": "A project file, a .sln or .slnx file, or a folder, relative to the workspace. Defaults to the workspace. Needed only when projects there resolve different library versions.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        }
+      }
+    },
+    "annotations": {
+      "title": "Find indicators",
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true
+    }
+  },
+  {
+    "name": "get_library_version",
+    "title": "Get the restored library version",
+    "description": "Reports the FacioQuo.Stock.Indicators version the workspace's project restores, read from obj/project.assets.json, with the target frameworks that version ships and the source commit it was built from. When nothing resolves, says what to run.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "project": {
+          "description": "A project file, a .sln or .slnx file, or a folder, relative to the workspace. Defaults to the workspace. Needed only when projects there resolve different library versions.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        }
+      }
+    },
+    "annotations": {
+      "title": "Get the restored library version",
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true
+    }
+  }
+]

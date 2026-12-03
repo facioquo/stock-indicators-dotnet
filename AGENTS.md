@@ -62,6 +62,7 @@ Read a folder's AGENTS.md before working in it:
 
 - [src/AGENTS.md](src/AGENTS.md) — implementation constraints, NaN policy, result and facade conventions
 - [src/Common/AGENTS.md](src/Common/AGENTS.md) — streaming, buffer, and catalog framework invariants
+- [src/Guidance/AGENTS.md](src/Guidance/AGENTS.md) — the developer guidance MCP server
 - [tests/AGENTS.md](tests/AGENTS.md) — test projects and commands
 - [docs/AGENTS.md](docs/AGENTS.md) — documentation site
 - [.agents/skills/AGENTS.md](.agents/skills/AGENTS.md) — skill authoring

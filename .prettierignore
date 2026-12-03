@@ -33,3 +33,6 @@ bin/
 obj/
 .agents/skills/vitepress/
 .claude/skills/
+
+# Guidance tool contract the server tests compare byte for byte
+tests/Guidance/Contract/

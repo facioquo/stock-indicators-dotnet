@@ -1,6 +1,6 @@
 # Library source
 
-This folder holds the library source. Load the matching skill from the root AGENTS.md before changing an indicator; read [Common/AGENTS.md](Common/AGENTS.md) before changing the streaming, buffer, or catalog framework.
+This folder holds the library source. Load the matching skill from the root AGENTS.md before changing an indicator; read [Common/AGENTS.md](Common/AGENTS.md) before changing the streaming, buffer, or catalog framework. `Guidance/` is the developer guidance server, a project of its own that the library never compiles in or references; read [Guidance/AGENTS.md](Guidance/AGENTS.md) before changing it.
 
 ## Technical constraints
 
