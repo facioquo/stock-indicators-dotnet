@@ -87,6 +87,7 @@ internal static partial class VersionHandoff
         start.Environment[NoHandoffVariable] = "1";
 
         using Process child = new() { StartInfo = start };
+        await log.WriteLineAsync($"Starting the guidance server for {ResolvedVersionFinder.PackageId} {version}; the first start downloads it.").ConfigureAwait(false);
 
         try
         {
@@ -104,8 +105,10 @@ internal static partial class VersionHandoff
         if (!await WaitForReadyAsync(child.StandardError, log, readyWait.Token).ConfigureAwait(false))
         {
             Stop(child);
-            await log.WriteLineAsync($"Serving here: the server for {ResolvedVersionFinder.PackageId} {version} did not start, "
-                + "so answers use this server's pages, reported missing for that version.").ConfigureAwait(false);
+            string why = readyWait.IsCancellationRequested ? $"within {readyTimeout}" : "(dnx's output is above)";
+            await log.WriteLineAsync($"Serving here: the guidance server for {ResolvedVersionFinder.PackageId} {version} did not start {why}, "
+                + "so this server answers and reports that version's documentation pages missing. Restart to retry; a finished download stays cached.")
+                .ConfigureAwait(false);
             return null;
         }
 

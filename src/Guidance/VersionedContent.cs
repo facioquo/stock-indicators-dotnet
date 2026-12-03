@@ -76,7 +76,7 @@ internal sealed class PackedContent : IVersionedContent
     /// <inheritdoc/>
     public string Origin(Uri repository, string commit) => Covers(repository, commit)
         ? "packed with this server"
-        : "not packed with this server, which carries the pages of another release";
+        : "not packed with this server, which carries another release's pages; restarting the server after a restore or upgrade loads the matching release's, where one exists";
 
     /// <summary>The packed files beside a server, or <see langword="null"/> when none are packed.</summary>
     /// <param name="folder">The server's folder, which holds <c>docs/source.json</c> when files are packed.</param>
