@@ -90,7 +90,7 @@ public sealed class GuidanceServerTests : IDisposable
 
         try
         {
-            // A copy of the server with pages packed beside it, as a library package carries it.
+            // A copy of the server with pages packed beside it, as a released server carries them.
             string source = Path.GetDirectoryName(Executable)!;
             foreach (string file in Directory.EnumerateFiles(source, "*", SearchOption.AllDirectories))
             {
@@ -121,7 +121,7 @@ public sealed class GuidanceServerTests : IDisposable
     public void Server_NeverReferencesTheLibrary()
     {
         // The server only ever loads a consumer's own restored package into a separate load context, so the library
-        // it ships in must not reach it as a reference, and neither may a hosting stack it has no use for.
+        // must not reach it as a reference, and neither may a hosting stack it has no use for.
         string[] forbidden = ["FacioQuo.Stock.Indicators", "ModelContextProtocol.AspNetCore"];
         HashSet<string> seen = new(StringComparer.OrdinalIgnoreCase);
         Queue<AssemblyName> pending = new([typeof(GuidanceTools).Assembly.GetName()]);
