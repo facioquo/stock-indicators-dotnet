@@ -1,0 +1,44 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The developer guidance MCP server that ships inside the FacioQuo.Stock.Indicators package under mcp/.
+    Indicators.csproj publishes it there when it packs. It never references the library: it loads the
+    package a consuming project restores, so it adds no dependency to the library package.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <!-- The oldest runtime a library consumer is sure to have; RollForward lets a newer major runtime run it. -->
+    <TargetFramework>net10.0</TargetFramework>
+    <RollForward>Major</RollForward>
+    <LangVersion>latest</LangVersion>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AssemblyName>stock-indicators-guidance</AssemblyName>
+    <RootNamespace>FacioQuo.Stock.Indicators.Guidance</RootNamespace>
+    <IsPackable>false</IsPackable>
+
+    <EnableNETAnalyzers>true</EnableNETAnalyzers>
+    <AnalysisLevel>latest</AnalysisLevel>
+    <AnalysisMode>AllEnabledByDefault</AnalysisMode>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+
+    <NuGetAudit>true</NuGetAudit>
+    <NuGetAuditMode>all</NuGetAuditMode>
+    <NuGetAuditLevel>low</NuGetAuditLevel>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="ModelContextProtocol.Core" />
+    <PackageReference Include="Roslynator.Analyzers" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Tests.Guidance" />
+  </ItemGroup>
+
+  <!-- Set when Indicators.csproj packs the server, so it answers only for the library version it ships in. -->
+  <ItemGroup Condition="'$(ShippedInLibraryVersion)' != ''">
+    <AssemblyMetadata Include="ShippedInLibraryVersion" Value="$(ShippedInLibraryVersion)" />
+  </ItemGroup>
+
+</Project>

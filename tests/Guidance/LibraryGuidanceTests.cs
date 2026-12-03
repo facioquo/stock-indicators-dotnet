@@ -1,0 +1,432 @@
+using System.Reflection;
+
+namespace FacioQuo.Stock.Indicators.Guidance.Tests;
+
+/// <summary>Loads the two real library versions the test project downloads, once for every test.</summary>
+public sealed class TwoVersions : IDisposable
+{
+    internal const string OldCommit = "80a1e9813da711e8f2e9e918c362060a78ab3102";
+    internal const string NewCommit = "246bedbc24977e8de8d997e287791cd1403a438a";
+
+    internal const string Page = """
+        # Relative Strength Index (RSI)
+
+        ```csharp
+        // C# usage syntax
+        IReadOnlyList<RsiResult> results =
+          bars.ToRsi(lookbackPeriods);
+        ```
+
+        ### Historical price bars requirements
+
+        You must have at least `N+100` periods of `bars`.
+
+        ## Response
+
+        ::: warning 🚩 ⚞ Convergence warning
+        The first `10×N` periods will have decreasing magnitude.
+        :::
+        """;
+
+    internal const string Guide = """
+        # Migration from v2 to v3
+
+        ### Removed features
+
+        The `ToStoch` hub factory is gone.
+
+        ### Unrelated
+
+        Nothing about the oscillator here.
+        """;
+
+    public TwoVersions()
+    {
+        // Pages exist only where a test says so; every other read comes back absent.
+        Content.Add(OldCommit, "docs/indicators/rsi.md", Page);
+        Content.Add(OldCommit, "docs/indicators/stoch.md", "```csharp\nold.ToStoch();\n```");
+        Content.Add(NewCommit, "docs/indicators/stoch.md", "```csharp\nnew.ToStoch();\n```");
+        Content.Add(OldCommit, "docs/migration/v3.md", Guide);
+        Content.Add(NewCommit, "docs/indicators/indy-math.md", "```csharp\nbars.Plus(2);\n```");
+
+        Old = LibraryGuidance.Load(LibraryPackage.Open(PackageFolder("3.0.4")), Content);
+        New = LibraryGuidance.Load(LibraryPackage.Open(PackageFolder("3.1.0")), Content);
+    }
+
+    internal FakeContent Content { get; } = new();
+
+    internal LibraryGuidance Old { get; }
+
+    internal LibraryGuidance New { get; }
+
+    internal static string PackageFolder(string version) =>
+        Path.Combine(PackageRoot, "facioquo.stock.indicators", version);
+
+    internal static string PackageRoot =>
+        typeof(TwoVersions).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
+            .Single(a => a.Key == "NuGetPackageRoot").Value!;
+
+    public void Dispose()
+    {
+        Old.Dispose();
+        New.Dispose();
+    }
+}
+
+/// <summary>Serves repository files from memory and records every read.</summary>
+internal sealed class FakeContent : IVersionedContent
+{
+    private readonly Dictionary<(string Commit, string Path), string> _files = [];
+
+    public string Origin => "served by the test";
+
+    internal List<(string Commit, string Path)> Reads { get; } = [];
+
+    internal void Add(string commit, string path, string text) => _files[(commit, path)] = text;
+
+    public Task<VersionedFile> GetAsync(Uri repository, string commit, string path, CancellationToken cancellationToken)
+    {
+        lock (Reads)
+        {
+            Reads.Add((commit, path));
+        }
+
+        return Task.FromResult(_files.TryGetValue((commit, path), out string? text)
+            ? new VersionedFile(ContentState.Found, text)
+            : new VersionedFile(ContentState.Absent));
+    }
+}
+
+// Serves a fixed outcome per path; any other path is absent.
+internal sealed class ScriptedContent(Dictionary<string, VersionedFile> files) : IVersionedContent
+{
+    public string Origin => "served by the test";
+
+    public Task<VersionedFile> GetAsync(Uri repository, string commit, string path, CancellationToken cancellationToken) =>
+        Task.FromResult(files.GetValueOrDefault(path) ?? new VersionedFile(ContentState.Absent));
+}
+
+/// <summary>Fails every read until told to recover, then serves one page; counts reads.</summary>
+internal sealed class FlakyContent : IVersionedContent
+{
+    private int _reads;
+
+    public string Origin => "served by the test";
+
+    internal bool Recovered { get; set; }
+
+    internal int Reads => _reads;
+
+    internal TaskCompletionSource? Gate { get; set; }
+
+    public async Task<VersionedFile> GetAsync(Uri repository, string commit, string path, CancellationToken cancellationToken)
+    {
+        Interlocked.Increment(ref _reads);
+
+        if (Gate is { } gate)
+        {
+            await gate.Task.ConfigureAwait(false);
+        }
+
+        return !Recovered ? new VersionedFile(ContentState.Unreadable)
+            : path == "docs/indicators/rsi.md" ? new VersionedFile(ContentState.Found, "```csharp\nbars.ToRsi();\n```")
+            : new VersionedFile(ContentState.Absent);
+    }
+}
+
+[TestClass]
+public sealed class LibraryGuidanceTests
+{
+    private static TwoVersions Versions { get; set; } = null!;
+
+    public TestContext TestContext { get; set; } = null!;
+
+    [ClassInitialize]
+    public static void LoadVersions(TestContext _) => Versions = new TwoVersions();
+
+    [ClassCleanup]
+    public static void UnloadVersions() => Versions.Dispose();
+
+    [TestMethod]
+    public void Overview_NamesEachVersionsOwnTargetFrameworksAndCommit()
+    {
+        Assert.Contains("3.0.4 ships libraries for net8.0, net9.0, net10.0", Versions.Old.Overview, StringComparison.Ordinal);
+        Assert.Contains("facioquo/stock-indicators-dotnet@80a1e98", Versions.Old.Overview, StringComparison.Ordinal);
+        Assert.Contains("3.1.0 ships libraries for net10.0, net11.0", Versions.New.Overview, StringComparison.Ordinal);
+        Assert.Contains("facioquo/stock-indicators-dotnet@246bedb", Versions.New.Overview, StringComparison.Ordinal);
+    }
+
+    [TestMethod]
+    [DataRow("PLUS-SERIES")]
+    [DataRow("MINUS-SERIES")]
+    [DataRow("TIMES-SERIES")]
+    [DataRow("DIVIDED-BY-SERIES")]
+    [DataRow("MAX-WITH")]
+    [DataRow("MIN-WITH")]
+    public async Task TwoSeriesIndyMathIds_AreOnlyIn310(string id)
+    {
+        Assert.DoesNotContain(id, Versions.Old.IndicatorIds);
+        Assert.Contains(id, Versions.New.IndicatorIds);
+
+        IndicatorGuidance old = await Versions.Old.DescribeAsync(id, TestContext.CancellationToken).ConfigureAwait(false);
+
+        GuidanceSection missing = Assert.ContainsSingle(old.Sections);
+        Assert.IsTrue(missing.IsMissing);
+        Assert.Contains($"has no indicator with id {id}", old.Markdown, StringComparison.Ordinal);
+        Assert.Contains("No other version's content is used", old.Markdown, StringComparison.Ordinal);
+    }
+
+    [TestMethod]
+    public async Task DescribeAsync_TwoSeriesPlus_ReadsTheSeriesOverloadOnly()
+    {
+        IndicatorGuidance plus = await Versions.New.DescribeAsync("PLUS-SERIES", TestContext.CancellationToken).ConfigureAwait(false);
+
+        string methods = plus["Methods"].Text!;
+        Assert.Contains("Series: `IReadOnlyList<MathResult> Plus(this IReadOnlyList<IReusable> basisSource, IReadOnlyList<IReusable> otherSource)`", methods, StringComparison.Ordinal);
+        Assert.DoesNotContain("double", methods, StringComparison.Ordinal);
+        Assert.DoesNotContain("lookback", plus["Validation"].Text!, StringComparison.Ordinal);
+    }
+
+    [TestMethod]
+    public async Task DescribeAsync_CatalogNameAndCategory_DifferBetweenVersions()
+    {
+        IndicatorGuidance old = await Versions.Old.DescribeAsync("CORR", TestContext.CancellationToken).ConfigureAwait(false);
+        IndicatorGuidance current = await Versions.New.DescribeAsync("CORR", TestContext.CancellationToken).ConfigureAwait(false);
+
+        Assert.StartsWith("Correlation, category Oscillator,", old["Indicator"].Text, StringComparison.Ordinal);
+        Assert.StartsWith("Correlation Coefficient, category PriceCharacteristic,", current["Indicator"].Text, StringComparison.Ordinal);
+        Assert.Contains("3.0.4 catalog", old["Indicator"].Source, StringComparison.Ordinal);
+        Assert.Contains("3.1.0 catalog", current["Indicator"].Source, StringComparison.Ordinal);
+    }
+
+    [TestMethod]
+    public async Task DescribeAsync_Rsi_AnswersFromThePackagesCatalogAndXmlDocs()
+    {
+        IndicatorGuidance rsi = await Versions.New.DescribeAsync("rsi", TestContext.CancellationToken).ConfigureAwait(false);
+
+        Assert.AreEqual("RSI", rsi.Id);
+        Assert.Contains("`IReadOnlyList<RsiResult> ToRsi(this IReadOnlyList<IReusable> source, int lookbackPeriods = 14)`", rsi["Methods"].Text!, StringComparison.Ordinal);
+        Assert.Contains("`lookbackPeriods` (Int32), default 14, range 1 to 250: Number of periods", rsi["Parameters"].Text!, StringComparison.Ordinal);
+        Assert.Contains("`ArgumentOutOfRangeException`: Thrown when the lookback periods are less than 1.", rsi["Validation"].Text!, StringComparison.Ordinal);
+        Assert.Contains("- `Rsi` (RSI): RSI value.", rsi["Results"].Text!, StringComparison.Ordinal);
+        Assert.Contains($"lib/{Versions.New.Framework}/FacioQuo.Stock.Indicators.xml", rsi["Results"].Source, StringComparison.Ordinal);
+    }
+
+    [TestMethod]
+    public async Task DescribeAsync_DocsPages_ComeFromEachVersionsOwnCommit()
+    {
+        IndicatorGuidance old = await Versions.Old.DescribeAsync("STOCH", TestContext.CancellationToken).ConfigureAwait(false);
+        IndicatorGuidance current = await Versions.New.DescribeAsync("STOCH", TestContext.CancellationToken).ConfigureAwait(false);
+
+        Assert.AreEqual("```csharp\nold.ToStoch();\n```", old["Examples"].Text);
+        Assert.AreEqual("docs/indicators/stoch.md at facioquo/stock-indicators-dotnet@80a1e98, the commit FacioQuo.Stock.Indicators 3.0.4 was built from, served by the test", old["Examples"].Source);
+        Assert.AreEqual("```csharp\nnew.ToStoch();\n```", current["Examples"].Text);
+        Assert.Contains("From \"Removed features\":\n\nThe `ToStoch` hub factory is gone.", old["Migration notes"].Text!, StringComparison.Ordinal);
+        Assert.DoesNotContain("Unrelated", old["Migration notes"].Text!, StringComparison.Ordinal);
+
+        // 3.1.0's commit has no migration guide here; 3.0.4's is not used in its place.
+        Assert.IsTrue(current["Migration notes"].IsMissing);
+        Assert.Contains("docs/migration/v3.md at facioquo/stock-indicators-dotnet@246bedb", current["Migration notes"].Source, StringComparison.Ordinal);
+    }
+
+    [TestMethod]
+    public async Task DescribeAsync_PageOnlyAtAnotherVersionsCommit_IsMissing()
+    {
+        IndicatorGuidance old = await Versions.Old.DescribeAsync("RSI", TestContext.CancellationToken).ConfigureAwait(false);
+        IndicatorGuidance current = await Versions.New.DescribeAsync("RSI", TestContext.CancellationToken).ConfigureAwait(false);
+
+        Assert.Contains("bars.ToRsi(lookbackPeriods);", old["Examples"].Text!, StringComparison.Ordinal);
+        Assert.Contains("You must have at least `N+100` periods", old["Warmup and convergence"].Text!, StringComparison.Ordinal);
+        Assert.Contains("Convergence warning", old["Warmup and convergence"].Text!, StringComparison.Ordinal);
+        Assert.DoesNotContain("## Response", old["Warmup and convergence"].Text!, StringComparison.Ordinal);
+
+        Assert.IsTrue(current["Examples"].IsMissing);
+        Assert.IsTrue(current["Warmup and convergence"].IsMissing);
+        Assert.Contains("## Examples\n\nMissing from this version's source below. No other version's content is used in its place.\n\nSource: docs/indicators/rsi.md at facioquo/stock-indicators-dotnet@246bedb", current.Markdown, StringComparison.Ordinal);
+        Assert.Contains((TwoVersions.NewCommit, "docs/indicators/rsi.md"), Versions.Content.Reads);
+    }
+
+    [TestMethod]
+    public async Task DescribeAsync_PageNamedAfterDeclaringType_IsFound()
+    {
+        IndicatorGuidance plus = await Versions.New.DescribeAsync("PLUS", TestContext.CancellationToken).ConfigureAwait(false);
+
+        Assert.AreEqual("```csharp\nbars.Plus(2);\n```", plus["Examples"].Text);
+        Assert.StartsWith("docs/indicators/indy-math.md at ", plus["Examples"].Source, StringComparison.Ordinal);
+    }
+
+    [TestMethod]
+    public async Task DescribeAsync_EnumDefault_NamesTheMember()
+    {
+        IndicatorGuidance renko = await Versions.New.DescribeAsync("RENKO-ATR", TestContext.CancellationToken).ConfigureAwait(false);
+
+        Assert.Contains("`endType` (enum), default 0 (Close), options 0 = Close, 1 = HighLow", renko["Parameters"].Text!, StringComparison.Ordinal);
+    }
+
+    [TestMethod]
+    public async Task DescribeAsync_UnreadableSource_SaysUnreadAndRetriesNextTime()
+    {
+        FlakyContent content = new();
+        using LibraryGuidance guidance = LibraryGuidance.Load(LibraryPackage.Open(TwoVersions.PackageFolder("3.1.0")), content);
+
+        IndicatorGuidance offline = await guidance.DescribeAsync("RSI", TestContext.CancellationToken).ConfigureAwait(false);
+
+        Assert.Contains(" ToRsi(this ", offline["Methods"].Text!, StringComparison.Ordinal);
+        Assert.IsFalse(offline["Parameters"].IsMissing);
+        Assert.IsTrue(offline["Examples"].Unreadable);
+        Assert.IsFalse(offline["Examples"].IsMissing);
+        Assert.IsTrue(offline["Migration notes"].Unreadable);
+        Assert.Contains("## Examples\n\nThe source below could not be read, so this part is unknown", offline.Markdown, StringComparison.Ordinal);
+
+        content.Recovered = true;
+        IndicatorGuidance online = await guidance.DescribeAsync("RSI", TestContext.CancellationToken).ConfigureAwait(false);
+
+        Assert.AreEqual("```csharp\nbars.ToRsi();\n```", online["Examples"].Text);
+        Assert.IsTrue(online["Migration notes"].IsMissing);
+    }
+
+    [TestMethod]
+    public async Task DescribeAsync_OneCallerCancels_OtherCallerStillGetsTheRead()
+    {
+        FlakyContent content = new() { Recovered = true, Gate = new TaskCompletionSource() };
+        using LibraryGuidance guidance = LibraryGuidance.Load(LibraryPackage.Open(TwoVersions.PackageFolder("3.1.0")), content);
+        using CancellationTokenSource cancel = new();
+
+        Task<IndicatorGuidance> cancelled = guidance.DescribeAsync("RSI", cancel.Token);
+        Task<IndicatorGuidance> waiting = guidance.DescribeAsync("RSI", TestContext.CancellationToken);
+        await cancel.CancelAsync().ConfigureAwait(false);
+        content.Gate.SetResult();
+
+        await Assert.ThrowsAsync<OperationCanceledException>(() => cancelled).ConfigureAwait(false);
+        Assert.AreEqual("```csharp\nbars.ToRsi();\n```", (await waiting.ConfigureAwait(false))["Examples"].Text);
+
+        // One shared read per file: the RSI page and the migration guide.
+        Assert.AreEqual(2, content.Reads);
+    }
+
+    [TestMethod]
+    public async Task DescribeAsync_OnlyCallerCancelledAndReadFailed_NextAskReadsAgain()
+    {
+        FlakyContent content = new() { Gate = new TaskCompletionSource() };
+        using LibraryGuidance guidance = LibraryGuidance.Load(LibraryPackage.Open(TwoVersions.PackageFolder("3.1.0")), content);
+        using CancellationTokenSource cancel = new();
+
+        Task<IndicatorGuidance> cancelled = guidance.DescribeAsync("RSI", cancel.Token);
+        await cancel.CancelAsync().ConfigureAwait(false);
+        await Assert.ThrowsAsync<OperationCanceledException>(() => cancelled).ConfigureAwait(false);
+        content.Gate.SetResult();
+        content.Recovered = true;
+
+        IndicatorGuidance next = await guidance.DescribeAsync("RSI", TestContext.CancellationToken).ConfigureAwait(false);
+
+        Assert.AreEqual("```csharp\nbars.ToRsi();\n```", next["Examples"].Text);
+    }
+
+    [TestMethod]
+    public async Task DescribeAsync_FirstPageCandidateUnreadable_DoesNotShowTheNext()
+    {
+        ScriptedContent content = new(new Dictionary<string, VersionedFile>(StringComparer.Ordinal) {
+            ["docs/indicators/plus.md"] = new(ContentState.Unreadable),
+            ["docs/indicators/indy-math.md"] = new(ContentState.Found, "```csharp\nbars.Plus(2);\n```"),
+        });
+        using LibraryGuidance guidance = LibraryGuidance.Load(LibraryPackage.Open(TwoVersions.PackageFolder("3.1.0")), content);
+
+        IndicatorGuidance plus = await guidance.DescribeAsync("PLUS-SERIES", TestContext.CancellationToken).ConfigureAwait(false);
+
+        Assert.IsTrue(plus["Examples"].Unreadable);
+        Assert.IsNull(plus["Examples"].Text);
+        Assert.StartsWith("docs/indicators/plus.md at ", plus["Examples"].Source, StringComparison.Ordinal);
+    }
+
+    [TestMethod]
+    public async Task DescribeAsync_LaterPageCandidateUnreadable_NamesThatCandidate()
+    {
+        ScriptedContent content = new(new Dictionary<string, VersionedFile>(StringComparer.Ordinal) {
+            ["docs/indicators/indy-math.md"] = new(ContentState.Unreadable),
+        });
+        using LibraryGuidance guidance = LibraryGuidance.Load(LibraryPackage.Open(TwoVersions.PackageFolder("3.1.0")), content);
+
+        IndicatorGuidance plus = await guidance.DescribeAsync("PLUS-SERIES", TestContext.CancellationToken).ConfigureAwait(false);
+
+        Assert.IsTrue(plus["Examples"].Unreadable);
+        Assert.StartsWith("docs/indicators/indy-math.md at ", plus["Examples"].Source, StringComparison.Ordinal);
+    }
+
+    [TestMethod]
+    public async Task DescribeAsync_PageWithoutWarmupOrMigrationMention_SaysWhatWasChecked()
+    {
+        IndicatorGuidance old = await Versions.Old.DescribeAsync("STOCH", TestContext.CancellationToken).ConfigureAwait(false);
+        IndicatorGuidance rsi = await Versions.Old.DescribeAsync("RSI", TestContext.CancellationToken).ConfigureAwait(false);
+
+        Assert.AreEqual("The page has no \"Historical price bars requirements\" section and no convergence note.", old["Warmup and convergence"].Text);
+        Assert.AreEqual("No paragraph of the v3 migration guide names any of `RSI`, `ToRsi`, `Rsi`, `/indicators/rsi`.", rsi["Migration notes"].Text);
+    }
+
+    [TestMethod]
+    public void Load_PreferredFrameworkThisRuntimeCannotLoad_UsesNewestItCan()
+    {
+        using LibraryGuidance guidance = LibraryGuidance.Load(LibraryPackage.Open(TwoVersions.PackageFolder("3.1.0")), Versions.Content, "net99.0");
+
+        Assert.AreEqual($"net{Environment.Version.Major}.0", guidance.Framework);
+    }
+
+    [TestMethod]
+    public void Load_OnlyNonNetFrameworks_IsNotSupported()
+    {
+        LibraryPackage package = new(TwoVersions.PackageFolder("3.1.0"), "3.1.0", ["netstandard2.0", "net48", "net10.0-windows7.0"], null, null);
+
+        NotSupportedException error = Assert.ThrowsExactly<NotSupportedException>(() => LibraryGuidance.Load(package, Versions.Content, "netstandard2.0"));
+
+        Assert.Contains("can load none of them", error.Message, StringComparison.Ordinal);
+    }
+
+    [TestMethod]
+    public void Load_ResolvedTargetWhoseFolderHoldsAnotherVersion_Throws()
+    {
+        TargetResolution target = new("net10.0", "3.1.0", "[3.1.0, )", CentrallyManaged: false, TwoVersions.PackageFolder("3.0.4"));
+
+        InvalidOperationException error = Assert.ThrowsExactly<InvalidOperationException>(() => LibraryGuidance.Load(target, Versions.Content));
+
+        Assert.Contains("holds FacioQuo.Stock.Indicators 3.0.4, not the resolved 3.1.0", error.Message, StringComparison.Ordinal);
+    }
+
+    [TestMethod]
+    public void ListIndicators_Query_NarrowsToMatchingIds()
+    {
+        string list = Versions.New.ListIndicators("stoch");
+
+        Assert.Contains("- STOCH: Stochastic Oscillator", list, StringComparison.Ordinal);
+        Assert.Contains("- STOCH-RSI:", list, StringComparison.Ordinal);
+        Assert.DoesNotContain("- RSI:", list, StringComparison.Ordinal);
+        Assert.Contains($"Source: FacioQuo.Stock.Indicators 3.1.0 catalog (lib/{Versions.New.Framework}/FacioQuo.Stock.Indicators.dll)", list, StringComparison.Ordinal);
+    }
+
+    [TestMethod]
+    public void Load_TargetFrameworkThisRuntimeCanLoad_ReadsThatFramework()
+    {
+        using LibraryGuidance net8 = LibraryGuidance.Load(LibraryPackage.Open(TwoVersions.PackageFolder("3.0.4")), Versions.Content, "net8.0");
+
+        Assert.AreEqual("net8.0", net8.Framework);
+        Assert.AreEqual("net10.0", Versions.Old.Framework);
+    }
+
+    [TestMethod]
+    public void Load_ResolvedTargetWithPackageFolder_LoadsThatVersion()
+    {
+        TargetResolution target = new("net10.0", "3.1.0", "[3.1.0, )", CentrallyManaged: false, TwoVersions.PackageFolder("3.1.0"));
+
+        using LibraryGuidance guidance = LibraryGuidance.Load(target, Versions.Content);
+
+        Assert.AreEqual("3.1.0", guidance.Package.Version);
+    }
+
+    [TestMethod]
+    public void Load_ResolvedTargetWithoutPackageFolder_SaysToRestore()
+    {
+        TargetResolution target = new("net10.0", "3.1.0", "[3.1.0, )", CentrallyManaged: false);
+
+        InvalidOperationException error = Assert.ThrowsExactly<InvalidOperationException>(() => LibraryGuidance.Load(target, Versions.Content));
+
+        Assert.Contains("dotnet restore", error.Message, StringComparison.Ordinal);
+    }
+}

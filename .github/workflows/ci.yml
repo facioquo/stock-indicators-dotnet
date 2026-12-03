@@ -127,6 +127,15 @@ jobs:
           --coverage
           --coverage-output-format cobertura
 
+      - name: Test guidance server
+        run: >
+          dotnet test tests/Guidance/Tests.Guidance.csproj
+          --configuration Release
+          --timeout 10m
+          --results-directory ./test-results/unit/guidance
+          --verbosity normal
+          --report-trx
+
       - name: Post unit test results
         uses: dorny/test-reporter@v3
         if: ${{ !cancelled() }}
