@@ -77,17 +77,17 @@ Detailed `bars` requirements for each of the [`MaType` enum options](#matype-enu
 
 These are the supported moving average types:
 
-| enum value    | moving average                                        |
+| enum value | moving average |
 | ------------- | ----------------------------------------------------- |
-| `MaType.ALMA` | [Arnaud Legoux Moving Average](/indicators/alma)      |
+| `MaType.ALMA` | [Arnaud Legoux Moving Average](/indicators/alma) |
 | `MaType.DEMA` | [Double Exponential Moving Average](/indicators/dema) |
-| `MaType.EPMA` | [Endpoint Moving Average](/indicators/epma)           |
-| `MaType.EMA`  | [Exponential Moving Average](/indicators/ema)         |
-| `MaType.HMA`  | [Hull Moving Average](/indicators/hma)                |
-| `MaType.SMA`  | [Simple Moving Average](/indicators/sma) (default)    |
-| `MaType.SMMA` | [Smoothed Moving Average](/indicators/smma)           |
+| `MaType.EPMA` | [Endpoint Moving Average](/indicators/epma) |
+| `MaType.EMA` | [Exponential Moving Average](/indicators/ema) |
+| `MaType.HMA` | [Hull Moving Average](/indicators/hma) |
+| `MaType.SMA` | [Simple Moving Average](/indicators/sma) (default) |
+| `MaType.SMMA` | [Smoothed Moving Average](/indicators/smma) |
 | `MaType.TEMA` | [Triple Exponential Moving Average](/indicators/tema) |
-| `MaType.WMA`  | [Weighted Moving Average](/indicators/wma)            |
+| `MaType.WMA` | [Weighted Moving Average](/indicators/wma) |
 
 ::: warning 🚩 ALMA parameters
 For ALMA, default values are used for `offset` and `sigma`.

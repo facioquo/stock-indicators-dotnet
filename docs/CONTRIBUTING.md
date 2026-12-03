@@ -205,12 +205,12 @@ If you want to contribute administratively, do code reviews, or provide general 
 
 We use [GitVersion](https://gitversion.net) for automated [semantic versioning](https://semver.org). Version numbers are automatically generated based on branch names, commit messages, and Git history.
 
-| Component | Format    | Description |
+| Component | Format | Description |
 | --------- | --------- | ----------- |
-| Major     | `x.-.-`   | Breaking changes. Use `+semver: major` in commit message. |
-| Minor     | `-.x.-`   | New features, backward compatible. Use `+semver: minor` in commit message. |
-| Patch     | `-.-.x`   | Bug fixes, documentation. Use `+semver: patch` (or default auto-increment). |
-| Suffix    | `-label.N` | Pre-release identifier. Automatically set based on branch and build type. |
+| Major | `x.-.-` | Breaking changes. Use `+semver: major` in commit message. |
+| Minor | `-.x.-` | New features, backward compatible. Use `+semver: minor` in commit message. |
+| Patch | `-.-.x` | Bug fixes, documentation. Use `+semver: patch` (or default auto-increment). |
+| Suffix | `-label.N` | Pre-release identifier. Automatically set based on branch and build type. |
 
 ### Branch-based versioning
 

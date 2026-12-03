@@ -83,10 +83,10 @@ You must have at least `N+S` periods of `bars` to cover the [warmup and converge
 
 These are the supported moving average types:
 
-| enum value    | moving average                                        |
+| enum value | moving average |
 | ------------- | ----------------------------------------------------- |
-| `MaType.SMA`  | [Simple Moving Average](/indicators/sma) (default)    |
-| `MaType.SMMA` | [Smoothed Moving Average](/indicators/smma)           |
+| `MaType.SMA` | [Simple Moving Average](/indicators/sma) (default) |
+| `MaType.SMMA` | [Smoothed Moving Average](/indicators/smma) |
 
 ## Response
 
