@@ -9,25 +9,11 @@ A local [MCP](https://modelcontextprotocol.io) server that lets your coding agen
 
 ## Add it to your agent
 
-Add an entry to your client's MCP configuration in your repository root. For Claude Code, that is `.mcp.json`:
+Add it to `.mcp.json` in your repository root, which Claude Code, GitHub Copilot in VS Code, and the GitHub Copilot CLI all read:
 
 ```json
 {
   "mcpServers": {
-    "stock-indicators-guidance": {
-      "type": "stdio",
-      "command": "dnx",
-      "args": ["--yes", "FacioQuo.Stock.Indicators.Guidance"]
-    }
-  }
-}
-```
-
-For VS Code, use `.vscode/mcp.json`:
-
-```json
-{
-  "servers": {
     "stock-indicators-guidance": {
       "type": "stdio",
       "command": "dnx",

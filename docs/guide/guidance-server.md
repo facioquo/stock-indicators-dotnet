@@ -13,11 +13,9 @@ The server is a .NET tool package of its own, released with the library at the s
 
 ## Add it to your agent
 
-The server needs the .NET 10 SDK or later, whose `dnx` command downloads and runs a .NET tool without installing it. Add an entry to your client's MCP configuration at your repository root:
+The server needs the .NET 10 SDK or later, whose `dnx` command downloads and runs a .NET tool without installing it. Add it to `.mcp.json` at your repository root, which Claude Code, GitHub Copilot in VS Code, and the GitHub Copilot CLI all read:
 
-::: code-group
-
-```json [Claude Code (.mcp.json)]
+```json
 {
   "mcpServers": {
     "stock-indicators-guidance": {
@@ -28,20 +26,6 @@ The server needs the .NET 10 SDK or later, whose `dnx` command downloads and run
   }
 }
 ```
-
-```json [VS Code (.vscode/mcp.json)]
-{
-  "servers": {
-    "stock-indicators-guidance": {
-      "type": "stdio",
-      "command": "dnx",
-      "args": ["--yes", "FacioQuo.Stock.Indicators.Guidance"]
-    }
-  }
-}
-```
-
-:::
 
 Other MCP clients take the same command and arguments. Start the server in your repository root: it reads only the projects below the folder it starts in, so a client with a user-level configuration needs a working-folder setting such as `cwd`.
 
