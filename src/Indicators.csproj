@@ -47,7 +47,7 @@
 
     <IsAotCompatible>true</IsAotCompatible>
 
-    <!-- Guidance/ is the guidance server's own project, never compiled into the library. -->
+    <!-- Guidance/ is the guidance server's own project, packed as its own tool package rather than compiled in. -->
     <DefaultItemExcludes>$(DefaultItemExcludes);Guidance/**</DefaultItemExcludes>
 
   </PropertyGroup>
@@ -81,5 +81,27 @@
   <ItemGroup>
     <AdditionalFiles Include="CodeMetricsConfig.txt" />
   </ItemGroup>
+
+  <!--
+    Packing the library also packs the developer guidance server, FacioQuo.Stock.Indicators.Guidance, at the same
+    version into the same folder, so one release publishes both and each library version has its own server.
+    The server never references the library and adds nothing to this package. PackGuidanceTool=false skips it.
+  -->
+  <Target Name="PackGuidanceTool" AfterTargets="Pack" Condition="'$(PackGuidanceTool)' != 'false'">
+    <PropertyGroup>
+      <_GuidanceVersion>$(PackageVersion)</_GuidanceVersion>
+      <_GuidanceVersion Condition="'$(_GuidanceVersion)' == ''">$(Version)</_GuidanceVersion>
+    </PropertyGroup>
+
+    <!-- Restored on its own (the extra property keeps MSBuild from reusing a pre-restore evaluation), and in locked
+         mode however the pack runs, so the server a release ships matches its lock file. Built here even when the
+         library pack skips its build, and stamped with the library's version. -->
+    <MSBuild Projects="Guidance\Guidance.csproj"
+             Targets="Restore"
+             Properties="Configuration=$(Configuration);RestoreLockedMode=true;_GuidanceRestore=true" />
+    <MSBuild Projects="Guidance\Guidance.csproj"
+             Targets="Pack"
+             Properties="NoBuild=false;Configuration=$(Configuration);Version=$(_GuidanceVersion);PackageVersion=$(_GuidanceVersion);PackageOutputPath=$(PackageOutputPath);ContinuousIntegrationBuild=$(ContinuousIntegrationBuild)" />
+  </Target>
 
 </Project>

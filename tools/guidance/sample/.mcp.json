@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "stock-indicators-guidance": {
+      "type": "stdio",
+      "command": "dnx",
+      "args": ["--yes", "FacioQuo.Stock.Indicators.Guidance"]
+    }
+  }
+}

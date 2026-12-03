@@ -1,6 +1,6 @@
 # Developer guidance server
 
-This folder holds `stock-indicators-guidance`, a local stdio MCP server that answers a coding agent's questions about `FacioQuo.Stock.Indicators` for the version the consumer's project restores. It runs from a build of this folder: the library package doesn't carry it, and it is never a package of its own.
+This folder holds `stock-indicators-guidance`, a local stdio MCP server that answers a coding agent's questions about `FacioQuo.Stock.Indicators` for the version the consumer's project restores. It ships as its own .NET tool package, `FacioQuo.Stock.Indicators.Guidance`, which consumers run with `dnx`. Packing `src/Indicators.csproj` packs it too, at the library's version and into the same folder, so each release publishes one server per library version. The library package doesn't carry it.
 
 ## How it answers
 
@@ -8,6 +8,7 @@ This folder holds `stock-indicators-guidance`, a local stdio MCP server that ans
 - `LibraryGuidance` loads the resolved package's assembly into a collectible load context and calls the library's own `Catalog.ToJson`. It reads signatures, parameter text, and exceptions from the package's XML docs, and warmup notes, examples, and migration paragraphs from documentation pages in a `docs/` folder beside the server (`PackedContent`).
 - Every part of an answer names its source. A part the version lacks is reported missing, never filled from another version.
 - The server answers for whichever version a project resolves. Pages packed at another commit are never shown in that version's place: they are reported missing.
+- `VersionHandoff` keeps pages matched: at start, a released server whose version differs from the one version the workspace resolves starts the server released with that version through `dotnet dnx`, waits for its ready line on stderr, and relays stdio to it. When that server can't start, it answers itself. `--no-handoff` or `STOCK_INDICATORS_GUIDANCE_NO_HANDOFF` turns the handoff off, and a server built from source never hands off.
 
 ## Tools
 
@@ -23,7 +24,7 @@ The workspace is the folder the client starts the server in. Each tool takes an 
 
 - **No public API.** Every type is internal, and the server never references the library project.
 - **Framework-dependent, untrimmed.** It targets `net10.0` with `RollForward=Major`. `Catalog.ToJson` needs reflection-based JSON, so the server is never trimmed or published as NativeAOT, and it stays out of the library's `IsAotCompatible` build.
-- **Read-only and offline.** Tools only read files below the workspace and the restored package; the server makes no network calls. Links are resolved before that check, and a project a solution lists outside the workspace is named but not read.
+- **Read-only and offline.** Tools only read files below the workspace and the restored package; they make no network calls. Only the handoff reaches the network, through `dotnet dnx` and the consumer's own NuGet sources. Links are resolved before that check, and a project a solution lists outside the workspace is named but not read.
 - **Loading a package runs its code**, as building the project would. The package folder must hold the version restore resolved, inside NuGet's global packages folder (`NUGET_PACKAGES`, or `.nuget/packages` in the home folder). The assets file is workspace content that can name any packages folder, so every other folder is refused.
 - **stdout carries only JSON-RPC.** Logs go to stderr through `StderrLogger`, which stands in for `Microsoft.Extensions.Logging.Console` to keep the package small.
 
