@@ -1,11 +1,11 @@
 # Stock Indicators guidance MCP server
 
-A local [MCP](https://modelcontextprotocol.io) server that lets your coding agent, such as Claude Code or GitHub Copilot, answer questions about [FacioQuo.Stock.Indicators](https://www.nuget.org/packages/FacioQuo.Stock.Indicators) for the version your project restores. It doesn't rely on the latest release or on what the agent remembers. It covers the catalog, method signatures, parameters, validation, results, warmup, C# examples, migration notes, and the guides to setup, indicator styles, chaining, custom indicators, and utilities. Each answer names its source.
+A local [MCP](https://modelcontextprotocol.io) server that lets your coding agent, such as Claude Code or GitHub Copilot, answer questions about [FacioQuo.Stock.Indicators](https://www.nuget.org/packages/FacioQuo.Stock.Indicators) from the documentation of the version your project restores, not from what the agent remembers.
 
 ## Requirements
 
 - The .NET 10 SDK or later, which provides the `dnx` command
-- A project that references `FacioQuo.Stock.Indicators`, restored or built at least once, for answers about your version
+- A project that references `FacioQuo.Stock.Indicators`, restored or built at least once
 
 ## Add it to your agent
 
@@ -23,11 +23,11 @@ Add it to `.mcp.json` in your repository root, which Claude Code, GitHub Copilot
 }
 ```
 
-Other clients take the same command and arguments. Start the server in your repository root, because it reads only the projects below the folder it starts in. On Windows, if your client can't start `dnx`, use `"command": "dotnet"` with `"dnx"` as the first argument.
+Other clients take the same command and arguments, started in your repository root. On Windows, if your client can't start `dnx`, use `"command": "dotnet"` with `"dnx"` as the first argument.
 
-The server reads your project's version when it starts, so restart your agent's MCP server after a first restore or a library upgrade. The entry itself stays the same through upgrades.
+Restart your agent's MCP server after a first restore or a library upgrade. The entry stays the same.
 
-To check the setup, ask your agent which Stock Indicators version your project uses. It answers with `get_library_version`.
+To check the setup, ask your agent which Stock Indicators version your project uses.
 
 ## Use it
 
@@ -39,24 +39,4 @@ Ask your agent as you code, for example:
 - "What changed for `GetSma` when we upgrade from v2?"
 - "Should I use a stream hub or a buffer list for live ticks?"
 
-The agent calls these tools for you:
-
-| Tool | Answers |
-| ---- | ------- |
-| `get_library_version` | The version your project restores and the target frameworks it ships |
-| `find_indicators` | That version's indicators, optionally filtered by id or name |
-| `describe_indicator` | One indicator: signatures, parameters, validation, results, warmup, examples, and migration notes |
-| `read_guide` | The guides: getting started, the Series, Buffer, and Stream styles, chaining, custom indicators, utilities, and migration |
-
-Before a project restores the library, `read_guide` answers from the guides of the server's own release, so your agent can help you set it up.
-
-Full setup, behavior, and limits: [guidance MCP server](https://dotnet.stockindicators.dev/guide/guidance-server).
-
-## Bundled components
-
-This package bundles these third-party components, each under the MIT License:
-
-- ModelContextProtocol.Core, <https://github.com/modelcontextprotocol/csharp-sdk>
-- Microsoft.Extensions.AI.Abstractions, <https://github.com/dotnet/extensions>
-- Microsoft.Extensions.DependencyInjection.Abstractions, <https://github.com/dotnet/runtime>
-- Microsoft.Extensions.Logging.Abstractions, <https://github.com/dotnet/runtime>
+Full setup, tools, and limits: [guidance MCP server](https://dotnet.stockindicators.dev/guide/guidance-server). The library itself: [Stock Indicators for .NET](https://github.com/facioquo/stock-indicators-dotnet#readme).
