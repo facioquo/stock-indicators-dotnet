@@ -145,49 +145,25 @@ function sampleProject(version: string): string {
 `;
 }
 
-// Reads each client's configuration the way that client does: Claude Code starts the server in the project
-// folder, and VS Code expands ${workspaceFolder} and uses the entry's cwd. The entries run the latest release;
-// a check names the version to run, as a person pins one, since the local versions are prereleases.
-export function launches(
-  folder: string,
-  version: string,
-  extra: string[] = []
-): [[string, Launch], [string, Launch]] {
-  const read = (file: string, key: string): McpEntry => {
-    const config = JSON.parse(readFileSync(join(folder, file), "utf8")) as Record<
-      string,
-      Record<string, McpEntry | undefined> | undefined
-    >;
-    const server = config[key]?.["stock-indicators-guidance"];
-    if (server === undefined) {
-      throw new Error(`${folder}/${file} has no stock-indicators-guidance entry`);
-    }
+// Reads the sample's .mcp.json the way its clients do, starting the server in the project folder. The entry runs
+// the latest release; a check names the version to run, as a person pins one, since the local versions are prereleases.
+export function launch(folder: string, version: string, extra: string[] = []): Launch {
+  const config = JSON.parse(readFileSync(join(folder, ".mcp.json"), "utf8")) as McpConfig;
+  const server = config.mcpServers["stock-indicators-guidance"];
+  if (server === undefined) {
+    throw new Error(`${folder}/.mcp.json has no stock-indicators-guidance entry`);
+  }
 
-    return server;
-  };
-  const claude = read(".mcp.json", "mcpServers");
-  const vscode = read(".vscode/mcp.json", "servers");
-  const expand = (value: string): string => value.replaceAll("${workspaceFolder}", folder);
-  const env = trusting(packagesFolder(folder));
-  return [
-    [
-      ".mcp.json",
-      dnx({ command: claude.command, args: claude.args, cwd: folder, env }, version, extra)
-    ],
-    [
-      ".vscode/mcp.json",
-      dnx(
-        {
-          command: vscode.command,
-          args: vscode.args.map(expand),
-          cwd: expand(vscode.cwd ?? "${workspaceFolder}"),
-          env
-        },
-        version,
-        extra
-      )
-    ]
-  ];
+  return dnx(
+    {
+      command: server.command,
+      args: server.args,
+      cwd: folder,
+      env: trusting(packagesFolder(folder))
+    },
+    version,
+    extra
+  );
 }
 
 // The entry with the server's version named and extra arguments for the server; on Windows, dnx is a
@@ -215,10 +191,8 @@ export function dotnet(cwd: string, ...args: string[]): string {
 }
 
 export type Call = [string, Record<string, unknown>];
-interface McpEntry {
-  command: string;
-  args: string[];
-  cwd?: string;
+interface McpConfig {
+  mcpServers: Record<string, { command: string; args: string[] } | undefined>;
 }
 interface ServerInfo {
   name: string;

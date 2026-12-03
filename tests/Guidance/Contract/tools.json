@@ -88,5 +88,38 @@
       "openWorldHint": false,
       "readOnlyHint": true
     }
+  },
+  {
+    "name": "read_guide",
+    "title": "Read the guides",
+    "description": "Lists or reads the library's guide pages for the version the workspace's project restores: getting started, the Series, Buffer, and Stream styles and when to use each, chaining, customization, custom indicators, bar and result utilities, and migration guides. Without page, lists every page with its id and summary. When no project restores the library yet, such as before it is installed, answers from the pages of this server's own release.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "page": {
+          "description": "The page id from the list, such as \"guide/getting-started\" or \"guide/styles/stream\", which is the page's path on the documentation site. Omit to list the pages.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        },
+        "project": {
+          "description": "A project file, a .sln or .slnx file, or a folder, relative to the workspace. Defaults to the workspace. Needed only when projects there resolve different library versions.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        }
+      }
+    },
+    "annotations": {
+      "title": "Read the guides",
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true
+    }
   }
 ]

@@ -59,6 +59,7 @@
     <None Include="README.md" Pack="true" PackagePath="" />
     <None Include="..\..\LICENSE" Pack="true" PackagePath="" />
     <None Include="..\..\NOTICE" Pack="true" PackagePath="" />
+    <None Include="THIRD-PARTY-NOTICES.txt" Pack="true" PackagePath="" />
     <None Include="..\icon.png" Pack="true" PackagePath="" />
   </ItemGroup>
 
@@ -84,9 +85,15 @@
 
     <ItemGroup>
       <ResolvedFileToPublish Include="$(_GuidanceSourceFile)" RelativePath="docs/source.json" CopyToPublishDirectory="PreserveNewest" />
-      <_GuidancePage Include="$(_GuidanceDocsDir)indicators/*.md" Folder="indicators" />
-      <_GuidancePage Include="$(_GuidanceDocsDir)migration/*.md" Folder="migration" />
-      <ResolvedFileToPublish Include="@(_GuidancePage)" RelativePath="docs/%(_GuidancePage.Folder)/%(_GuidancePage.Filename)%(_GuidancePage.Extension)" CopyToPublishDirectory="PreserveNewest" />
+      <_GuidancePage Include="$(_GuidanceDocsDir)indicators/*.md" Folder="indicators/" />
+      <_GuidancePage Include="$(_GuidanceDocsDir)migration/*.md" Folder="migration/" />
+      <_GuidancePage Include="$(_GuidanceDocsDir)utilities/*.md" Folder="utilities/" />
+      <!-- The parts other pages include, such as an enum's table. -->
+      <_GuidancePage Include="$(_GuidanceDocsDir)shared/*.md" Folder="shared/" />
+      <ResolvedFileToPublish Include="@(_GuidancePage)" RelativePath="docs/%(_GuidancePage.Folder)%(_GuidancePage.Filename)%(_GuidancePage.Extension)" CopyToPublishDirectory="PreserveNewest" />
+      <!-- The guide nests pages, such as guide/styles/stream/threading.md, so its paths keep their folders. -->
+      <_GuidanceGuidePage Include="$(_GuidanceDocsDir)guide/**/*.md" />
+      <ResolvedFileToPublish Include="@(_GuidanceGuidePage)" RelativePath="docs/guide/%(_GuidanceGuidePage.RecursiveDir)%(_GuidanceGuidePage.Filename)%(_GuidanceGuidePage.Extension)" CopyToPublishDirectory="PreserveNewest" />
     </ItemGroup>
   </Target>
 

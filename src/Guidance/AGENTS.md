@@ -6,6 +6,7 @@ This folder holds `stock-indicators-guidance`, a local stdio MCP server that ans
 
 - `ResolvedVersionFinder` reads each project's `obj/project.assets.json` below the path it is given and reports the library version every target framework resolves: a plain `PackageReference`, central package management, a floating version, or the library arriving through a referenced project. Restore output kept outside `obj/` is not searched, and the answer says so.
 - `LibraryGuidance` loads the resolved package's assembly into a collectible load context and calls the library's own `Catalog.ToJson`. It reads signatures, parameter text, and exceptions from the package's XML docs, and warmup notes, examples, and migration paragraphs from documentation pages in a `docs/` folder beside the server (`PackedContent`).
+- `GuidePages` lists and reads the guide pages at the commit the resolved version was built from. With no project on the library yet, it reads the pages packed with the server, so an agent can help install it.
 - Every part of an answer names its source. A part the version lacks is reported missing, never filled from another version.
 - The server answers for whichever version a project resolves. Pages packed at another commit are never shown in that version's place: they are reported missing.
 - `VersionHandoff` keeps pages matched: at start, a released server whose version differs from the one version the workspace resolves starts the server released with that version through `dotnet dnx`, waits for its ready line on stderr, and relays stdio to it. When that server can't start, it answers itself. `--no-handoff` or `STOCK_INDICATORS_GUIDANCE_NO_HANDOFF` turns the handoff off, and a server built from source never hands off.
@@ -17,6 +18,7 @@ This folder holds `stock-indicators-guidance`, a local stdio MCP server that ans
 | `get_library_version` | The version the workspace's project restores, the target frameworks it ships, and its source commit |
 | `find_indicators` | That version's catalog, one line per indicator, optionally filtered by id or name |
 | `describe_indicator` | One indicator for that version: signatures, parameters, validation, results, warmup, examples, and migration notes |
+| `read_guide` | That version's guide pages (`docs/guide`, `docs/utilities`, `docs/migration`): a list, or one page with its `<!--@include-->` parts inlined |
 
 The workspace is the folder the client starts the server in. Each tool takes an optional `project` below it; a path outside it is refused. The tool list is held to `tests/Guidance/Contract/tools.json`: after a deliberate change, run the tests once with `BLESS_GUIDANCE_TOOLS=1`, which rewrites that file and fails, then review the diff and run them again.
 

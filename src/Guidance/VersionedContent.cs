@@ -42,7 +42,24 @@ internal interface IVersionedContent
     /// <param name="path">The file's path from the repository root.</param>
     /// <param name="cancellationToken">Cancels the read.</param>
     Task<VersionedFile> GetAsync(Uri repository, string commit, string path, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The paths of the Markdown files below <paramref name="directory"/> in <paramref name="repository"/> at
+    /// <paramref name="commit"/>, or <see langword="null"/> when this source can't list them.
+    /// </summary>
+    /// <param name="repository">The repository the files belong to.</param>
+    /// <param name="commit">The commit to list at.</param>
+    /// <param name="directory">The directory's path from the repository root, such as <c>docs/guide</c>.</param>
+    IReadOnlyList<string>? ListPages(Uri repository, string commit, string directory) => null;
+
+    /// <summary>The repository and commit of the pages packed with this server, or <see langword="null"/> when none are.</summary>
+    PackedSource? Packed => null;
 }
+
+/// <summary>The repository and commit a server's packed pages were read at.</summary>
+/// <param name="Repository">The library's source repository.</param>
+/// <param name="Commit">The commit the pages were read at, which the server's own release was built from.</param>
+internal sealed record PackedSource(Uri Repository, string Commit);
 
 /// <summary>Stands in for packed pages in a server built from source, which has no pages beside it.</summary>
 internal sealed class UnpackedContent : IVersionedContent
@@ -65,6 +82,7 @@ internal sealed class PackedContent : IVersionedContent
     private readonly string _root;
     private readonly string _repository;
     private readonly string _commit;
+    private readonly Uri _url;
 
     /// <summary>Reads versioned documentation pages packed beside the server.</summary>
     /// <param name="folder">The server's folder, which holds <c>docs/source.json</c> and the packed pages.</param>
@@ -100,7 +118,11 @@ internal sealed class PackedContent : IVersionedContent
         _root = Path.GetFullPath(folder.FullName);
         _repository = LibraryPackage.RepositoryPath(url);
         _commit = commit;
+        _url = url;
     }
+
+    /// <inheritdoc/>
+    public PackedSource Packed => new(_url, _commit);
 
     /// <inheritdoc/>
     public string Origin(Uri repository, string commit) => Covers(repository, commit)
@@ -172,6 +194,26 @@ internal sealed class PackedContent : IVersionedContent
         return Path.IsPathRooted(relative) || relative == ".." || relative.StartsWith($"..{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
             ? null
             : file;
+    }
+
+    /// <inheritdoc/>
+    public IReadOnlyList<string>? ListPages(Uri repository, string commit, string directory)
+    {
+        ArgumentNullException.ThrowIfNull(repository);
+        ArgumentNullException.ThrowIfNull(commit);
+        ArgumentNullException.ThrowIfNull(directory);
+
+        if (!Covers(repository, commit) || ResolvePackedPath(directory) is not { } folder)
+        {
+            return null;
+        }
+
+        // The folder holds every page of the directories it packs, so a directory it lacks has none at this commit.
+        return Directory.Exists(folder)
+            ? [.. Directory.EnumerateFiles(folder, "*.md", SearchOption.AllDirectories)
+                .Select(file => Path.GetRelativePath(_root, file).Replace(Path.DirectorySeparatorChar, '/'))
+                .Order(StringComparer.Ordinal)]
+            : [];
     }
 
     /// <inheritdoc/>

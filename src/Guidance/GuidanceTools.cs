@@ -123,6 +123,43 @@ internal sealed partial class GuidanceTools(
         return Text((await guidance.DescribeAsync(wanted, cancellationToken).ConfigureAwait(false)).Markdown);
     }
 
+    /// <summary>
+    /// Lists or reads the library's guide pages for the version the workspace's project restores: getting started, the
+    /// Series, Buffer, and Stream styles and when to use each, chaining, customization, custom indicators, bar and result
+    /// utilities, and migration guides. Without page, lists every page with its id and summary. When no project restores
+    /// the library yet, such as before it is installed, answers from the pages of this server's own release.
+    /// </summary>
+    /// <param name="page">
+    /// The page id from the list, such as "guide/getting-started" or "guide/styles/stream", which is the page's path on
+    /// the documentation site. Omit to list the pages.
+    /// </param>
+    /// <param name="project">
+    /// A project file, a .sln or .slnx file, or a folder, relative to the workspace. Defaults to the workspace.
+    /// Needed only when projects there resolve different library versions.
+    /// </param>
+    /// <param name="cancellationToken">Cancels reading the pages.</param>
+    [McpServerTool(Name = "read_guide", Title = "Read the guides", ReadOnly = true, Idempotent = true, Destructive = false, OpenWorld = false)]
+    public async partial Task<CallToolResult> ReadGuide(
+        string? page = null,
+        string? project = null,
+        CancellationToken cancellationToken = default)
+    {
+        (GuideSource? source, string? problem) = GuideSourceFor(project);
+
+        if (source is null)
+        {
+            return Error(problem!);
+        }
+
+        if (string.IsNullOrWhiteSpace(page))
+        {
+            return Text(await GuidePages.ListAsync(content, source, cancellationToken).ConfigureAwait(false));
+        }
+
+        (string text, bool isError) = await GuidePages.ReadAsync(content, source, page, cancellationToken).ConfigureAwait(false);
+        return isError ? Error(text) : Text(text);
+    }
+
     /// <inheritdoc/>
     public void Dispose()
     {
@@ -136,6 +173,34 @@ internal sealed partial class GuidanceTools(
             _loaded.Clear();
         }
     }
+
+    // The commit the restored version was built from; with no project on the library yet, this server's own release.
+    private (GuideSource? Source, string? Problem) GuideSourceFor(string? project)
+    {
+        (LibraryVersionReport? report, LibraryGuidance? guidance, string? problem) = Resolve(project);
+
+        if (guidance is not null)
+        {
+            LibraryPackage package = guidance.Package;
+            return package is { Repository: { } repository, RepositoryCommit: { } commit }
+                ? (new GuideSource(repository, commit, $"{package.SourceName}, the commit {ResolvedVersionFinder.PackageId} {package.Version} was built from"), null)
+                : (null, $"{report!.Summary}\n\n{ResolvedVersionFinder.PackageId} {package.Version}'s .nuspec names no source commit, so its guide pages are missing.");
+        }
+
+        if (report is { Versions.Count: 0 } && content.Packed is { } packed)
+        {
+            string release = $"{ResolvedVersionFinder.PackageId} {ServerVersion}";
+            return (new GuideSource(packed.Repository, packed.Commit,
+                $"{LibraryPackage.RepositoryPath(packed.Repository)}@{packed.Commit[..Math.Min(7, packed.Commit.Length)]}, the commit {release} was built from",
+                $"No project in the workspace restores {ResolvedVersionFinder.PackageId} yet, so these pages are {release}'s, the release this server "
+                + "came with. Once a project restores the library, the pages follow its version."), null);
+        }
+
+        return (null, problem);
+    }
+
+    private static string ServerVersion { get; } =
+        typeof(GuidanceTools).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion.Split('+')[0] ?? "0.0.0";
 
     private CallToolResult Answer(string? project, Func<LibraryVersionReport, LibraryGuidance, string> answer)
     {

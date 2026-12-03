@@ -2,8 +2,8 @@
 //
 //   node tools/guidance/smoke.ts
 //
-// 1. dnx starts the server exactly as the sample's .mcp.json and .vscode/mcp.json say, and initialize plus each
-//    tool answers for the project's version from the pages packed with that version's server.
+// 1. dnx starts the server exactly as the sample's .mcp.json says, and initialize plus each
+//    tool answers for the project's version from the pages packed with that version's server, guide pages included.
 // 2. A server of another version hands the session to the server released with the project's version.
 // 3. With --no-handoff, that server answers itself.
 // 4. When the project's version has no server, the server answers itself.
@@ -17,7 +17,7 @@ import { mkdtempSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
-  launches,
+  launch,
   packLibrary,
   sampleCopy,
   serverless,
@@ -39,20 +39,18 @@ try {
   packLibrary();
 
   const copy = sampleCopy(join(scratch, "sample"), first);
-  for (const [file, entry] of launches(copy, first)) {
-    await step(`${file}: initialize and each tool answer for ${first}`, () =>
-      everyTool(entry, first, first)
-    );
-  }
+  await step(`.mcp.json: initialize and each tool answer for ${first}`, () =>
+    everyTool(launch(copy, first), first, first)
+  );
 
   await step(`a ${second} server hands a ${first} project to the ${first} server`, () =>
-    everyTool(launches(copy, second)[0][1], first, first)
+    everyTool(launch(copy, second), first, first)
   );
 
   await step(`a ${second} server with --no-handoff answers a ${first} project itself`, async () => {
     let reported = "";
     const [about] = await session(
-      launches(copy, second, ["--no-handoff"])[0][1],
+      launch(copy, second, ["--no-handoff"]),
       [["get_library_version", {}]],
       (info) => {
         reported = info.version;
@@ -71,7 +69,7 @@ try {
       const project = sampleCopy(join(scratch, "serverless"), serverless);
       let reported = "";
       const [about] = await session(
-        launches(project, second)[0][1],
+        launch(project, second),
         [["get_library_version", {}]],
         (info) => {
           reported = info.version;
@@ -94,11 +92,7 @@ try {
       const app = sampleCopy(join(workspace, "App"), second, { packages });
       // As a .mcp.json at the workspace root would start it.
       useFeed(workspace, packages);
-      const entry: Launch = {
-        ...launches(app, second)[0][1],
-        cwd: workspace,
-        env: trusting(packages)
-      };
+      const entry: Launch = { ...launch(app, second), cwd: workspace, env: trusting(packages) };
       let reported = "";
       const [mixed, legacy] = await session(
         entry,
@@ -126,7 +120,7 @@ try {
     "network blocked: the packed pages answer, and a page the version lacks stays missing",
     async () => {
       // A proxy nobody listens on: any HTTP request the server or dnx made would fail at once.
-      const entry = launches(copy, first)[0][1];
+      const entry = launch(copy, first);
       const offline = Object.fromEntries(
         Object.entries(entry.env ?? {}).filter(([key]) => !/^(https?|all|no)_proxy$/i.test(key))
       );
@@ -175,12 +169,14 @@ process.exit(failed ? 1 : 0);
 // Initializes, then calls each tool; the server must report the expected version and answer for the project's.
 async function everyTool(entry: Launch, server: Version, version: Version): Promise<string> {
   let reported = "";
-  const [about, found, described] = await session(
+  const [about, found, described, guides, guide] = await session(
     entry,
     [
       ["get_library_version", {}],
       ["find_indicators", { query: "RSI" }],
-      ["describe_indicator", { id: "RSI" }]
+      ["describe_indicator", { id: "RSI" }],
+      ["read_guide", {}],
+      ["read_guide", { page: "guide/getting-started" }]
     ],
     (info) => {
       reported = info.version;
@@ -200,6 +196,19 @@ async function everyTool(entry: Launch, server: Version, version: Version): Prom
     !described.isError &&
       described.text.startsWith(`# RSI in FacioQuo.Stock.Indicators ${version}`),
     described.text
+  );
+  assert(
+    !guides.isError &&
+      guides.text.includes("- guide/styles/stream: ") &&
+      guides.text.includes("packed with this server"),
+    guides.text
+  );
+  // The page's shared prompt arrives inlined, not as the site's include line.
+  assert(
+    !guide.isError &&
+      guide.text.startsWith("# Getting started") &&
+      !guide.text.includes("@include"),
+    guide.text
   );
   return `server ${reported}`;
 }
