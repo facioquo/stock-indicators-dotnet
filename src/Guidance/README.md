@@ -25,6 +25,8 @@ Add it to `.mcp.json` in your repository root, which Claude Code, GitHub Copilot
 
 Other clients take the same command and arguments. Start the server in your repository root, because it reads only the projects below the folder it starts in. On Windows, if your client can't start `dnx`, use `"command": "dotnet"` with `"dnx"` as the first argument.
 
+The server reads your project's version when it starts, so restart your agent's MCP server after a first restore or a library upgrade. The entry itself stays the same through upgrades.
+
 To check the setup, ask your agent which Stock Indicators version your project uses. It answers with `get_library_version`.
 
 ## Use it
@@ -47,12 +49,6 @@ The agent calls these tools for you:
 | `read_guide` | The guides: getting started, the Series, Buffer, and Stream styles, chaining, custom indicators, utilities, and migration |
 
 Before a project restores the library, `read_guide` answers from the guides of the server's own release, so your agent can help you set it up.
-
-## Version matching
-
-The entry names no version, and it never needs one. When your project restores another version than the server's own, the server starts the one released with your version, so the documentation it quotes matches the package you build against. The first start for a version downloads that server, which takes longer.
-
-The server picks the version when it starts, so restart your agent's MCP server after a first restore or a library upgrade.
 
 Full setup, behavior, and limits: [guidance MCP server](https://dotnet.stockindicators.dev/guide/guidance-server).
 
