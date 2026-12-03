@@ -47,6 +47,7 @@ Visit our project site for more information:
 - [Overview](https://dotnet.stockindicators.dev/)
 - [Indicators and overlays](https://dotnet.stockindicators.dev/indicators/)
 - [Guide and Pro tips](https://dotnet.stockindicators.dev/guide/)
+- [Guidance MCP server for coding agents](https://dotnet.stockindicators.dev/guide/guidance-server)
 - [Demo site](https://charts.stockindicators.dev/) (a stock chart)
 - [Release notes](https://github.com/facioquo/stock-indicators-dotnet/releases)
 - [Discussions](https://github.com/facioquo/stock-indicators-dotnet/discussions)
