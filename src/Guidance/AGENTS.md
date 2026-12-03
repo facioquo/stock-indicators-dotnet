@@ -24,7 +24,7 @@ The workspace is the folder the client starts the server in. Each tool takes an 
 - **No public API.** Every type is internal; the server never references the library project and adds no dependency to the library package.
 - **Framework-dependent, untrimmed.** It targets `net10.0` with `RollForward=Major`. `Catalog.ToJson` needs reflection-based JSON, so the server is never trimmed or published as NativeAOT, and it stays out of the library's `IsAotCompatible` build.
 - **Read-only and offline.** Tools only read files below the workspace and the restored package; the server makes no network calls.
-- **Loading a package runs its code**, as building the project would. The package folder must sit inside a packages folder the project's assets file lists and hold the version restore resolved.
+- **Loading a package runs its code**, as building the project would. The package folder must sit inside a packages folder the project's assets file lists and hold the version restore resolved. The assets file is workspace content, so a packages folder inside the workspace or its repository is refused unless it is NuGet's global packages folder (`NUGET_PACKAGES`, or `.nuget/packages` in the home folder).
 - **stdout carries only JSON-RPC.** Logs go to stderr through `StderrLogger`, which stands in for `Microsoft.Extensions.Logging.Console` to keep the package small.
 
 ## Commands

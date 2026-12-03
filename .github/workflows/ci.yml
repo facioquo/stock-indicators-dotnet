@@ -92,14 +92,20 @@ jobs:
           --coverage
           --coverage-output-format cobertura
 
+      # The solution build applies -warnAsError to these projects; this build restores them in locked mode.
       - name: Test guidance server
         run: >
           dotnet test tests/Guidance/Tests.Guidance.csproj
           --configuration Release
+          --property:ContinuousIntegrationBuild=true
           --timeout 10m
-          --results-directory ./test-results/unit/guidance
+          --results-directory ./test-results/unit
           --verbosity normal
           --report-trx
+          --report-trx-filename guidance.trx
+          --coverage
+          --coverage-output guidance.cobertura.xml
+          --coverage-output-format cobertura
 
       - name: Post unit test results
         uses: dorny/test-reporter@v3

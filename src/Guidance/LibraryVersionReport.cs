@@ -29,14 +29,18 @@ internal enum RestoreState
 /// <param name="CentrallyManaged">Whether the requested version comes from <c>Directory.Packages.props</c>.</param>
 /// <param name="PackageFolder">
 /// The restored package's folder in a NuGet packages folder the assets list, or <see langword="null"/>
-/// when it is not on disk.
+/// when it is not on disk or is refused.
+/// </param>
+/// <param name="RefusedPackageFolder">
+/// The restored package's folder when it sits inside the workspace, where the server won't load code from it.
 /// </param>
 internal sealed record TargetResolution(
     string TargetFramework,
     string Version,
     string? RequestedRange,
     bool CentrallyManaged,
-    string? PackageFolder = null);
+    string? PackageFolder = null,
+    string? RefusedPackageFolder = null);
 
 /// <summary>What the search found for one project: its resolved library versions, or why it has none.</summary>
 /// <param name="ProjectPath">The project file, relative to the searched folder, for display.</param>

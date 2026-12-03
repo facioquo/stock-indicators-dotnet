@@ -50,10 +50,15 @@ internal sealed class LibraryGuidance : IDisposable
     /// <summary>Loads the version a project resolves, reading the assembly for its target framework where this runtime can.</summary>
     /// <param name="target">One target framework's resolution from <see cref="ResolvedVersionFinder.Find(string)"/>.</param>
     /// <param name="content">Where versioned documentation pages are read from.</param>
-    /// <exception cref="InvalidOperationException">The package is not on disk, or its folder holds another version.</exception>
+    /// <exception cref="InvalidOperationException">The package is not on disk, sits inside the workspace, or its folder holds another version.</exception>
     public static LibraryGuidance Load(TargetResolution target, IVersionedContent content)
     {
         ArgumentNullException.ThrowIfNull(target);
+
+        if (target.RefusedPackageFolder is { } refused)
+        {
+            throw new InvalidOperationException($"'{refused}' is inside this workspace, so the server won't load code from it. Restore {ResolvedVersionFinder.PackageId} into NuGet's global packages folder (NUGET_PACKAGES, or .nuget/packages in your home folder).");
+        }
 
         if (target.PackageFolder is not { } folder)
         {
