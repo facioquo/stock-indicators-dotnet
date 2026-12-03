@@ -5,7 +5,7 @@ description: Run the developer guidance MCP server with dnx, so your coding agen
 
 # Guidance MCP server for coding agents
 
-`FacioQuo.Stock.Indicators.Guidance` is a local [MCP](https://modelcontextprotocol.io) server for coding agents such as Claude Code and GitHub Copilot. It answers questions about the library for the version your project restores, not the latest release or whatever the agent remembers: method signatures, parameters with their defaults and ranges, validation, result properties, warmup and convergence, C# examples, and migration notes.
+`FacioQuo.Stock.Indicators.Guidance` is a local [MCP](https://modelcontextprotocol.io) server for coding agents such as Claude Code and GitHub Copilot. It answers questions about the library for the version your project restores, not the latest release or whatever the agent remembers: method signatures, parameters with their defaults and ranges, validation, result properties, warmup and convergence, C# examples, migration notes, and the guides to setup, indicator styles, chaining, custom indicators, and utilities.
 
 Every answer names its source in that version's package or documentation. When the version lacks something, the answer says it's missing rather than filling it in from another version.
 
@@ -73,6 +73,9 @@ If your version's server doesn't start within two minutes, or doesn't exist beca
 | `get_library_version` | The version your project restores, the target frameworks it ships, and the source commit it was built from |
 | `find_indicators` | That version's indicators, one line each, optionally filtered by id or name |
 | `describe_indicator` | One indicator for that version: signatures, parameters, validation, results, warmup, examples, and migration notes |
+| `read_guide` | That version's guides: getting started, the Series, Buffer, and Stream styles, chaining, custom indicators, utilities, and migration |
+
+Before any project restores the library, `read_guide` answers from the guides of the server's own release, so your agent can help you install it and choose a style.
 
 Each tool takes an optional `project`, a project file, solution, or folder below the workspace, for a workspace whose projects restore different library versions.
 

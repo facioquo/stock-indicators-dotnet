@@ -1,6 +1,6 @@
 # Stock Indicators guidance MCP server
 
-A local [MCP](https://modelcontextprotocol.io) server that lets your coding agent, such as Claude Code or GitHub Copilot, answer questions about [FacioQuo.Stock.Indicators](https://www.nuget.org/packages/FacioQuo.Stock.Indicators) for the version your project restores. It doesn't rely on the latest release or on what the agent remembers. It covers the catalog, method signatures, parameters, validation, results, warmup, C# examples, and migration notes, and each answer names its source.
+A local [MCP](https://modelcontextprotocol.io) server that lets your coding agent, such as Claude Code or GitHub Copilot, answer questions about [FacioQuo.Stock.Indicators](https://www.nuget.org/packages/FacioQuo.Stock.Indicators) for the version your project restores. It doesn't rely on the latest release or on what the agent remembers. It covers the catalog, method signatures, parameters, validation, results, warmup, C# examples, migration notes, and the guides to setup, indicator styles, chaining, custom indicators, and utilities. Each answer names its source.
 
 ## Requirements
 
@@ -50,6 +50,7 @@ Ask your agent as you code, for example:
 - "Add a 14-period RSI to the price feed in `Analysis.cs`."
 - "How many bars does MACD need before its values converge?"
 - "What changed for `GetSma` when we upgrade from v2?"
+- "Should I use a stream hub or a buffer list for live ticks?"
 
 The agent calls these tools for you:
 
@@ -58,6 +59,9 @@ The agent calls these tools for you:
 | `get_library_version` | The version your project restores and the target frameworks it ships |
 | `find_indicators` | That version's indicators, optionally filtered by id or name |
 | `describe_indicator` | One indicator: signatures, parameters, validation, results, warmup, examples, and migration notes |
+| `read_guide` | The guides: getting started, the Series, Buffer, and Stream styles, chaining, custom indicators, utilities, and migration |
+
+Before a project restores the library, `read_guide` answers from the guides of the server's own release, so your agent can help you set it up.
 
 ## Version matching
 

@@ -3,7 +3,7 @@
 //   node tools/guidance/smoke.ts
 //
 // 1. dnx starts the server exactly as the sample's .mcp.json and .vscode/mcp.json say, and initialize plus each
-//    tool answers for the project's version from the pages packed with that version's server.
+//    tool answers for the project's version from the pages packed with that version's server, guide pages included.
 // 2. A server of another version hands the session to the server released with the project's version.
 // 3. With --no-handoff, that server answers itself.
 // 4. When the project's version has no server, the server answers itself.
@@ -175,12 +175,14 @@ process.exit(failed ? 1 : 0);
 // Initializes, then calls each tool; the server must report the expected version and answer for the project's.
 async function everyTool(entry: Launch, server: Version, version: Version): Promise<string> {
   let reported = "";
-  const [about, found, described] = await session(
+  const [about, found, described, guides, guide] = await session(
     entry,
     [
       ["get_library_version", {}],
       ["find_indicators", { query: "RSI" }],
-      ["describe_indicator", { id: "RSI" }]
+      ["describe_indicator", { id: "RSI" }],
+      ["read_guide", {}],
+      ["read_guide", { page: "guide/getting-started" }]
     ],
     (info) => {
       reported = info.version;
@@ -200,6 +202,19 @@ async function everyTool(entry: Launch, server: Version, version: Version): Prom
     !described.isError &&
       described.text.startsWith(`# RSI in FacioQuo.Stock.Indicators ${version}`),
     described.text
+  );
+  assert(
+    !guides.isError &&
+      guides.text.includes("- guide/styles/stream: ") &&
+      guides.text.includes("packed with this server"),
+    guides.text
+  );
+  // The page's shared prompt arrives inlined, not as the site's include line.
+  assert(
+    !guide.isError &&
+      guide.text.startsWith("# Getting started") &&
+      !guide.text.includes("@include"),
+    guide.text
   );
   return `server ${reported}`;
 }
