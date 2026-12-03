@@ -371,6 +371,28 @@ public sealed class ResolvedVersionFinderTests : IDisposable
     }
 
     [TestMethod]
+    [DataRow(", \"path\": \"facioquo.stock.indicators/3.0.4\"")]
+    [DataRow("")]
+    public void Find_PackagesFolderInsideTheWorkspace_IsRefused(string libraryPath)
+    {
+        string planted = Path.Combine(_root, "planted", "facioquo.stock.indicators", "3.0.4");
+        Directory.CreateDirectory(planted);
+        string packages = JsonEncodedText.Encode(Path.Combine(_root, "planted")).ToString();
+        AddProjectWithAssets("Planted", $$"""
+            {
+              "targets": { "net10.0": { "FacioQuo.Stock.Indicators/3.0.4": { "type": "package" } } },
+              "libraries": { "FacioQuo.Stock.Indicators/3.0.4": { "type": "package"{{libraryPath}} } },
+              "packageFolders": { "{{packages}}": {} }
+            }
+            """);
+
+        TargetResolution target = Assert.ContainsSingle(Assert.ContainsSingle(ResolvedVersionFinder.Find(_root).Projects).Targets);
+
+        Assert.IsNull(target.PackageFolder);
+        Assert.AreEqual(planted, target.RefusedPackageFolder, ignoreCase: true);
+    }
+
+    [TestMethod]
     public void Find_PackageInNoListedFolder_ReportsNoFolder()
     {
         AddProjectWithAssets("Gone", """

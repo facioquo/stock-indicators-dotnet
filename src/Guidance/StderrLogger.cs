@@ -14,6 +14,7 @@ internal sealed class StderrLoggerFactory(TextWriter writer, LogLevel minimum) :
 
     public void Dispose()
     {
+        // Nothing to release: the writer belongs to the caller.
     }
 }
 

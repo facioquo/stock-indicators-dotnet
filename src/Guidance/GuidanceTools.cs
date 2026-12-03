@@ -156,9 +156,17 @@ internal sealed class GuidanceTools(string workspace, IVersionedContent content,
                 + $"the server the project's build stages instead.{StagedServers(report, shippedIn)}");
         }
 
-        TargetResolution? target = report.Projects
+        TargetResolution[] matching = [.. report.Projects
             .SelectMany(p => p.Targets)
-            .FirstOrDefault(t => t.Version.Equals(version, StringComparison.OrdinalIgnoreCase) && t.PackageFolder is not null);
+            .Where(t => t.Version.Equals(version, StringComparison.OrdinalIgnoreCase))];
+        TargetResolution? target = Array.Find(matching, t => t.PackageFolder is not null);
+
+        if (target is null && Array.Find(matching, t => t.RefusedPackageFolder is not null) is { RefusedPackageFolder: { } refused })
+        {
+            return (report, null, $"{report.Summary}\n\n{ResolvedVersionFinder.PackageId} {version} was restored to '{refused}', inside this workspace, "
+                + "so the server won't load code from it. Ask the person to restore the project into NuGet's global packages folder "
+                + "(NUGET_PACKAGES, or .nuget/packages in their home folder), then call this tool again.");
+        }
 
         if (target is null)
         {

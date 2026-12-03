@@ -50,12 +50,14 @@ internal static partial class ResolvedVersionFinder
             _ => throw new ArgumentException($"'{fullPath}' is not a project file, a solution file, or a folder.", nameof(path)),
         };
 
+        string[] workspace = [root, Directory.GetCurrentDirectory()];
+
         return new LibraryVersionReport(
             fullPath,
             [.. projects
                 .Distinct(StringComparer.Ordinal)
                 .Order(StringComparer.Ordinal)
-                .Select(project => Resolve(project, Path.GetRelativePath(root, project)))]);
+                .Select(project => Resolve(project, Path.GetRelativePath(root, project), workspace))]);
     }
 
     private static bool HasExtension(string path, string extension) =>
@@ -97,7 +99,7 @@ internal static partial class ResolvedVersionFinder
         return here.Concat(below);
     }
 
-    private static ProjectResolution Resolve(string projectFile, string displayPath)
+    private static ProjectResolution Resolve(string projectFile, string displayPath, string[] workspace)
     {
         if (!File.Exists(projectFile))
         {
@@ -115,7 +117,7 @@ internal static partial class ResolvedVersionFinder
         {
             using FileStream stream = File.OpenRead(assetsFile);
             using JsonDocument assets = JsonDocument.Parse(stream);
-            List<TargetResolution> targets = ReadTargets(assets.RootElement);
+            List<TargetResolution> targets = ReadTargets(assets.RootElement, [.. workspace, .. RepositoryRoot(projectFile)]);
 
             // Declared but unresolved means the last restore failed or is stale, not that the library is absent.
             RestoreState state = targets.Count > 0 ? RestoreState.Resolved
@@ -131,7 +133,7 @@ internal static partial class ResolvedVersionFinder
         }
     }
 
-    private static List<TargetResolution> ReadTargets(JsonElement assets)
+    private static List<TargetResolution> ReadTargets(JsonElement assets, string[] workspace)
     {
         List<TargetResolution> found = [];
 
@@ -160,7 +162,9 @@ internal static partial class ResolvedVersionFinder
             }
 
             (string? range, bool central) = ReadRequest(assets, target.Name);
-            found.Add(new TargetResolution(target.Name, version, range, central, FindPackageFolder(assets, version)));
+            string? folder = FindPackageFolder(assets, version);
+            bool trusted = folder is null || IsTrustedPackageFolder(folder, workspace);
+            found.Add(new TargetResolution(target.Name, version, range, central, trusted ? folder : null, trusted ? null : folder));
         }
 
         return found;
@@ -187,9 +191,54 @@ internal static partial class ResolvedVersionFinder
 
         return folders.EnumerateObject()
             .Select(folder => relative is null
-                ? Child(Child(folder.Name, PackageId), version)
+                ? Child(Child(Path.GetFullPath(folder.Name), PackageId), version)
                 : Inside(folder.Name, relative))
             .FirstOrDefault(Directory.Exists);
+    }
+
+    // The assets file is workspace content: a cloned repository can commit one whose packages folder sits beside it,
+    // holding a planted package whose code a tool call would then load. A folder inside the workspace or its repository
+    // is refused unless it is NuGet's global packages folder, which the server finds itself rather than from the assets file.
+    private static bool IsTrustedPackageFolder(string packageFolder, string[] workspace)
+    {
+        string folder = Path.GetFullPath(packageFolder);
+        return GlobalPackagesFolders().Any(root => IsWithin(folder, root))
+            || !workspace.Any(root => IsWithin(folder, root));
+    }
+
+    private static IEnumerable<string> GlobalPackagesFolders()
+    {
+        if (Environment.GetEnvironmentVariable("NUGET_PACKAGES") is { Length: > 0 } configured)
+        {
+            yield return configured;
+        }
+
+        string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+
+        if (home.Length > 0)
+        {
+            yield return Path.Combine(home, ".nuget", "packages");
+        }
+    }
+
+    private static IEnumerable<string> RepositoryRoot(string projectFile)
+    {
+        for (DirectoryInfo? folder = new FileInfo(projectFile).Directory; folder is not null; folder = folder.Parent)
+        {
+            if (Directory.Exists(Path.Combine(folder.FullName, ".git")) || File.Exists(Path.Combine(folder.FullName, ".git")))
+            {
+                return [folder.FullName];
+            }
+        }
+
+        return [];
+    }
+
+    private static bool IsWithin(string path, string folder)
+    {
+        StringComparison comparison = OperatingSystem.IsLinux() ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
+        string root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder)) + Path.DirectorySeparatorChar;
+        return (Path.TrimEndingDirectorySeparator(path) + Path.DirectorySeparatorChar).StartsWith(root, comparison);
     }
 
     // A listed path that is rooted or climbs out of its packages folder is ignored, so the assets file can't point the load elsewhere.

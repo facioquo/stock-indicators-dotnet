@@ -28,6 +28,26 @@ public sealed class GuidanceToolsTests : IDisposable
     }
 
     [TestMethod]
+    public void FindIndicators_PackagesFolderInsideTheWorkspace_LoadsNothingFromIt()
+    {
+        // A repository can commit restore assets that point at a package it planted beside them.
+        string planted = Path.Combine(_workspace.Root, "planted");
+        CopyFolder(TwoVersions.PackageFolder("3.1.0"), Path.Combine(planted, "facioquo.stock.indicators", "3.1.0"));
+        _workspace.AddProject("App", "3.1.0", packagesRoot: planted);
+        using GuidanceTools tools = new(_workspace.Root, _content);
+
+        CallToolResult result = tools.FindIndicators();
+
+        Assert.IsTrue(result.IsError);
+        Assert.Contains("inside this workspace, so the server won't load code from it", Text(result), StringComparison.Ordinal);
+        Assert.IsFalse(
+            System.Runtime.Loader.AssemblyLoadContext.All
+                .SelectMany(context => context.Assemblies)
+                .Any(assembly => !assembly.IsDynamic && assembly.Location.StartsWith(planted, StringComparison.OrdinalIgnoreCase)),
+            "An assembly was loaded from the planted packages folder.");
+    }
+
+    [TestMethod]
     public void FindIndicators_TwoProjectsOnDifferentVersions_AsksWhichProject()
     {
         _workspace.AddProject("Old", "3.0.4");
@@ -233,17 +253,26 @@ public sealed class GuidanceToolsTests : IDisposable
     [TestMethod]
     public void Tools_PackageThatFailsToLoad_SaysWhy()
     {
-        string packages = Path.Combine(_workspace.Root, "packages");
-        string folder = Directory.CreateDirectory(Path.Combine(packages, "facioquo.stock.indicators", "3.1.0")).FullName;
-        File.WriteAllText(Path.Combine(folder, "facioquo.stock.indicators.nuspec"), "<package><metadata>");
-        _workspace.AddProject("App", "3.1.0", packages);
-        using GuidanceTools tools = new(_workspace.Root, _content);
+        // Outside the workspace, since a packages folder inside it is refused before any load.
+        string packages = Directory.CreateTempSubdirectory("guidance-packages-").FullName;
 
-        CallToolResult result = tools.FindIndicators();
+        try
+        {
+            string folder = Directory.CreateDirectory(Path.Combine(packages, "facioquo.stock.indicators", "3.1.0")).FullName;
+            File.WriteAllText(Path.Combine(folder, "facioquo.stock.indicators.nuspec"), "<package><metadata>");
+            _workspace.AddProject("App", "3.1.0", packages);
+            using GuidanceTools tools = new(_workspace.Root, _content);
 
-        Assert.IsTrue(result.IsError);
-        Assert.Contains("FacioQuo.Stock.Indicators 3.1.0 could not be loaded:", Text(result), StringComparison.Ordinal);
-        Assert.Contains("is not well-formed XML", Text(result), StringComparison.Ordinal);
+            CallToolResult result = tools.FindIndicators();
+
+            Assert.IsTrue(result.IsError);
+            Assert.Contains("FacioQuo.Stock.Indicators 3.1.0 could not be loaded:", Text(result), StringComparison.Ordinal);
+            Assert.Contains("is not well-formed XML", Text(result), StringComparison.Ordinal);
+        }
+        finally
+        {
+            Directory.Delete(packages, recursive: true);
+        }
     }
 
     [TestMethod]
@@ -260,6 +289,16 @@ public sealed class GuidanceToolsTests : IDisposable
     }
 
     public void Dispose() => _workspace.Dispose();
+
+    private static void CopyFolder(string source, string destination)
+    {
+        foreach (string file in Directory.EnumerateFiles(source, "*", SearchOption.AllDirectories))
+        {
+            string copy = Path.Combine(destination, Path.GetRelativePath(source, file));
+            Directory.CreateDirectory(Path.GetDirectoryName(copy)!);
+            File.Copy(file, copy);
+        }
+    }
 
     private static string Text(CallToolResult result) => string.Concat(result.Content.OfType<TextContentBlock>().Select(c => c.Text));
 }
