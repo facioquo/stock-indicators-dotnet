@@ -2,7 +2,7 @@
 //
 //   node tools/guidance/verify-package.ts <library.nupkg> <server.nupkg> <version> <commit>
 //
-// - the library package carries the library alone: no server, no build files
+// - the library package carries the library alone: its lib/ assemblies and docs, plus root files
 // - the server package's server starts and reports the package version as its own
 // - its docs/source.json names the commit the package was built from
 // - the server package's size, with a warning above the 1 MB guideline, which never fails the check
@@ -30,7 +30,8 @@ try {
     throw new Error(`unzip failed: ${listing.stderr}`);
   }
 
-  const extra = listing.stdout.split(/\r?\n/).filter(entry => /^(tools|mcp|build|buildTransitive|content|contentFiles)\//i.test(entry));
+  // Anything in a folder other than lib/ and NuGet's own package metadata is more than the library.
+  const extra = listing.stdout.split(/\r?\n/).filter(entry => entry.includes('/') && !/^(lib|_rels|package)\//.test(entry));
   if (extra.length > 0) {
     problems.push(`the library package carries more than the library: ${extra.slice(0, 5).join(', ')}`);
   }
