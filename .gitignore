@@ -90,3 +90,6 @@ nul
 
 # local secrets (see .env.example)
 .env
+
+# Local library packs for the guidance server checks
+tools/guidance/feed/
