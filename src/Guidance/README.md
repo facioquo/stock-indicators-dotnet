@@ -5,7 +5,7 @@ A local [MCP](https://modelcontextprotocol.io) server that lets your coding agen
 ## Requirements
 
 - The .NET 10 SDK or later, which provides the `dnx` command
-- A project that references `FacioQuo.Stock.Indicators`, restored or built at least once
+- A project that references `FacioQuo.Stock.Indicators`, restored or built at least once, for answers about your version
 
 ## Add it to your agent
 
@@ -50,13 +50,9 @@ Before a project restores the library, `read_guide` answers from the guides of t
 
 ## Version matching
 
-The server picks the version when it starts, so restart it after a restore or a library upgrade. When your project restores another version than the server's own, it starts the server released with your version, so the documentation it quotes matches the package you build against. The first start for a version downloads that server, which takes longer.
+The entry names no version, and it never needs one. When your project restores another version than the server's own, the server starts the one released with your version, so the documentation it quotes matches the package you build against. The first start for a version downloads that server, which takes longer.
 
-To pin a version, name it and pass `--no-handoff`, then update the pin with each library upgrade:
-
-```json
-"args": ["--yes", "FacioQuo.Stock.Indicators.Guidance@3.2.0", "--no-handoff"]
-```
+The server picks the version when it starts, so restart your agent's MCP server after a first restore or a library upgrade.
 
 Full setup, behavior, and limits: [guidance MCP server](https://dotnet.stockindicators.dev/guide/guidance-server).
 
