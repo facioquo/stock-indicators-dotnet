@@ -4,11 +4,11 @@
     "net11.0": {
       "JKorf.Coinbase.Net": {
         "type": "Direct",
-        "requested": "[4.9.1, )",
-        "resolved": "4.9.1",
-        "contentHash": "CaS3Tr0WlmbL/SCyvvmqguhYaBRg4isJvfK5kxUuph3CfebZ7XjZqnsP3Hvq/jP38RqiNBkgc4cRsoKloLtcDQ==",
+        "requested": "[4.10.0, )",
+        "resolved": "4.10.0",
+        "contentHash": "VlHYRQ4sGtRkBJVGGXctmc12vniUe0wTPwlPM6M/j+PbMxBG2JkZCCcpc/f4wNEjpuY9Lu+hSTMPhhlV1MUT2g==",
         "dependencies": {
-          "CryptoExchange.Net": "13.3.0",
+          "CryptoExchange.Net": "13.4.0",
           "Microsoft.IdentityModel.JsonWebTokens": "8.23.0"
         }
       },
@@ -20,8 +20,8 @@
       },
       "CryptoExchange.Net": {
         "type": "Transitive",
-        "resolved": "13.3.0",
-        "contentHash": "AT/EVuAdBg0T8m4HFBlkEEGKvEZbGTJndoIQEws7lCTG1Arth4N4FL1Jsiw0iQ4ydIA5mug4s2ZKxDRc8qa/Pw==",
+        "resolved": "13.4.0",
+        "contentHash": "qW7lp5tvksiMpapUg3tSdpZOQhht3ucB4TMwnWqE7IdJiJp3sc64V7T5ehYwwcLO8HCGU41514DbMxoCwci04w==",
         "dependencies": {
           "Microsoft.Extensions.Configuration.Binder": "11.0.0",
           "Microsoft.Extensions.Http": "11.0.0",

@@ -5,8 +5,11 @@ node_modules/
 *-lock.json
 pnpm-lock.yaml
 pnpm-workspace.yaml
+packages.lock.json
 
 # Build and test caches
+bin/
+obj/
 dist/
 coverage/
 test-results/
@@ -21,18 +24,20 @@ playwright-report/
 *.markdown
 
 # Repository: generated output and data the test tooling writes byte for byte
+.agents/skills/vitepress/
+.claude/skills/
+.impeccable/
 .vitepress/cache/
 .vitepress/dist/
 .vitepress/.temp/
+.wrangler/
 docs/.vitepress/public/data/
 tests/Library/TestData/
 tools/performance/baselines/
 BenchmarkDotNet.Artifacts/
-packages.lock.json
-bin/
-obj/
-.agents/skills/vitepress/
-.claude/skills/
+
+# OpenAPI document the SSE server build regenerates on every build
+tools/sse-server/Test.SseServer.json
 
 # Guidance tool contract the server tests compare byte for byte
 tests/Guidance/Contract/

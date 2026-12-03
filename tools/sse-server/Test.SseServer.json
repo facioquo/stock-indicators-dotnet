@@ -8,7 +8,9 @@
   "paths": {
     "/bars/random": {
       "get": {
-        "tags": ["Bars"],
+        "tags": [
+          "Bars"
+        ],
         "operationId": "GetRandomBars",
         "parameters": [
           {
@@ -16,7 +18,10 @@
             "in": "query",
             "schema": {
               "pattern": "^-?(?:0|[1-9]\\d*)$",
-              "type": ["integer", "string"],
+              "type": [
+                "integer",
+                "string"
+              ],
               "format": "int32",
               "default": 100
             }
@@ -26,7 +31,10 @@
             "in": "query",
             "schema": {
               "pattern": "^-?(?:0|[1-9]\\d*)$",
-              "type": ["integer", "string"],
+              "type": [
+                "integer",
+                "string"
+              ],
               "format": "int32"
             }
           },
@@ -49,7 +57,9 @@
     },
     "/bars/longest": {
       "get": {
-        "tags": ["Bars"],
+        "tags": [
+          "Bars"
+        ],
         "operationId": "GetLongestBars",
         "parameters": [
           {
@@ -57,7 +67,10 @@
             "in": "query",
             "schema": {
               "pattern": "^-?(?:0|[1-9]\\d*)$",
-              "type": ["integer", "string"],
+              "type": [
+                "integer",
+                "string"
+              ],
               "format": "int32",
               "default": 100
             }
@@ -67,7 +80,10 @@
             "in": "query",
             "schema": {
               "pattern": "^-?(?:0|[1-9]\\d*)$",
-              "type": ["integer", "string"],
+              "type": [
+                "integer",
+                "string"
+              ],
               "format": "int32"
             }
           },

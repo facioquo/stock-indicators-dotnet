@@ -23,6 +23,8 @@ export default defineConfig(
     "**/bin/",
     "**/obj/",
     "**/BenchmarkDotNet.Artifacts/",
+    // Wrangler's local bundles; gitignored, but ESLint does not read .gitignore.
+    "**/.wrangler/",
     // Vendored from an upstream skill repository; its own examples are not ours to restyle.
     ".agents/skills/vitepress/",
     ".claude/skills/",
