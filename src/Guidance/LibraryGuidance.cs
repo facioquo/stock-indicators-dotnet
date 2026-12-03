@@ -48,7 +48,7 @@ internal sealed class LibraryGuidance : IDisposable
         : $"{ResolvedVersionFinder.PackageId} {Version} XML docs (lib/{Framework}/{LibraryPackage.AssemblyName}.xml)";
 
     /// <summary>Loads the version a project resolves, reading the assembly for its target framework where this runtime can.</summary>
-    /// <param name="target">One target framework's resolution from <see cref="ResolvedVersionFinder.Find(string)"/>.</param>
+    /// <param name="target">One target framework's resolution from <see cref="ResolvedVersionFinder"/>.</param>
     /// <param name="content">Where versioned documentation pages are read from.</param>
     /// <exception cref="InvalidOperationException">The package is not on disk, sits inside the workspace, or its folder holds another version.</exception>
     public static LibraryGuidance Load(TargetResolution target, IVersionedContent content)

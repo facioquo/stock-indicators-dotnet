@@ -1,4 +1,3 @@
-using System.ComponentModel;
 using System.Reflection;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
@@ -14,7 +13,7 @@ namespace FacioQuo.Stock.Indicators.Guidance;
 /// <param name="trustedPackageFolders">
 /// The packages folders whose packages may be loaded; NuGet's global packages folder by default.
 /// </param>
-internal sealed class GuidanceTools(
+internal sealed partial class GuidanceTools(
     string workspace,
     IVersionedContent content,
     IReadOnlyCollection<string>? trustedPackageFolders = null) : IDisposable
@@ -27,10 +26,6 @@ internal sealed class GuidanceTools(
         + "migration notes. Each part names its source, and a part that version lacks is reported missing rather than filled from "
         + "another version. Prefer these answers over recall when writing code against the library. When a result misleads, a "
         + "needed tool is missing, or a job takes several calls, report it at https://github.com/facioquo/stock-indicators-dotnet/issues.";
-
-    private const string ProjectDescription =
-        "A project file, a .sln or .slnx file, or a folder, relative to the workspace. Defaults to the workspace. "
-        + "Needed only when projects there resolve different library versions.";
 
     private readonly string _workspace = ResolvedVersionFinder.RealPath(workspace);
     private readonly Dictionary<string, LibraryGuidance> _loaded = new(StringComparer.Ordinal);
@@ -54,12 +49,16 @@ internal sealed class GuidanceTools(
             .Where(m => m.GetCustomAttribute<McpServerToolAttribute>() is not null)
             .Select(m => McpServerTool.Create(m, this));
 
-    /// <summary>The <c>get_library_version</c> tool.</summary>
-    /// <param name="project">The project to read; see <see cref="ProjectDescription"/>.</param>
+    /// <summary>
+    /// Reports the FacioQuo.Stock.Indicators version the workspace's project restores, read from obj/project.assets.json,
+    /// with the target frameworks that version ships and the source commit it was built from. When nothing resolves, says what to run.
+    /// </summary>
+    /// <param name="project">
+    /// A project file, a .sln or .slnx file, or a folder, relative to the workspace. Defaults to the workspace.
+    /// Needed only when projects there resolve different library versions.
+    /// </param>
     [McpServerTool(Name = "get_library_version", Title = "Get the restored library version", ReadOnly = true, Idempotent = true, Destructive = false, OpenWorld = false)]
-    [Description("Reports the FacioQuo.Stock.Indicators version the workspace's project restores, read from obj/project.assets.json, "
-        + "with the target frameworks that version ships and the source commit it was built from. When nothing resolves, says what to run.")]
-    public CallToolResult GetLibraryVersion([Description(ProjectDescription)] string? project = null)
+    public partial CallToolResult GetLibraryVersion(string? project = null)
     {
         (LibraryVersionReport? report, LibraryGuidance? guidance, string? problem) = Resolve(project);
 
@@ -69,30 +68,37 @@ internal sealed class GuidanceTools(
             : Error(problem!);
     }
 
-    /// <summary>The <c>find_indicators</c> tool.</summary>
-    /// <param name="query">Keeps ids or names that contain it.</param>
-    /// <param name="project">The project to read; see <see cref="ProjectDescription"/>.</param>
+    /// <summary>
+    /// Lists the indicators in the catalog of the library version the workspace's project restores: id, name, category,
+    /// and the method for each style (Series, Buffer, Stream). Pass the id to describe_indicator.
+    /// </summary>
+    /// <param name="query">Keeps only indicators whose id or name contains this text, such as "rsi" or "average". Omit to list all.</param>
+    /// <param name="project">
+    /// A project file, a .sln or .slnx file, or a folder, relative to the workspace. Defaults to the workspace.
+    /// Needed only when projects there resolve different library versions.
+    /// </param>
     [McpServerTool(Name = "find_indicators", Title = "Find indicators", ReadOnly = true, Idempotent = true, Destructive = false, OpenWorld = false)]
-    [Description("Lists the indicators in the catalog of the library version the workspace's project restores: id, name, category, "
-        + "and the method for each style (Series, Buffer, Stream). Pass the id to describe_indicator.")]
-    public CallToolResult FindIndicators(
-        [Description("Keeps only indicators whose id or name contains this text, such as \"rsi\" or \"average\". Omit to list all.")] string? query = null,
-        [Description(ProjectDescription)] string? project = null) =>
+    public partial CallToolResult FindIndicators(
+        string? query = null,
+        string? project = null) =>
         Answer(project, (_, guidance) => guidance.ListIndicators(string.IsNullOrWhiteSpace(query) ? null : query.Trim()));
 
-    /// <summary>The <c>describe_indicator</c> tool.</summary>
-    /// <param name="id">The catalog id.</param>
-    /// <param name="project">The project to read; see <see cref="ProjectDescription"/>.</param>
+    /// <summary>
+    /// Describes one indicator for the library version the workspace's project restores: method signatures, parameters with
+    /// defaults and ranges, validation, result properties, warmup and convergence, C# examples, and migration notes. The catalog and
+    /// signatures come from the restored package; examples and notes come from the library's documentation at the commit that version
+    /// was built from, when the server has that documentation. Each part names its source; a part that version lacks is reported missing.
+    /// </summary>
+    /// <param name="id">The indicator's catalog id from find_indicators, such as "RSI" or "MACD".</param>
+    /// <param name="project">
+    /// A project file, a .sln or .slnx file, or a folder, relative to the workspace. Defaults to the workspace.
+    /// Needed only when projects there resolve different library versions.
+    /// </param>
     /// <param name="cancellationToken">Cancels reading the documentation pages.</param>
     [McpServerTool(Name = "describe_indicator", Title = "Describe an indicator", ReadOnly = true, Idempotent = true, Destructive = false, OpenWorld = false)]
-    [Description("Describes one indicator for the library version the workspace's project restores: method signatures, parameters with "
-        + "defaults and ranges, validation, result properties, warmup and convergence, C# examples, and migration notes. The catalog and "
-        + "signatures come from the restored package; examples and notes come from the library's documentation at the commit that version "
-        + "was built from, when the server has that documentation. Each part names "
-        + "its source; a part that version lacks is reported missing.")]
-    public async Task<CallToolResult> DescribeIndicator(
-        [Description("The indicator's catalog id from find_indicators, such as \"RSI\" or \"MACD\".")] string id,
-        [Description(ProjectDescription)] string? project = null,
+    public async partial Task<CallToolResult> DescribeIndicator(
+        string id,
+        string? project = null,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(id);

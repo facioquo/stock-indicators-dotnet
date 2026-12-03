@@ -9,6 +9,7 @@
     <!-- The oldest runtime a library consumer is sure to have; RollForward lets a newer major runtime run it. -->
     <TargetFramework>net10.0</TargetFramework>
     <RollForward>Major</RollForward>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <LangVersion>latest</LangVersion>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
