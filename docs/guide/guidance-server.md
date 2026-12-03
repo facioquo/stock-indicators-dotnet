@@ -9,7 +9,7 @@ description: Run the developer guidance MCP server with dnx, so your coding agen
 
 ## Add it to your agent
 
-The server needs the .NET 10 SDK or later, which provides the `dnx` command. Add it to `.mcp.json` at your repository root, which Claude Code, GitHub Copilot in VS Code, and the GitHub Copilot CLI all read:
+The server needs the .NET 10 SDK or later, which provides the `dnx` command. For Claude Code, GitHub Copilot in VS Code, and the GitHub Copilot CLI, add it to `.mcp.json` at your repository root:
 
 ```json
 {
@@ -23,9 +23,27 @@ The server needs the .NET 10 SDK or later, which provides the `dnx` command. Add
 }
 ```
 
-- **Other MCP clients** take the same command and arguments. The server reads only the projects below the folder it starts in, so start it in your repository root; a client with a user-level configuration needs a working-folder setting such as `cwd`.
+- **Other MCP clients** take the same command and arguments, but may use a different configuration file or JSON schema. The server reads only the projects below the folder it starts in, so start it in your repository root; a client with a user-level configuration needs a working-folder setting such as `cwd`.
 - **Keep `--yes`.** It lets `dnx` download the tool without a prompt, which an agent's client can't answer.
 - **On Windows**, if your client can't start `dnx`, use `"command": "dotnet"` with `"dnx"` as the first argument.
+
+### Visual Studio (full IDE)
+
+Visual Studio's full IDE uses a different schema for `.mcp.json`: use a top-level `servers` object, not `mcpServers`. Its project-level entry uses the same server command and `type: stdio`:
+
+```json
+{
+  "servers": {
+    "stock-indicators-guidance": {
+      "type": "stdio",
+      "command": "dotnet",
+      "args": ["dnx", "--yes", "FacioQuo.Stock.Indicators.Guidance"]
+    }
+  }
+}
+```
+
+Place `.mcp.json` beside the solution and add it to Solution Items so Visual Studio discovers and exposes the configuration. See [Visual Studio's MCP server configuration guide](https://learn.microsoft.com/en-us/visualstudio/ide/mcp-servers?view=visualstudio) for supported locations and setup. Do not copy the `mcpServers` form into Visual Studio's full IDE configuration; use the format required by the client you're configuring.
 
 Restore or build your project before you start your agent, and restart your agent's MCP server after a first restore or a library upgrade: the server reads your version from each project's `obj/project.assets.json` when it starts.
 

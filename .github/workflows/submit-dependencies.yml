@@ -39,7 +39,7 @@ jobs:
       - name: Restore projects
         run: |
           dotnet restore Stock.Indicators.sln
-          dotnet restore docs/examples/Examples.sln
+          dotnet restore docs/examples/Examples.slnx
 
       - name: Submit dependencies
         uses: actions/component-detection-dependency-submission-action@98beaea5a1227f3db476e4c9ca959a0cacd7ac4f
