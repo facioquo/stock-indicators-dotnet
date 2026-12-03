@@ -17,10 +17,27 @@ index 1b0bec6304cd9e9478551baa4d4474562ca3521f..f034ece27e7c4afecb493d32d629d6c6
  }
  async function prepareMarkdownFiles({ bundle, mdFiles, settings, config }) {
 diff --git a/dist/vitepress-components/CopyOrDownloadAsMarkdownButtons.vue b/dist/vitepress-components/CopyOrDownloadAsMarkdownButtons.vue
-index 8df9f041480d698aaad678cdb66736d56fe46966..d0cc6bb1826ddbe3ce956f8c630f7f9b92e1027c 100644
+index 8df9f041480d698aaad678cdb66736d56fe46966..f4e506caa5c1d4283a52fcf9e23131d1782b6b09 100644
 --- a/dist/vitepress-components/CopyOrDownloadAsMarkdownButtons.vue
 +++ b/dist/vitepress-components/CopyOrDownloadAsMarkdownButtons.vue
-@@ -19,7 +19,12 @@
+@@ -6,12 +6,14 @@
+ 				<div class="dropdown-trigger">
+ 					<!-- Copy area -->
+ 					<button class="copy-page" @click="handleCopyAsMarkdown">
+-						<span v-html="copied ? iconCheck : iconCopy" class="icon"></span>
++						<span v-html="copied || linkCopied ? iconCheck : iconCopy" class="icon"></span>
+ 						<span class="label">
+ 							{{
+ 								copied
+ 									? theme.llms?.copiedText || 'Copied'
+-									: theme.llms?.copyText || 'Copy page'
++									: linkCopied
++										? 'Link copied'
++										: theme.llms?.copyText || 'Copy page'
+ 							}}
+ 						</span>
+ 					</button>
+@@ -19,7 +21,12 @@
  					<span class="divider"></span>
  
  					<!-- Chevron area -->
@@ -34,3 +51,65 @@ index 8df9f041480d698aaad678cdb66736d56fe46966..d0cc6bb1826ddbe3ce956f8c630f7f9b
  						<span v-html="iconChevron" class="icon chevron" :class="{ open: isOpen }"></span>
  					</button>
  				</div>
+@@ -32,6 +39,12 @@
+ 						<span v-html="iconExternal" class="icon external"></span>
+ 					</button>
+ 
++					<!-- facioquo patch: copies the URL of the page's Markdown twin -->
++					<button class="dropdown-item" @click="handleCopyMarkdownLink">
++						<span v-html="iconLink" class="icon"></span>
++						Copy MD link
++					</button>
++
+ 					<button
+ 						v-for="provider in aiProviders"
+ 						:key="provider.name"
+@@ -73,6 +86,7 @@ import iconClaude from './icons/claude.svg?raw'
+ import iconCopy from './icons/copy.svg?raw'
+ import iconDownload from './icons/download.svg?raw'
+ import iconExternal from './icons/external.svg?raw'
++import iconLink from './icons/link.svg?raw'
+ // oxlint-disable-next-line import/max-dependencies
+ import iconMarkdown from './icons/markdown.svg?raw'
+ 
+@@ -84,9 +98,11 @@ const isRendered = ref(false)
+ const dropdownMenu = ref<HTMLElement | undefined>()
+ 
+ const { theme } = useData()
+-const { aiProviders, copied, copyAsMarkdown, downloadMarkdown, downloaded, openInAI, viewAsMarkdown } =
++const { aiProviders, copied, copyAsMarkdown, downloadMarkdown, downloaded, markdownPageURL, openInAI, viewAsMarkdown } =
+ 	useCopyOrDownloadAsMarkdownButtons()
+ 
++const linkCopied = ref(false)
++
+ const aiProviderIcons: Record<string, string> = {
+ 	ChatGPT: iconChatGPT,
+ 	Claude: iconClaude,
+@@ -134,6 +150,19 @@ async function handleCopyAsMarkdown(): Promise<void> {
+ 	closeDropdown()
+ }
+ 
++async function handleCopyMarkdownLink(): Promise<void> {
++	try {
++		await navigator.clipboard.writeText(markdownPageURL.value)
++		linkCopied.value = true
++		setTimeout(() => {
++			linkCopied.value = false
++		}, 2000)
++	} catch (error) {
++		console.error('❌ Error:', error)
++	}
++	closeDropdown()
++}
++
+ function handleViewAsMarkdown(): void {
+ 	viewAsMarkdown()
+ 	closeDropdown()
+diff --git a/dist/vitepress-components/icons/link.svg b/dist/vitepress-components/icons/link.svg
+new file mode 100644
+index 0000000000000000000000000000000000000000..99aa605e94febe99e7e63874e52a84f7a3b53dee
+--- /dev/null
++++ b/dist/vitepress-components/icons/link.svg
+@@ -0,0 +1 @@
++<svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+\ No newline at end of file
