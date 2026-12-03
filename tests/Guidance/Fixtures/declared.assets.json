@@ -1,0 +1,26 @@
+{
+  "version": 4,
+  "targets": {
+    "net10.0": {}
+  },
+  "libraries": {},
+  "project": {
+    "version": "1.0.0",
+    "restore": {
+      "projectName": "Declared",
+      "projectPath": "/repo/Declared/Declared.csproj",
+      "projectStyle": "PackageReference"
+    },
+    "frameworks": {
+      "net10.0": {
+        "targetAlias": "net10.0",
+        "dependencies": {
+          "FacioQuo.Stock.Indicators": {
+            "target": "Package",
+            "version": "[3.1.0, )"
+          }
+        }
+      }
+    }
+  }
+}
