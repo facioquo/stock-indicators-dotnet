@@ -131,7 +131,7 @@ internal static partial class GuidePages
             id = id[SiteUrl.Length..];
         }
 
-        id = id.Split('#', '?')[0].Trim('/');
+        id = id.Split(['#', '?'])[0].Trim('/');
 
         if (id.StartsWith("docs/", StringComparison.OrdinalIgnoreCase))
         {
