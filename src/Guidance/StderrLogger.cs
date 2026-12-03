@@ -3,8 +3,8 @@ using Microsoft.Extensions.Logging;
 namespace FacioQuo.Stock.Indicators.Guidance;
 
 // Writes the MCP SDK's log lines to stderr, since stdout carries only JSON-RPC messages. It stands in for
-// Microsoft.Extensions.Logging.Console, whose configuration and options stack would add most of the server's size
-// to the library package it ships in.
+// Microsoft.Extensions.Logging.Console, whose configuration and options stack the server has no use for and would
+// make up most of its size.
 internal sealed class StderrLoggerFactory(TextWriter writer, LogLevel minimum) : ILoggerFactory
 {
     public ILogger CreateLogger(string categoryName) => new StderrLogger(writer, categoryName, minimum);

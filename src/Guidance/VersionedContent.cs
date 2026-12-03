@@ -44,7 +44,7 @@ internal interface IVersionedContent
     Task<VersionedFile> GetAsync(Uri repository, string commit, string path, CancellationToken cancellationToken);
 }
 
-/// <summary>Stands in for packed pages in a server built from source rather than taken from a library package.</summary>
+/// <summary>Stands in for packed pages in a server built from source, which has no pages beside it.</summary>
 internal sealed class UnpackedContent : IVersionedContent
 {
     /// <inheritdoc/>

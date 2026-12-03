@@ -47,7 +47,7 @@
 
     <IsAotCompatible>true</IsAotCompatible>
 
-    <!-- Guidance/ is the guidance server's own project, packed under mcp/ rather than compiled in. -->
+    <!-- Guidance/ is the guidance server's own project, never compiled into the library. -->
     <DefaultItemExcludes>$(DefaultItemExcludes);Guidance/**</DefaultItemExcludes>
 
   </PropertyGroup>
