@@ -31,8 +31,7 @@ For VS Code, use `.vscode/mcp.json`:
     "stock-indicators-guidance": {
       "type": "stdio",
       "command": "dnx",
-      "args": ["--yes", "FacioQuo.Stock.Indicators.Guidance"],
-      "cwd": "${workspaceFolder}"
+      "args": ["--yes", "FacioQuo.Stock.Indicators.Guidance"]
     }
   }
 }

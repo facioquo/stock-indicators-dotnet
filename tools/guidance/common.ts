@@ -146,8 +146,9 @@ function sampleProject(version: string): string {
 }
 
 // Reads each client's configuration the way that client does: Claude Code starts the server in the project
-// folder, and VS Code expands ${workspaceFolder} and uses the entry's cwd. The entries run the latest release;
-// a check names the version to run, as a person pins one, since the local versions are prereleases.
+// folder, and VS Code expands ${workspaceFolder} and starts it in the entry's cwd, by default the workspace
+// folder. The entries run the latest release; a check names the version to run, as a person pins one, since
+// the local versions are prereleases.
 export function launches(
   folder: string,
   version: string,

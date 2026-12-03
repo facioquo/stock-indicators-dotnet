@@ -35,8 +35,7 @@ The server needs the .NET 10 SDK or later, whose `dnx` command downloads and run
     "stock-indicators-guidance": {
       "type": "stdio",
       "command": "dnx",
-      "args": ["--yes", "FacioQuo.Stock.Indicators.Guidance"],
-      "cwd": "${workspaceFolder}"
+      "args": ["--yes", "FacioQuo.Stock.Indicators.Guidance"]
     }
   }
 }
