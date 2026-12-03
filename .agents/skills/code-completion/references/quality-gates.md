@@ -15,9 +15,12 @@ Use this when a single gate fails, or you need the VS Code task behind one gate.
 | Build | `Build: .NET Solution (incremental)` |
 | Unit tests | `Test: Unit tests` |
 | Regression tests | `Test: Regression tests` |
+| Guidance server tests | `Test: Guidance server` |
 | Integration tests | `Test: Integration` |
-| StreamHub audit | none; run `tools/scripts/audit-streamhub.sh` |
-| Build, lint, unit test | `Verify: Quick checks (build + lint + unit test)` |
+| StreamHub audit | `Audit: StreamHub` |
+| Website page parity | `Test: Website parity` |
+| All website tests | `Test: All (website)` |
+| Build, lint, audit, unit and guidance tests | `Verify: Quick checks (build + lint + unit test)` |
 
 ## Configuration files
 

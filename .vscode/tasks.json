@@ -87,7 +87,7 @@
         "Install: Node packages",
         "Clean: Docs (full)",
         "Install: Browsers for website tests",
-        "Lint: Markdown (fix)",
+        "Lint: Node (fix)",
         "Test: All (website)"
       ],
       "dependsOrder": "sequence"
@@ -173,7 +173,7 @@
       "label": "Install: .NET packages",
       "detail": "Restore NuGet packages for solution",
       "type": "shell",
-      "command": "dotnet restore && dotnet restore docs/examples && dotnet tool run dotnet-outdated",
+      "command": "dotnet restore && dotnet restore docs/examples",
       "dependsOn": "Install: .NET tools",
       "problemMatcher": "$msCompile"
     },
@@ -181,14 +181,14 @@
       "label": "Update: .NET packages",
       "detail": "Upgrade outdated NuGet packages in the root solution using dotnet-outdated",
       "type": "shell",
-      "command": "dotnet outdated --upgrade",
+      "command": "dotnet tool run dotnet-outdated --upgrade",
       "dependsOn": ["Install: .NET tools", "Install: .NET packages"]
     },
     {
       "label": "Update: .NET packages (examples)",
       "detail": "Upgrade outdated NuGet packages in the Examples using dotnet-outdated",
       "type": "shell",
-      "command": "dotnet outdated docs/examples --upgrade",
+      "command": "dotnet tool run dotnet-outdated docs/examples --upgrade",
       "dependsOn": ["Install: .NET tools", "Install: .NET packages"]
     },
     {
@@ -224,7 +224,7 @@
       "label": "Update: Skills",
       "detail": "Update external agents skills defined in skills-lock.json",
       "type": "shell",
-      "command": "pnpm dlx skills update --project --all"
+      "command": "pnpm dlx skills update --project --yes"
     },
     {
       "label": "Clean: .NET Solution (dotnet clean)",
@@ -287,9 +287,9 @@
     // ===================================
     {
       "label": "Build: .NET Solution (incremental)",
-      "detail": "Incremental build of solution (default)",
+      "detail": "Incremental build of solution, warnings as errors as in CI (default)",
       "type": "shell",
-      "command": "dotnet build -v minimal --nologo",
+      "command": "dotnet build \"Stock.Indicators.sln\" -v minimal --nologo -warnAsError",
       "group": {
         "kind": "build",
         "isDefault": true
@@ -298,9 +298,9 @@
     },
     {
       "label": "Build: .NET Solution (not incremental)",
-      "detail": "Full rebuild without incremental compilation",
+      "detail": "Full rebuild without incremental compilation, warnings as errors as in CI",
       "type": "shell",
-      "command": "dotnet build -v minimal --nologo --no-incremental",
+      "command": "dotnet build \"Stock.Indicators.sln\" -v minimal --nologo --no-incremental -warnAsError",
       "group": "build",
       "problemMatcher": "$msCompile"
     },
@@ -390,7 +390,7 @@
     {
       "label": "Lint: .NET code & markdown files",
       "detail": "Run .NET code and markdown lint (fast for dev loop)",
-      "dependsOn": ["Build: .NET Solution (incremental)", "Lint: Markdown", "Lint: .NET code"],
+      "dependsOn": ["Lint: .NET code", "Lint: Markdown"],
       "dependsOrder": "sequence",
       "group": "test",
       "problemMatcher": ["$msCompile", "$markdownlint"]
@@ -404,22 +404,22 @@
     },
     {
       "label": "Lint: All",
-      "detail": "Run complete linting (dotnet format + Node tooling and markdown)",
-      "dependsOn": ["Build: .NET Solution (incremental)", "Lint: Node", "Lint: .NET format"],
+      "detail": "Run complete linting (build, dotnet format, ESLint, Prettier, markdownlint, and type check)",
+      "dependsOn": ["Build: .NET Solution (incremental)", "Lint: .NET format", "Lint: Node"],
       "dependsOrder": "sequence",
       "group": "test",
-      "problemMatcher": ["$msCompile", "$markdownlint"]
+      "problemMatcher": ["$msCompile", "$eslint-stylish", "$tsc", "$markdownlint"]
     },
     {
       "label": "Lint: All (fix)",
       "detail": "Auto-fix all code and markdown issues (includes dotnet format)",
       "dependsOn": [
         "Build: .NET Solution (incremental)",
-        "Lint: Node (fix)",
-        "Lint: .NET format (fix)"
+        "Lint: .NET format (fix)",
+        "Lint: Node (fix)"
       ],
       "dependsOrder": "sequence",
-      "problemMatcher": ["$msCompile", "$markdownlint"]
+      "problemMatcher": ["$msCompile", "$eslint-stylish", "$markdownlint"]
     },
     {
       "label": "Test: Unit tests",
@@ -444,16 +444,32 @@
       "label": "Test: Integration",
       "detail": "Run integration tests only (requires external dependencies)",
       "type": "shell",
-      "command": "dotnet test tests/Integration/Tests.Integration.csproj --no-restore && dotnet test tests/PublicApi/Tests.PublicApi.csproj --no-restore; test_exit=$?; powershell.exe -NoProfile -Command 'Stop-Process -Name Test.SseServer -Force -ErrorAction SilentlyContinue'; exit $test_exit",
+      "command": "test_exit=0; dotnet test tests/Integration/Tests.Integration.csproj --no-restore || test_exit=1; dotnet test tests/PublicApi/Tests.PublicApi.csproj --no-restore || test_exit=1; bash tools/scripts/stop-sseserver.sh; exit $test_exit",
       "group": "test",
       "problemMatcher": "$msCompile"
     },
     {
+      "label": "Test: Guidance server",
+      "detail": "Run the developer guidance MCP server tests",
+      "type": "shell",
+      "command": "dotnet test tests/Guidance/Tests.Guidance.csproj --no-restore",
+      "group": "test",
+      "problemMatcher": "$msCompile"
+    },
+    {
+      "label": "Audit: StreamHub",
+      "detail": "Check StreamHub sources and tests for the conventions CI audits",
+      "type": "shell",
+      "command": "bash tools/scripts/audit-streamhub.sh",
+      "group": "test"
+    },
+    {
       "label": "Test: All (library)",
-      "detail": "Run all unit, regression, and integration tests (excluding performance or website tests)",
+      "detail": "Run all unit, guidance, regression, and integration tests (excluding performance or website tests)",
       "dependsOn": [
         "Build: .NET Solution (incremental)",
         "Test: Unit tests",
+        "Test: Guidance server",
         "Test: Regression tests",
         "Test: Integration",
         "Stop: SseServer hosts"
@@ -546,7 +562,7 @@
     },
     {
       "label": "Test: Website a11y (axe-core)",
-      "detail": "Build website and run axe-core WCAG 2.1 A/AA checks over every sitemap page",
+      "detail": "Build website and run axe-core WCAG 2.1 A/AA checks over every sitemap page, plus the analytics guard",
       "type": "shell",
       "command": "pnpm run test:a11y",
       "dependsOn": [
@@ -577,13 +593,37 @@
       }
     },
     {
-      "label": "Test: All (website)",
-      "detail": "Run all website tests: links, accessibility, and charts",
+      "label": "Test: Website parity",
+      "detail": "Check indicator pages against the library source (no site build)",
+      "type": "shell",
+      "command": "pnpm run test:parity",
+      "dependsOn": "Install: Node packages",
+      "dependsOrder": "sequence",
+      "group": "test",
+      "options": {
+        "cwd": "${workspaceFolder}/docs"
+      }
+    },
+    {
+      "label": "Test: Website (all playwright)",
+      "detail": "Build website and run every Playwright project: charts, offline, a11y, agent features, analytics, layout, and parity",
+      "type": "shell",
+      "command": "pnpm run test",
       "dependsOn": [
-        "Test: Website links (htmlproofer)",
-        "Test: Website a11y (axe-core)",
-        "Test: Website charts (playwright)"
+        "Stop: VitePress servers",
+        "Install: Node packages",
+        "Install: Browsers for website tests"
       ],
+      "dependsOrder": "sequence",
+      "group": "test",
+      "options": {
+        "cwd": "${workspaceFolder}/docs"
+      }
+    },
+    {
+      "label": "Test: All (website)",
+      "detail": "Run all website tests: links and every Playwright project",
+      "dependsOn": ["Test: Website links (htmlproofer)", "Test: Website (all playwright)"],
       "dependsOrder": "sequence",
       "group": "test"
     },
@@ -592,13 +632,9 @@
     // ===================================
     {
       "label": "Verify: Quick checks (build + lint + unit test)",
-      "detail": "Complete CI verification: build, lint, and test",
+      "detail": "CI checks: build, dotnet format, Node lint and type check, StreamHub audit, unit and guidance tests",
       "group": "test",
-      "dependsOn": [
-        "Build: .NET Solution (incremental)",
-        "Lint: .NET code & markdown files",
-        "Test: Unit tests"
-      ],
+      "dependsOn": ["Lint: All", "Audit: StreamHub", "Test: Unit tests", "Test: Guidance server"],
       "dependsOrder": "sequence"
     },
     // ===================================

@@ -57,7 +57,7 @@ dotnet format --verify-no-changes --severity info --no-restore
 pnpm run lint
 ```
 
-VS Code task: `Verify: Quick checks (build + lint + unit test)` covers build, `dotnet format --verify-no-changes`, markdownlint, and unit tests; `pnpm run lint` adds ESLint, Prettier, and the TypeScript type check, which the CI `lint` job runs. When a `{Name}Hub.cs` or its test changed, also run `bash tools/scripts/audit-streamhub.sh`, which CI runs in the quick check.
+VS Code task: `Verify: Quick checks (build + lint + unit test)` runs both commands after the build, then the StreamHub audit (`bash tools/scripts/audit-streamhub.sh`), the unit tests, and the guidance server tests, as CI does.
 
 ### Step 7: Test the docs site
 

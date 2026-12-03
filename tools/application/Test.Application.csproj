@@ -20,7 +20,7 @@
 
   <ItemGroup>
     <PackageReference Include="Roslynator.Analyzers" Version="5.0.1" PrivateAssets="all" />
-    <PackageReference Include="Skender.Stock.Indicators" Version="2.7.3" PrivateAssets="all" />
+    <PackageReference Include="Skender.Stock.Indicators" Version="2.7.4" PrivateAssets="all" />
     <!-- <ProjectReference Include="..\..\..\src\Indicators.csproj" /> -->
   </ItemGroup>
 
