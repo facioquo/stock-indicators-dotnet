@@ -8,51 +8,65 @@
 // - the server package's size, with a warning above the 1 MB guideline, which never fails the check
 //
 // Needs `dotnet` and `unzip` on PATH.
-import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { session } from './common.ts';
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { session } from "./common.ts";
 
 // A guideline, not a limit: a larger package that serves users better is fine, so going over only warns.
 const guideline = 1024 * 1024;
 const [library, server, version, commit] = process.argv.slice(2);
 if (!library || !server || !version || !commit) {
-  throw new Error('usage: verify-package.ts <library.nupkg> <server.nupkg> <version> <commit>');
+  throw new Error("usage: verify-package.ts <library.nupkg> <server.nupkg> <version> <commit>");
 }
 
 const problems: string[] = [];
-const scratch = mkdtempSync(join(tmpdir(), 'guidance-verify-'));
+const scratch = mkdtempSync(join(tmpdir(), "guidance-verify-"));
 
 try {
-  const listing = spawnSync('unzip', ['-Z1', library], { encoding: 'utf8' });
+  const listing = spawnSync("unzip", ["-Z1", library], { encoding: "utf8" });
   if (listing.status !== 0) {
     throw new Error(`unzip failed: ${listing.stderr}`);
   }
 
   // Anything in a folder other than lib/ and NuGet's own package metadata is more than the library.
-  const extra = listing.stdout.split(/\r?\n/).filter(entry => entry.includes('/') && !/^(lib|_rels|package)\//.test(entry));
+  const extra = listing.stdout
+    .split(/\r?\n/)
+    .filter((entry) => entry.includes("/") && !/^(lib|_rels|package)\//.test(entry));
   if (extra.length > 0) {
-    problems.push(`the library package carries more than the library: ${extra.slice(0, 5).join(', ')}`);
+    problems.push(
+      `the library package carries more than the library: ${extra.slice(0, 5).join(", ")}`
+    );
   }
 
-  const unzip = spawnSync('unzip', ['-q', server, '-d', scratch], { encoding: 'utf8' });
+  const unzip = spawnSync("unzip", ["-q", server, "-d", scratch], { encoding: "utf8" });
   if (unzip.status !== 0) {
     throw new Error(`unzip failed: ${unzip.stderr}`);
   }
 
-  const folder = join(scratch, 'tools', 'net10.0', 'any');
-  let reported = '';
-  await session({ command: 'dotnet', args: ['exec', join(folder, 'stock-indicators-guidance.dll'), '--no-handoff'], cwd: scratch }, [], info => {
-    reported = info.version;
-  });
+  const folder = join(scratch, "tools", "net10.0", "any");
+  let reported = "";
+  await session(
+    {
+      command: "dotnet",
+      args: ["exec", join(folder, "stock-indicators-guidance.dll"), "--no-handoff"],
+      cwd: scratch
+    },
+    [],
+    (info) => {
+      reported = info.version;
+    }
+  );
   if (reported !== version) {
     problems.push(`the server reports version ${reported}, not ${version}`);
   }
 
-  const source = JSON.parse(readFileSync(join(folder, 'docs', 'source.json'), 'utf8')) as { commit?: string };
+  const source = JSON.parse(readFileSync(join(folder, "docs", "source.json"), "utf8")) as {
+    commit?: string;
+  };
   if (source.commit !== commit) {
-    problems.push(`docs/source.json names commit ${source.commit}, not ${commit}`);
+    problems.push(`docs/source.json names commit ${source.commit ?? "none"}, not ${commit}`);
   }
 
   const size = statSync(server).size;
@@ -67,7 +81,9 @@ for (const problem of problems) {
 }
 
 if (problems.length === 0) {
-  console.log(`ok the library package carries the library alone, and the server starts as ${version} with pages from ${commit.slice(0, 7)}`);
+  console.log(
+    `ok the library package carries the library alone, and the server starts as ${version} with pages from ${commit.slice(0, 7)}`
+  );
 }
 
 process.exitCode = problems.length === 0 ? 0 : 1;

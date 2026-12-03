@@ -3,7 +3,7 @@
 // its own unless given --no-pack.
 //
 //   node tools/guidance/pack.ts
-import { packLibrary, serverless, versions } from './common.ts';
+import { packLibrary, serverless, versions } from "./common.ts";
 
 packLibrary();
-console.log(`packed ${versions.join(', ')} with the guidance server, and ${serverless} without it`);
+console.log(`packed ${versions.join(", ")} with the guidance server, and ${serverless} without it`);
