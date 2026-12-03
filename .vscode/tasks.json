@@ -198,16 +198,16 @@
       "command": "pnpm dlx npm-check-updates --deep --peer",
       "dependsOn": "Install: Node packages",
       "options": {
-        "cwd": "${workspaceFolder}/docs"
+        "cwd": "${workspaceFolder}"
       }
     },
     {
       "label": "Install: Node packages",
-      "detail": "Install pnpm packages for website (VitePress)",
+      "detail": "Install pnpm packages for repository tooling and the website (VitePress)",
       "type": "shell",
       "command": "pnpm install --config.confirmModulesPurge=false",
       "options": {
-        "cwd": "${workspaceFolder}/docs"
+        "cwd": "${workspaceFolder}"
       }
     },
     {
@@ -217,7 +217,7 @@
       "command": "pnpm dlx npm-check-updates --deep --peer --upgrade && pnpm install --config.confirmModulesPurge=false",
       "dependsOn": "Install: Node packages",
       "options": {
-        "cwd": "${workspaceFolder}/docs"
+        "cwd": "${workspaceFolder}"
       }
     },
     {
@@ -361,7 +361,7 @@
       "label": "Lint: Markdown",
       "detail": "Run markdownlint over documentation",
       "type": "shell",
-      "command": "echo y | pnpm dlx markdownlint-cli2",
+      "command": "pnpm run lint:md",
       "group": "test",
       "problemMatcher": "$markdownlint"
     },
@@ -369,8 +369,23 @@
       "label": "Lint: Markdown (fix)",
       "detail": "Auto-fix markdown formatting issues",
       "type": "shell",
-      "command": "echo y | pnpm dlx markdownlint-cli2 --fix",
+      "command": "pnpm run lint:md:fix",
       "problemMatcher": "$markdownlint"
+    },
+    {
+      "label": "Lint: Node",
+      "detail": "Run ESLint, Prettier, markdownlint, and the TypeScript type check",
+      "type": "shell",
+      "command": "pnpm run lint",
+      "group": "test",
+      "problemMatcher": ["$eslint-stylish", "$tsc", "$markdownlint"]
+    },
+    {
+      "label": "Lint: Node (fix)",
+      "detail": "Auto-fix ESLint, Prettier, and markdownlint findings",
+      "type": "shell",
+      "command": "pnpm run lint:fix",
+      "problemMatcher": ["$eslint-stylish", "$markdownlint"]
     },
     {
       "label": "Lint: .NET code & markdown files",
@@ -389,8 +404,8 @@
     },
     {
       "label": "Lint: All",
-      "detail": "Run complete linting (dotnet format + markdown)",
-      "dependsOn": ["Build: .NET Solution (incremental)", "Lint: Markdown", "Lint: .NET format"],
+      "detail": "Run complete linting (dotnet format + Node tooling and markdown)",
+      "dependsOn": ["Build: .NET Solution (incremental)", "Lint: Node", "Lint: .NET format"],
       "dependsOrder": "sequence",
       "group": "test",
       "problemMatcher": ["$msCompile", "$markdownlint"]
@@ -400,7 +415,7 @@
       "detail": "Auto-fix all code and markdown issues (includes dotnet format)",
       "dependsOn": [
         "Build: .NET Solution (incremental)",
-        "Lint: Markdown (fix)",
+        "Lint: Node (fix)",
         "Lint: .NET format (fix)"
       ],
       "dependsOrder": "sequence",

@@ -8,7 +8,8 @@ Use this when a single gate fails, or you need the VS Code task behind one gate.
 | ---- | ------------ |
 | Restore .NET tools | `Install: .NET tools` |
 | Analyzers and format, Roslynator included | `Lint: .NET format (fix)`, `Lint: .NET format` |
-| Markdown | `Lint: Markdown (fix)`, `Lint: Markdown` |
+| ESLint, Prettier, markdownlint, and type check | `Lint: Node (fix)`, `Lint: Node` |
+| Markdown only | `Lint: Markdown (fix)`, `Lint: Markdown` |
 | All fixers | `Lint: All (fix)` |
 | All linters | `Lint: All` |
 | Build | `Build: .NET Solution (incremental)` |

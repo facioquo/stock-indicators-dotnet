@@ -23,10 +23,10 @@ Run the fixers:
 
 ```bash
 dotnet format --severity info --no-restore
-echo y | npx markdownlint-cli2 --fix
+pnpm run lint:fix
 ```
 
-VS Code task: `Lint: All (fix)` (it builds first). `dotnet format` applies the available code fixes for analyzer rules, Roslynator's included. `.editorconfig` raises enabled Roslynator rules to warnings, so a finding with no code fix is left for you; the Step 3 build reports it.
+VS Code task: `Lint: All (fix)` (it builds first). `pnpm run lint:fix` runs ESLint, Prettier, and markdownlint fixers from the repository root; run `pnpm install` there once first. `dotnet format` applies the available code fixes for analyzer rules, Roslynator's included. `.editorconfig` raises enabled Roslynator rules to warnings, so a finding with no code fix is left for you; the Step 3 build reports it.
 
 ### Step 3: Build
 
@@ -54,10 +54,10 @@ Run the read-only checks CI runs, and confirm each exits clean:
 
 ```bash
 dotnet format --verify-no-changes --severity info --no-restore
-echo y | npx markdownlint-cli2
+pnpm run lint
 ```
 
-VS Code task: `Verify: Quick checks (build + lint + unit test)` covers build, `dotnet format --verify-no-changes`, markdownlint, and unit tests. When a `{Name}Hub.cs` or its test changed, also run `bash tools/scripts/audit-streamhub.sh`, which CI runs in the quick check.
+VS Code task: `Verify: Quick checks (build + lint + unit test)` covers build, `dotnet format --verify-no-changes`, markdownlint, and unit tests; `pnpm run lint` adds ESLint, Prettier, and the TypeScript type check, which the CI `lint` job runs. When a `{Name}Hub.cs` or its test changed, also run `bash tools/scripts/audit-streamhub.sh`, which CI runs in the quick check.
 
 ### Step 7: Test the docs site
 

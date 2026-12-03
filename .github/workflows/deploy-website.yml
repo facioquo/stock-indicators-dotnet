@@ -5,6 +5,9 @@ on:
   pull_request:
     paths:
       - docs/**
+      - package.json
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
       - .github/workflows/deploy-website.yml
 
 permissions:
@@ -51,7 +54,6 @@ jobs:
         with:
           cache: true
           runtime: node@${{ env.NODE_VERSION }}
-          working-directory: docs
           install: false
 
       - name: Configure pnpm registry auth
@@ -87,8 +89,11 @@ jobs:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           # Run from docs/ so wrangler bundles docs/functions (Pages Functions)
-          # with the site and uses the wrangler version pinned in its lockfile.
+          # with the site and uses the wrangler version pinned in the lockfile.
           workingDirectory: docs
+          # The lockfile sits at the workspace root, so name the package
+          # manager rather than let the action detect one from docs/.
+          packageManager: pnpm
           # Do not pass `gitHubToken`: it makes wrangler-action open a second
           # GitHub Deployment on top of the one the job `environment` already
           # records, which shows up as a duplicate deployment on the PR.

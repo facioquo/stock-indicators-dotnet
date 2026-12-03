@@ -4,7 +4,7 @@ Use this after the lint run passes, before committing a Markdown change. Each it
 
 ## Structure
 
-- [ ] `npx markdownlint-cli2 --no-globs <file>` reports zero errors.
+- [ ] `pnpm exec markdownlint-cli2 --no-globs <file>` reports zero errors.
 - [ ] Headers are sentence case and skip no level.
 - [ ] Every paragraph, list item, and table cell is one source line.
 - [ ] Every fence has a language identifier.

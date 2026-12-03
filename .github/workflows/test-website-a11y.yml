@@ -4,6 +4,9 @@ on:
   pull_request:
     paths:
       - docs/**
+      - package.json
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
       - src/**
       - .github/workflows/test-website-a11y.yml
     types: [opened, synchronize, reopened, ready_for_review]
@@ -37,7 +40,6 @@ jobs:
         with:
           cache: true
           runtime: node@${{ env.NODE_VERSION }}
-          working-directory: docs
           install: false
 
       - name: Configure pnpm registry auth

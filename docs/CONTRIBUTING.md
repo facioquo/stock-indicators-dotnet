@@ -53,6 +53,17 @@ Install the .NET 11 SDK for local development. The library targets .NET 10 and 1
 ```bash
 dotnet tool restore   # install .NET CLI tools
 dotnet restore        # restore NuGet packages
+pnpm install          # install Node.js tooling and the docs site; see docs/README.md for package auth
+```
+
+### Linting
+
+Run these from the repository root before you submit changes. CI runs the same checks, and a warning fails them.
+
+```bash
+dotnet format --verify-no-changes --severity info --no-restore   # .NET analyzers and formatting
+pnpm run lint       # ESLint, Prettier, markdownlint, then the TypeScript type check
+pnpm run lint:fix   # apply ESLint, Prettier, and markdownlint fixes
 ```
 
 ## Testing
