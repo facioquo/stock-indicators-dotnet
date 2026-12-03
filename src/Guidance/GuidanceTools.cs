@@ -202,15 +202,19 @@ internal sealed class GuidanceTools(string workspace, IVersionedContent content,
     // The server can't see a project's build properties, so the paths are defaults, not facts about the project.
     private static string StagedServers(LibraryVersionReport report, string shippedIn)
     {
-        string[] servers = [.. report.Projects
-            .Where(p => p.State == RestoreState.Resolved && !p.Versions.Any(v => LibraryPackage.SameVersion(shippedIn, v)))
-            .Select(p => $"- {p.ProjectPath}: `dotnet exec \"{Path.Combine(Path.GetDirectoryName(p.ProjectFile)!, "obj", "stock-indicators-guidance", "stock-indicators-guidance.dll")}\"`")];
+        // Only servers a project staged in its own obj/ are named; a repository-wide stage holds one version.
+        ProjectResolution[] others = [.. report.Projects
+            .Where(p => p.State == RestoreState.Resolved && !p.Versions.Any(v => LibraryPackage.SameVersion(shippedIn, v)))];
+        string[] servers = [.. others
+            .Select(p => (p.ProjectPath, Server: Path.Combine(Path.GetDirectoryName(p.ProjectFile)!, "obj", "stock-indicators-guidance", "stock-indicators-guidance.dll")))
+            .Where(p => File.Exists(p.Server))
+            .Select(p => $"- {p.ProjectPath}: `dotnet exec \"{p.Server}\"`")];
 
-        return servers.Length == 0
-            ? string.Empty
-            : "\n\nA project that sets `StockIndicatorsGuidance` to true stages its server, by default at:\n"
-                + string.Join('\n', servers)
-                + "\n\nA project may stage it elsewhere, with `StockIndicatorsGuidancePath`, or not at all.";
+        return others.Length == 0 ? string.Empty
+            : servers.Length == 0
+            ? "\n\nIn a repository whose projects restore different versions, a project stages a server of its own when its project "
+                + "file sets `StockIndicatorsGuidancePath`, such as `obj/stock-indicators-guidance`."
+            : "\n\nThese projects staged a server of their own:\n" + string.Join('\n', servers);
     }
 
     private bool Inside(string path)
