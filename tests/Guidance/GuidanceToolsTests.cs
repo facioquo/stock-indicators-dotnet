@@ -40,10 +40,9 @@ public sealed class GuidanceToolsTests : IDisposable
 
         Assert.IsTrue(result.IsError);
         Assert.Contains("inside this workspace, so the server won't load code from it", Text(result), StringComparison.Ordinal);
-        Assert.IsFalse(
-            System.Runtime.Loader.AssemblyLoadContext.All
-                .SelectMany(context => context.Assemblies)
-                .Any(assembly => !assembly.IsDynamic && assembly.Location.StartsWith(planted, StringComparison.OrdinalIgnoreCase)),
+        Assert.DoesNotContain(
+            assembly => !assembly.IsDynamic && assembly.Location.StartsWith(planted, StringComparison.OrdinalIgnoreCase),
+            System.Runtime.Loader.AssemblyLoadContext.All.SelectMany(context => context.Assemblies),
             "An assembly was loaded from the planted packages folder.");
     }
 
