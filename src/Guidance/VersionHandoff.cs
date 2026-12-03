@@ -105,6 +105,7 @@ internal static partial class VersionHandoff
         if (!await WaitForReadyAsync(child.StandardError, log, readyWait.Token).ConfigureAwait(false))
         {
             Stop(child);
+            cancellationToken.ThrowIfCancellationRequested();
             string why = readyWait.IsCancellationRequested ? $"within {readyTimeout}" : "(dnx's output is above)";
             await log.WriteLineAsync($"Serving here: the guidance server for {ResolvedVersionFinder.PackageId} {version} did not start {why}, "
                 + "so this server answers and reports that version's documentation pages missing. Restart to retry; a finished download stays cached.")

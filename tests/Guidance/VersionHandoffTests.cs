@@ -82,5 +82,22 @@ public sealed class VersionHandoffTests : IDisposable
         Assert.Contains("Serving here", log.ToString(), StringComparison.Ordinal);
     }
 
+    [TestMethod]
+    public async Task RunAsync_CancelledDuringReadyWait_ThrowsWithoutServingHere()
+    {
+        MemoryStream input = new();
+        await using ConfiguredAsyncDisposable disposeInput = input.ConfigureAwait(false);
+        MemoryStream output = new();
+        await using ConfiguredAsyncDisposable disposeOutput = output.ConfigureAwait(false);
+        StringWriter log = new();
+        await using ConfiguredAsyncDisposable disposeLog = log.ConfigureAwait(false);
+        using CancellationTokenSource stop = new();
+        await stop.CancelAsync().ConfigureAwait(false);
+
+        await Assert.ThrowsAsync<OperationCanceledException>(() => VersionHandoff.RunAsync("0.0.0-none", TimeSpan.FromMinutes(2), input, output, log, stop.Token)).ConfigureAwait(false);
+
+        Assert.DoesNotContain("Serving here", log.ToString(), StringComparison.Ordinal);
+    }
+
     public void Dispose() => _workspace.Dispose();
 }
