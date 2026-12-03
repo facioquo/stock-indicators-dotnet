@@ -7,7 +7,7 @@
     "node": ">=26"
   },
   "scripts": {
-    "cleanup": "pnpm clean && rm -rf dist .vitepress/dist .vitepress/cache _site && rm -f pnpm-lock.yaml package-lock.json yarn.lock",
+    "cleanup": "pnpm clean && rm -rf dist .vitepress/dist .vitepress/cache _site && rm -f package-lock.json yarn.lock",
     "docs:dev": "vitepress dev",
     "docs:build": "vitepress build",
     "docs:preview": "vitepress preview",
