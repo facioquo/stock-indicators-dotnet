@@ -95,13 +95,14 @@
 
     <!-- Restored on its own (the extra property keeps MSBuild from reusing a pre-restore evaluation), and in locked
          mode however the pack runs, so the server a release ships matches its lock file. Built here even when the
-         library pack skips its build, and stamped with the library's version. -->
+         library pack skips its build, and stamped with the library's version. Its symbols are embedded, so it gets no
+         symbols package even when the library pack asks for one. -->
     <MSBuild Projects="Guidance\Guidance.csproj"
              Targets="Restore"
              Properties="Configuration=$(Configuration);RestoreLockedMode=true;_GuidanceRestore=true" />
     <MSBuild Projects="Guidance\Guidance.csproj"
              Targets="Pack"
-             Properties="NoBuild=false;Configuration=$(Configuration);Version=$(_GuidanceVersion);PackageVersion=$(_GuidanceVersion);PackageOutputPath=$(PackageOutputPath);ContinuousIntegrationBuild=$(ContinuousIntegrationBuild)" />
+             Properties="NoBuild=false;IncludeSymbols=false;Configuration=$(Configuration);Version=$(_GuidanceVersion);PackageVersion=$(_GuidanceVersion);PackageOutputPath=$(PackageOutputPath);ContinuousIntegrationBuild=$(ContinuousIntegrationBuild)" />
   </Target>
 
 </Project>

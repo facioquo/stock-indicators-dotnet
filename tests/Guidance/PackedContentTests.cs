@@ -57,7 +57,7 @@ public sealed class PackedContentTests : IDisposable
 
         Assert.AreEqual(ContentState.Unreadable, file.State);
         Assert.IsNull(file.Text);
-        Assert.AreEqual("not packed with this server, which carries the pages of another release", content.Origin(new Uri(repository), commit));
+        Assert.AreEqual("not packed with this server, which carries another release's pages; restarting the server after a restore or upgrade loads the matching release's, where one exists", content.Origin(new Uri(repository), commit));
     }
 
     [TestMethod]
