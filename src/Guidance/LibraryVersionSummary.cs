@@ -6,7 +6,8 @@ internal static class LibraryVersionSummary
     {
         if (report.Projects.Count == 0)
         {
-            return $"No .NET project was found at {report.SearchPath}: pass a project file, a .sln or .slnx file that lists projects, or a folder that holds them.";
+            return $"No .NET project was found at {report.SearchPath}: pass a project file, a .sln or .slnx file that lists projects, or a folder that holds them. "
+                + "Projects outside the folder the server started in are out of reach: start the server in the repository root.";
         }
 
         List<string> lines = [];

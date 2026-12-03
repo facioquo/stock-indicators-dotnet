@@ -22,11 +22,11 @@ internal sealed class GuidanceTools(
     /// <summary>What a client receives on connect.</summary>
     public const string Instructions =
         "Answers questions about the FacioQuo.Stock.Indicators .NET library for the version this workspace's project restores, "
-        + "not the latest release: call get_library_version first, find_indicators to pick an indicator, then describe_indicator for its "
-        + "signatures, parameters, validation, results, warmup, examples, and migration notes. Each part names its source, and a part that "
-        + "version lacks is reported missing rather than filled from another version. Prefer these answers over recall when writing code "
-        + "against the library. When a result misleads, a needed tool is missing, or a job takes several calls, report it at "
-        + "https://github.com/facioquo/stock-indicators-dotnet/issues.";
+        + "not the latest release: get_library_version to check which version and projects the answers cover, find_indicators to "
+        + "pick an indicator, then describe_indicator for its signatures, parameters, validation, results, warmup, examples, and "
+        + "migration notes. Each part names its source, and a part that version lacks is reported missing rather than filled from "
+        + "another version. Prefer these answers over recall when writing code against the library. When a result misleads, a "
+        + "needed tool is missing, or a job takes several calls, report it at https://github.com/facioquo/stock-indicators-dotnet/issues.";
 
     private const string ProjectDescription =
         "A project file, a .sln or .slnx file, or a folder, relative to the workspace. Defaults to the workspace. "
