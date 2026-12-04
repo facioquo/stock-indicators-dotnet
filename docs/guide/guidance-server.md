@@ -49,6 +49,23 @@ Visual Studio reads `.mcp.json` beside your solution, with a top-level `servers`
 
 Add the file to Solution Items so it travels with the solution; see [Use MCP servers in Visual Studio](https://learn.microsoft.com/visualstudio/ide/mcp-servers).
 
+### Install it as a .NET tool
+
+`dnx` downloads the server when it starts, so there's nothing to install. If you'd rather have an installed command, install the server as a global tool:
+
+```bash
+dotnet tool install --global FacioQuo.Stock.Indicators.Guidance
+```
+
+Then use `stock-indicators-guidance` as the entry's command, with no arguments:
+
+```json
+"command": "stock-indicators-guidance",
+"args": []
+```
+
+The installed server hands off to your version's server just as the `dnx` entry does, so it needn't match your library version. Run `dotnet tool update --global FacioQuo.Stock.Indicators.Guidance` now and then to keep it current. To install it per repository instead, as a [local tool](https://learn.microsoft.com/dotnet/core/tools/local-tools-how-to-use), use `"command": "dotnet"` with `"args": ["tool", "run", "stock-indicators-guidance"]`.
+
 ## How it matches your version
 
 The entry names no version and stays the same through library upgrades. It starts the latest server, which starts the server released with your version, through `dotnet dnx` from your own NuGet sources, and hands the session to it.
@@ -57,13 +74,19 @@ The entry names no version and stays the same through library upgrades. It start
 - **When your projects restore different versions**, the latest server answers for each one itself. Pass a tool's `project` argument to pick the project.
 - **When your version's server doesn't start within two minutes**, or doesn't exist because your version predates the server, the latest server answers for your version itself. The catalog, signatures, and XML docs still come from your restored package, and documentation pages from another release are reported missing. The server's log line starting `Serving here:` says why; a restart retries.
 
-### Pinning a version
+::: details Pinning a version (rarely needed)
+Don't pin a version unless one of these applies:
 
-An entry has no pinned version by default. A pin only saves the second download and process at start, and then needs an edit with each library upgrade: until the pin matches the version your project restores, that version's documentation pages are reported missing. To pin, name your version and pass `--no-handoff`:
+- **Your organization allows a tool to run only at a reviewed, fixed version.**
+- **Your client's MCP startup timeout can't be raised** and gives up before the handoff completes.
+
+A pin saves only the second download and process at start, and it needs an edit with every library upgrade. Until the pin matches the version your project restores, that version's documentation pages are reported missing. To pin, name your version and pass `--no-handoff`:
 
 ```json
 "args": ["dnx", "--yes", "FacioQuo.Stock.Indicators.Guidance@3.2.0", "--no-handoff"]
 ```
+
+:::
 
 ## Tools
 
@@ -81,4 +104,3 @@ Each tool takes an optional `project`: a project file, solution, or folder below
 - **Read-only.** The tools read only the projects below the folder the server starts in, their restore output, and the restored package, and make no network calls. Only `dnx`, starting a server, reaches your NuGet sources.
 - **It runs your package's code.** It loads the restored library assembly to read its catalog, as a build of your project would, and only from NuGet's global packages folder (`.nuget/packages` in your home folder, or the folder `NUGET_PACKAGES` names), so a cloned repository can't plant a package for it to run. If your restore uses another folder, such as one a `globalPackagesFolder` setting names, set `NUGET_PACKAGES` to that folder in the server's environment, for example with an `env` entry in your client's MCP configuration.
 - **It reads restore output only from `obj/`.** A moved `BaseIntermediateOutputPath` or the artifacts output layout isn't searched, and the answer says so.
-- **To run it without `dnx`**, install it with `dotnet tool install FacioQuo.Stock.Indicators.Guidance` as a local or global tool and use the `stock-indicators-guidance` command in your entry. It hands off to your version's server the same way.

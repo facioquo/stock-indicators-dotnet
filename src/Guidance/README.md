@@ -25,6 +25,8 @@ Add it to `.mcp.json` in your repository root, which Claude Code, GitHub Copilot
 
 Visual Studio reads the same entry under a top-level `servers` key instead of `mcpServers`. Other clients take the same command and arguments, started in your repository root.
 
+Prefer an installed command? Run `dotnet tool install --global FacioQuo.Stock.Indicators.Guidance`, then use `"command": "stock-indicators-guidance"` with no arguments.
+
 Restart your agent's MCP server after a first restore or a library upgrade. The entry stays the same.
 
 To check the setup, ask your agent which Stock Indicators version your project uses.
