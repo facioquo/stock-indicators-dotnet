@@ -83,11 +83,12 @@ if [ ${#BSDTAR[@]} -gt 0 ]; then
   fi
   "${BSDTAR[@]}" --format zip -cf "$out" "@$manifest"
 elif command -v zip >/dev/null 2>&1; then
-  # Info-ZIP takes times from the files, so zip copies stamped with the fixed time;
+  # Info-ZIP takes times and modes from the files, so zip copies stamped with the fixed time and mode;
   # -X leaves out the extra time and owner fields.
   for f in "${FILES[@]}"; do
     mkdir -p "$WORK/files/$(dirname "$f")"
     cp "$f" "$WORK/files/$f"
+    chmod 0644 "$WORK/files/$f"
     touch -t "$STAMP_TOUCH" "$WORK/files/$f"
   done
   (cd "$WORK/files" && printf '%s\n' "${FILES[@]}" | zip -q -X "$TMP_FILE" -@)
