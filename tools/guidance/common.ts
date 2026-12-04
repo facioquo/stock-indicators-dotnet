@@ -82,7 +82,8 @@ export function sampleCopy(
   });
   writeFileSync(join(folder, "Sample.csproj"), sampleProject(version));
   useFeed(folder, packages);
-  dotnet(folder, "restore");
+  // --packages wins over a NUGET_PACKAGES set on the machine, which would beat the copy's nuget.config.
+  dotnet(folder, "restore", "--packages", packages);
   return folder;
 }
 

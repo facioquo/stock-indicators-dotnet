@@ -31,7 +31,7 @@ Use this when a single gate fails, or you need the VS Code task behind one gate.
 | Roslynator analyzer package version | `src/Directory.Packages.props` |
 | Code-level suppressions | `src/GlobalSuppressions.cs`, `src/Obsolete/Obsolete.V3.Suppressions.cs` |
 | Markdown rules | `.markdownlint-cli2.jsonc`, with `docs/.markdownlint-cli2.jsonc` for the docs site |
-| Solution | `Stock.Indicators.sln` |
+| Solution | `Stock.Indicators.slnx` |
 | Package versions | `Directory.Packages.props` in `src/`, `tests/`, and `tools/` |
 | CI jobs and steps | `.github/workflows/ci.yml` |
 | Test filters | `tests/tests.unit.runsettings`, `tests/tests.regression.runsettings`, `tests/tests.integration.runsettings` |

@@ -20,29 +20,16 @@
 
     <!-- Enable XML documentation for OpenAPI -->
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
-
-    <!-- Build-time OpenAPI generation without launching server -->
-    <OpenApiGenerateDocuments>true</OpenApiGenerateDocuments>
-    <OpenApiDocumentsDirectory>$(MSBuildProjectDirectory)</OpenApiDocumentsDirectory>
-    <!-- Disable server startup during document generation -->
-    <AspNetCoreHostingModel>OutOfProcess</AspNetCoreHostingModel>
   </PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
-    <PackageReference Include="Microsoft.Extensions.ApiDescription.Server" />
     <PackageReference Include="Roslynator.Analyzers" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Indicators.csproj" />
     <ProjectReference Include="..\..\tests\Library\Tests.Indicators.csproj" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <None Update="Test.SseServer.json">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </None>
   </ItemGroup>
 
 </Project>

@@ -38,7 +38,7 @@ jobs:
 
       - name: Restore projects
         run: |
-          dotnet restore Stock.Indicators.sln
+          dotnet restore Stock.Indicators.slnx
           dotnet restore docs/examples/Examples.slnx
 
       - name: Submit dependencies

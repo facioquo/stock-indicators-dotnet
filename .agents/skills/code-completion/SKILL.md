@@ -31,7 +31,7 @@ VS Code task: `Lint: All (fix)` (it builds first). `pnpm run lint:fix` runs ESLi
 ### Step 3: Build
 
 ```bash
-dotnet build "Stock.Indicators.sln" -v minimal --nologo -warnAsError
+dotnet build "Stock.Indicators.slnx" -v minimal --nologo -warnAsError
 ```
 
 VS Code task: `Build: .NET Solution (incremental)`. Zero warnings and zero errors, as CI requires.
@@ -97,5 +97,5 @@ A new or changed indicator has a per-style file set (series, buffer, stream, cat
 ## Do not do these
 
 - Do not suppress, ignore, or defer a warning to get a gate green; fix the cause.
-- Do not run `dotnet test "Stock.Indicators.sln"` as the unit gate. It also runs the regression and integration categories, which are slow and spawn the SSE test server process.
+- Do not run `dotnet test "Stock.Indicators.slnx"` as the unit gate. It also runs the regression and integration categories, which are slow and spawn the SSE test server process.
 - Do not report work as done from a build alone; the unit tests and the read-only lint checks are part of the bar.
