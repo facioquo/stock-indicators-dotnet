@@ -1,0 +1,55 @@
+<Solution>
+  <Configurations>
+    <Platform Name="Any CPU" />
+    <Platform Name="x64" />
+    <Platform Name="x86" />
+  </Configurations>
+  <Folder Name="/Configs/">
+    <File Path=".coderabbit.yaml" />
+    <File Path=".gitattributes" />
+    <File Path=".gitignore" />
+    <File Path=".markdownlint-cli2.jsonc" />
+    <File Path="AGENTS.md" />
+    <File Path="LICENSE" />
+    <File Path="NOTICE" />
+    <File Path="README.md" />
+  </Folder>
+  <Folder Name="/Examples/">
+    <Project Path="docs/examples/Backtest/Backtest.csproj" />
+    <Project Path="docs/examples/ConsoleApp/ConsoleApp.csproj" />
+    <Project Path="docs/examples/CustomIndicatorsLibrary/CustomIndicatorsLibrary.csproj" />
+    <Project Path="docs/examples/CustomIndicatorsUsage/CustomIndicatorsUsage.csproj" />
+    <Project Path="docs/examples/UseQuoteApi/UseQuoteApi.csproj" />
+  </Folder>
+  <Folder Name="/Tests (other)/">
+    <File Path="tests/AGENTS.md" />
+    <File Path="tests/DefaultTests.playlist" />
+    <File Path="tests/Directory.Build.props" />
+    <File Path="tests/Directory.Packages.props" />
+    <File Path="tests/README.md" />
+    <File Path="tests/tests.integration.runsettings" />
+    <File Path="tests/tests.regression.runsettings" />
+    <File Path="tests/tests.unit.runsettings" />
+    <Project Path="tests/Integration/Tests.Integration.csproj">
+      <Build Solution="*|x64" Project="false" />
+      <Build Solution="*|x86" Project="false" />
+    </Project>
+    <Project Path="tests/PublicApi/Tests.PublicApi.csproj">
+      <Build Solution="*|x64" Project="false" />
+      <Build Solution="*|x86" Project="false" />
+    </Project>
+  </Folder>
+  <Folder Name="/Tools/">
+    <File Path="tools/Directory.Build.props" />
+    <File Path="tools/Directory.Packages.props" />
+    <Project Path="tools/application/Test.Application.csproj" />
+    <Project Path="tools/baselining/Test.DataGenerator.csproj" />
+    <Project Path="tools/performance/Tests.Performance.csproj" />
+    <Project Path="tools/simulate/Test.Simulation.csproj" />
+    <Project Path="tools/sse-server/Test.SseServer.csproj" />
+  </Folder>
+  <Project Path="src/Guidance/Guidance.csproj" />
+  <Project Path="src/Indicators.csproj" />
+  <Project Path="tests/Guidance/Tests.Guidance.csproj" />
+  <Project Path="tests/Library/Tests.Indicators.csproj" />
+</Solution>

@@ -63,8 +63,11 @@ public class FisherTransformSeriesTests : StaticSeriesTestBase
             .ToSma(2)
             .ToFisherTransform();
 
+        // the SMA warmup NaN stays in the lookback window for 10 periods
         sut.Should().HaveCount(502);
-        sut.Where(static x => x.Fisher != 0).Should().HaveCount(501);
+        sut.Take(10).Should().OnlyContain(static x => double.IsNaN(x.Fisher));
+        sut.Skip(10).Should().OnlyContain(static x => !double.IsNaN(x.Fisher));
+        sut.Where(static x => x.Trigger != null).Should().HaveCount(491);
     }
 
     [TestMethod]

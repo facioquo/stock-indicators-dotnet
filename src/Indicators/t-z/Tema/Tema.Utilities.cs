@@ -17,6 +17,16 @@ public static partial class Tema
             static i => (3 * i) + 103);
 
     /// <summary>
+    /// Calculates TEMA from its three EMA layers.
+    /// </summary>
+    /// <param name="ema1">EMA of price.</param>
+    /// <param name="ema2">EMA of the first EMA.</param>
+    /// <param name="ema3">EMA of the second EMA.</param>
+    /// <returns>TEMA value.</returns>
+    internal static double Calculate(double ema1, double ema2, double ema3)
+        => (3 * ema1) - (3 * ema2) + ema3;
+
+    /// <summary>
     /// Validates the parameters for TEMA calculation.
     /// </summary>
     /// <param name="lookbackPeriods">Number of periods for the lookback.</param>

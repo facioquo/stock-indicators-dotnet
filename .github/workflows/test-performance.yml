@@ -1,11 +1,22 @@
 name: Test performance
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ inputs.suite }}
   cancel-in-progress: true
 
 on:
   workflow_dispatch:
+    inputs:
+      suite:
+        description: Benchmarks to run
+        type: choice
+        required: true
+        default: baseline
+        options:
+          - baseline
+          - style-comparison
+          - style-wall-time
+          - stream-crossover
 
 permissions:
   contents: read
@@ -46,88 +57,79 @@ jobs:
           --configuration Release
           --property:ContinuousIntegrationBuild=true
 
-      - name: Test performance (full suite)
+      - name: Test performance
         working-directory: tools/performance
+        env:
+          SUITE: ${{ inputs.suite }}
         run: |
-          echo "Running full benchmark suite..."
-          dotnet run -c Release
+          # baseline is the no-argument run in Program.cs; the others are diagnostics
+          case "$SUITE" in
+            baseline) dotnet run -c Release --no-build ;;
+            style-comparison) dotnet run -c Release --no-build -- --filter 'Performance.StyleComparison*' ;;
+            style-wall-time) dotnet run -c Release --no-build -- --filter 'Performance.StyleWallTime*' ;;
+            stream-crossover) dotnet run -c Release --no-build -- --filter 'Performance.StreamCrossover*' ;;
+            *) echo "::error::Unknown suite: $SUITE"; exit 1 ;;
+          esac
 
       - name: Save test results
+        if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: test-summaries
+          name: performance-${{ inputs.suite }}
           path: tools/performance/BenchmarkDotNet.Artifacts/results
+          retention-days: 3
 
       - name: Publish summary
-        working-directory: tools/performance/BenchmarkDotNet.Artifacts/results
+        if: always()
         shell: bash
         env:
+          SUITE: ${{ inputs.suite }}
           VERSION: ${{ steps.gitversion.outputs.FullSemVer }}
+          RESULTS_DIR: tools/performance/BenchmarkDotNet.Artifacts/results
         run: |
-          TITLE="## Performance test results"
+          TITLE="## Performance test results: $SUITE"
           if [ -n "$VERSION" ]; then
             TITLE="$TITLE for $VERSION"
           fi
           echo "$TITLE" >> "$GITHUB_STEP_SUMMARY"
           echo "" >> "$GITHUB_STEP_SUMMARY"
 
-          # Dynamically discover and publish all available report files
-          FOUND_REPORTS=false
-
-          # Baseline set display names (matches Program.cs no-arg run).
-          # Any other reports found (diagnostics) are appended by the fallback loop.
-          declare -A REPORT_NAMES=(
-            ["Performance.SeriesIndicators"]="Series Indicators"
-            ["Performance.BufferIndicators"]="Buffer Indicators"
-            ["Performance.StreamIndicators"]="Stream Indicators"
-            ["Performance.Utility"]="Utilities"
-            ["Performance.UtilityNullMath"]="Utility NullMath"
-            ["Performance.UtilityStdDev"]="Utility StdDev"
-          )
-
-          # Track processed reports using associative array for O(1) lookup
-          declare -A PROCESSED_REPORTS
-
-          # Order of reports to display
+          # Baseline suites first, in Program.cs order; any other report follows.
           REPORT_ORDER=(
             "Performance.SeriesIndicators"
             "Performance.BufferIndicators"
             "Performance.StreamIndicators"
+            "Performance.StreamObserver"
             "Performance.Utility"
             "Performance.UtilityNullMath"
             "Performance.UtilityStdDev"
           )
 
+          declare -A PROCESSED_REPORTS
+          FOUND_REPORTS=false
+
+          publish_report() {
+            FOUND_REPORTS=true
+            PROCESSED_REPORTS["$1"]=1
+            {
+              echo "### ${1#Performance.}"
+              echo ""
+              cat "$RESULTS_DIR/$1-report-github.md"
+              echo ""
+            } >> "$GITHUB_STEP_SUMMARY"
+          }
+
           for REPORT_KEY in "${REPORT_ORDER[@]}"; do
-            REPORT_FILE="${REPORT_KEY}-report-github.md"
-            if [ -f "$REPORT_FILE" ]; then
-              FOUND_REPORTS=true
-              PROCESSED_REPORTS["$REPORT_KEY"]=1
-              DISPLAY_NAME="${REPORT_NAMES[$REPORT_KEY]:-$REPORT_KEY}"
-              {
-                echo "### $DISPLAY_NAME"
-                echo ""
-                cat "$REPORT_FILE"
-                echo ""
-              } >> "$GITHUB_STEP_SUMMARY"
+            if [ -f "$RESULTS_DIR/${REPORT_KEY}-report-github.md" ]; then
+              publish_report "$REPORT_KEY"
             fi
           done
 
-          # Also check for any other reports not in the predefined list (O(1) lookup)
-          for REPORT_FILE in *-report-github.md; do
-            if [ -f "$REPORT_FILE" ]; then
-              # Extract base name using parameter expansion
-              BASE_NAME="${REPORT_FILE%-report-github.md}"
-              # Skip if already processed (O(1) associative array lookup)
-              if [ -z "${PROCESSED_REPORTS[$BASE_NAME]}" ]; then
-                FOUND_REPORTS=true
-                {
-                  echo "### $BASE_NAME"
-                  echo ""
-                  cat "$REPORT_FILE"
-                  echo ""
-                } >> "$GITHUB_STEP_SUMMARY"
-              fi
+          for REPORT_FILE in "$RESULTS_DIR"/*-report-github.md; do
+            [ -f "$REPORT_FILE" ] || continue
+            BASE_NAME="$(basename "$REPORT_FILE" -report-github.md)"
+            if [ -z "${PROCESSED_REPORTS[$BASE_NAME]:-}" ]; then
+              publish_report "$BASE_NAME"
             fi
           done
 

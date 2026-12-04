@@ -6,7 +6,7 @@ namespace FacioQuo.Stock.Indicators;
 public class DojiHub
     : StreamHub<IBar, CandleResult>, IDoji
 {
-    private readonly double _maxPriceChangePercentDecimal;
+    private readonly double _maxPriceChangeFraction;
 
     internal DojiHub(
         IStreamObservable<IBar> provider,
@@ -14,43 +14,24 @@ public class DojiHub
     {
         Doji.Validate(maxPriceChangePercent);
         MaxPriceChangePercent = maxPriceChangePercent;
-        _maxPriceChangePercentDecimal = maxPriceChangePercent / 100;
+        _maxPriceChangeFraction = maxPriceChangePercent / 100;
         Name = $"DOJI({maxPriceChangePercent:F1})";
 
-        // Validate cache size for warmup requirements
-        ValidateCacheSize(1, Name);  // Pattern detection requires at least 1 period
+        ValidateCacheSize(1, Name);
 
         Reinitialize();
     }
 
     /// <inheritdoc/>
     public double MaxPriceChangePercent { get; init; }
+
     /// <inheritdoc/>
     protected override (CandleResult result, int index)
         ToIndicator(IBar item, int? indexHint)
     {
         ArgumentNullException.ThrowIfNull(item);
         int i = indexHint ?? ProviderCache.IndexOf(item, true);
-
-        decimal? matchPrice = null;
-        Match matchType = Match.None;
-
-        // Check for Doji pattern
-        if (item.Open != 0
-            && Math.Abs((double)(item.Close / item.Open) - 1d) <= _maxPriceChangePercentDecimal)
-        {
-            matchPrice = item.Close;
-            matchType = Match.Neutral;
-        }
-
-        // Candidate result
-        CandleResult r = new(
-            timestamp: item.Timestamp,
-            bar: item,
-            match: matchType,
-            price: matchPrice);
-
-        return (r, i);
+        return (Doji.Increment(item, _maxPriceChangeFraction), i);
     }
 }
 

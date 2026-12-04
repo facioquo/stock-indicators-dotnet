@@ -37,7 +37,6 @@ public class DonchianHub
         _highBuffer = new CircularDoubleBuffer(lookbackPeriods);
         _lowBuffer = new CircularDoubleBuffer(lookbackPeriods);
 
-        // Validate cache size for warmup requirements
         ValidateCacheSize(lookbackPeriods, Name);
 
         Reinitialize();
@@ -45,6 +44,7 @@ public class DonchianHub
 
     /// <inheritdoc/>
     public int LookbackPeriods { get; init; }
+
     /// <inheritdoc/>
     protected override (DonchianResult result, int index)
         ToIndicator(IBar item, int? indexHint)
@@ -52,54 +52,24 @@ public class DonchianHub
         ArgumentNullException.ThrowIfNull(item);
         int i = indexHint ?? ProviderCache.IndexOf(item, true);
 
-        // handle warmup periods
-        // Note: Donchian looks at PRIOR periods (not including current)
-        // We need LookbackPeriods items in the window before we can calculate
-        if (i < LookbackPeriods)
-        {
-            _highBuffer.Add((double)item.High);
-            _lowBuffer.Add((double)item.Low);
-            return (new DonchianResult(item.Timestamp), i);
-        }
-
-        double upperBand = _highBuffer.GetMax();
-        double lowerBand = _lowBuffer.GetMin();
-        double centerline = (upperBand + lowerBand) / 2d;
-        double? width = centerline == 0 ? null : (upperBand - lowerBand) / centerline;
+        // the channel spans the prior periods, so read it before adding this bar
+        DonchianResult r = _highBuffer.IsFull
+            ? Donchian.ToResult(item.Timestamp, _highBuffer.GetMax(), _lowBuffer.GetMin())
+            : new DonchianResult(item.Timestamp);
 
         _highBuffer.Add((double)item.High);
         _lowBuffer.Add((double)item.Low);
 
-        DonchianResult r = new(
-            Timestamp: item.Timestamp,
-            UpperBand: upperBand,
-            Centerline: centerline,
-            LowerBand: lowerBand,
-            Width: width);
-
         return (r, i);
     }
 
-    /// <summary>
-    /// Restores the rolling window state up to the specified timestamp.
-    /// Clears and rebuilds rolling windows from ProviderCache for Add/Remove operations.
-    /// </summary>
     /// <inheritdoc/>
     protected override void RollbackState(int restoreIndex)
     {
-        // Clear circular buffers
         _highBuffer.Clear();
         _lowBuffer.Clear();
 
-        if (restoreIndex < 0)
-        {
-            return;
-        }
-
-        // Rebuild rolling windows from ProviderCache
-        int startIdx = Math.Max(0, restoreIndex + 1 - LookbackPeriods);
-
-        for (int p = startIdx; p <= restoreIndex; p++)
+        for (int p = Math.Max(0, restoreIndex + 1 - LookbackPeriods); p <= restoreIndex; p++)
         {
             IBar bar = ProviderCache[p];
             _highBuffer.Add((double)bar.High);

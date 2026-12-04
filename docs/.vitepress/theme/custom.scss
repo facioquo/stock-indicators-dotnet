@@ -16,7 +16,6 @@ html:not(.dark) body {
 
 /* Custom styles for better readability */
 .vp-doc {
-
   h1,
   h2,
   h3 {
@@ -82,7 +81,6 @@ html:not(.dark) body {
 }
 
 .VPFeatures {
-
   .VPImage {
     aspect-ratio: 16/9;
     width: 100%;
@@ -106,7 +104,7 @@ html:not(.dark) body {
     align-self: center;
   }
 
-  >span:first-of-type {
+  > span:first-of-type {
     grid-row: 1;
     grid-column: 2;
     align-self: end;
@@ -231,14 +229,13 @@ html:not(.dark) body {
   }
 }
 
-
 // Removed-line contrast in diff code blocks (WCAG 2.1 AA, 4.5:1).
 // VitePress dims `.diff.remove` with `opacity: .7`, which composites the
 // syntax colours toward the red line background — axe measures the C# keyword
 // token at 3.68:1 there instead of the 5.7:1 it has undimmed. The red tint and
 // the `-` gutter marker already distinguish removed lines without the dimming,
 // so restore full opacity and let those carry the meaning.
-.vp-doc [class*='language-'] code .diff.remove {
+.vp-doc [class*="language-"] code .diff.remove {
   opacity: 1;
 }
 
@@ -246,9 +243,9 @@ html:not(.dark) body {
 // config.mts rather than CSS; VitePress's defaults already cover comments.
 
 // Page actions from vitepress-plugin-llms render as a block after the page
-// title. From tablet width up, lift them level with the title's first line,
+// title. Above phone width, lift them level with the title's first line,
 // and reserve that width so a long title wraps before reaching them.
-@media (width >= 48rem) {
+@media (width >= 40rem) {
   .vp-doc h1:has(+ .markdown-copy-buttons) {
     padding-right: 240px;
   }
@@ -276,7 +273,7 @@ html:not(.dark) body {
 // H1 for the plugin's own injection point, so the theme places the control
 // directly in the hero instead (see `home-hero-info-after` in theme/index.ts).
 // `.VPHero .main` is already `position: relative` in VitePress's own styles.
-@media (width >= 48rem) {
+@media (width >= 45rem) {
   .VPHero .main > .markdown-copy-buttons {
     position: absolute;
     top: 0;
@@ -382,7 +379,7 @@ html:not(.dark) body {
     opacity: 1;
 
     &::after {
-      content: 'Copy prompt';
+      content: "Copy prompt";
     }
 
     // :hover.copied matches VitePress's own selector; a bare .copied loses to it while the pointer is over the button
@@ -409,6 +406,20 @@ html:not(.dark) body {
     border-right: 0;
     border-left: 0;
   }
+}
+
+// Reference tables stack a member's type under its name (`Name`<br>_`type`_).
+// The name keeps the code chip and the type is plain muted text, so the two
+// read as label and detail; cells align at the top so the description starts
+// level with the name.
+.vp-doc tr:has(> td:first-child > br + em > code) > td {
+  vertical-align: top;
+}
+
+.vp-doc td:first-child > br + em > code {
+  color: var(--vp-c-text-2);
+  background-color: transparent;
+  font-style: normal;
 }
 
 // Line names for a multi-line overlay chart (ChartKey.vue).
@@ -452,5 +463,37 @@ html:not(.dark) body {
     border-top: 0;
     background: var(--swatch-color);
     vertical-align: -1px;
+  }
+}
+
+/* Indicator style (Series, Buffer, Stream): show only the reader's chosen
+   style. The early head script in config.mts sets <html data-indicator-style>
+   before first paint; with no attribute (no JS), Series shows. */
+:root[data-indicator-style="buffer"] .style-series,
+:root[data-indicator-style="stream"] .style-series,
+:root:not([data-indicator-style="buffer"]) .style-buffer,
+:root:not([data-indicator-style="stream"]) .style-stream {
+  display: none;
+}
+
+/* active segment of every StyleSwitch, driven by the same attribute */
+:root:not([data-indicator-style="buffer"]):not([data-indicator-style="stream"])
+  .style-switch__option[data-option="series"]
+  span,
+:root[data-indicator-style="buffer"] .style-switch__option[data-option="buffer"] span,
+:root[data-indicator-style="stream"] .style-switch__option[data-option="stream"] span {
+  color: var(--vp-c-text-1);
+  background-color: var(--vp-c-default-soft);
+}
+
+/* Windows High Contrast replaces color and background, so mark the active
+   segment with a Highlight border; outline stays free for the focus ring */
+@media (forced-colors: active) {
+  :root:not([data-indicator-style="buffer"]):not([data-indicator-style="stream"])
+    .style-switch__option[data-option="series"]
+    span,
+  :root[data-indicator-style="buffer"] .style-switch__option[data-option="buffer"] span,
+  :root[data-indicator-style="stream"] .style-switch__option[data-option="stream"] span {
+    border-color: Highlight;
   }
 }

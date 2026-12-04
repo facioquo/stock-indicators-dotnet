@@ -55,6 +55,42 @@ public static partial class Atr
     }
 
     /// <summary>
+    /// Calculates the ATR of bar <paramref name="i"/> from cached bars: Wilder's step from
+    /// <paramref name="prevAtr"/>, or the average of the last <paramref name="lookbackPeriods"/>
+    /// true ranges while <paramref name="prevAtr"/> is NaN.
+    /// </summary>
+    /// <param name="lookbackPeriods">Quantity of periods in lookback window.</param>
+    /// <param name="bars">Cached bars, with at least <paramref name="lookbackPeriods"/> before <paramref name="i"/>.</param>
+    /// <param name="i">Index of the current bar.</param>
+    /// <param name="prevAtr">ATR of the prior bar, or NaN to re/initialize.</param>
+    /// <returns>ATR value for the current bar.</returns>
+    internal static double Increment(
+        int lookbackPeriods,
+        IReadOnlyList<IBar> bars,
+        int i,
+        double prevAtr)
+    {
+        if (!double.IsNaN(prevAtr))
+        {
+            IBar bar = bars[i];
+            return Increment(
+                lookbackPeriods, (double)bar.High, (double)bar.Low, (double)bars[i - 1].Close, prevAtr);
+        }
+
+        double sumTr = 0;
+
+        for (int p = i - lookbackPeriods + 1; p <= i; p++)
+        {
+            sumTr += Tr.Increment(
+                (double)bars[p].High,
+                (double)bars[p].Low,
+                (double)bars[p - 1].Close);
+        }
+
+        return sumTr / lookbackPeriods;
+    }
+
+    /// <summary>
     /// Validates the parameters for the Average True Range (ATR) calculation.
     /// </summary>
     /// <param name="lookbackPeriods">Quantity of periods in lookback window.</param>
@@ -62,7 +98,6 @@ public static partial class Atr
     internal static void Validate(
         int lookbackPeriods)
     {
-        // check parameter arguments
         if (lookbackPeriods <= 1)
         {
             throw new ArgumentOutOfRangeException(nameof(lookbackPeriods), lookbackPeriods,

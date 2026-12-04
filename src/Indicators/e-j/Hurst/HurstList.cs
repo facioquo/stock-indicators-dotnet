@@ -6,8 +6,7 @@ namespace FacioQuo.Stock.Indicators;
 public class HurstList : BufferList<HurstResult>, IIncrementFromChain, IHurst
 {
     private readonly Queue<double> _buffer;
-    private readonly double[] _bufferArray;
-    private readonly double[] _values;
+    private readonly double[] _returns;
     private readonly double[] _alCorrections;
 
     /// <summary>
@@ -20,8 +19,7 @@ public class HurstList : BufferList<HurstResult>, IIncrementFromChain, IHurst
         Hurst.Validate(lookbackPeriods);
         LookbackPeriods = lookbackPeriods;
         _buffer = new Queue<double>(lookbackPeriods + 1);
-        _bufferArray = new double[lookbackPeriods + 1];
-        _values = new double[lookbackPeriods];
+        _returns = new double[lookbackPeriods];
         _alCorrections = Hurst.PrecomputeAlCorrections(lookbackPeriods);
 
         Name = $"HURST({lookbackPeriods})";
@@ -44,40 +42,9 @@ public class HurstList : BufferList<HurstResult>, IIncrementFromChain, IHurst
     {
         _buffer.Update(LookbackPeriods + 1, value);
 
-        double? h = null;
-        double? hAl = null;
+        (double h, double hAl) = Hurst.Increment(_buffer, _returns, _alCorrections);
 
-        // need enough periods to calculate Hurst (lookbackPeriods + 1 values to get lookbackPeriods returns)
-        if (_buffer.Count == LookbackPeriods + 1)
-        {
-            // get evaluation batch - calculate returns from buffer values
-            // using reusable arrays (avoids per-Add allocation)
-            double[] values = _values;
-            double[] bufferArray = _bufferArray;
-            _buffer.CopyTo(bufferArray, 0);
-
-            int x = 0;
-            double l = bufferArray[0];
-
-            // skip first value (used as initial l) and calculate returns for the rest
-            for (int p = 1; p < bufferArray.Length; p++)
-            {
-                double ps = bufferArray[p];
-
-                // log returns require strictly positive prices on both ends
-                values[x] = (l > 0 && ps > 0) ? DeMath.Log(ps / l) : double.NaN;
-
-                l = ps;
-                x++;
-            }
-
-            // calculate hurst exponent
-            (double rawH, double correctedH) = Hurst.CalcHurstWindow(values, _alCorrections);
-            h = rawH.NaN2Null();
-            hAl = correctedH.NaN2Null();
-        }
-
-        AddInternal(new HurstResult(timestamp, h, hAl));
+        AddInternal(new HurstResult(timestamp, h.NaN2Null(), hAl.NaN2Null()));
     }
 
     /// <inheritdoc />
@@ -94,7 +61,7 @@ public class HurstList : BufferList<HurstResult>, IIncrementFromChain, IHurst
 
         for (int i = 0; i < values.Count; i++)
         {
-            Add(values[i].Timestamp, values[i].Value);
+            Add(values[i]);
         }
     }
 

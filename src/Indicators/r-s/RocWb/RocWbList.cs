@@ -7,7 +7,7 @@ public class RocWbList : BufferList<RocWbResult>, IIncrementFromChain, IRocWb
 {
     private readonly Queue<double> _rocBuffer;
     private readonly Queue<double> _rocSqBuffer;
-    private readonly Queue<double> _rocEmaInitBuffer;
+    private readonly Queue<double> _rocEmaBuffer;
     private double prevEma = double.NaN;
     private readonly double k;
 
@@ -26,7 +26,7 @@ public class RocWbList : BufferList<RocWbResult>, IIncrementFromChain, IRocWb
         StdDevPeriods = stdDevPeriods;
         _rocBuffer = new Queue<double>(lookbackPeriods + 1);
         _rocSqBuffer = new Queue<double>(stdDevPeriods);
-        _rocEmaInitBuffer = new Queue<double>(emaPeriods);
+        _rocEmaBuffer = new Queue<double>(emaPeriods);
         k = 2d / (emaPeriods + 1);
 
         Name = $"ROCWB({lookbackPeriods}, {emaPeriods}, {stdDevPeriods})";
@@ -69,66 +69,15 @@ public class RocWbList : BufferList<RocWbResult>, IIncrementFromChain, IRocWb
             roc = double.NaN;
         }
 
-        // Update the ROC buffer for squared values (RMS calculation)
-        double rocSq = roc * roc;
-        if (!double.IsNaN(roc))
-        {
-            _rocSqBuffer.Update(StdDevPeriods, rocSq);
-        }
-
-        // Calculate EMA of ROC
-        double rocEma;
-        if (double.IsNaN(prevEma))
-        {
-            // Accumulate ROC values for initial EMA calculation
-            if (!double.IsNaN(roc))
-            {
-                _rocEmaInitBuffer.Update(EmaPeriods, roc);
-            }
-
-            // Initialize EMA with SMA when we have enough values
-            if (_rocEmaInitBuffer.Count >= EmaPeriods)
-            {
-                double sum = 0;
-                foreach (double val in _rocEmaInitBuffer)
-                {
-                    sum += val;
-                }
-
-                rocEma = sum / _rocEmaInitBuffer.Count;
-            }
-            else
-            {
-                rocEma = double.NaN;
-            }
-        }
-        else
-        {
-            // Normal EMA calculation
-            rocEma = Ema.Increment(k, prevEma, roc);
-        }
-
-        prevEma = rocEma;
-
-        // Calculate RMS deviation bands
-        double? rocDev = null;
-        if (_rocSqBuffer.Count >= StdDevPeriods && !double.IsNaN(roc))
-        {
-            double sumSq = 0;
-            foreach (double val in _rocSqBuffer)
-            {
-                sumSq += val;
-            }
-
-            rocDev = Math.Sqrt(sumSq / StdDevPeriods).NaN2Null();
-        }
+        (double rocEma, double rocDev) = RocWb.Increment(
+            _rocEmaBuffer, _rocSqBuffer, ref prevEma, roc, k, EmaPeriods, StdDevPeriods);
 
         AddInternal(new RocWbResult(
             Timestamp: timestamp,
             Roc: roc.NaN2Null(),
             RocEma: rocEma.NaN2Null(),
-            UpperBand: rocDev,
-            LowerBand: rocDev.HasValue ? -rocDev.Value : null));
+            UpperBand: rocDev.NaN2Null(),
+            LowerBand: (-rocDev).NaN2Null()));
     }
 
     /// <summary>
@@ -165,7 +114,7 @@ public class RocWbList : BufferList<RocWbResult>, IIncrementFromChain, IRocWb
         base.Clear();
         _rocBuffer.Clear();
         _rocSqBuffer.Clear();
-        _rocEmaInitBuffer.Clear();
+        _rocEmaBuffer.Clear();
         prevEma = double.NaN;
     }
 }

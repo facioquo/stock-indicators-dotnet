@@ -1,0 +1,114 @@
+namespace FacioQuo.Stock.Indicators;
+
+/// <summary>
+/// Incremental Stochastic Momentum Index state shared by the series, buffer
+/// list, and stream hub. Each smoothing re-initializes on its first input after
+/// warmup or a NaN.
+/// </summary>
+internal sealed class SmiState
+{
+    private readonly int _lookbackPeriods;
+    private readonly double _k1;
+    private readonly double _k2;
+    private readonly double _kS;
+
+    private readonly Queue<(double High, double Low)> _window;
+
+    private double _lastSmEma1;
+    private double _lastSmEma2;
+    private double _lastHlEma1;
+    private double _lastHlEma2;
+    private double _lastSignal;
+
+    internal SmiState(int lookbackPeriods, double k1, double k2, double kS)
+    {
+        _lookbackPeriods = lookbackPeriods;
+        _k1 = k1;
+        _k2 = k2;
+        _kS = kS;
+
+        _window = new(lookbackPeriods);
+
+        Reset();
+    }
+
+    /// <summary>
+    /// Advances the state by one period.
+    /// </summary>
+    /// <param name="high">High price.</param>
+    /// <param name="low">Low price.</param>
+    /// <param name="close">Close price.</param>
+    /// <returns>SMI and signal, each NaN while incalculable.</returns>
+    internal (double smi, double signal) Increment(double high, double low, double close)
+    {
+        _window.Update(_lookbackPeriods, (high, low));
+
+        if (_window.Count < _lookbackPeriods)
+        {
+            return (double.NaN, double.NaN);
+        }
+
+        double hH = double.MinValue;
+        double lL = double.MaxValue;
+
+        foreach ((double High, double Low) in _window)
+        {
+            if (High > hH)
+            {
+                hH = High;
+            }
+
+            if (Low < lL)
+            {
+                lL = Low;
+            }
+        }
+
+        double sm = close - (0.5d * (hH + lL));
+        double hl = hH - lL;
+
+        if (double.IsNaN(_lastSmEma1))
+        {
+            _lastSmEma1 = sm;
+            _lastSmEma2 = _lastSmEma1;
+            _lastHlEma1 = hl;
+            _lastHlEma2 = _lastHlEma1;
+        }
+
+        double smEma1 = _lastSmEma1 + (_k1 * (sm - _lastSmEma1));
+        double hlEma1 = _lastHlEma1 + (_k1 * (hl - _lastHlEma1));
+
+        double smEma2 = _lastSmEma2 + (_k2 * (smEma1 - _lastSmEma2));
+        double hlEma2 = _lastHlEma2 + (_k2 * (hlEma1 - _lastHlEma2));
+
+        double smi = 100 * (smEma2 / (0.5 * hlEma2));
+
+        if (double.IsNaN(_lastSignal))
+        {
+            _lastSignal = smi;
+        }
+
+        double signal = _lastSignal + (_kS * (smi - _lastSignal));
+
+        _lastSmEma1 = smEma1;
+        _lastSmEma2 = smEma2;
+        _lastHlEma1 = hlEma1;
+        _lastHlEma2 = hlEma2;
+        _lastSignal = signal;
+
+        return (smi, signal);
+    }
+
+    /// <summary>
+    /// Returns the state to before the first period.
+    /// </summary>
+    internal void Reset()
+    {
+        _window.Clear();
+        _lastSmEma1 = double.NaN;
+        _lastSmEma2 = double.NaN;
+        _lastHlEma1 = double.NaN;
+        _lastHlEma2 = double.NaN;
+        _lastSignal = double.NaN;
+    }
+}

@@ -43,57 +43,27 @@ public class FisherTransformList : BufferList<FisherTransformResult>, IIncrement
     /// <inheritdoc />
     public void Add(DateTime timestamp, double value)
     {
-        // add current value to buffer first
         _priceBuffer.Update(LookbackPeriods, value);
 
-        // calculate min/max in lookback period (all values in buffer)
+        // min/max in lookback period, NaN when the window holds a NaN
         double minPrice = value;
         double maxPrice = value;
 
         foreach (double price in _priceBuffer)
         {
-            if (price < minPrice)
-            {
-                minPrice = price;
-            }
-
-            if (price > maxPrice)
-            {
-                maxPrice = price;
-            }
+            minPrice = Math.Min(price, minPrice);
+            maxPrice = Math.Max(price, maxPrice);
         }
 
-        double fisher;
-        double? trigger = null;
+        double prevFisher = Count > 0 ? this[^1].Fisher : double.NaN;
 
-        if (Count > 0)
-        {
-            // calculate value transform
-            double xv = maxPrice - minPrice != 0
-                ? (0.33 * 2 * (((value - minPrice) / (maxPrice - minPrice)) - 0.5))
-                      + (0.67 * _previousXv)
-                : 0d;
-
-            // limit xv to prevent log issues
-            xv = xv > 0.99 ? 0.999 : xv;
-            xv = xv < -0.99 ? -0.999 : xv;
-
-            // calculate Fisher Transform
-            fisher = DeMath.Atanh(xv) + (0.5d * this[^1].Fisher);
-
-            trigger = this[^1].Fisher;
-            _previousXv = xv;
-        }
-        else
-        {
-            _previousXv = 0;
-            fisher = 0;
-        }
+        (_previousXv, double fisher) = FisherTransform.Increment(
+            value, minPrice, maxPrice, _previousXv, prevFisher);
 
         AddInternal(new(
             Timestamp: timestamp,
             Fisher: fisher,
-            Trigger: trigger));
+            Trigger: prevFisher.NaN2Null()));
     }
 
     /// <inheritdoc />

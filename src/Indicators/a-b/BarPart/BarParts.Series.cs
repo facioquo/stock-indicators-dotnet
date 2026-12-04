@@ -41,7 +41,4 @@ public static partial class BarParts
         this IReadOnlyList<IBar> bars,
         CandlePart candlePart)
         => bars.ToBarPart(candlePart);
-
-    // TODO: should we deprecate Use in favor of "ToBarPart"?
-    // Probably not, this is a fairly simple alias.
 }

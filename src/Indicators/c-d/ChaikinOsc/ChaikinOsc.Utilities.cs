@@ -29,7 +29,6 @@ public static partial class ChaikinOsc
         int fastPeriods,
         int slowPeriods)
     {
-        // check parameter arguments
         if (fastPeriods <= 0)
         {
             throw new ArgumentOutOfRangeException(nameof(fastPeriods), fastPeriods,

@@ -1,9 +1,0 @@
-allowBuilds:
-  '@parcel/watcher': false
-  esbuild: false
-  workerd: false
-
-minimumReleaseAge: 0
-minimumReleaseAgeStrict: false
-patchedDependencies:
-  vitepress-plugin-llms@1.15.0: patches/vitepress-plugin-llms@1.15.0.patch

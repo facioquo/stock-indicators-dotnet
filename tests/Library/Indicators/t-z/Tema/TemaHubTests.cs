@@ -51,6 +51,25 @@ public class TemaHubTests : StreamHubTestBase, ITestChainObserver, ITestChainPro
     }
 
     [TestMethod]
+    public void Rebuild_InWarmupAndAtSeed_MatchesSeriesExactly()
+    {
+        BarHub barHub = new();
+        barHub.Add(Bars.Take(100));
+        TemaHub observer = barHub.ToTemaHub(5);
+
+        IReadOnlyList<TemaResult> expected = Bars.Take(100).ToList().ToTema(5);
+
+        for (int i = 0; i <= 20; i++)
+        {
+            observer.Rebuild(i);
+            observer.Results.IsExactly(expected);
+        }
+
+        observer.Unsubscribe();
+        barHub.EndTransmission();
+    }
+
+    [TestMethod]
     public void WithCachePruning_MatchesSeriesExactly()
     {
         const int maxCacheSize = 65;  // 20*3 (triple smoothing) + 5 extra

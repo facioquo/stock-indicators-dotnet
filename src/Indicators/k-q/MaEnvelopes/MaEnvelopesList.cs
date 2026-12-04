@@ -9,9 +9,11 @@ namespace FacioQuo.Stock.Indicators;
 /// </summary>
 public class MaEnvelopesList : BufferList<MaEnvelopeResult>, IIncrementFromChain
 {
-    private readonly object _maList;
+    private readonly IReadOnlyList<IReusable> _maList;
+    private readonly Action<DateTime, double> _addMa;
+    private readonly Action _clearMa;
+    private readonly Action<int> _resizeMa;
     private readonly double _offsetRatio;
-    private readonly MaType _movingAverageType;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="MaEnvelopesList"/> class.
@@ -29,21 +31,19 @@ public class MaEnvelopesList : BufferList<MaEnvelopeResult>, IIncrementFromChain
         LookbackPeriods = lookbackPeriods;
         PercentOffset = percentOffset;
         MovingAverageType = movingAverageType;
-        _movingAverageType = movingAverageType;
 
         _offsetRatio = percentOffset / 100d;
 
-        // Create the appropriate MA BufferList based on type
-        _maList = movingAverageType switch {
-            MaType.ALMA => new AlmaList(lookbackPeriods, offset: 0.85, sigma: 6),
-            MaType.DEMA => new DemaList(lookbackPeriods),
-            MaType.EMA => new EmaList(lookbackPeriods),
-            MaType.EPMA => new EpmaList(lookbackPeriods),
-            MaType.HMA => new HmaList(lookbackPeriods),
-            MaType.SMA => new SmaList(lookbackPeriods),
-            MaType.SMMA => new SmmaList(lookbackPeriods),
-            MaType.TEMA => new TemaList(lookbackPeriods),
-            MaType.WMA => new WmaList(lookbackPeriods),
+        (_maList, _addMa, _clearMa, _resizeMa) = movingAverageType switch {
+            MaType.ALMA => Centerline(new AlmaList(lookbackPeriods, MaEnvelopes.AlmaOffset, MaEnvelopes.AlmaSigma)),
+            MaType.DEMA => Centerline(new DemaList(lookbackPeriods)),
+            MaType.EMA => Centerline(new EmaList(lookbackPeriods)),
+            MaType.EPMA => Centerline(new EpmaList(lookbackPeriods)),
+            MaType.HMA => Centerline(new HmaList(lookbackPeriods)),
+            MaType.SMA => Centerline(new SmaList(lookbackPeriods)),
+            MaType.SMMA => Centerline(new SmmaList(lookbackPeriods)),
+            MaType.TEMA => Centerline(new TemaList(lookbackPeriods)),
+            MaType.WMA => Centerline(new WmaList(lookbackPeriods)),
 
             _ => throw new ArgumentOutOfRangeException(
                     nameof(movingAverageType), movingAverageType,
@@ -82,41 +82,10 @@ public class MaEnvelopesList : BufferList<MaEnvelopeResult>, IIncrementFromChain
     /// <inheritdoc />
     public void Add(DateTime timestamp, double value)
     {
-        // Add value to the underlying MA BufferList using switch expression
-        double? ma = _movingAverageType switch {
-            MaType.ALMA => AddToList<AlmaList, AlmaResult>((AlmaList)_maList, timestamp, value, static r => r.Alma),
-            MaType.DEMA => AddToList<DemaList, DemaResult>((DemaList)_maList, timestamp, value, static r => r.Dema),
-            MaType.EMA => AddToList<EmaList, EmaResult>((EmaList)_maList, timestamp, value, static r => r.Ema),
-            MaType.EPMA => AddToList<EpmaList, EpmaResult>((EpmaList)_maList, timestamp, value, static r => r.Epma),
-            MaType.HMA => AddToList<HmaList, HmaResult>((HmaList)_maList, timestamp, value, static r => r.Hma),
-            MaType.SMA => AddToList<SmaList, SmaResult>((SmaList)_maList, timestamp, value, static r => r.Sma),
-            MaType.SMMA => AddToList<SmmaList, SmmaResult>((SmmaList)_maList, timestamp, value, static r => r.Smma),
-            MaType.TEMA => AddToList<TemaList, TemaResult>((TemaList)_maList, timestamp, value, static r => r.Tema),
-            MaType.WMA => AddToList<WmaList, WmaResult>((WmaList)_maList, timestamp, value, static r => r.Wma),
-            _ => throw new ArgumentOutOfRangeException(nameof(timestamp))
-        };
+        _addMa(timestamp, value);
 
-        // Calculate envelopes
-        double? upperEnvelope = ma.HasValue ? ma + (ma * _offsetRatio) : null;
-        double? lowerEnvelope = ma.HasValue ? ma - (ma * _offsetRatio) : null;
-
-        AddInternal(new MaEnvelopeResult(
-            Timestamp: timestamp,
-            Centerline: ma,
-            UpperEnvelope: upperEnvelope,
-            LowerEnvelope: lowerEnvelope));
-    }
-
-    private static double? AddToList<TList, TResult>(
-        TList list,
-        DateTime timestamp,
-        double value,
-        Func<TResult, double?> selector)
-        where TList : BufferList<TResult>, IIncrementFromChain
-        where TResult : IReusable
-    {
-        list.Add(timestamp, value);
-        return selector(list[^1]);
+        AddInternal(MaEnvelopes.Increment(
+            timestamp, _maList[_maList.Count - 1].Value, _offsetRatio));
     }
 
     /// <inheritdoc />
@@ -141,45 +110,22 @@ public class MaEnvelopesList : BufferList<MaEnvelopeResult>, IIncrementFromChain
     public override void Clear()
     {
         base.Clear();
-
-        // Clear the underlying MA list using switch expression
-        Action clearAction = _movingAverageType switch {
-            MaType.ALMA => () => ((AlmaList)_maList).Clear(),
-            MaType.DEMA => () => ((DemaList)_maList).Clear(),
-            MaType.EMA => () => ((EmaList)_maList).Clear(),
-            MaType.EPMA => () => ((EpmaList)_maList).Clear(),
-            MaType.HMA => () => ((HmaList)_maList).Clear(),
-            MaType.SMA => () => ((SmaList)_maList).Clear(),
-            MaType.SMMA => () => ((SmmaList)_maList).Clear(),
-            MaType.TEMA => () => ((TemaList)_maList).Clear(),
-            MaType.WMA => () => ((WmaList)_maList).Clear(),
-            _ => throw new ArgumentOutOfRangeException(nameof(_movingAverageType))
-        };
-
-        clearAction();
+        _clearMa();
     }
 
     /// <inheritdoc />
     protected override void PruneList()
     {
         // the inner MA list keeps its lookback plus the newest rows of the outer list
-        int size = Math.Max(LookbackPeriods + 1, MaxListSize + 1);
-
-        _ = _movingAverageType switch {
-            MaType.ALMA => ((AlmaList)_maList).MaxListSize = size,
-            MaType.DEMA => ((DemaList)_maList).MaxListSize = size,
-            MaType.EMA => ((EmaList)_maList).MaxListSize = size,
-            MaType.EPMA => ((EpmaList)_maList).MaxListSize = size,
-            MaType.HMA => ((HmaList)_maList).MaxListSize = size,
-            MaType.SMA => ((SmaList)_maList).MaxListSize = size,
-            MaType.SMMA => ((SmmaList)_maList).MaxListSize = size,
-            MaType.TEMA => ((TemaList)_maList).MaxListSize = size,
-            MaType.WMA => ((WmaList)_maList).MaxListSize = size,
-            _ => throw new InvalidOperationException("Unsupported moving average type.")
-        };
+        _resizeMa(Math.Max(LookbackPeriods + 1, MaxListSize + 1));
 
         base.PruneList();
     }
+
+    private static (IReadOnlyList<IReusable>, Action<DateTime, double>, Action, Action<int>)
+        Centerline<TResult>(BufferList<TResult> list)
+        where TResult : class, IReusable
+        => (list, ((IIncrementFromChain)list).Add, list.Clear, size => list.MaxListSize = size);
 }
 
 public static partial class MaEnvelopes

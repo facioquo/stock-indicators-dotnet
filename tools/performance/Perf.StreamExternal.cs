@@ -38,5 +38,5 @@ public class StreamExternal
     public object EmaSeries() => bars.ToEma(n);
 
     [Benchmark]
-    public object EmaStream() => barHub.ToEmaHub(n).Results;
+    public object EmaStream() => barHub.ToEmaHub(n).DetachedResults();
 }

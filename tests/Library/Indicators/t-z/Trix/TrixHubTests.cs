@@ -50,6 +50,25 @@ public class TrixHubTests : StreamHubTestBase, ITestChainObserver, ITestChainPro
     }
 
     [TestMethod]
+    public void Rebuild_InWarmupAndAtSeed_MatchesSeriesExactly()
+    {
+        BarHub barHub = new();
+        barHub.Add(Bars.Take(100));
+        TrixHub observer = barHub.ToTrixHub(14);
+
+        IReadOnlyList<TrixResult> expected = Bars.Take(100).ToList().ToTrix(14);
+
+        for (int i = 0; i <= 45; i++)
+        {
+            observer.Rebuild(i);
+            observer.Results.IsExactly(expected);
+        }
+
+        observer.Unsubscribe();
+        barHub.EndTransmission();
+    }
+
+    [TestMethod]
     public void WithCachePruning_MatchesSeriesExactly()
     {
         const int maxCacheSize = 50;

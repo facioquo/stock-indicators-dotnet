@@ -14,6 +14,9 @@ hero:
     - theme: alt
       text: indicators
       link: /indicators/
+    - theme: alt
+      text: demo
+      link: https://charts.stockindicators.dev
 ---
 
 <script setup>
@@ -131,4 +134,4 @@ The library directly targets all actively [supported .NET versions](https://dotn
 
 Special thanks to all of our community code contributors!
 
-<Contributors />
+<ContributorList />

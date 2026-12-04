@@ -8,15 +8,19 @@ Use this when a single gate fails, or you need the VS Code task behind one gate.
 | ---- | ------------ |
 | Restore .NET tools | `Install: .NET tools` |
 | Analyzers and format, Roslynator included | `Lint: .NET format (fix)`, `Lint: .NET format` |
-| Markdown | `Lint: Markdown (fix)`, `Lint: Markdown` |
+| ESLint, Prettier, markdownlint, and type check | `Lint: Node (fix)`, `Lint: Node` |
+| Markdown only | `Lint: Markdown (fix)`, `Lint: Markdown` |
 | All fixers | `Lint: All (fix)` |
 | All linters | `Lint: All` |
 | Build | `Build: .NET Solution (incremental)` |
 | Unit tests | `Test: Unit tests` |
 | Regression tests | `Test: Regression tests` |
+| Guidance server tests | `Test: Guidance server` |
 | Integration tests | `Test: Integration` |
-| StreamHub audit | none; run `tools/scripts/audit-streamhub.sh` |
-| Build, lint, unit test | `Verify: Quick checks (build + lint + unit test)` |
+| StreamHub audit | `Audit: StreamHub` |
+| Website page parity | `Test: Website parity` |
+| All website tests | `Test: All (website)` |
+| Build, lint, audit, unit and guidance tests | `Verify: Quick checks (build + lint + unit test)` |
 
 ## Configuration files
 
@@ -27,7 +31,7 @@ Use this when a single gate fails, or you need the VS Code task behind one gate.
 | Roslynator analyzer package version | `src/Directory.Packages.props` |
 | Code-level suppressions | `src/GlobalSuppressions.cs`, `src/Obsolete/Obsolete.V3.Suppressions.cs` |
 | Markdown rules | `.markdownlint-cli2.jsonc`, with `docs/.markdownlint-cli2.jsonc` for the docs site |
-| Solution | `Stock.Indicators.sln` |
+| Solution | `Stock.Indicators.slnx` |
 | Package versions | `Directory.Packages.props` in `src/`, `tests/`, and `tools/` |
 | CI jobs and steps | `.github/workflows/ci.yml` |
 | Test filters | `tests/tests.unit.runsettings`, `tests/tests.regression.runsettings`, `tests/tests.integration.runsettings` |

@@ -36,7 +36,6 @@ jobs:
         with:
           cache: true
           runtime: node@${{ env.NODE_VERSION }}
-          working-directory: docs
           install: false
 
       - name: Configure pnpm registry auth

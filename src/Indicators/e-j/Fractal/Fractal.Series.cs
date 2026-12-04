@@ -41,72 +41,18 @@ public static partial class Fractal
         ArgumentNullException.ThrowIfNull(bars);
         Validate(Math.Min(leftSpan, rightSpan));
 
-        // initialize
         int length = bars.Count;
         List<FractalResult> results = [with(length)];
 
-        // roll through source values
         for (int i = 0; i < length; i++)
         {
-            IBar q = bars[i];
-            decimal? fractalBear = null;
-            decimal? fractalBull = null;
-
-            if (i + 1 > leftSpan && i + 1 <= length - rightSpan)
-            {
-                bool isHigh = true;
-                bool isLow = true;
-
-                decimal evalHigh = endType == EndType.Close ?
-                   q.Close : q.High;
-
-                decimal evalLow = endType == EndType.Close ?
-                    q.Close : q.Low;
-
-                // compare today with wings
-                for (int p = i - leftSpan; p <= i + rightSpan; p++)
-                {
-                    // skip center eval period
-                    if (p == i)
-                    {
-                        continue;
-                    }
-
-                    // evaluate wing periods
-                    IBar wing = bars[p];
-
-                    decimal wingHigh = endType == EndType.Close ?
-                        wing.Close : wing.High;
-
-                    decimal wingLow = endType == EndType.Close ?
-                        wing.Close : wing.Low;
-
-                    if (evalHigh <= wingHigh)
-                    {
-                        isHigh = false;
-                    }
-
-                    if (evalLow >= wingLow)
-                    {
-                        isLow = false;
-                    }
-                }
-
-                // bearish signal
-                if (isHigh)
-                {
-                    fractalBear = evalHigh;
-                }
-
-                // bullish signal
-                if (isLow)
-                {
-                    fractalBull = evalLow;
-                }
-            }
+            (decimal? fractalBear, decimal? fractalBull)
+                = i + 1 > leftSpan && i + 1 <= length - rightSpan
+                ? Evaluate(bars, i, leftSpan, rightSpan, endType)
+                : (null, null);
 
             results.Add(new(
-                Timestamp: q.Timestamp,
+                Timestamp: bars[i].Timestamp,
                 FractalBear: fractalBear,
                 FractalBull: fractalBull));
         }

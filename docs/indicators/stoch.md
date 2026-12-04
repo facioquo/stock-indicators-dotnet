@@ -8,7 +8,13 @@ description: Created by George Lane, the Stochastic Oscillator, also known as KD
 Created by George Lane, the [Stochastic Oscillator](https://en.wikipedia.org/wiki/Stochastic_oscillator), also known as KDJ Index, is a momentum oscillator that compares current price with recent highs and lows and is presented on a scale of 0 to 100.
 [[Discuss] &#128172;](https://github.com/facioquo/stock-indicators-dotnet/discussions/237 "Community discussion about this indicator")
 
+<StyleSwitch />
+
 <StockIndicatorChart indicator="Stoch" withOverlay />
+
+<div id="streaming"></div>
+
+::: series
 
 ```csharp
 // C# usage syntax (standard)
@@ -20,6 +26,41 @@ IReadOnlyList<StochResult> results =
   bars.ToStoch(lookbackPeriods, signalPeriods, smoothPeriods,
                   kFactor, dFactor, movingAverageType);
 ```
+
+:::
+
+::: buffer
+Create a buffer list and add each bar as it arrives:
+
+```csharp
+StochList stochList = new(lookbackPeriods, signalPeriods, smoothPeriods);
+
+// call from your WebSocket or SSE message handler
+void OnBarReceived(IBar bar) => stochList.Add(bar);
+
+// the list itself holds the results; fills as the handler runs
+IReadOnlyList<StochResult> results = stochList;
+```
+
+See [Buffer lists](/guide/styles/buffer) for the full usage guide.
+:::
+
+::: stream
+Subscribe to a `BarHub` and add each bar as it arrives:
+
+```csharp
+BarHub barHub = new();
+StochHub observer = barHub.ToStochHub(lookbackPeriods, signalPeriods, smoothPeriods);
+
+// call from your WebSocket or SSE message handler
+void OnBarReceived(IBar bar) => barHub.Add(bar);
+
+// results fill as the handler runs
+IReadOnlyList<StochResult> results = observer.Results;
+```
+
+See [Stream hubs](/guide/styles/stream) for the full usage guide.
+:::
 
 ## Parameters
 
@@ -42,12 +83,14 @@ You must have at least `N+S` periods of `bars` to cover the [warmup and converge
 
 These are the supported moving average types:
 
-| enum value    | moving average                                        |
+| enum value | moving average |
 | ------------- | ----------------------------------------------------- |
-| `MaType.SMA`  | [Simple Moving Average](/indicators/sma) (default)    |
-| `MaType.SMMA` | [Smoothed Moving Average](/indicators/smma)           |
+| `MaType.SMA` | [Simple Moving Average](/indicators/sma) (default) |
+| `MaType.SMMA` | [Smoothed Moving Average](/indicators/smma) |
 
 ## Response
+
+::: series
 
 ```csharp
 IReadOnlyList<StochResult>
@@ -57,6 +100,30 @@ IReadOnlyList<StochResult>
 - It always returns the same number of elements as there are in the historical price bars.
 - It does not return a single incremental indicator value.
 - The first `N+S-2` periods will have `null` Oscillator values since there's not enough data to calculate.
+:::
+
+::: buffer
+
+```csharp
+StochList : IReadOnlyList<StochResult>
+```
+
+- The list itself holds the results, one for each bar or value added, in timestamp order.
+- It keeps up to 100,000 results by default and drops the oldest beyond that; set `MaxListSize` to keep fewer.
+- The first `N+S-2` periods will have `null` Oscillator values since there's not enough data to calculate.
+:::
+
+::: stream
+
+```csharp
+IReadOnlyList<StochResult> results = observer.Results;
+```
+
+- `observer.Results` holds the results, one for each bar in the `BarHub` cache, in timestamp order.
+- Results update as bars arrive, including bars that arrive late or are revised.
+- The cache keeps up to 100,000 results by default; set `maxCacheSize` on the `BarHub` to keep fewer.
+- The first `N+S-2` periods will have `null` Oscillator values since there's not enough data to calculate.
+:::
 
 ::: warning 🚩 ⚞ Convergence warning
 The first `N+100` periods will have decreasing magnitude, convergence-related precision errors that can be as high as ~5% deviation in indicator values for earlier periods when using `MaType.SMMA`.  Standard use of `MaType.SMA` does not have convergence-related precision errors.
@@ -73,17 +140,11 @@ The first `N+100` periods will have decreasing magnitude, convergence-related pr
 
 Note: aliases of `K`, `D`, and `J` are also provided.  They can be used interchangeably with the standard outputs.
 
-### Utilities
-
-- [.Condense()](/utilities/results#condense)
-- [.Find(lookupDate)](/utilities/results#find-by-date)
-- [.RemoveWarmupPeriods()](/utilities/results#remove-warmup-periods)
-- [.RemoveWarmupPeriods(removePeriods)](/utilities/results#remove-warmup-periods)
-
-See [Utilities and helpers](/utilities/) for more information.
-
 ## Chaining
 
+This indicator must be generated from `bars` and **cannot** be generated from results of another chain-enabled indicator or method.
+
+::: series
 Results can be further processed on `Oscillator` with additional chain-enabled indicators.
 
 ```csharp
@@ -93,35 +154,60 @@ var results = bars
     .ToSlope(..);
 ```
 
-This indicator must be generated from `bars` and **cannot** be generated from results of another chain-enabled indicator or method.
-
 See [Chaining indicators](/guide/chaining) for more.
+:::
 
-## Streaming
-
-Use the buffer-style `List<T>` when you need incremental calculations without a hub:
-
-```csharp
-StochList stochList = new(lookbackPeriods, signalPeriods, smoothPeriods);
-
-// call from your WebSocket or SSE message handler
-void OnBarReceived(IBar bar) => stochList.Add(bar);
-
-// the list itself holds the results; fills as the handler runs
-IReadOnlyList<StochResult> results = stochList;
-```
-
-Subscribe to a `BarHub` for advanced streaming scenarios:
+::: buffer
+Add each new result to another chain-enabled buffer list to process `Oscillator` further.
 
 ```csharp
-BarHub barHub = new();
-StochHub observer = barHub.ToStochHub(lookbackPeriods, signalPeriods, smoothPeriods);
+// example
+StochList stochList = new(..);
+SlopeList slopeList = new(..);
 
-// call from your WebSocket or SSE message handler
-void OnBarReceived(IBar bar) => barHub.Add(bar);
-
-// results fill as the handler runs
-IReadOnlyList<StochResult> results = observer.Results;
+void OnBarReceived(IBar bar)
+{
+    stochList.Add(bar);
+    slopeList.Add(stochList[^1]);
+}
 ```
 
-See [Buffer lists](/guide/styles/buffer) and [Stream hubs](/guide/styles/stream) for full usage guides.
+See [Chaining buffer lists](/guide/styles/buffer#chaining-indicators) for more.
+:::
+
+::: stream
+Stream hub results **cannot** be further chained with additional hubs.
+:::
+
+## Utilities
+
+::: series
+
+- [.Condense()](/utilities/results#condense)
+- [.Find(lookupDate)](/utilities/results#find-by-date)
+- [.RemoveWarmupPeriods()](/utilities/results#remove-warmup-periods)
+- [.RemoveWarmupPeriods(removePeriods)](/utilities/results#remove-warmup-periods)
+
+:::
+
+::: buffer
+
+- [.Find(lookupDate)](/utilities/results#find-by-date)
+- [.Condense()](/utilities/results#condense)
+
+Call these on the list itself, as in `stochList.Find(lookupDate)`. `.Condense()` returns a new list and leaves `stochList` unchanged.
+
+Warmup removal is left out. Once the list is full it drops its oldest results, so trimming by position would remove valid values.
+:::
+
+::: stream
+
+- [.Find(lookupDate)](/utilities/results#find-by-date)
+- [.Condense()](/utilities/results#condense)
+
+Call these on `observer.Results`, as in `observer.Results.Find(lookupDate)`. `.Condense()` returns a new list and leaves the hub's results unchanged.
+
+Warmup removal is left out. Once the cache is full the hub drops its oldest results, so trimming by position would remove valid values.
+:::
+
+See [Utilities and helpers](/utilities/) for more information.

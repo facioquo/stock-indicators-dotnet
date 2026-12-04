@@ -5,9 +5,8 @@ namespace FacioQuo.Stock.Indicators;
 /// </summary>
 public class SmmaList : BufferList<SmmaResult>, IIncrementFromChain, ISmma
 {
-    private double? _previousSmma;
     private readonly Queue<double> _buffer;
-    private double _bufferSum;
+    private double _previousSmma = double.NaN;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="SmmaList"/> class.
@@ -22,8 +21,6 @@ public class SmmaList : BufferList<SmmaResult>, IIncrementFromChain, ISmma
         LookbackPeriods = lookbackPeriods;
 
         _buffer = new Queue<double>(lookbackPeriods);
-        _bufferSum = 0;
-        _previousSmma = null;
 
         Name = $"SMMA({lookbackPeriods})";
     }
@@ -45,18 +42,7 @@ public class SmmaList : BufferList<SmmaResult>, IIncrementFromChain, ISmma
     /// <inheritdoc />
     public void Add(DateTime timestamp, double value)
     {
-        // update buffer for SMA initialization using buffer utilities
-        double? dequeuedValue = _buffer.UpdateWithDequeue(LookbackPeriods, value);
-
-        // update running sum efficiently
-        if (_buffer.Count == LookbackPeriods && dequeuedValue.HasValue)
-        {
-            _bufferSum = _bufferSum - dequeuedValue.Value + value;
-        }
-        else
-        {
-            _bufferSum += value;
-        }
+        _buffer.Update(LookbackPeriods, value);
 
         // add nulls for incalculable periods
         if (_buffer.Count < LookbackPeriods)
@@ -65,16 +51,12 @@ public class SmmaList : BufferList<SmmaResult>, IIncrementFromChain, ISmma
             return;
         }
 
-        double smma = _previousSmma is null
-            ? _bufferSum / LookbackPeriods
-            // normal SMMA calculation
-            : ((_previousSmma.Value * (LookbackPeriods - 1)) + value) / LookbackPeriods;
+        // re/initialize as SMA after warmup or a NaN gap
+        _previousSmma = double.IsNaN(_previousSmma)
+            ? _buffer.Average(LookbackPeriods)
+            : Smma.Increment(LookbackPeriods, _previousSmma, value);
 
-        // when no prior SMMA, reset as SMA
-
-        SmmaResult result = new(timestamp, smma.NaN2Null());
-        AddInternal(result);
-        _previousSmma = smma;
+        AddInternal(new SmmaResult(timestamp, _previousSmma.NaN2Null()));
     }
 
     /// <inheritdoc />
@@ -100,8 +82,7 @@ public class SmmaList : BufferList<SmmaResult>, IIncrementFromChain, ISmma
     {
         base.Clear();
         _buffer.Clear();
-        _bufferSum = 0;
-        _previousSmma = null;
+        _previousSmma = double.NaN;
     }
 }
 

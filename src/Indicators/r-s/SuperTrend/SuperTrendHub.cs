@@ -6,6 +6,13 @@ namespace FacioQuo.Stock.Indicators;
 public class SuperTrendHub
     : StreamHub<IBar, SuperTrendResult>, ISuperTrend
 {
+    private const byte SnapshotStateVersion = 1;
+
+    private readonly SuperTrendState _state;
+
+    // recent state snapshots for O(1) near-tail rollback
+    private readonly RollbackRing<(bool IsBullish, double UpperBand, double LowerBand, double PrevAtr)> _rollback = new();
+
     internal SuperTrendHub(
         IBarProvider<IBar> provider,
         int lookbackPeriods,
@@ -15,9 +22,9 @@ public class SuperTrendHub
 
         LookbackPeriods = lookbackPeriods;
         Multiplier = multiplier;
+        _state = new SuperTrendState(multiplier);
         Name = $"SUPERTREND({lookbackPeriods},{multiplier})";
 
-        // Validate cache size for warmup requirements
         ValidateCacheSize(lookbackPeriods + 1, Name);
 
         Reinitialize();
@@ -29,244 +36,60 @@ public class SuperTrendHub
     /// <inheritdoc/>
     public double Multiplier { get; init; }
 
-    /// <summary>
-    /// prevailing direction and band thresholds
-    /// </summary>
-    private bool IsBullish { get; set; } = true;
-    private double UpperBand { get; set; } = double.MaxValue;
-    private double LowerBand { get; set; } = double.MinValue;
-    private double PrevAtr { get; set; } = double.NaN;
-
-    // recent state snapshots for O(1) near-tail rollback
-    private readonly RollbackRing<(bool IsBullish, double UpperBand, double LowerBand, double PrevAtr)> _rollback = new();
-
-    private const byte SnapshotStateVersion = 1;
-
     /// <inheritdoc/>
     protected override (SuperTrendResult result, int index)
         ToIndicator(IBar item, int? indexHint)
     {
         ArgumentNullException.ThrowIfNull(item);
-
-        // reminder: should only process "new" instructions
-
         int i = indexHint ?? ProviderCache.IndexOf(item, true);
 
-        // handle warmup periods
         if (i < LookbackPeriods)
         {
             return (new SuperTrendResult(item.Timestamp, null, null, null), i);
         }
 
-        BarD newBar = item.ToBarD();
-        double prevClose = (double)ProviderCache[i - 1].Close;
+        SuperTrendResult r = Increment(i);
 
-        // initialize direction on first evaluation
-        if (i == LookbackPeriods)
-        {
-            double mid = (newBar.High + newBar.Low) / 2;
-            IsBullish = newBar.Close >= mid;
-        }
-
-        // calculate ATR
-        double atr;
-
-        if (!double.IsNaN(PrevAtr))
-        {
-            atr = Atr.Increment(
-                LookbackPeriods,
-                newBar.High,
-                newBar.Low,
-                prevClose,
-                PrevAtr);
-        }
-
-        // initialize ATR
-        else
-        {
-            double sumTr = 0;
-
-            for (int p = i - LookbackPeriods + 1; p <= i; p++)
-            {
-                sumTr += Tr.Increment(
-                    (double)ProviderCache[p].High,
-                    (double)ProviderCache[p].Low,
-                    (double)ProviderCache[p - 1].Close);
-            }
-
-            atr = sumTr / LookbackPeriods;
-        }
-
-        // store ATR for next iteration
-        PrevAtr = atr;
-
-        // calculate mid point
-        double mid2 = (newBar.High + newBar.Low) / 2;
-
-        // potential bands
-        double upperEval = mid2 + (Multiplier * atr);
-        double lowerEval = mid2 - (Multiplier * atr);
-
-        // new upper band: can only go down, or reverse
-        if (upperEval < UpperBand || prevClose > UpperBand)
-        {
-            UpperBand = upperEval;
-        }
-
-        // new lower band: can only go up, or reverse
-        if (lowerEval > LowerBand || prevClose < LowerBand)
-        {
-            LowerBand = lowerEval;
-        }
-
-        // supertrend: based on direction
-        SuperTrendResult r;
-
-        // the upper band (bearish / short)
-        if (newBar.Close <= (IsBullish ? LowerBand : UpperBand))
-        {
-            IsBullish = false;
-
-            r = new SuperTrendResult(
-                Timestamp: newBar.Timestamp,
-                SuperTrend: DeMath.ToDecimal(UpperBand),
-                UpperBand: DeMath.ToDecimal(UpperBand),
-                LowerBand: null);
-        }
-
-        // the lower band (bullish / long)
-        else
-        {
-            IsBullish = true;
-
-            r = new SuperTrendResult(
-                Timestamp: newBar.Timestamp,
-                SuperTrend: DeMath.ToDecimal(LowerBand),
-                UpperBand: null,
-                LowerBand: DeMath.ToDecimal(LowerBand));
-        }
-
-        // snapshot state for O(1) near-tail rollback
-        _rollback.Add(item.Timestamp, (IsBullish, UpperBand, LowerBand, PrevAtr));
+        _rollback.Add(item.Timestamp, _state.Capture());
 
         return (r, i);
     }
 
-    /// <summary>
-    /// Restores the prior SuperTrend state.
-    /// </summary>
     /// <inheritdoc/>
     protected override void RollbackState(int restoreIndex)
     {
-        // Reset all state
-        IsBullish = true;
-        UpperBand = double.MaxValue;
-        LowerBand = double.MinValue;
-        PrevAtr = double.NaN;
+        _state.Reset();
 
         if (restoreIndex < 0)
         {
             return;
         }
 
-        // O(1) fast path: restore the exact state snapshot recorded when the
-        // restore-point item was processed (near-tail rollbacks, the common
-        // case for live corrections and forming-bar updates)
+        // O(1) fast path: restore the snapshot recorded when the restore-point item was processed
         if (_rollback.TryGet(
             ProviderCache[restoreIndex].Timestamp,
             out (bool IsBullish, double UpperBand, double LowerBand, double PrevAtr) snapshot))
         {
-            RestoreState(snapshot);
+            _state.Restore(snapshot);
             return;
         }
 
-        // Replay up to restoreIndex to rebuild state
-        for (int i = 0; i <= restoreIndex; i++)
+        for (int i = LookbackPeriods; i <= restoreIndex; i++)
         {
-            IBar item = ProviderCache[i];
-
-            // Skip warmup periods
-            if (i < LookbackPeriods)
-            {
-                continue;
-            }
-
-            double high = (double)item.High;
-            double low = (double)item.Low;
-            double close = (double)item.Close;
-            double prevClose = (double)ProviderCache[i - 1].Close;
-
-            // Initialize direction on first evaluation
-            if (i == LookbackPeriods)
-            {
-                double mid = (high + low) / 2;
-                IsBullish = close >= mid;
-            }
-
-            // Calculate ATR
-            double atr;
-            if (!double.IsNaN(PrevAtr))
-            {
-                atr = Atr.Increment(
-                    LookbackPeriods,
-                    high,
-                    low,
-                    prevClose,
-                    PrevAtr);
-            }
-            else
-            {
-                // Initialize ATR
-                double sumTr = 0;
-                for (int p = i - LookbackPeriods + 1; p <= i; p++)
-                {
-                    sumTr += Tr.Increment(
-                        (double)ProviderCache[p].High,
-                        (double)ProviderCache[p].Low,
-                        (double)ProviderCache[p - 1].Close);
-                }
-
-                atr = sumTr / LookbackPeriods;
-            }
-
-            PrevAtr = atr;
-
-            // Calculate mid point
-            double mid2 = (high + low) / 2;
-
-            // Potential bands
-            double upperEval = mid2 + (Multiplier * atr);
-            double lowerEval = mid2 - (Multiplier * atr);
-
-            // New upper band
-            if (upperEval < UpperBand || prevClose > UpperBand)
-            {
-                UpperBand = upperEval;
-            }
-
-            // New lower band
-            if (lowerEval > LowerBand || prevClose < LowerBand)
-            {
-                LowerBand = lowerEval;
-            }
-
-            // Update direction
-            IsBullish = !(close <= (IsBullish ? LowerBand : UpperBand));
+            _ = Increment(i);
         }
     }
 
-    private void RestoreState((bool IsBullish, double UpperBand, double LowerBand, double PrevAtr) snapshot)
-    {
-        IsBullish = snapshot.IsBullish;
-        UpperBand = snapshot.UpperBand;
-        LowerBand = snapshot.LowerBand;
-        PrevAtr = snapshot.PrevAtr;
-    }
+    private SuperTrendResult Increment(int i)
+        => _state.Increment(
+            ProviderCache[i].ToBarD(),
+            (double)ProviderCache[i - 1].Close,
+            Atr.Increment(LookbackPeriods, ProviderCache, i, _state.PrevAtr));
 
     /// <inheritdoc/>
     private protected override byte[]? CaptureSnapshotState()
         => SnapshotCodec.Write(SnapshotStateVersion, w => {
-            WriteState(w, (IsBullish, UpperBand, LowerBand, PrevAtr));
+            WriteState(w, _state.Capture());
 
             // the rollback ring travels with the state, so corrections right after
             // a restore take the same path they would have without one
@@ -284,7 +107,7 @@ public class SuperTrendHub
             ring = SnapshotCodec.ReadRing(r, _rollback.Capacity, ReadState);
         });
 
-        RestoreState(current);
+        _state.Restore(current);
         SnapshotCodec.LoadRing(_rollback, ring);
     }
 

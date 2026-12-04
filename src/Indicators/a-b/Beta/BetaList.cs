@@ -15,7 +15,6 @@ public class BetaList : PairBufferList<BetaResult>, IBeta
     private readonly double[] _mrktWindow;
     private double _prevEval;
     private double _prevMrkt;
-    private int _pairCount;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="BetaList"/> class.
@@ -71,7 +70,6 @@ public class BetaList : PairBufferList<BetaResult>, IBeta
         _mrktReturns.Clear();
         _prevEval = 0;
         _prevMrkt = 0;
-        _pairCount = 0;
     }
 
     /// <inheritdoc />
@@ -86,12 +84,7 @@ public class BetaList : PairBufferList<BetaResult>, IBeta
         _mrktReturns.Update(LookbackPeriods, returnsMrkt);
 
         // the first return has no previous value, so the window is full one pair later
-        if (_pairCount <= LookbackPeriods)
-        {
-            _pairCount++;
-        }
-
-        if (_pairCount <= LookbackPeriods)
+        if (TotalCount < LookbackPeriods)
         {
             AddInternal(new BetaResult(
                 Timestamp: pair.Timestamp,

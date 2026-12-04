@@ -6,7 +6,6 @@ namespace FacioQuo.Stock.Indicators;
 public class EmaList : BufferList<EmaResult>, IIncrementFromChain, IEma
 {
     private readonly Queue<double> _buffer;
-    private double _bufferSum;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="EmaList"/> class.
@@ -20,7 +19,6 @@ public class EmaList : BufferList<EmaResult>, IIncrementFromChain, IEma
         K = 2d / (lookbackPeriods + 1);
 
         _buffer = new Queue<double>(lookbackPeriods);
-        _bufferSum = 0;
 
         Name = $"EMA({lookbackPeriods})";
     }
@@ -45,18 +43,7 @@ public class EmaList : BufferList<EmaResult>, IIncrementFromChain, IEma
     /// <inheritdoc />
     public void Add(DateTime timestamp, double value)
     {
-        // update buffer and track dequeued value for sum maintenance using extension method
-        double? dequeuedValue = _buffer.UpdateWithDequeue(LookbackPeriods, value);
-
-        // update running sum
-        if (_buffer.Count == LookbackPeriods && dequeuedValue.HasValue)
-        {
-            _bufferSum = _bufferSum - dequeuedValue.Value + value;
-        }
-        else
-        {
-            _bufferSum += value;
-        }
+        _buffer.Update(LookbackPeriods, value);
 
         // add nulls for incalculable periods
         if (TotalCount < LookbackPeriods - 1)
@@ -67,19 +54,15 @@ public class EmaList : BufferList<EmaResult>, IIncrementFromChain, IEma
 
         double? lastEma = TotalCount == 0 ? null : this[^1].Ema;
 
-        // re/initialize as SMA
-        if (lastEma is null)
-        {
-            AddInternal(new EmaResult(
-                timestamp,
-                _bufferSum / LookbackPeriods));
-            return;
-        }
+        double ema = lastEma is null
 
-        // calculate EMA normally
-        AddInternal(new EmaResult(
-            timestamp,
-            Ema.Increment(K, lastEma.Value, value)));
+            // re/initialize as SMA
+            ? _buffer.Average(LookbackPeriods)
+
+            // calculate EMA normally
+            : Ema.Increment(K, lastEma.Value, value);
+
+        AddInternal(new EmaResult(timestamp, ema.NaN2Null()));
     }
 
     /// <inheritdoc />
@@ -105,7 +88,6 @@ public class EmaList : BufferList<EmaResult>, IIncrementFromChain, IEma
     {
         base.Clear();
         _buffer.Clear();
-        _bufferSum = 0;
     }
 }
 

@@ -59,32 +59,10 @@ public class StarcBandsList : BufferList<StarcBandsResult>, IIncrementFromBar, I
     {
         ArgumentNullException.ThrowIfNull(bar);
 
-        DateTime timestamp = bar.Timestamp;
-
-        // Add bar to both component lists
         _smaList.Add(bar);
         _atrList.Add(bar);
 
-        // Get the latest results from each component
-        SmaResult smaResult = _smaList[^1];
-        AtrResult atrResult = _atrList[^1];
-
-        // Calculate STARC Bands
-        double? upperBand = null;
-        double? centerline = smaResult.Sma;
-        double? lowerBand = null;
-
-        if (smaResult.Sma.HasValue && atrResult.Atr.HasValue)
-        {
-            upperBand = smaResult.Sma.Value + (Multiplier * atrResult.Atr.Value);
-            lowerBand = smaResult.Sma.Value - (Multiplier * atrResult.Atr.Value);
-        }
-
-        AddInternal(new StarcBandsResult(
-            Timestamp: timestamp,
-            UpperBand: upperBand,
-            Centerline: centerline,
-            LowerBand: lowerBand));
+        AddInternal(StarcBands.ToResult(bar.Timestamp, _smaList[^1].Sma, _atrList[^1].Atr, Multiplier));
     }
 
     /// <inheritdoc />

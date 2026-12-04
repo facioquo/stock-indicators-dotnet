@@ -6,6 +6,24 @@ namespace FacioQuo.Stock.Indicators;
 public static partial class Marubozu
 {
     /// <summary>
+    /// Evaluates one bar for a Marubozu.
+    /// </summary>
+    /// <param name="bar">Bar to evaluate.</param>
+    /// <param name="minBodyFraction">Minimum body size, as a fraction rather than a percent.</param>
+    /// <returns>The candle result for the bar.</returns>
+    internal static CandleResult Increment(IBar bar, double minBodyFraction)
+    {
+        CandleProperties candle = bar.ToCandle();
+        bool isMatch = candle.BodyPct >= minBodyFraction;
+
+        return new CandleResult(
+            timestamp: bar.Timestamp,
+            candle: candle,
+            match: !isMatch ? Match.None : candle.IsBullish ? Match.BullSignal : Match.BearSignal,
+            price: isMatch ? bar.Close : null);
+    }
+
+    /// <summary>
     /// Validates the parameters for the Marubozu calculation.
     /// </summary>
     /// <param name="minBodyPercent">Minimum body percentage to qualify as a Marubozu.</param>
@@ -15,7 +33,6 @@ public static partial class Marubozu
     internal static void Validate(
         double minBodyPercent)
     {
-        // check parameter arguments
         if (minBodyPercent > 100)
         {
             throw new ArgumentOutOfRangeException(

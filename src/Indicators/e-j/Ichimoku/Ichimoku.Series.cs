@@ -91,13 +91,13 @@ public static partial class Ichimoku
         {
             IBar q = bars[i];
 
-            // tenkan-sen conversion line
-            double? tenkanSen = CalcIchimokuTenkanSen(
-                i, bars, tenkanPeriods);
+            double? tenkanSen = i >= tenkanPeriods - 1
+                ? Midpoint(bars, i, tenkanPeriods)
+                : null;
 
-            // kijun-sen base line
-            double? kijunSen = CalcIchimokuKijunSen(
-                i, bars, kijunPeriods);
+            double? kijunSen = i >= kijunPeriods - 1
+                ? Midpoint(bars, i, kijunPeriods)
+                : null;
 
             // senkou span A
             double? senkouSpanA = null;
@@ -115,9 +115,9 @@ public static partial class Ichimoku
                 }
             }
 
-            // senkou span B
-            double? senkouSpanB = CalcIchimokuSenkouB(
-                i, bars, senkouOffset, senkouBPeriods);
+            double? senkouSpanB = i >= senkouOffset + senkouBPeriods - 1
+                ? Midpoint(bars, i - senkouOffset, senkouBPeriods)
+                : null;
 
             // chikou line
             double? chikouSpan = null;
@@ -140,24 +140,19 @@ public static partial class Ichimoku
     }
 
     /// <summary>
-    /// Calculates the Tenkan-sen (conversion line) for the Ichimoku Cloud indicator.
+    /// Midpoint of the highest high and lowest low over the <paramref name="periods"/> bars ending at <paramref name="last"/>.
     /// </summary>
-    /// <param name="i">Current index in the bars list.</param>
     /// <param name="bars">Aggregate OHLCV price bars, time sorted.</param>
-    /// <param name="tenkanPeriods">Number of periods for the Tenkan-sen (conversion line).</param>
-    /// <returns>Tenkan-sen value.</returns>
-    private static double? CalcIchimokuTenkanSen(
-        int i, IReadOnlyList<IBar> bars, int tenkanPeriods)
+    /// <param name="last">Index of the last bar in the window.</param>
+    /// <param name="periods">Number of bars in the window.</param>
+    /// <returns>The midpoint.</returns>
+    private static double Midpoint(
+        IReadOnlyList<IBar> bars, int last, int periods)
     {
-        if (i < tenkanPeriods - 1)
-        {
-            return null;
-        }
-
-        double max = 0;
+        double max = double.MinValue;
         double min = double.MaxValue;
 
-        for (int p = i - tenkanPeriods + 1; p <= i; p++)
+        for (int p = last - periods + 1; p <= last; p++)
         {
             IBar d = bars[p];
 
@@ -172,86 +167,6 @@ public static partial class Ichimoku
             }
         }
 
-        return min == double.MaxValue ? null : (min + max) / 2d;
-
-    }
-
-    /// <summary>
-    /// Calculates the Kijun-sen (base line) for the Ichimoku Cloud indicator.
-    /// </summary>
-    /// <param name="i">Current index in the bars list.</param>
-    /// <param name="bars">Aggregate OHLCV price bars, time sorted.</param>
-    /// <param name="kijunPeriods">Number of periods for the Kijun-sen (base line).</param>
-    /// <returns>Kijun-sen value.</returns>
-    private static double? CalcIchimokuKijunSen(
-        int i,
-        IReadOnlyList<IBar> bars,
-        int kijunPeriods)
-    {
-        if (i < kijunPeriods - 1)
-        {
-            return null;
-        }
-
-        double max = 0;
-        double min = double.MaxValue;
-
-        for (int p = i - kijunPeriods + 1; p <= i; p++)
-        {
-            IBar d = bars[p];
-
-            if ((double)d.High > max)
-            {
-                max = (double)d.High;
-            }
-
-            if ((double)d.Low < min)
-            {
-                min = (double)d.Low;
-            }
-        }
-
-        return min == double.MaxValue ? null : (min + max) / 2d;
-    }
-
-    /// <summary>
-    /// Calculates the Senkou Span B (leading span B) for the Ichimoku Cloud indicator.
-    /// </summary>
-    /// <param name="i">Current index in the bars list.</param>
-    /// <param name="bars">Aggregate OHLCV price bars, time sorted.</param>
-    /// <param name="senkouOffset">Number of periods for the Senkou offset.</param>
-    /// <param name="senkouBPeriods">Number of periods for the Senkou Span B (leading span B).</param>
-    /// <returns>Senkou Span B value.</returns>
-    private static double? CalcIchimokuSenkouB(
-        int i,
-        IReadOnlyList<IBar> bars,
-        int senkouOffset,
-        int senkouBPeriods)
-    {
-        if (i < senkouOffset + senkouBPeriods - 1)
-        {
-            return null;
-        }
-
-        double max = 0;
-        double min = double.MaxValue;
-
-        for (int p = i - senkouOffset - senkouBPeriods + 1;
-             p <= i - senkouOffset; p++)
-        {
-            IBar d = bars[p];
-
-            if ((double)d.High > max)
-            {
-                max = (double)d.High;
-            }
-
-            if ((double)d.Low < min)
-            {
-                min = (double)d.Low;
-            }
-        }
-
-        return min == double.MaxValue ? null : (min + max) / 2d;
+        return (min + max) / 2d;
     }
 }

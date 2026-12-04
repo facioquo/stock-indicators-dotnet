@@ -6,6 +6,8 @@ namespace FacioQuo.Stock.Indicators;
 public class ElderRayHub
     : StreamHub<IBar, ElderRayResult>, IElderRay
 {
+    private readonly double _k;
+
     internal ElderRayHub(
         IBarProvider<IBar> provider,
         int lookbackPeriods) : base(provider)
@@ -13,10 +15,9 @@ public class ElderRayHub
         ElderRay.Validate(lookbackPeriods);
 
         LookbackPeriods = lookbackPeriods;
-        K = 2d / (lookbackPeriods + 1);
+        _k = 2d / (lookbackPeriods + 1);
         Name = $"ELDER-RAY({lookbackPeriods})";
 
-        // Validate cache size for warmup requirements
         ValidateCacheSize(lookbackPeriods, Name);
 
         Reinitialize();
@@ -24,11 +25,6 @@ public class ElderRayHub
 
     /// <inheritdoc/>
     public int LookbackPeriods { get; init; }
-
-    /// <summary>
-    /// Gets the EMA smoothing constant.
-    /// </summary>
-    private double K { get; init; }
 
     /// <inheritdoc/>
     protected override (ElderRayResult result, int index)
@@ -38,24 +34,18 @@ public class ElderRayHub
 
         int i = indexHint ?? ProviderCache.IndexOf(item, true);
 
-        double ema = i >= LookbackPeriods - 1
-            ? i > 0 && Cache[i - 1].Ema is not null
-
-                // normal EMA calculation
-                ? Ema.Increment(K, Cache[i - 1].Ema!.Value, (double)item.Close)
-
-                // re/initialize as SMA
+        // EMA re/initializes as an SMA after warmup or a null
+        double? ema = (i >= LookbackPeriods - 1
+            ? i > 0 && Cache[i - 1].Ema is double prevEma
+                ? Ema.Increment(_k, prevEma, (double)item.Close)
                 : Sma.Increment(ProviderCache, LookbackPeriods, i)
+            : double.NaN).NaN2Null();
 
-            // warmup periods are never calculable
-            : double.NaN;
-
-        // calculate Elder Ray values
         ElderRayResult r = new(
             Timestamp: item.Timestamp,
-            Ema: ema.NaN2Null(),
-            BullPower: ema.NaN2Null() is not null ? (double)item.High - ema : null,
-            BearPower: ema.NaN2Null() is not null ? (double)item.Low - ema : null);
+            Ema: ema,
+            BullPower: (double)item.High - ema,
+            BearPower: (double)item.Low - ema);
 
         return (r, i);
     }

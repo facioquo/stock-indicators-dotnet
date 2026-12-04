@@ -35,6 +35,29 @@ public static partial class Keltner
             static i => Math.Max((2 * i) + 2, i + 101));
 
     /// <summary>
+    /// Builds a Keltner Channel result from the EMA centerline and the ATR.
+    /// </summary>
+    /// <param name="timestamp">Timestamp of the result.</param>
+    /// <param name="ema">EMA of the close, the centerline.</param>
+    /// <param name="atr">Average True Range.</param>
+    /// <param name="multiplier">ATR multiplier for the band width.</param>
+    /// <returns>The Keltner Channel result.</returns>
+    internal static KeltnerResult ToResult(
+        DateTime timestamp, double? ema, double? atr, double multiplier)
+    {
+        double? atrSpan = atr * multiplier;
+
+        return new KeltnerResult(
+            Timestamp: timestamp,
+            UpperBand: ema + atrSpan,
+            Centerline: ema,
+            LowerBand: ema - atrSpan,
+            Width: ema == 0 ? null : 2 * atrSpan / ema) {
+            Atr = atr
+        };
+    }
+
+    /// <summary>
     /// Validates the parameters for the Keltner Channel calculation.
     /// </summary>
     /// <param name="emaPeriods">Number of periods for the EMA.</param>
@@ -48,7 +71,6 @@ public static partial class Keltner
         double multiplier,
         int atrPeriods)
     {
-        // check parameter arguments
         if (emaPeriods <= 1)
         {
             throw new ArgumentOutOfRangeException(nameof(emaPeriods), emaPeriods,

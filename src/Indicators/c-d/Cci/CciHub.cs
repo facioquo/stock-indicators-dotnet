@@ -6,7 +6,7 @@ namespace FacioQuo.Stock.Indicators;
 public class CciHub
     : ChainHub<IBar, CciResult>, ICci
 {
-    private readonly CciList _cciList;
+    private readonly Queue<double> _window;
 
     internal CciHub(
         IBarProvider<IBar> provider,
@@ -15,9 +15,8 @@ public class CciHub
         Cci.Validate(lookbackPeriods);
         LookbackPeriods = lookbackPeriods;
         Name = $"CCI({lookbackPeriods})";
-        _cciList = new CciList(lookbackPeriods);
+        _window = new Queue<double>(lookbackPeriods);
 
-        // Validate cache size for warmup requirements
         ValidateCacheSize(lookbackPeriods, Name);
 
         Reinitialize();
@@ -25,6 +24,7 @@ public class CciHub
 
     /// <inheritdoc/>
     public int LookbackPeriods { get; init; }
+
     /// <inheritdoc/>
     protected override (CciResult result, int index)
         ToIndicator(IBar item, int? indexHint)
@@ -32,46 +32,26 @@ public class CciHub
         ArgumentNullException.ThrowIfNull(item);
         int i = indexHint ?? ProviderCache.IndexOf(item, true);
 
-        // Add current item to CciList
-        _cciList.Add(item);
+        double cci = Cci.Increment(
+            _window, LookbackPeriods, (double)item.High, (double)item.Low, (double)item.Close);
 
-        // Get the latest result from the CciList
-        CciResult r = _cciList[^1];
-
-        return (r, i);
+        return (new CciResult(item.Timestamp, cci.NaN2Null()), i);
     }
 
-    /// <summary>
-    /// Restores the CciList state up to the specified timestamp.
-    /// Clears and rebuilds _cciList from ProviderCache for Add/Remove operations.
-    /// </summary>
     /// <inheritdoc/>
     protected override void RollbackState(int restoreIndex)
     {
-        // Clear CciList
-        _cciList.Clear();
+        _window.Clear();
 
-        if (restoreIndex < 0)
-        {
-            return;
-        }
-
-        // Optimize: only rebuild the rolling window needed for CciList
-        // CciList maintains a _tpBuffer of size LookbackPeriods via Queue.Update()
-        int startIdx = Math.Max(0, restoreIndex + 1 - LookbackPeriods);
-
-        // Rebuild CciList from ProviderCache
-        for (int p = startIdx; p <= restoreIndex; p++)
+        for (int p = Math.Max(0, restoreIndex + 1 - LookbackPeriods); p <= restoreIndex; p++)
         {
             IBar bar = ProviderCache[p];
-            _cciList.Add(bar);
+            _ = Cci.Increment(
+                _window, LookbackPeriods, (double)bar.High, (double)bar.Low, (double)bar.Close);
         }
     }
 }
 
-/// <summary>
-/// Streaming hub for Commodity Channel Index (CCI).
-/// </summary>
 public static partial class Cci
 {
     /// <summary>

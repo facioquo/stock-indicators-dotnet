@@ -35,6 +35,22 @@ public static partial class StarcBands
             static i => i + 151);
 
     /// <summary>
+    /// Builds a STARC Bands result from the SMA centerline and the ATR.
+    /// </summary>
+    /// <param name="timestamp">Timestamp of the result.</param>
+    /// <param name="sma">SMA of the close, the centerline.</param>
+    /// <param name="atr">Average True Range.</param>
+    /// <param name="multiplier">ATR multiplier for the band width.</param>
+    /// <returns>The STARC Bands result.</returns>
+    internal static StarcBandsResult ToResult(
+        DateTime timestamp, double? sma, double? atr, double multiplier)
+        => new(
+            Timestamp: timestamp,
+            UpperBand: sma + (multiplier * atr),
+            Centerline: sma,
+            LowerBand: sma - (multiplier * atr));
+
+    /// <summary>
     /// Validates the parameters for STARC Bands calculation.
     /// </summary>
     /// <param name="smaPeriods">Number of periods for the simple moving average.</param>
@@ -46,7 +62,6 @@ public static partial class StarcBands
         double multiplier,
         int atrPeriods)
     {
-        // check parameter arguments
         if (smaPeriods <= 1)
         {
             throw new ArgumentOutOfRangeException(nameof(smaPeriods), smaPeriods,

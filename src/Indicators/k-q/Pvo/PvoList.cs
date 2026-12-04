@@ -5,17 +5,7 @@ namespace FacioQuo.Stock.Indicators;
 /// </summary>
 public class PvoList : BufferList<PvoResult>, IIncrementFromBar, IPvo
 {
-    private readonly Queue<double> _fastBuffer;
-    private readonly Queue<double> _slowBuffer;
-    private double _fastBufferSum;
-    private double _slowBufferSum;
-
-    private double? _lastFastEma;
-    private double? _lastSlowEma;
-    private double _lastSignalEma = double.NaN;
-
-    // recent PVO values that seed the signal, kept here because MaxListSize can prune them from the list
-    private readonly Queue<double> _signalSeed = new();
+    private readonly PvoState _state;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="PvoList"/> class.
@@ -34,15 +24,7 @@ public class PvoList : BufferList<PvoResult>, IIncrementFromBar, IPvo
         SlowPeriods = slowPeriods;
         SignalPeriods = signalPeriods;
 
-        FastK = 2d / (fastPeriods + 1);
-        SlowK = 2d / (slowPeriods + 1);
-        SignalK = 2d / (signalPeriods + 1);
-
-        _fastBuffer = new Queue<double>(fastPeriods);
-        _slowBuffer = new Queue<double>(slowPeriods);
-
-        _fastBufferSum = 0;
-        _slowBufferSum = 0;
+        _state = new PvoState(fastPeriods, slowPeriods, signalPeriods);
 
         Name = $"PVO({fastPeriods}, {slowPeriods}, {signalPeriods})";
     }
@@ -71,117 +53,15 @@ public class PvoList : BufferList<PvoResult>, IIncrementFromBar, IPvo
     public int SignalPeriods { get; init; }
 
     /// <inheritdoc />
-    private double FastK { get; init; }
-
-    /// <inheritdoc />
-    private double SlowK { get; init; }
-
-    /// <inheritdoc />
-    private double SignalK { get; init; }
-
-    /// <inheritdoc />
     public void Add(DateTime timestamp, double value)
     {
-        // Calculate fast EMA
-        double? fastEma;
-        if (_lastFastEma == null && _fastBuffer.Count == FastPeriods - 1)
-        {
-            // Initialize fast EMA with SMA
-            _fastBufferSum += value;
-            _fastBuffer.Update(FastPeriods, value);
-            fastEma = _fastBufferSum / FastPeriods;
-        }
-        else if (_lastFastEma == null)
-        {
-            // Not enough data yet
-            _fastBufferSum += value;
-            _fastBuffer.Update(FastPeriods, value);
-            fastEma = null;
-        }
-        else
-        {
-            // Calculate fast EMA
-            fastEma = Ema.Increment(FastK, _lastFastEma.Value, value);
-        }
+        (double pvo, double signal) = _state.Increment(value);
 
-        _lastFastEma = fastEma;
-
-        // Calculate slow EMA
-        double? slowEma;
-        if (_lastSlowEma == null && _slowBuffer.Count == SlowPeriods - 1)
-        {
-            // Initialize slow EMA with SMA
-            _slowBufferSum += value;
-            _slowBuffer.Update(SlowPeriods, value);
-            slowEma = _slowBufferSum / SlowPeriods;
-        }
-        else if (_lastSlowEma == null)
-        {
-            // Not enough data yet
-            _slowBufferSum += value;
-            _slowBuffer.Update(SlowPeriods, value);
-            slowEma = null;
-        }
-        else
-        {
-            // Calculate slow EMA
-            slowEma = Ema.Increment(SlowK, _lastSlowEma.Value, value);
-        }
-
-        _lastSlowEma = slowEma;
-
-        // Calculate PVO
-        double? pvo = null;
-        if (fastEma.HasValue && slowEma.HasValue && slowEma.Value != 0)
-        {
-            pvo = 100 * ((fastEma.Value - slowEma.Value) / slowEma.Value);
-        }
-
-        // Calculate signal line (EMA of PVO)
-        double signal;
-        if (pvo.HasValue)
-        {
-            if (double.IsNaN(_lastSignalEma) && TotalCount >= SignalPeriods + SlowPeriods - 2)
-            {
-                // Initialize signal EMA with SMA of the current and prior PVO values
-                double sum = pvo.Value;
-                foreach (double prior in _signalSeed)
-                {
-                    sum += prior;
-                }
-
-                signal = sum / SignalPeriods;
-                _signalSeed.Clear();
-            }
-            else
-            {
-                // Calculate signal EMA
-                signal = Ema.Increment(SignalK, _lastSignalEma, pvo.Value);
-            }
-
-            _lastSignalEma = signal;
-        }
-        else
-        {
-            signal = double.NaN;
-        }
-
-        // Calculate histogram
-        double? histogram = (pvo - signal).NaN2Null();
-
-        PvoResult result = new(
+        AddInternal(new PvoResult(
             Timestamp: timestamp,
-            Pvo: pvo,
+            Pvo: pvo.NaN2Null(),
             Signal: signal.NaN2Null(),
-            Histogram: histogram);
-
-        // keep the prior PVO values the signal seed needs, until it is seeded
-        if (double.IsNaN(_lastSignalEma) && SignalPeriods > 1)
-        {
-            _signalSeed.Update(SignalPeriods - 1, result.Value);
-        }
-
-        AddInternal(result);
+            Histogram: (pvo - signal).NaN2Null()));
     }
 
     /// <inheritdoc />
@@ -198,7 +78,7 @@ public class PvoList : BufferList<PvoResult>, IIncrementFromBar, IPvo
 
         for (int i = 0; i < bars.Count; i++)
         {
-            Add(bars[i].Timestamp, (double)bars[i].Volume);
+            Add(bars[i]);
         }
     }
 
@@ -206,14 +86,7 @@ public class PvoList : BufferList<PvoResult>, IIncrementFromBar, IPvo
     public override void Clear()
     {
         base.Clear();
-        _fastBuffer.Clear();
-        _slowBuffer.Clear();
-        _fastBufferSum = 0;
-        _slowBufferSum = 0;
-        _lastFastEma = null;
-        _lastSlowEma = null;
-        _lastSignalEma = double.NaN;
-        _signalSeed.Clear();
+        _state.Reset();
     }
 }
 

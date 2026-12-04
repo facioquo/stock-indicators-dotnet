@@ -6,7 +6,6 @@ namespace FacioQuo.Stock.Indicators;
 public class GatorList : BufferList<GatorResult>, IIncrementFromChain
 {
     private readonly AlligatorList _alligatorList = [];
-    private GatorResult? _previousResult;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="GatorList"/> class.
@@ -24,30 +23,10 @@ public class GatorList : BufferList<GatorResult>, IIncrementFromChain
     public void Add(DateTime timestamp, double value)
     {
         _alligatorList.Add(timestamp, value);
-        AlligatorResult a = _alligatorList[^1];
 
-        if (Count == 0)
-        {
-            // First result is always null values
-            AddInternal(new GatorResult(timestamp));
-            _previousResult = this[^1];
-            return;
-        }
-
-        GatorResult p = _previousResult!;
-
-        double? upper = (a.Jaw - a.Teeth).Abs();
-        double? lower = -(a.Teeth - a.Lips).Abs();
-
-        GatorResult result = new(
-            Timestamp: timestamp,
-            Upper: upper,
-            Lower: lower,
-            UpperIsExpanding: p.Upper is not null ? upper > p.Upper : null,
-            LowerIsExpanding: p.Lower is not null ? lower < p.Lower : null);
-
-        AddInternal(result);
-        _previousResult = result;
+        AddInternal(Count == 0
+            ? new GatorResult(timestamp)
+            : Gator.Increment(_alligatorList[^1], this[^1]));
     }
 
     /// <inheritdoc />
@@ -64,8 +43,7 @@ public class GatorList : BufferList<GatorResult>, IIncrementFromChain
 
         for (int i = 0; i < values.Count; i++)
         {
-            IReusable v = values[i];
-            Add(v.Timestamp, v.Hl2OrValue());
+            Add(values[i].Timestamp, values[i].Hl2OrValue());
         }
     }
 
@@ -74,7 +52,6 @@ public class GatorList : BufferList<GatorResult>, IIncrementFromChain
     {
         base.Clear();
         _alligatorList.Clear();
-        _previousResult = null;
     }
 
     /// <inheritdoc />

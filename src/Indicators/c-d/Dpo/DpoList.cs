@@ -12,9 +12,11 @@ namespace FacioQuo.Stock.Indicators;
 /// </remarks>
 public class DpoList : BufferList<DpoResult>, IIncrementFromChain
 {
-    private readonly SmaList smaList;
-    private readonly int offset;
-    private readonly List<(DateTime Timestamp, double Value)> buffer;
+    private readonly int _offset;
+    private readonly Queue<double> _window;
+
+    // the newest values back to the one whose DPO the next SMA completes
+    private readonly Queue<double> _values;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="DpoList"/> class.
@@ -26,12 +28,9 @@ public class DpoList : BufferList<DpoResult>, IIncrementFromChain
         Dpo.Validate(lookbackPeriods);
         LookbackPeriods = lookbackPeriods;
 
-        offset = (lookbackPeriods / 2) + 1;
-        smaList = new SmaList(lookbackPeriods);
-
-        // Use List instead of Queue for O(1) indexing (needed for retroactive updates)
-        int maxBufferSize = lookbackPeriods + offset;
-        buffer = [with(maxBufferSize)];
+        _offset = (lookbackPeriods / 2) + 1;
+        _window = new(lookbackPeriods);
+        _values = new(_offset + 1);
 
         Name = $"DPO({lookbackPeriods})";
     }
@@ -48,57 +47,19 @@ public class DpoList : BufferList<DpoResult>, IIncrementFromChain
     /// <inheritdoc />
     public int LookbackPeriods { get; init; }
 
-    /// <remarks>
-    /// Add a single value to the buffer list, calculate and emit DPO result.
-    /// DPO calculation is offset-based: DPO[i] = Value[i] - SMA[i + offset].
-    /// Results at index (i) represent the detrended value at time (i),
-    /// calculated using the centered moving average from time range [i .. i + offset + lookbackPeriods - 1].
-    /// Maintains 1:1 correspondence with input - emits null initially, then retroactively updates when sufficient data available.
-    /// </remarks>
     /// <inheritdoc />
     public void Add(DateTime timestamp, double value)
     {
-        // Add the value to the centered SMA buffer
-        smaList.Add(timestamp, value);
+        _window.Update(LookbackPeriods, value);
+        _values.Update(_offset + 1, value);
+        AddInternal(new DpoResult(timestamp));
 
-        // Track value and timestamp in buffer for retroactive updates
-        // Buffer maintains 1:1 correspondence with results list
-        buffer.Add((timestamp, value));
-
-        // Always emit a result for current position (null initially, retroactively updated)
-        AddInternal(new DpoResult(timestamp, null, null));
-
-        // Check if we now have enough data to calculate DPO for a previous position
-        // At current index i (Count-1), we can calculate DPO[i - offset]
-        // DPO[i - offset] = buffer[i - offset].Value - SMA[i].Sma
-        //
-        // We need:
-        // 1. SMA[i] to be valid (i >= LookbackPeriods - 1, counting pruned results)
-        // 2. Target index (i - offset) to be >= 0, so the target was not pruned
-        // 3. Target index to be within the buffer
-        if (TotalCount >= LookbackPeriods)
+        // the SMA through this period completes the DPO of the period offset back
+        int target = Count - 1 - _offset;
+        if (target >= 0)
         {
-            int currentIndex = Count - 1;
-            int targetIndex = currentIndex - offset;
-
-            // Make sure target index is valid
-            if (targetIndex >= 0 && targetIndex < buffer.Count)
-            {
-                // Get the value at the target position from the buffer
-                (DateTime targetTimestamp, double targetValue) = buffer[targetIndex];
-
-                // Get the SMA at the current position (most recent SMA)
-                // Note: after pruning, smaList may have more items than results list
-                SmaResult smaResultAtOffset = smaList[^1];
-
-                double? dpoSma = smaResultAtOffset.Sma;
-                double? dpoVal = smaResultAtOffset.Sma.HasValue
-                    ? targetValue - smaResultAtOffset.Sma.Value
-                    : null;
-
-                // Retroactively update the target position with calculated DPO values
-                UpdateInternal(targetIndex, new DpoResult(targetTimestamp, dpoVal, dpoSma));
-            }
+            double? sma = _window.Average(LookbackPeriods).NaN2Null();
+            UpdateInternal(target, new DpoResult(this[target].Timestamp, (_values.Peek() - sma).NaN2Null(), sma));
         }
     }
 
@@ -124,7 +85,7 @@ public class DpoList : BufferList<DpoResult>, IIncrementFromChain
 
         for (int i = 0; i < values.Count; i++)
         {
-            Add(values[i].Timestamp, values[i].Value);
+            Add(values[i]);
         }
     }
 
@@ -134,35 +95,8 @@ public class DpoList : BufferList<DpoResult>, IIncrementFromChain
     public override void Clear()
     {
         base.Clear();
-        smaList.Clear();
-        buffer.Clear();
-    }
-    /// <summary>
-    /// Synchronizes pruning of internal buffers with the parent list.
-    /// </summary>
-    protected override void PruneList()
-    {
-        // Call base first to prune the results list
-        base.PruneList();
-
-        // Synchronize buffer with pruned results list
-        // After pruning, Count reflects the new list size
-        // We need to trim buffer from the front to match
-        int itemsToRemove = buffer.Count - Count;
-        if (itemsToRemove > 0)
-        {
-            if (itemsToRemove >= buffer.Count)
-            {
-                buffer.Clear();
-            }
-            else
-            {
-                buffer.RemoveRange(0, itemsToRemove);
-            }
-        }
-
-        // Keep enough SMA history to support DPO offset calculations
-        smaList.MaxListSize = Math.Max(LookbackPeriods + offset, MaxListSize + offset);
+        _window.Clear();
+        _values.Clear();
     }
 }
 

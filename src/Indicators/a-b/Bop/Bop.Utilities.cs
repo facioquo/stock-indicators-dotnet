@@ -20,4 +20,18 @@ public static partial class Bop
                 "Smoothing periods must be greater than 0 for BOP.");
         }
     }
+
+    /// <summary>
+    /// Calculates the unsmoothed Balance of Power for one bar.
+    /// </summary>
+    /// <param name="open">Open price.</param>
+    /// <param name="high">High price.</param>
+    /// <param name="low">Low price.</param>
+    /// <param name="close">Close price.</param>
+    /// <returns>Raw BOP, NaN when the bar has no range.</returns>
+    internal static double Raw(double open, double high, double low, double close)
+    {
+        double range = high - low;
+        return range != 0 ? (close - open) / range : double.NaN;
+    }
 }

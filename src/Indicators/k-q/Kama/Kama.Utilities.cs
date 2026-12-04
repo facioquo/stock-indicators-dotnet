@@ -6,6 +6,36 @@ namespace FacioQuo.Stock.Indicators;
 public static partial class Kama
 {
     /// <summary>
+    /// Advances KAMA by one period from the window's change and volatility.
+    /// </summary>
+    /// <param name="scFast">Fast smoothing constant.</param>
+    /// <param name="scSlow">Slow smoothing constant.</param>
+    /// <param name="prevKama">KAMA for the prior period.</param>
+    /// <param name="value">Value for the period.</param>
+    /// <param name="change">Absolute change over the efficiency ratio window.</param>
+    /// <param name="sumPv">Sum of absolute period-to-period changes in the window.</param>
+    /// <returns>Efficiency ratio and KAMA for the period.</returns>
+    internal static (double er, double kama) Increment(
+        double scFast,
+        double scSlow,
+        double prevKama,
+        double value,
+        double change,
+        double sumPv)
+    {
+        // flatline
+        if (sumPv == 0)
+        {
+            return (0, value);
+        }
+
+        double er = change / sumPv;
+        double sc = (er * (scFast - scSlow)) + scSlow;  // squared later
+
+        return (er, prevKama + (sc * sc * (value - prevKama)));
+    }
+
+    /// <summary>
     /// Removes the warmup periods and the further periods KAMA needs for its values to converge.
     /// </summary>
     /// <param name="results">KAMA results to evaluate.</param>

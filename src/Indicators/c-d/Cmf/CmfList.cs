@@ -5,8 +5,7 @@ namespace FacioQuo.Stock.Indicators;
 /// </summary>
 public class CmfList : BufferList<CmfResult>, IIncrementFromBar, ICmf
 {
-    private readonly AdlList _adlList;
-    private readonly Queue<(double Volume, double? Mfv)> _buffer;
+    private readonly CmfState _state;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="CmfList"/> class.
@@ -18,8 +17,7 @@ public class CmfList : BufferList<CmfResult>, IIncrementFromBar, ICmf
         Cmf.Validate(lookbackPeriods);
         LookbackPeriods = lookbackPeriods;
 
-        _adlList = [];
-        _buffer = new Queue<(double, double?)>(lookbackPeriods);
+        _state = new CmfState(lookbackPeriods);
 
         Name = $"CMF({lookbackPeriods})";
     }
@@ -41,44 +39,7 @@ public class CmfList : BufferList<CmfResult>, IIncrementFromBar, ICmf
     {
         ArgumentNullException.ThrowIfNull(bar);
 
-        DateTime timestamp = bar.Timestamp;
-        double volume = (double)bar.Volume;
-
-        // Calculate ADL
-        _adlList.Add(bar);
-        AdlResult adlResult = _adlList[^1];
-
-        // Update buffer with consolidated tuple
-        _buffer.Update(LookbackPeriods, (volume, adlResult.MoneyFlowVolume));
-
-        double? cmf = null;
-
-        // Calculate CMF when we have enough data
-        if (_buffer.Count == LookbackPeriods)
-        {
-            double? sumMfv = 0;
-            double sumVol = 0;
-
-            foreach ((double Volume, double? Mfv) in _buffer)
-            {
-                sumMfv += Mfv;
-                sumVol += Volume;
-            }
-
-            double? avgMfv = sumMfv / LookbackPeriods;
-            double avgVol = sumVol / LookbackPeriods;
-
-            if (avgVol != 0)
-            {
-                cmf = avgMfv / avgVol;
-            }
-        }
-
-        AddInternal(new CmfResult(
-            timestamp,
-            adlResult.MoneyFlowMultiplier,
-            adlResult.MoneyFlowVolume,
-            cmf));
+        AddInternal(_state.Increment(bar));
     }
 
     /// <inheritdoc />
@@ -96,17 +57,7 @@ public class CmfList : BufferList<CmfResult>, IIncrementFromBar, ICmf
     public override void Clear()
     {
         base.Clear();
-        _adlList.Clear();
-        _buffer.Clear();
-    }
-
-    /// <inheritdoc />
-    protected override void PruneList()
-    {
-        // inner lists only need the newest rows; bound them with the outer list
-        _adlList.MaxListSize = MaxListSize + 1;
-
-        base.PruneList();
+        _state.Reset();
     }
 }
 

@@ -28,49 +28,19 @@ public static partial class Cci
         this List<BarD> bars,
         int lookbackPeriods)
     {
-        // check parameter arguments
         Validate(lookbackPeriods);
 
-        // initialize
         int length = bars.Count;
         List<CciResult> results = [with(length)];
-        double[] tp = new double[length];
+        Queue<double> window = new(lookbackPeriods);
 
-        // roll through source values
         for (int i = 0; i < length; i++)
         {
             BarD q = bars[i];
-            tp[i] = (q.High + q.Low + q.Close) / 3d;
-
-            double? cci = null;
-
-            if (i + 1 >= lookbackPeriods)
-            {
-                // average TP over lookback
-                double avgTp = 0;
-                for (int p = i + 1 - lookbackPeriods; p <= i; p++)
-                {
-                    avgTp += tp[p];
-                }
-
-                avgTp /= lookbackPeriods;
-
-                // average Deviation over lookback
-                double avgDv = 0;
-                for (int p = i + 1 - lookbackPeriods; p <= i; p++)
-                {
-                    avgDv += Math.Abs(avgTp - tp[p]);
-                }
-
-                avgDv /= lookbackPeriods;
-
-                cci = avgDv == 0 ? null
-                    : ((tp[i] - avgTp) / (0.015 * avgDv)).NaN2Null();
-            }
 
             results.Add(new(
                 Timestamp: q.Timestamp,
-                Cci: cci));
+                Cci: Increment(window, lookbackPeriods, q.High, q.Low, q.Close).NaN2Null()));
         }
 
         return results;

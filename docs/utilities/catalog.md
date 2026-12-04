@@ -61,16 +61,16 @@ Each `IndicatorListing` describes one indicator-and-style combination. This is t
 
 | Property | Description |
 | ----- | ----------- |
-| `Uiid`<br>`string` | Unique indicator ID (e.g. `"EMA"`) |
-| `Name`<br>`string` | Display name |
-| `Style`<br>`Style` | `Series`, `Buffer`, or `Stream` |
-| `Category`<br>`Category` | Indicator category (see below) |
-| `Parameters`<br>`IReadOnlyList<IndicatorParam>?` | Input parameters (`null` when there are none) |
-| `Results`<br>`IReadOnlyList<IndicatorResult>` | Output fields the indicator produces |
-| `Panes`<br>`IReadOnlyList<IndicatorPane>?` | Chart panes with a fixed axis range or reference lines (`null` when none) |
-| `ResultRecordType`<br>`string?` | Name of the result record the method returns (e.g. `"EmaResult"`), the same for all three styles — the record type, not the method's literal return type (`EmaList` for Buffer, `EmaHub` for Stream). `null` when `MethodName` is unset. Derived when the catalog builds the listing, so a `with` copy that changes `MethodName` keeps the original value |
-| `MethodName`<br>`string?` | Method name, for automation use cases |
-| `LegendTemplate`<br>`string` | Legend template for charting |
+| `Uiid`<br>_`string`_ | Unique indicator ID (e.g. `"EMA"`) |
+| `Name`<br>_`string`_ | Display name |
+| `Style`<br>_`Style`_ | `Series`, `Buffer`, or `Stream` |
+| `Category`<br>_`Category`_ | Indicator category (see below) |
+| `Parameters`<br>_`IReadOnlyList<IndicatorParam>?`_ | Input parameters (`null` when there are none) |
+| `Results`<br>_`IReadOnlyList<IndicatorResult>`_ | Output fields the indicator produces |
+| `Panes`<br>_`IReadOnlyList<IndicatorPane>?`_ | Chart panes with a fixed axis range or reference lines (`null` when none) |
+| `ResultRecordType`<br>_`string?`_ | Name of the result record the method returns (e.g. `"EmaResult"`), the same for all three styles — the record type, not the method's literal return type (`EmaList` for Buffer, `EmaHub` for Stream). `null` when `MethodName` is unset. Derived when the catalog builds the listing, so a `with` copy that changes `MethodName` keeps the original value |
+| `MethodName`<br>_`string?`_ | Method name, for automation use cases |
+| `LegendTemplate`<br>_`string`_ | Legend template for charting |
 
 `GetMethodOverloads()` returns the public static overloads of `MethodName` that return the listing's `Style`, as `IReadOnlyList<MethodInfo>`, for a caller that reads their parameters or invokes them directly. One name can serve two styles, such as IndyMath's `Minus`, which names both a Series method and a stream hub method; a listing gets only its own style's overloads, or every overload when none returns its style. The list is empty when `MethodName` is unset or no catalog listing names the method. The methods survive trimming and NativeAOT publishing, so no assembly scan is needed.
 
@@ -78,24 +78,24 @@ Each `IndicatorListing` describes one indicator-and-style combination. This is t
 
 | Property | Description |
 | ----- | ----------- |
-| `DisplayName`<br>`string` | Human-friendly label |
-| `ParameterName`<br>`string` | Method parameter name (use this with `WithParamValue`) |
-| `DataType`<br>`string` | Parameter type name |
-| `Description`<br>`string?` | Optional description |
-| `IsRequired`<br>`bool` | Whether the caller must supply the parameter. `false` means omitting it yields `DefaultValue` |
-| `DefaultValue`<br>`object?` | Default value, if any |
-| `Minimum` / `Maximum`<br>`double?` | Recommended bounds, if any |
-| `EnumOptions`<br>`Dictionary<int, string>?` | Allowed values for enum parameters (`null` otherwise) |
+| `DisplayName`<br>_`string`_ | Human-friendly label |
+| `ParameterName`<br>_`string`_ | Method parameter name (use this with `WithParamValue`) |
+| `DataType`<br>_`string`_ | Parameter type name |
+| `Description`<br>_`string?`_ | Optional description |
+| `IsRequired`<br>_`bool`_ | Whether the caller must supply the parameter. `false` means omitting it yields `DefaultValue` |
+| `DefaultValue`<br>_`object?`_ | Default value, if any |
+| `Minimum` / `Maximum`<br>_`double?`_ | Recommended bounds, if any |
+| `EnumOptions`<br>_`Dictionary<int, string>?`_ | Allowed values for enum parameters (`null` otherwise) |
 
 `IndicatorResult` (each output field):
 
 | Property | Description |
 | ----- | ----------- |
-| `DisplayName`<br>`string` | Human-friendly label |
-| `DataName`<br>`string` | Result property name (e.g. `"Ema"`) |
-| `DataType`<br>`ResultType` | Charting/display hint |
-| `IsReusable`<br>`bool` | `true` for the field exposed as the chainable `IReusable.Value` |
-| `ChartPane`<br>`string?` | Chart pane the result draws in: `"Price"` (`IndicatorResult.PricePane`) for the price axis, another name for a separate pane, `null` when not charted |
+| `DisplayName`<br>_`string`_ | Human-friendly label |
+| `DataName`<br>_`string`_ | Result property name (e.g. `"Ema"`) |
+| `DataType`<br>_`ResultType`_ | Charting/display hint |
+| `IsReusable`<br>_`bool`_ | `true` for the field exposed as the chainable `IReusable.Value` |
+| `ChartPane`<br>_`string?`_ | Chart pane the result draws in: `"Price"` (`IndicatorResult.PricePane`) for the price axis, another name for a separate pane, `null` when not charted |
 
 Results with the same `ChartPane` share units, so group a listing's results by it and draw each group as one chart. Bollinger Bands, for example, puts its bands on `"Price"` and `PercentB`, `ZScore` and `Width` each in a pane of its own. A `null` pane marks a flag or pattern code, such as a PSAR reversal, which has no axis to draw on.
 
@@ -103,9 +103,9 @@ Results with the same `ChartPane` share units, so group a listing's results by i
 
 | Property | Description |
 | ----- | ----------- |
-| `Name`<br>`string` | Pane name, matching the `ChartPane` of the results it draws |
-| `Minimum` / `Maximum`<br>`double?` | Fixed axis bounds; `null` means autoscale |
-| `Thresholds`<br>`IReadOnlyList<double>?` | Reference line values, such as overbought and oversold levels, in drawing order |
+| `Name`<br>_`string`_ | Pane name, matching the `ChartPane` of the results it draws |
+| `Minimum` / `Maximum`<br>_`double?`_ | Fixed axis bounds; `null` means autoscale |
+| `Thresholds`<br>_`IReadOnlyList<double>?`_ | Reference line values, such as overbought and oversold levels, in drawing order |
 
 Nine indicators list a pane today: RSI, Stochastic, Stochastic RSI, MFI, Williams %R, Ultimate Oscillator, ConnorsRSI, ADX and Aroon. RSI, for example, draws on 0 to 100 with lines at 70 and 30. A pane that is not listed has no data here, which is not the same as autoscaling with no reference lines. Colours and line styles are left to the chart.
 

@@ -14,7 +14,6 @@ public class SmmaHub
         LookbackPeriods = lookbackPeriods;
         Name = $"SMMA({lookbackPeriods})";
 
-        // Validate cache size for warmup requirements
         ValidateCacheSize(lookbackPeriods, Name);
 
         Reinitialize();
@@ -22,6 +21,7 @@ public class SmmaHub
 
     /// <inheritdoc/>
     public int LookbackPeriods { get; init; }
+
     /// <inheritdoc/>
     protected override (SmmaResult result, int index)
         ToIndicator(IReusable item, int? indexHint)
@@ -30,18 +30,13 @@ public class SmmaHub
         int i = indexHint ?? ProviderCache.IndexOf(item, true);
 
         double smma = i >= LookbackPeriods - 1
-
-            // normal SMMA calculation when we have previous value
             ? i > 0 && Cache[i - 1].Smma is not null
-                ? ((Cache[i - 1].Value * (LookbackPeriods - 1)) + item.Value) / LookbackPeriods
+                ? Smma.Increment(LookbackPeriods, Cache[i - 1].Value, item.Value)
 
-                // re/initialize as SMA when no previous SMMA
+                // re/initialize as SMA after warmup or a NaN gap
                 : Sma.Increment(ProviderCache, LookbackPeriods, i)
-
-            // warmup periods are never calculable
             : double.NaN;
 
-        // candidate result
         SmmaResult r = new(
             Timestamp: item.Timestamp,
             Smma: smma.NaN2Null());

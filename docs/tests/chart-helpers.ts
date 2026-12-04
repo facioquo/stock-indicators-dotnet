@@ -1,4 +1,4 @@
-import type { Page, Route } from '@playwright/test'
+import type { Page, Route } from "@playwright/test";
 
 /**
  * Make the live chart API unavailable so every chart is served by the library's
@@ -12,12 +12,12 @@ import type { Page, Route } from '@playwright/test'
  * The pattern is anchored to the API host. A bare path pattern would also match
  * same-named routes on the docs site itself — `/indicators` is a real page.
  */
-const API = 'charts-api\\.stockindicators\\.dev'
+const API = "charts-api\\.stockindicators\\.dev";
 
 export async function serveChartsFromSnapshot(page: Page): Promise<void> {
   await page.route(new RegExp(`${API}/`), (route: Route) =>
-    route.fulfill({ status: 404, contentType: 'application/json', body: '{}' })
-  )
+    route.fulfill({ status: 404, contentType: "application/json", body: "{}" })
+  );
 }
 
 /**
@@ -31,13 +31,13 @@ export const CHART_MARKERS = {
   // Any pane: an oscillator-only chart draws no overlay canvas.
   ready: 'canvas[data-testid*="-canvas"]',
   empty: '[data-testid$="-empty"]',
-  error: '[data-testid$="-error"]',
-} as const
+  error: '[data-testid$="-error"]'
+} as const;
 
-export type ChartPhase = keyof typeof CHART_MARKERS
+export type ChartPhase = keyof typeof CHART_MARKERS;
 
 /**
  * Selector matching any terminal state of a chart: rendered, empty, or errored.
  * Waiting on this is the web-first way to know a chart has stopped changing.
  */
-export const CHART_TERMINAL_SELECTOR = Object.values(CHART_MARKERS).join(', ')
+export const CHART_TERMINAL_SELECTOR = Object.values(CHART_MARKERS).join(", ");

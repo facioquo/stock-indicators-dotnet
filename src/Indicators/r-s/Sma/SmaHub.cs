@@ -17,7 +17,6 @@ public class SmaHub
         buffer = new Queue<double>(lookbackPeriods);
         Name = $"SMA({lookbackPeriods})";
 
-        // Validate cache size for warmup requirements
         ValidateCacheSize(lookbackPeriods, Name);
 
         Reinitialize();
@@ -31,13 +30,10 @@ public class SmaHub
         ToIndicator(IReusable item, int? indexHint)
     {
         ArgumentNullException.ThrowIfNull(item);
-
         int i = indexHint ?? ProviderCache.IndexOf(item, true);
 
-        // advance the rolling window and emit once it is full
         buffer.Update(LookbackPeriods, item.Value);
 
-        // candidate result
         SmaResult r = new(
             Timestamp: item.Timestamp,
             Sma: buffer.Average(LookbackPeriods).NaN2Null());
@@ -45,22 +41,12 @@ public class SmaHub
         return (r, i);
     }
 
-    /// <summary>
-    /// Restores the buffer state up to the specified timestamp.
-    /// </summary>
     /// <inheritdoc/>
     protected override void RollbackState(int restoreIndex)
     {
         buffer.Clear();
 
-        if (restoreIndex < 0)
-        {
-            return;
-        }
-
-        // rebuild from the last LookbackPeriods preserved values; the item at
-        // restoreIndex is preserved (not replayed through ToIndicator), so it
-        // is included here
+        // the item at restoreIndex is kept, not replayed, so the refill includes it
         int startIdx = Math.Max(0, restoreIndex + 1 - LookbackPeriods);
 
         for (int p = startIdx; p <= restoreIndex; p++)

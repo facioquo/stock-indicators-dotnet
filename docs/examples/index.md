@@ -31,7 +31,7 @@ setx ALPACA_SECRET "MY-ALPACA-SECRET"
 ## Get and run the sample projects
 
 1. [Download the ZIP file](/FacioQuo.Stock.Indicators-Examples.zip) and extract contents
-2. Open `Examples.sln` in [Visual Studio](https://visualstudio.microsoft.com)
+2. Open `Examples.slnx` in [Visual Studio](https://visualstudio.microsoft.com)
 3. Review the code in the `Program.cs` file(s)
 4. Run the `ConsoleApp` or any other project with one of the following methods:
    - select (will be bold in Solution Explorer) and press the `CTRL+F5` key
@@ -39,6 +39,8 @@ setx ALPACA_SECRET "MY-ALPACA-SECRET"
    - clicking the play button
 
      ![how to execute the code](run.png)
+
+The ZIP also includes an `.mcp.json` that connects coding agents to the [guidance MCP server](/guide/guidance-server) in Visual Studio, Claude Code, GitHub Copilot in VS Code, and the Copilot CLI. Build the solution once before you start your agent, so the server answers from the library version these projects restore.
 
 ## Backtest example
 

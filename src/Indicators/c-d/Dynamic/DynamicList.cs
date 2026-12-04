@@ -5,7 +5,7 @@ namespace FacioQuo.Stock.Indicators;
 /// </summary>
 public class DynamicList : BufferList<DynamicResult>, IIncrementFromChain, IDynamic
 {
-    private double? _previousDynamic;
+    private double _previousDynamic = double.NaN;
     private double _previousValue;
 
     /// <summary>
@@ -22,9 +22,6 @@ public class DynamicList : BufferList<DynamicResult>, IIncrementFromChain, IDyna
         MgDynamic.Validate(lookbackPeriods, kFactor);
         LookbackPeriods = lookbackPeriods;
         KFactor = kFactor;
-
-        _previousDynamic = null;
-        _previousValue = 0;
 
         Name = FormattableString.Invariant($"DYNAMIC({lookbackPeriods}, {kFactor})");
     }
@@ -51,27 +48,17 @@ public class DynamicList : BufferList<DynamicResult>, IIncrementFromChain, IDyna
     /// <inheritdoc />
     public void Add(DateTime timestamp, double value)
     {
-        // skip first period
-        if (Count == 0)
-        {
-            _previousDynamic = null;
-            _previousValue = value;
-            AddInternal(new DynamicResult(timestamp, null));
-            return;
-        }
+        // none for the first period; without a prior dynamic, start from the prior value
+        _previousDynamic = Count == 0
+            ? double.NaN
+            : MgDynamic.Increment(
+                LookbackPeriods,
+                KFactor,
+                newVal: value,
+                prevDyn: double.IsNaN(_previousDynamic) ? _previousValue : _previousDynamic);
 
-        // calculate dynamic
-        double prevDyn = _previousDynamic ?? _previousValue;
-        double? dyn = MgDynamic.Increment(
-            LookbackPeriods,
-            KFactor,
-            newVal: value,
-            prevDyn: prevDyn
-        ).NaN2Null();
-
-        _previousDynamic = dyn;
         _previousValue = value;
-        AddInternal(new DynamicResult(timestamp, dyn));
+        AddInternal(new DynamicResult(timestamp, _previousDynamic.NaN2Null()));
     }
 
     /// <inheritdoc />
@@ -96,8 +83,7 @@ public class DynamicList : BufferList<DynamicResult>, IIncrementFromChain, IDyna
     public override void Clear()
     {
         base.Clear();
-        _previousDynamic = null;
-        _previousValue = 0;
+        _previousDynamic = double.NaN;
     }
 }
 

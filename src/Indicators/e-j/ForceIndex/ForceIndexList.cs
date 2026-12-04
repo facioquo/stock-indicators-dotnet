@@ -5,11 +5,10 @@ namespace FacioQuo.Stock.Indicators;
 /// </summary>
 public class ForceIndexList : BufferList<ForceIndexResult>, IIncrementFromBar, IForceIndex
 {
-    private readonly Queue<double> _rawFiBuffer;
-    private double _sumRawFi;
-    private double? _previousFi;
-    private double? _previousClose;
     private readonly double _k;
+    private double _sumRawFi;
+    private double _prevFi;
+    private double _prevClose;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="ForceIndexList"/> class.
@@ -23,10 +22,6 @@ public class ForceIndexList : BufferList<ForceIndexResult>, IIncrementFromBar, I
         ForceIndex.Validate(lookbackPeriods);
         LookbackPeriods = lookbackPeriods;
 
-        _rawFiBuffer = new Queue<double>(lookbackPeriods);
-        _sumRawFi = 0;
-        _previousFi = null;
-        _previousClose = null;
         _k = 2d / (lookbackPeriods + 1);
 
         Name = $"FORCEINDEX({lookbackPeriods})";
@@ -51,54 +46,34 @@ public class ForceIndexList : BufferList<ForceIndexResult>, IIncrementFromBar, I
     {
         ArgumentNullException.ThrowIfNull(bar);
 
-        // skip first period
-        if (TotalCount == 0)
+        double close = (double)bar.Close;
+        double fi = double.NaN;
+
+        if (TotalCount > 0)
         {
-            _previousClose = (double)bar.Close;
-            AddInternal(new ForceIndexResult(bar.Timestamp));
-            return;
-        }
+            double rawFi = (double)bar.Volume * (close - _prevClose);
 
-        double? fi = null;
-
-        // calculate raw Force Index
-        double? rawFi = (double)bar.Volume * ((double)bar.Close - _previousClose);
-
-        if (rawFi.HasValue)
-        {
-            // update buffer
-            double? dequeuedValue = _rawFiBuffer.UpdateWithDequeue(LookbackPeriods, rawFi.Value);
-
-            if (_rawFiBuffer.Count == LookbackPeriods && dequeuedValue.HasValue)
+            if (TotalCount > LookbackPeriods)
             {
-                _sumRawFi = _sumRawFi - dequeuedValue.Value + rawFi.Value;
+                fi = Ema.Increment(_k, _prevFi, rawFi);
             }
             else
             {
-                _sumRawFi += rawFi.Value;
-            }
+                _sumRawFi += rawFi;
 
-            // calculate EMA
-            if (TotalCount >= LookbackPeriods)
-            {
-                if (!_previousFi.HasValue)
+                if (TotalCount == LookbackPeriods)
                 {
-                    // initialization period - first EMA value
                     fi = _sumRawFi / LookbackPeriods;
-                }
-                else
-                {
-                    fi = _previousFi + (_k * (rawFi - _previousFi));
                 }
             }
         }
 
-        _previousFi = fi;
-        _previousClose = (double)bar.Close;
+        _prevFi = fi;
+        _prevClose = close;
 
         AddInternal(new ForceIndexResult(
             Timestamp: bar.Timestamp,
-            ForceIndex: fi));
+            ForceIndex: fi.NaN2Null()));
     }
 
     /// <inheritdoc />
@@ -116,10 +91,9 @@ public class ForceIndexList : BufferList<ForceIndexResult>, IIncrementFromBar, I
     public override void Clear()
     {
         base.Clear();
-        _rawFiBuffer.Clear();
         _sumRawFi = 0;
-        _previousFi = null;
-        _previousClose = null;
+        _prevFi = double.NaN;
+        _prevClose = double.NaN;
     }
 }
 
