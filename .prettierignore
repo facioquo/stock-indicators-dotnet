@@ -36,8 +36,5 @@ tests/Library/TestData/
 tools/performance/baselines/
 BenchmarkDotNet.Artifacts/
 
-# OpenAPI document the SSE server build regenerates on every build
-tools/sse-server/Test.SseServer.json
-
 # Guidance tool contract the server tests compare byte for byte
 tests/Guidance/Contract/

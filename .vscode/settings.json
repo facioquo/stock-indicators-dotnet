@@ -6,7 +6,7 @@
       "source.fixAll.markdownlint": "explicit"
     }
   },
-  "dotnet.defaultSolution": "Stock.Indicators.sln",
+  "dotnet.defaultSolution": "Stock.Indicators.slnx",
   "git.branchProtection": ["main", "v[0-9]*"],
   "githubPullRequests.ignoredPullRequestBranches": ["main", "v[0-9]*"],
   "search.useIgnoreFiles": true, // default: true

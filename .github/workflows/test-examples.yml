@@ -42,7 +42,7 @@ jobs:
 
       - name: Build examples
         run: >
-          dotnet build docs/examples/Examples.sln
+          dotnet build docs/examples/Examples.slnx
           --configuration Release
           --property:ContinuousIntegrationBuild=true
           -warnAsError

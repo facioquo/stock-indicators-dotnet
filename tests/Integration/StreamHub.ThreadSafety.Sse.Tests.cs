@@ -620,7 +620,7 @@ public class ThreadSafetyTests : TestBase
         string currentDir = Directory.GetCurrentDirectory();
         while (!string.IsNullOrEmpty(currentDir))
         {
-            if (File.Exists(Path.Combine(currentDir, "Stock.Indicators.sln")))
+            if (File.Exists(Path.Combine(currentDir, "global.json")))
             {
                 return currentDir;
             }

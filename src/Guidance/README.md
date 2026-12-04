@@ -4,7 +4,7 @@ A local [MCP](https://modelcontextprotocol.io) server that lets your coding agen
 
 ## Requirements
 
-- The .NET 10 SDK or later, which provides the `dnx` command
+- The .NET 10 SDK or later, which provides the `dotnet dnx` command
 - A project that references `FacioQuo.Stock.Indicators`, restored or built at least once
 
 ## Add it to your agent
@@ -16,14 +16,16 @@ Add it to `.mcp.json` in your repository root, which Claude Code, GitHub Copilot
   "mcpServers": {
     "stock-indicators-guidance": {
       "type": "stdio",
-      "command": "dnx",
-      "args": ["--yes", "FacioQuo.Stock.Indicators.Guidance"]
+      "command": "dotnet",
+      "args": ["dnx", "--yes", "FacioQuo.Stock.Indicators.Guidance"]
     }
   }
 }
 ```
 
-Other clients take the same command and arguments, started in your repository root. On Windows, if your client can't start `dnx`, use `"command": "dotnet"` with `"dnx"` as the first argument.
+Visual Studio reads the same entry under a top-level `servers` key instead of `mcpServers`. Other clients take the same command and arguments, started in your repository root.
+
+Prefer an installed command? Run `dotnet tool install --global FacioQuo.Stock.Indicators.Guidance`, then use `"command": "stock-indicators-guidance"` with no arguments.
 
 Restart your agent's MCP server after a first restore or a library upgrade. The entry stays the same.
 
