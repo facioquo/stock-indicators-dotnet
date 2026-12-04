@@ -5,6 +5,10 @@ set -euo pipefail
 # Includes only source files (tracked or untracked-but-not-ignored),
 # so bin/, obj/, .vs/ and other ignored build artifacts are excluded.
 # Docs-site-only files (Vue components, chart scripts) are also excluded.
+# Output is reproducible: the same sources give a byte-identical ZIP, so a
+# rerun leaves nothing to commit. Entries are sorted in the C locale and carry
+# one fixed time, never a file's checkout time. bsdtar and Info-ZIP encode
+# entries differently, so machines match when they use the same tool.
 
 ROOT_DIR="$(cd "$(dirname "$0")/../.." && pwd)"
 SRC_DIR="$ROOT_DIR/docs/examples"
@@ -16,6 +20,11 @@ EXCLUDES=(
   "*.ts"
   "custom-chart.md"
 )
+
+# One fixed entry time, 2020-01-01T00:00:00Z, and a fixed sort order
+STAMP_EPOCH=1577836800
+STAMP_TOUCH="202001010000.00"
+export TZ=UTC LC_ALL=C
 
 echo "📦 Building $(basename "$OUT_FILE") from docs/examples..."
 
@@ -42,16 +51,48 @@ if [ ${#FILES[@]} -eq 0 ]; then
 fi
 
 TMP_FILE="$(mktemp -u).zip"
+WORK="$(mktemp -d)"
+trap 'rm -rf "$WORK"' EXIT
 
-if command -v zip >/dev/null 2>&1; then
-  printf '%s\n' "${FILES[@]}" | zip -q -X "$TMP_FILE" -@
-elif command -v bsdtar >/dev/null 2>&1; then
-  bsdtar -a -cf "$TMP_FILE" "${FILES[@]}"
+# bsdtar (tar.exe on Windows and macOS) builds from an mtree manifest, which
+# sets each entry's time and mode, so no file system timestamps reach the ZIP.
+if command -v bsdtar >/dev/null 2>&1; then
+  BSDTAR=(bsdtar)
 elif [ -x /c/Windows/System32/tar.exe ]; then
-  # Windows built-in tar is bsdtar; needs a Windows-style output path
-  /c/Windows/System32/tar.exe -a -cf "$(cygpath -w "$TMP_FILE")" "${FILES[@]}"
+  BSDTAR=(/c/Windows/System32/tar.exe)
 else
-  echo "❌ Requires 'zip' or 'bsdtar' to create the archive" >&2
+  BSDTAR=()
+fi
+
+if [ ${#BSDTAR[@]} -gt 0 ]; then
+  MANIFEST="$WORK/manifest.mtree"
+  {
+    echo "#mtree"
+    for f in "${FILES[@]}"; do
+      # mtree escapes a space in a path as \040
+      name="${f// /'\040'}"
+      echo "$name type=file mode=0644 uid=0 gid=0 time=$STAMP_EPOCH contents=$name"
+    done
+  } >"$MANIFEST"
+  out="$TMP_FILE"
+  manifest="$MANIFEST"
+  if command -v cygpath >/dev/null 2>&1; then
+    # Windows tar.exe needs Windows-style paths
+    out="$(cygpath -w "$TMP_FILE")"
+    manifest="$(cygpath -w "$MANIFEST")"
+  fi
+  "${BSDTAR[@]}" --format zip -cf "$out" "@$manifest"
+elif command -v zip >/dev/null 2>&1; then
+  # Info-ZIP takes times from the files, so zip copies stamped with the fixed time;
+  # -X leaves out the extra time and owner fields.
+  for f in "${FILES[@]}"; do
+    mkdir -p "$WORK/files/$(dirname "$f")"
+    cp "$f" "$WORK/files/$f"
+    touch -t "$STAMP_TOUCH" "$WORK/files/$f"
+  done
+  (cd "$WORK/files" && printf '%s\n' "${FILES[@]}" | zip -q -X "$TMP_FILE" -@)
+else
+  echo "❌ Requires 'bsdtar' (tar.exe on Windows) or 'zip' to create the archive" >&2
   exit 1
 fi
 
