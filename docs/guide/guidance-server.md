@@ -74,18 +74,16 @@ The entry names no version and stays the same through library upgrades. It start
 - **When your projects restore different versions**, the latest server answers for each one itself. Pass a tool's `project` argument to pick the project.
 - **When your version's server doesn't start within two minutes**, or doesn't exist because your version predates the server, the latest server answers for your version itself. The catalog, signatures, and XML docs still come from your restored package, and documentation pages from another release are reported missing. The server's log line starting `Serving here:` says why; a restart retries.
 
-::: details Pinning a version (rarely needed)
-Don't pin a version unless one of these applies:
+::: details Pinning a version
+If you need your machine to run only a server version you chose, such as under a policy that tools run only at reviewed versions, pin the version as follows. Otherwise, don't: the entry above already answers for the exact version your project restores.
 
-- **Your organization allows a tool to run only at a reviewed, fixed version.**
-- **Your client's MCP startup timeout can't be raised** and gives up before the handoff completes.
-
-A pin saves only the second download and process at start, and it needs an edit with every library upgrade. Until the pin matches the version your project restores, that version's documentation pages are reported missing. To pin, name your version and pass `--no-handoff`:
+Name your library version and pass `--no-handoff`:
 
 ```json
 "args": ["dnx", "--yes", "FacioQuo.Stock.Indicators.Guidance@3.2.0", "--no-handoff"]
 ```
 
+Without a pin, every start first runs the newest server on NuGet, which then hands off to your version's server. A pin runs only the version you name. Update it with each library upgrade: until it matches the version your project restores, that version's documentation pages are reported missing.
 :::
 
 ## Tools
