@@ -1,6 +1,6 @@
 ---
 title: Guidance MCP server for coding agents
-description: Run the developer guidance MCP server with dnx, so your coding agent answers from the exact library version your project restores.
+description: Run the developer guidance MCP server with dotnet dnx, so your coding agent answers from the exact library version your project restores.
 ---
 
 # Guidance MCP server for coding agents
@@ -9,27 +9,31 @@ description: Run the developer guidance MCP server with dnx, so your coding agen
 
 ## Add it to your agent
 
-The server needs the .NET 10 SDK or later, which provides the `dnx` command. For Claude Code, GitHub Copilot in VS Code, and the GitHub Copilot CLI, add it to `.mcp.json` at your repository root:
+The server needs the .NET 10 SDK or later, which provides the `dotnet dnx` command. For Claude Code, GitHub Copilot in VS Code, and the GitHub Copilot CLI, add it to `.mcp.json` at your repository root:
 
 ```json
 {
   "mcpServers": {
     "stock-indicators-guidance": {
       "type": "stdio",
-      "command": "dnx",
-      "args": ["--yes", "FacioQuo.Stock.Indicators.Guidance"]
+      "command": "dotnet",
+      "args": ["dnx", "--yes", "FacioQuo.Stock.Indicators.Guidance"]
     }
   }
 }
 ```
 
-- **Other MCP clients** take the same command and arguments, but may use a different configuration file or JSON schema. The server reads only the projects below the folder it starts in, so start it in your repository root; a client with a user-level configuration needs a working-folder setting such as `cwd`.
+- **Other MCP clients** take the same command and arguments in their own configuration format. The server reads only the projects below the folder it starts in, so start it in your repository root; a client with a user-level configuration needs a working-folder setting such as `cwd`.
 - **Keep `--yes`.** It lets `dnx` download the tool without a prompt, which an agent's client can't answer.
-- **On Windows**, if your client can't start `dnx`, use `"command": "dotnet"` with `"dnx"` as the first argument.
+- **Run it through `dotnet`.** `dotnet` is on your `PATH` wherever the SDK is installed; a bare `dnx` command is a script on Windows that some clients can't start.
 
-### Visual Studio (full IDE)
+Restore or build your project before you start your agent, and restart your agent's MCP server after a first restore or a library upgrade: the server reads your version from each project's `obj/project.assets.json` when it starts.
 
-Visual Studio's full IDE uses a different schema for `.mcp.json`: use a top-level `servers` object, not `mcpServers`. Its project-level entry uses the same server command and `type: stdio`:
+To check the setup, ask your agent to call `get_library_version`. It answers with the library version your project restores.
+
+### Visual Studio
+
+Visual Studio reads `.mcp.json` beside your solution, with a top-level `servers` key in place of `mcpServers`:
 
 ```json
 {
@@ -43,11 +47,7 @@ Visual Studio's full IDE uses a different schema for `.mcp.json`: use a top-leve
 }
 ```
 
-Place `.mcp.json` beside the solution and add it to Solution Items so Visual Studio discovers and exposes the configuration. See [Visual Studio's MCP server configuration guide](https://learn.microsoft.com/en-us/visualstudio/ide/mcp-servers?view=visualstudio) for supported locations and setup. Do not copy the `mcpServers` form into Visual Studio's full IDE configuration; use the format required by the client you're configuring.
-
-Restore or build your project before you start your agent, and restart your agent's MCP server after a first restore or a library upgrade: the server reads your version from each project's `obj/project.assets.json` when it starts.
-
-To check the setup, ask your agent to call `get_library_version`. It answers with the library version your project restores.
+Add the file to Solution Items so it travels with the solution; see [Use MCP servers in Visual Studio](https://learn.microsoft.com/visualstudio/ide/mcp-servers).
 
 ## How it matches your version
 
@@ -62,7 +62,7 @@ The entry names no version and stays the same through library upgrades. It start
 An entry has no pinned version by default. A pin only saves the second download and process at start, and then needs an edit with each library upgrade: until the pin matches the version your project restores, that version's documentation pages are reported missing. To pin, name your version and pass `--no-handoff`:
 
 ```json
-"args": ["--yes", "FacioQuo.Stock.Indicators.Guidance@3.2.0", "--no-handoff"]
+"args": ["dnx", "--yes", "FacioQuo.Stock.Indicators.Guidance@3.2.0", "--no-handoff"]
 ```
 
 ## Tools

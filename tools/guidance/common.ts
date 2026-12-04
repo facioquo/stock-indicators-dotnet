@@ -166,17 +166,14 @@ export function launch(folder: string, version: string, extra: string[] = []): L
   );
 }
 
-// The entry with the server's version named and extra arguments for the server; on Windows, dnx is a
-// .cmd script that a process can't start without a shell, so it runs as `dotnet dnx`.
+// The entry with the server's version named and extra arguments for the server.
 export function dnx(entry: Launch, version: string, extra: string[] = []): Launch {
   const args = entry.args.map((arg) => (arg === toolId ? `${toolId}@${version}` : arg));
   if (!args.includes(`${toolId}@${version}`)) {
     throw new Error(`the entry does not run ${toolId}: ${JSON.stringify(entry.args)}`);
   }
 
-  return entry.command === "dnx" && process.platform === "win32"
-    ? { ...entry, command: "dotnet", args: ["dnx", ...args, ...extra] }
-    : { ...entry, args: [...args, ...extra] };
+  return { ...entry, args: [...args, ...extra] };
 }
 
 export function dotnet(cwd: string, ...args: string[]): string {

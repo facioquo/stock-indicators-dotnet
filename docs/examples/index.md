@@ -40,7 +40,7 @@ setx ALPACA_SECRET "MY-ALPACA-SECRET"
 
      ![how to execute the code](run.png)
 
-The ZIP also includes an `.mcp.json` configured for Visual Studio's full IDE and the [guidance MCP server](/guide/guidance-server). Build the solution once before starting the server so it answers from the library version these projects restore. Claude Code, GitHub Copilot in VS Code, and the Copilot CLI use a different `mcpServers` configuration; see the guidance setup page for that format.
+The ZIP also includes an `.mcp.json` that connects coding agents to the [guidance MCP server](/guide/guidance-server) in Visual Studio, Claude Code, GitHub Copilot in VS Code, and the Copilot CLI. Build the solution once before you start your agent, so the server answers from the library version these projects restore.
 
 ## Backtest example
 
