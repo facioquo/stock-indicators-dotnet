@@ -15,4 +15,4 @@ node tools/guidance/smoke.ts --no-pack
 
 `smoke.ts` packs on its own without `--no-pack`. The local versions (`99.0.0-local.*`) restore only into packages folders beside each scratch copy, never into the NuGet cache other projects share.
 
-`sample/` is the consumer project the scripts copy, with the `mcpServers` `.mcp.json` entry that Claude Code, GitHub Copilot in VS Code, and the Copilot CLI read. Visual Studio reads the same entry under `servers`; see the [guidance server setup](../../docs/guide/guidance-server.md).
+`sample/` is the consumer project the scripts copy, with the `.mcp.json` entry a consumer adds, which Claude Code and GitHub Copilot read.
