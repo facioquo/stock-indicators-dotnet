@@ -54,6 +54,7 @@ public static partial class Ema
 - Declare every constructor-set property, and every value derived from one such as `K`, as `{ get; }`, on the list and in `I{Name}`. An `init` accessor lets an object initializer overwrite a value after the constructor validated it and sized state from it. Only a property meant to change after construction, such as `MaxListSize`, has a setter, and that setter validates and applies the change.
 - The chaining constructor takes `IReadOnlyList<IReusable>` or `IReadOnlyList<IBar>` to match the interface and delegates with `: this(...) => Add(...)`.
 - The `To{Name}List()` extension sits in the same file and uses a collection initializer.
+- Constructors and `To{Name}List()` overloads follow the overload and default value rules in the indicator-series skill: only one overload in a family declares optional parameters, and the chaining constructor requires all of them.
 - Append results with `AddInternal(...)`, which also enforces `MaxListSize`; revise an earlier result with `UpdateInternal(index, ...)`.
 
 ## Buffers and state

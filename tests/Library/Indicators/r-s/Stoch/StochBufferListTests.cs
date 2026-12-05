@@ -202,6 +202,22 @@ public class StochBufferListTests : BufferListTestBase, ITestBarBufferList
     }
 
     [TestMethod]
+    public void Overloads_AnyCallForm_MatchesFullForm()
+    {
+        StochList expected = Bars.ToStochList(14, 3, 3, 3, 2, MaType.SMA);
+
+        Func<IReadOnlyList<IBar>, int, int, int, StochList> shortForm = Stoch.ToStochList;
+
+        Bars.ToStochList().IsExactly(expected);
+        Bars.ToStochList(14).IsExactly(expected);
+        Bars.ToStochList(14, 3).IsExactly(expected);
+        Bars.ToStochList(14, 3, 3).IsExactly(expected);
+        Bars.ToStochList(smoothPeriods: 3, kFactor: 3).IsExactly(expected);
+        shortForm(Bars, 14, 3, 3).IsExactly(expected);
+        Bars.ToStochList(14, 3, 3).Name.Should().Be(expected.Name);
+    }
+
+    [TestMethod]
     public override void PruneList_OverMaxListSize_AutoAdjustsListAndBuffers()
     {
         const int maxListSize = 120;

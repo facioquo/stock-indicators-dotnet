@@ -93,7 +93,7 @@ public class StochHubTests : StreamHubTestBase, ITestBarObserver
     [TestMethod]
     public override void ToStringOverride_ReturnsExpectedName()
     {
-        StochHub hub = new(new BarHub(), 14, 3, 3);
+        StochHub hub = new(new BarHub(), 14, 3, 3, 3, 2, MaType.SMA);
         hub.ToString().Should().Be("STOCH(14,3,3)");
     }
 
@@ -290,6 +290,31 @@ public class StochHubTests : StreamHubTestBase, ITestBarObserver
         observer.DFactor.Should().Be(2);
         observer.MovingAverageType.Should().Be(MaType.SMA);
         observer.ToString().Should().Be("STOCH(14,3,3)");
+    }
+
+    [TestMethod]
+    public void Overloads_AnyCallForm_MatchesFullForm()
+    {
+        BarHub barHub = new();
+        barHub.Add(Bars);
+
+        StochHub expected = barHub.ToStochHub(14, 3, 3, 3, 2, MaType.SMA);
+
+        Func<IStreamObservable<IBar>, int, int, int, StochHub> shortForm = Stoch.ToStochHub;
+
+        StochHub[] forms = [
+            barHub.ToStochHub(),
+            barHub.ToStochHub(14),
+            barHub.ToStochHub(14, 3),
+            barHub.ToStochHub(14, 3, 3),
+            barHub.ToStochHub(smoothPeriods: 3, kFactor: 3),
+            shortForm(barHub, 14, 3, 3)];
+
+        foreach (StochHub hub in forms)
+        {
+            hub.Results.IsExactly(expected.Results);
+            hub.ToString().Should().Be(expected.ToString());
+        }
     }
 
     [TestMethod]
