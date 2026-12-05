@@ -14,14 +14,14 @@ public class BopHub
         SmoothPeriods = smoothPeriods;
         Name = $"BOP({smoothPeriods})";
 
-        // Validate cache size for warmup requirements
-        ValidateCacheSize(smoothPeriods, Name);  // Requires at least SmoothPeriods periods
+        ValidateCacheSize(smoothPeriods, Name);
 
         Reinitialize();
     }
 
     /// <inheritdoc/>
     public int SmoothPeriods { get; init; }
+
     /// <inheritdoc/>
     protected override (BopResult result, int index)
         ToIndicator(IBar item, int? indexHint)
@@ -38,30 +38,12 @@ public class BopHub
             for (int p = i + 1 - SmoothPeriods; p <= i; p++)
             {
                 IBar bar = ProviderCache[p];
-
-                // Calculate raw BOP value: (Close - Open) / (High - Low)
-                // Match static series calculation order exactly
-                double high = (double)bar.High;
-                double low = (double)bar.Low;
-                double close = (double)bar.Close;
-                double open = (double)bar.Open;
-
-                double range = high - low;
-                if (range != 0)
-                {
-                    double rawBop = (close - open) / range;
-                    sum += rawBop;
-                }
-                else
-                {
-                    sum += double.NaN;
-                }
+                sum += Bop.Raw((double)bar.Open, (double)bar.High, (double)bar.Low, (double)bar.Close);
             }
 
-            bop = double.IsNaN(sum) ? double.NaN : sum / SmoothPeriods;
+            bop = sum / SmoothPeriods;
         }
 
-        // Candidate result
         BopResult r = new(
             Timestamp: item.Timestamp,
             Bop: bop.NaN2Null());

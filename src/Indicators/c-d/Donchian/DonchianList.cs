@@ -5,7 +5,8 @@ namespace FacioQuo.Stock.Indicators;
 /// </summary>
 public class DonchianList : BufferList<DonchianResult>, IIncrementFromBar
 {
-    private readonly Queue<(double High, double Low)> _buffer;
+    private CircularDoubleBuffer _highBuffer;
+    private CircularDoubleBuffer _lowBuffer;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="DonchianList"/> class.
@@ -17,7 +18,8 @@ public class DonchianList : BufferList<DonchianResult>, IIncrementFromBar
         Donchian.Validate(lookbackPeriods);
         LookbackPeriods = lookbackPeriods;
 
-        _buffer = new Queue<(double, double)>(lookbackPeriods);
+        _highBuffer = new CircularDoubleBuffer(lookbackPeriods);
+        _lowBuffer = new CircularDoubleBuffer(lookbackPeriods);
 
         Name = $"DONCHIAN({lookbackPeriods})";
     }
@@ -39,49 +41,13 @@ public class DonchianList : BufferList<DonchianResult>, IIncrementFromBar
     {
         ArgumentNullException.ThrowIfNull(bar);
 
-        DateTime timestamp = bar.Timestamp;
+        // the channel spans the prior periods, so read it before adding this bar
+        AddInternal(_highBuffer.IsFull
+            ? Donchian.ToResult(bar.Timestamp, _highBuffer.GetMax(), _lowBuffer.GetMin())
+            : new DonchianResult(bar.Timestamp));
 
-        // Calculate Donchian when we have enough prior data
-        // Note: Donchian looks at PRIOR periods (not including current)
-        double? upperBand = null;
-        double? lowerBand = null;
-        double? centerline = null;
-        double? width = null;
-
-        if (_buffer.Count == LookbackPeriods)
-        {
-            double highHigh = double.MinValue;
-            double lowLow = double.MaxValue;
-
-            // Find highest high and lowest low in the buffer
-            foreach ((double High, double Low) in _buffer)
-            {
-                if (High > highHigh)
-                {
-                    highHigh = High;
-                }
-
-                if (Low < lowLow)
-                {
-                    lowLow = Low;
-                }
-            }
-
-            upperBand = highHigh;
-            lowerBand = lowLow;
-            centerline = (upperBand + lowerBand) / 2d;
-            width = centerline == 0 ? null : (upperBand - lowerBand) / centerline;
-        }
-
-        // Update buffer AFTER calculating (since we look at prior periods)
-        _buffer.Update(LookbackPeriods, ((double)bar.High, (double)bar.Low));
-
-        AddInternal(new DonchianResult(
-            Timestamp: timestamp,
-            UpperBand: upperBand,
-            Centerline: centerline,
-            LowerBand: lowerBand,
-            Width: width));
+        _highBuffer.Add((double)bar.High);
+        _lowBuffer.Add((double)bar.Low);
     }
 
     /// <inheritdoc />
@@ -101,7 +67,8 @@ public class DonchianList : BufferList<DonchianResult>, IIncrementFromBar
     public override void Clear()
     {
         base.Clear();
-        _buffer.Clear();
+        _highBuffer.Clear();
+        _lowBuffer.Clear();
     }
 }
 

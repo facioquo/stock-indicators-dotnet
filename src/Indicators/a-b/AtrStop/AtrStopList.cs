@@ -6,11 +6,8 @@ namespace FacioQuo.Stock.Indicators;
 public class AtrStopList : BufferList<AtrStopResult>, IIncrementFromBar, IAtrStop
 {
     private readonly AtrList _atrList;
-    private bool _isBullish;
-    private double _upperBand;
-    private double _lowerBand;
-    private double _previousClose;
-    private bool _isInitialized;
+    private readonly AtrStopState _state;
+    private double _prevClose = double.NaN;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="AtrStopList"/> class.
@@ -30,10 +27,7 @@ public class AtrStopList : BufferList<AtrStopResult>, IIncrementFromBar, IAtrSto
         EndType = endType;
 
         _atrList = new AtrList(lookbackPeriods);
-        _isBullish = true;
-        _upperBand = double.MaxValue;
-        _lowerBand = double.MinValue;
-        _isInitialized = false;
+        _state = new AtrStopState(multiplier, endType);
 
         Name = FormattableString.Invariant($"ATRSTOP({lookbackPeriods}, {multiplier}, {endType})");
     }
@@ -70,88 +64,14 @@ public class AtrStopList : BufferList<AtrStopResult>, IIncrementFromBar, IAtrSto
     {
         ArgumentNullException.ThrowIfNull(bar);
 
-        // Add to ATR list to get ATR calculation
         _atrList.Add(bar);
-        AtrResult atrResult = _atrList[^1];
+        BarD q = bar.ToBarD();
 
-        // Handle warmup periods - need LookbackPeriods values for initial ATR
-        if (_atrList.Count < LookbackPeriods + 1)
-        {
-            _previousClose = (double)bar.Close;
-            AddInternal(new AtrStopResult(Timestamp: bar.Timestamp));
-            return;
-        }
+        AddInternal(TotalCount < LookbackPeriods
+            ? new AtrStopResult(q.Timestamp)
+            : _state.Increment(TotalCount == LookbackPeriods, q, _prevClose, _atrList[^1].Atr.Null2NaN()));
 
-        double close = (double)bar.Close;
-        double high = (double)bar.High;
-        double low = (double)bar.Low;
-
-        // Initialize direction on first evaluation
-        if (!_isInitialized)
-        {
-            _isBullish = close >= _previousClose;
-            _isInitialized = true;
-        }
-
-        double atr = atrResult.Atr ?? double.NaN;
-
-        // Calculate potential bands
-        double upperEval;
-        double lowerEval;
-
-        if (EndType == EndType.Close)
-        {
-            upperEval = close + (Multiplier * atr);
-            lowerEval = close - (Multiplier * atr);
-        }
-        else
-        {
-            upperEval = high + (Multiplier * atr);
-            lowerEval = low - (Multiplier * atr);
-        }
-
-        // New upper band: can only go down, or reverse
-        if (upperEval < _upperBand || _previousClose > _upperBand)
-        {
-            _upperBand = upperEval;
-        }
-
-        // New lower band: can only go up, or reverse
-        if (lowerEval > _lowerBand || _previousClose < _lowerBand)
-        {
-            _lowerBand = lowerEval;
-        }
-
-        // Determine stop based on direction
-        AtrStopResult result;
-
-        // Upper band (short / buy-to-stop)
-        if (close <= (_isBullish ? _lowerBand : _upperBand))
-        {
-            _isBullish = false;
-
-            result = new AtrStopResult(
-                Timestamp: bar.Timestamp,
-                AtrStop: _upperBand,
-                BuyStop: _upperBand,
-                SellStop: null,
-                Atr: atr);
-        }
-        // Lower band (long / sell-to-stop)
-        else
-        {
-            _isBullish = true;
-
-            result = new AtrStopResult(
-                Timestamp: bar.Timestamp,
-                AtrStop: _lowerBand,
-                BuyStop: null,
-                SellStop: _lowerBand,
-                Atr: atr);
-        }
-
-        _previousClose = close;
-        AddInternal(result);
+        _prevClose = q.Close;
     }
 
     /// <summary>
@@ -176,33 +96,19 @@ public class AtrStopList : BufferList<AtrStopResult>, IIncrementFromBar, IAtrSto
     {
         base.Clear();
         _atrList.Clear();
-        _isBullish = true;
-        _upperBand = double.MaxValue;
-        _lowerBand = double.MinValue;
-        _previousClose = 0;
-        _isInitialized = false;
+        _state.Reset();
+        _prevClose = double.NaN;
     }
-    /// <summary>
-    /// Removes oldest results from both the outer list and the nested ATR list
-    /// when the list exceeds <see cref="BufferList{TResult}.MaxListSize"/>.
-    /// This prevents unbounded growth of the auxiliary ATR cache.
-    /// </summary>
+    /// <inheritdoc />
     protected override void PruneList()
     {
-        // Synchronize the nested ATR list's MaxListSize with the outer list
-        // Keep enough ATR history to support calculations (LookbackPeriods + 1)
-        // plus room for the current MaxListSize
-        int minAtrSize = LookbackPeriods + 1;
-        _atrList.MaxListSize = Math.Max(minAtrSize, MaxListSize + 1);
+        // inner lists only need the newest rows; bound them with the outer list
+        _atrList.MaxListSize = Math.Max(LookbackPeriods + 1, MaxListSize + 1);
 
-        // Call base implementation to prune the outer result list
         base.PruneList();
     }
 }
 
-/// <summary>
-/// EXTENSION METHODS
-/// </summary>
 public static partial class AtrStop
 {
     /// <summary>

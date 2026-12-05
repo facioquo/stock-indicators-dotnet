@@ -2,7 +2,6 @@
 
 This repository is the production source for the [FacioQuo.Stock.Indicators](https://www.nuget.org/packages/FacioQuo.Stock.Indicators) NuGet package: financial market technical analysis indicators built for accuracy, performance, and ergonomics.
 
-- Multi-targets `net11.0` and `net10.0`, with analyzers enforcing strict code quality.
 - Every indicator ships in up to three styles: Series (batch), BufferList (incremental), and StreamHub (real-time).
 - The `docs/` folder is the source for [dotnet.stockindicators.dev](https://dotnet.stockindicators.dev).
 
@@ -27,34 +26,15 @@ Agents are the primary contributors; humans set direction, make architectural de
 
 During discovery and planning, read this repository's [Discussions](https://github.com/facioquo/stock-indicators-dotnet/discussions) alongside the roadmap, Issues, and other sources: they hold indicator requests, ideas, and concepts the roadmap does not carry yet, or carries with less detail. Read them only; the community and maintainers post there, not agents.
 
-## Repository layout
-
-```plaintext
-.
-├── src/                    # Library source
-│   ├── Common/             # Streaming framework, catalog, shared types
-│   ├── Indicators/         # Indicators in a-b, c-d, e-j, k-q, r-s, t-z folders
-│   ├── Obsolete/           # Migration shims for renamed or removed APIs
-│   └── Indicators.csproj
-├── tests/                  # Unit, regression, public-API, integration tests
-├── tools/                  # Benchmarks, baselines, simulators, scripts
-├── docs/                   # Documentation site (VitePress)
-├── .agents/skills/         # Agent skills (.claude/skills links here)
-└── Stock.Indicators.sln
-```
-
 ## Commands
 
 ```bash
-# Build
-dotnet build "Stock.Indicators.sln" -v minimal --nologo
-
 # Unit tests (excludes regression and integration categories)
 dotnet test tests/Library/Tests.Indicators.csproj --no-restore --settings tests/tests.unit.runsettings
 
-# Lint and fix (run markdownlint from the repo root so its config loads)
+# Lint and fix: .NET analyzers, then ESLint, Prettier, and markdownlint (pnpm install once, from the repo root)
 dotnet format --severity info --no-restore
-npx markdownlint-cli2 --fix
+pnpm run lint:fix
 ```
 
 The code-completion skill holds the full quality-gate sequence, its commands, and VS Code task names.
@@ -72,7 +52,7 @@ Skills live in `.agents/skills/`; `.claude/skills` is a tracked symlink to that 
 | indicator-series | Implementing or changing a Series indicator, or adding any new indicator |
 | indicator-stream | Implementing or changing a StreamHub (`{Name}Hub`) indicator |
 | markdown | Creating or editing any Markdown file |
-| performance-testing | Adding benchmarks or investigating performance regressions |
+| performance-testing | Adding any new indicator, adding benchmarks, or investigating performance regressions |
 | testing-standards | Writing or debugging tests |
 | vitepress | Changing the docs site's VitePress config, theme, or components |
 
@@ -82,6 +62,7 @@ Read a folder's AGENTS.md before working in it:
 
 - [src/AGENTS.md](src/AGENTS.md) — implementation constraints, NaN policy, result and facade conventions
 - [src/Common/AGENTS.md](src/Common/AGENTS.md) — streaming, buffer, and catalog framework invariants
+- [src/Guidance/AGENTS.md](src/Guidance/AGENTS.md) — the developer guidance MCP server, shipped as its own .NET tool package
 - [tests/AGENTS.md](tests/AGENTS.md) — test projects and commands
 - [docs/AGENTS.md](docs/AGENTS.md) — documentation site
 - [.agents/skills/AGENTS.md](.agents/skills/AGENTS.md) — skill authoring

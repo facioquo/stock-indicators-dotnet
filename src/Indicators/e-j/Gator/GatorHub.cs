@@ -15,11 +15,6 @@ public class GatorHub
     {
         ArgumentNullException.ThrowIfNull(alligatorHub);
         Name = "GATOR()";
-
-        // Validate cache size for warmup requirements
-        // Gator inherits from Alligator, validation not needed here
-        // as AlligatorHub already validates
-
         Reinitialize();
     }
 
@@ -28,29 +23,13 @@ public class GatorHub
         ToIndicator(AlligatorResult item, int? indexHint)
     {
         ArgumentNullException.ThrowIfNull(item);
-
         int i = indexHint ?? ProviderCache.IndexOf(item, true);
 
-        if (i == 0)
-        {
-            // First result is always null values
-            GatorResult r = new(item.Timestamp);
-            return (r, i);
-        }
+        GatorResult r = i == 0
+            ? new GatorResult(item.Timestamp)
+            : Gator.Increment(item, Cache[i - 1]);
 
-        GatorResult p = Cache[i - 1];
-
-        double? upper = (item.Jaw - item.Teeth).Abs();
-        double? lower = -(item.Teeth - item.Lips).Abs();
-
-        GatorResult result = new(
-            Timestamp: item.Timestamp,
-            Upper: upper,
-            Lower: lower,
-            UpperIsExpanding: p.Upper is not null ? upper > p.Upper : null,
-            LowerIsExpanding: p.Lower is not null ? lower < p.Lower : null);
-
-        return (result, i);
+        return (r, i);
     }
 }
 

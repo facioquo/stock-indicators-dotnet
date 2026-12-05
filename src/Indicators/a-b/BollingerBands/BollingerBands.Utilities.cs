@@ -64,29 +64,44 @@ public static partial class BollingerBands
 
         double stdDev = Math.Sqrt(sumSquaredDiff / lookbackPeriods);
 
-        // Calculate bands
+        return ToResult(
+            timestamp, source[endIndex].Value, sma, stdDev, standardDeviations);
+    }
+
+    /// <summary>
+    /// Builds a result from the window's mean and standard deviation, or an
+    /// empty result when either is NaN from a NaN value in the window.
+    /// </summary>
+    /// <param name="timestamp">Timestamp of the evaluated value.</param>
+    /// <param name="value">Evaluated (most recent) value.</param>
+    /// <param name="sma">Mean of the lookback window.</param>
+    /// <param name="stdDev">Population standard deviation of the lookback window.</param>
+    /// <param name="standardDeviations">Number of standard deviations for bands.</param>
+    /// <returns>Bollinger Bands result.</returns>
+    internal static BollingerBandsResult ToResult(
+        DateTime timestamp,
+        double value,
+        double sma,
+        double stdDev,
+        double standardDeviations)
+    {
+        if (double.IsNaN(sma) || double.IsNaN(stdDev))
+        {
+            return new BollingerBandsResult(timestamp);
+        }
+
         double upperBand = sma + (standardDeviations * stdDev);
         double lowerBand = sma - (standardDeviations * stdDev);
-
-        // Get current value for derived calculations
-        double currentValue = source[endIndex].Value;
-
-        // Calculate derived values
-        double? percentB = upperBand == lowerBand ? null
-            : (currentValue - lowerBand) / (upperBand - lowerBand);
-
-        double? zScore = stdDev == 0 ? null : (currentValue - sma) / stdDev;
-        double? width = sma == 0 ? null : (upperBand - lowerBand) / sma;
 
         return new BollingerBandsResult(
             Timestamp: timestamp,
             Sma: sma,
             UpperBand: upperBand,
             LowerBand: lowerBand,
-            PercentB: percentB,
-            ZScore: zScore,
-            Width: width
-        );
+            PercentB: upperBand == lowerBand ? null
+                : (value - lowerBand) / (upperBand - lowerBand),
+            ZScore: stdDev == 0 ? null : (value - sma) / stdDev,
+            Width: sma == 0 ? null : (upperBand - lowerBand) / sma);
     }
 
     /// <summary>

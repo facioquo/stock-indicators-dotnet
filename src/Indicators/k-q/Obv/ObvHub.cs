@@ -9,8 +9,7 @@ public class ObvHub : ChainHub<IBar, ObvResult>
         IBarProvider<IBar> provider) : base(provider)
     {
         Name = "OBV";
-        // Validate cache size for warmup requirements
-        ValidateCacheSize(1, Name);  // Requires at least 1 period
+        ValidateCacheSize(1, Name);
 
         Reinitialize();
     }
@@ -22,11 +21,9 @@ public class ObvHub : ChainHub<IBar, ObvResult>
         ArgumentNullException.ThrowIfNull(item);
         int i = indexHint ?? ProviderCache.IndexOf(item, true);
 
-        // Get previous close and OBV values for calculation
         double prevClose = i > 0 ? (double)ProviderCache[i - 1].Close : double.NaN;
         double prevObv = i > 0 ? Cache[i - 1].Value : 0;
 
-        // Calculate OBV using the Increment method
         ObvResult r = Obv.Increment(
             item.Timestamp,
             (double)item.Close,

@@ -24,18 +24,14 @@ public class AdlList : BufferList<AdlResult>, IIncrementFromBar
     {
         ArgumentNullException.ThrowIfNull(bar);
 
-        DateTime timestamp = bar.Timestamp;
-
-        // Calculate ADL using the Increment method
         AdlResult result = Adl.Increment(
-            timestamp,
-            (double)bar.High,
-            (double)bar.Low,
-            (double)bar.Close,
-            (double)bar.Volume,
+            bar.Timestamp,
+            bar.High,
+            bar.Low,
+            bar.Close,
+            bar.Volume,
             _previousAdl);
 
-        // Update previous ADL for next calculation
         _previousAdl = result.Adl;
 
         AddInternal(result);

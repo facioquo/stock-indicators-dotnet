@@ -78,6 +78,31 @@ public class TsiHubTests : StreamHubTestBase, ITestChainObserver, ITestChainProv
     }
 
     [TestMethod]
+    public void WithCachePruning_AfterNaNGap_MatchesSeriesExactly()
+    {
+        const int maxCacheSize = 100;
+
+        // a zero bar makes ROC(1) emit NaN after the cache has pruned
+        List<Bar> bars = [.. Bars.Take(300).Select(static (b, i) => i == 250
+            ? b with { Open = 0, High = 0, Low = 0, Close = 0 }
+            : b)];
+
+        BarHub barHub = new(maxCacheSize);
+        TsiHub observer = barHub.ToRocHub(1).ToTsiHub(lookbackPeriods, smoothPeriods, signalPeriods);
+
+        barHub.Add(bars);
+
+        observer.Results.IsExactly(bars
+            .ToRoc(1)
+            .ToTsi(lookbackPeriods, smoothPeriods, signalPeriods)
+            .TakeLast(maxCacheSize)
+            .ToList());
+
+        observer.Unsubscribe();
+        barHub.EndTransmission();
+    }
+
+    [TestMethod]
     public void WithCachePruning_MatchesSeriesExactly()
     {
         const int maxCacheSize = 50;

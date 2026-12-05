@@ -1,0 +1,100 @@
+namespace FacioQuo.Stock.Indicators;
+
+/// <summary>
+/// Incremental Renko state shared by the series, buffer list, and stream hub.
+/// The first bar sets the baseline brick; each later bar adds zero or more bricks.
+/// </summary>
+internal sealed class RenkoState
+{
+    private readonly decimal _brickSize;
+    private readonly EndType _endType;
+
+    private RenkoResult? _lastBrick;
+
+    // high, low, and volume of the bars since the last brick
+    private decimal _h;
+    private decimal _l;
+    private decimal _sumV;
+
+    internal RenkoState(decimal brickSize, EndType endType)
+    {
+        _brickSize = brickSize;
+        _endType = endType;
+        Reset();
+    }
+
+    /// <summary>
+    /// Advances the state by one bar.
+    /// </summary>
+    /// <param name="bar">Next bar, time sorted.</param>
+    /// <param name="bricks">Receives the bricks the bar completes, in order.</param>
+    internal void Increment(IBar bar, List<RenkoResult> bricks)
+    {
+        if (_lastBrick is null)
+        {
+            decimal baseline = Math.Round(bar.Close, Math.Max(_brickSize.GetDecimalPlaces() - 1, 0));
+
+            _lastBrick = new(
+                bar.Timestamp,
+                Open: baseline, 0, 0,
+                Close: baseline, 0, false);
+
+            return;
+        }
+
+        _h = Math.Max(_h, bar.High);
+        _l = Math.Min(_l, bar.Low);
+        _sumV += bar.Volume;
+
+        int newBrickQty = Renko.GetNewBrickQuantity(bar, _lastBrick, _brickSize, _endType);
+        int absBrickQty = Math.Abs(newBrickQty);
+        bool isUp = newBrickQty >= 0;
+
+        if (absBrickQty == 0)
+        {
+            return;
+        }
+
+        decimal v = _sumV / absBrickQty;
+
+        for (int b = 0; b < absBrickQty; b++)
+        {
+            decimal o = isUp
+                ? Math.Max(_lastBrick.Open, _lastBrick.Close)
+                : Math.Min(_lastBrick.Open, _lastBrick.Close);
+
+            decimal c = isUp ? o + _brickSize : o - _brickSize;
+
+            _lastBrick = new(bar.Timestamp, o, _h, _l, c, v, isUp);
+            bricks.Add(_lastBrick);
+        }
+
+        ResetAccumulators();
+    }
+
+    /// <summary>
+    /// Restarts from a brick already built, as of the bar that completed it.
+    /// </summary>
+    /// <param name="lastBrick">Last brick built.</param>
+    internal void Restore(RenkoResult lastBrick)
+    {
+        _lastBrick = lastBrick;
+        ResetAccumulators();
+    }
+
+    /// <summary>
+    /// Returns the state to before the first bar.
+    /// </summary>
+    internal void Reset()
+    {
+        _lastBrick = null;
+        ResetAccumulators();
+    }
+
+    private void ResetAccumulators()
+    {
+        _h = decimal.MinValue;
+        _l = decimal.MaxValue;
+        _sumV = 0;
+    }
+}

@@ -31,10 +31,8 @@ public class AlligatorHub
 
         Name = $"ALLIGATOR({jawPeriods},{jawOffset},{teethPeriods},{teethOffset},{lipsPeriods},{lipsOffset})";
 
-        // Validate cache size for warmup requirements (after param validation)
-        // Alligator.Validate() guarantees jawPeriods + jawOffset > teethPeriods + teethOffset > lipsPeriods + lipsOffset
-        int requiredWarmup = jawPeriods + jawOffset;
-        ValidateCacheSize(requiredWarmup, Name);
+        // Validate guarantees the jaw has the longest warmup
+        ValidateCacheSize(jawPeriods + jawOffset, Name);
 
         Reinitialize();
     }
@@ -62,94 +60,13 @@ public class AlligatorHub
         ToIndicator(IReusable item, int? indexHint)
     {
         ArgumentNullException.ThrowIfNull(item);
-
-        double jaw = double.NaN;
-        double lips = double.NaN;
-        double teeth = double.NaN;
-
         int i = indexHint ?? ProviderCache.IndexOf(item, true);
 
-        // calculate alligator's jaw, when in range
-        if (i >= JawPeriods + JawOffset - 1)
-        {
-            // first/reset value: calculate SMA
-            if (double.IsNaN(_prevJaw))
-            {
-                double sum = 0;
-                for (int p = i - JawPeriods - JawOffset + 1; p <= i - JawOffset; p++)
-                {
-                    sum += ProviderCache[p].Hl2OrValue();
-                }
-
-                jaw = sum / JawPeriods;
-            }
-
-            // remaining values: SMMA
-            else
-            {
-                double newVal = ProviderCache[i - JawOffset].Hl2OrValue();
-                jaw = ((_prevJaw * (JawPeriods - 1)) + newVal) / JawPeriods;
-            }
-
-            _prevJaw = jaw;
-        }
-
-        // calculate alligator's teeth, when in range
-        if (i >= TeethPeriods + TeethOffset - 1)
-        {
-            // first/reset value: calculate SMA
-            if (double.IsNaN(_prevTeeth))
-            {
-                double sum = 0;
-                for (int p = i - TeethPeriods - TeethOffset + 1; p <= i - TeethOffset; p++)
-                {
-                    sum += ProviderCache[p].Hl2OrValue();
-                }
-
-                teeth = sum / TeethPeriods;
-            }
-
-            // remaining values: SMMA
-            else
-            {
-                double newVal = ProviderCache[i - TeethOffset].Hl2OrValue();
-                teeth = ((_prevTeeth * (TeethPeriods - 1)) + newVal) / TeethPeriods;
-            }
-
-            _prevTeeth = teeth;
-        }
-
-        // calculate alligator's lips, when in range
-        if (i >= LipsPeriods + LipsOffset - 1)
-        {
-            // first/reset value: calculate SMA
-            if (double.IsNaN(_prevLips))
-            {
-                double sum = 0;
-                for (int p = i - LipsPeriods - LipsOffset + 1; p <= i - LipsOffset; p++)
-                {
-                    sum += ProviderCache[p].Hl2OrValue();
-                }
-
-                lips = sum / LipsPeriods;
-            }
-
-            // remaining values: SMMA
-            else
-            {
-                double newVal = ProviderCache[i - LipsOffset].Hl2OrValue();
-                lips = ((_prevLips * (LipsPeriods - 1)) + newVal) / LipsPeriods;
-            }
-
-            _prevLips = lips;
-        }
-
-        // candidate result
         AlligatorResult r = new(
             item.Timestamp,
-            jaw.NaN2Null(),
-            teeth.NaN2Null(),
-            lips.NaN2Null());
+            Line(i, JawPeriods, JawOffset, ref _prevJaw).NaN2Null(),
+            Line(i, TeethPeriods, TeethOffset, ref _prevTeeth).NaN2Null(),
+            Line(i, LipsPeriods, LipsOffset, ref _prevLips).NaN2Null());
 
         return (r, i);
     }
@@ -157,17 +74,46 @@ public class AlligatorHub
     /// <inheritdoc/>
     protected override void RollbackState(int restoreIndex)
     {
-        if (restoreIndex < 0)
+        AlligatorResult? prior = restoreIndex >= 0 ? Cache[restoreIndex] : null;
+
+        _prevJaw = prior?.Jaw ?? double.NaN;
+        _prevTeeth = prior?.Teeth ?? double.NaN;
+        _prevLips = prior?.Lips ?? double.NaN;
+    }
+
+    /// <summary>
+    /// Advances one line: an SMMA of the value <paramref name="offset"/> periods back,
+    /// seeded as an SMA at the start or after a NaN gap.
+    /// </summary>
+    /// <param name="i">Provider index of the current period.</param>
+    /// <param name="periods">Smoothing periods for the line.</param>
+    /// <param name="offset">Offset periods for the line.</param>
+    /// <param name="prior">Prior line value, updated in place.</param>
+    /// <returns>The line value, or NaN while incalculable.</returns>
+    private double Line(int i, int periods, int offset, ref double prior)
+    {
+        if (i < periods + offset - 1)
         {
-            _prevJaw = double.NaN;
-            _prevTeeth = double.NaN;
-            _prevLips = double.NaN;
-            return;
+            return double.NaN;
         }
 
-        _prevJaw = Cache[restoreIndex].Jaw ?? double.NaN;
-        _prevTeeth = Cache[restoreIndex].Teeth ?? double.NaN;
-        _prevLips = Cache[restoreIndex].Lips ?? double.NaN;
+        if (double.IsNaN(prior))
+        {
+            double sum = 0;
+            for (int p = i - periods - offset + 1; p <= i - offset; p++)
+            {
+                sum += ProviderCache[p].Hl2OrValue();
+            }
+
+            prior = sum / periods;
+        }
+        else
+        {
+            double newVal = ProviderCache[i - offset].Hl2OrValue();
+            prior = ((prior * (periods - 1)) + newVal) / periods;
+        }
+
+        return prior;
     }
 }
 

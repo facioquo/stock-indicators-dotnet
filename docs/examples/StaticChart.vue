@@ -1,108 +1,81 @@
 <script setup lang="ts">
-import { ref, onMounted, onBeforeUnmount } from 'vue'
+import { ref, watch, onMounted, onBeforeUnmount } from "vue";
+import { useData } from "vitepress";
 
-import {
-  OverlayChart,
-  loadStaticQuotes,
-  setupIndyCharts,
-  type Bar
-} from '@facioquo/indy-charts'
+import { OverlayChart, loadStaticQuotes, setupIndyCharts, type Bar } from "@facioquo/indy-charts";
 
-import type { ChartDataset, ScatterDataPoint } from 'chart.js'
+import type { ChartDataset, ScatterDataPoint } from "chart.js";
 
-import { SAMPLE_QUOTES } from './sample-quotes'
+import { SAMPLE_QUOTES } from "./sample-quotes";
 
-const quotes = loadStaticQuotes(SAMPLE_QUOTES)
+const quotes = loadStaticQuotes(SAMPLE_QUOTES);
 
-const canvasEl = ref<HTMLCanvasElement | null>(null)
-let overlayChart: OverlayChart | null = null
-let observer: MutationObserver | null = null
-let lastIsDark: boolean | null = null
-
-function isDark(): boolean {
-  return document.documentElement.classList.contains('dark')
-}
+const { isDark } = useData();
+const canvasEl = ref<HTMLCanvasElement | null>(null);
+let overlayChart: OverlayChart | null = null;
 
 function computeEma(closes: number[], period: number): number[] {
   if (!Number.isInteger(period) || period <= 0) {
-    throw new Error(`EMA period must be a positive integer, got ${period}`)
+    throw new Error(`EMA period must be a positive integer, got ${String(period)}`);
   }
-  const k = 2 / (period + 1)
-  const result: number[] = new Array(closes.length).fill(NaN)
-  if (closes.length < period) return result
+  const k = 2 / (period + 1);
+  const result = closes.map(() => NaN);
+  if (closes.length < period) return result;
 
-  let sum = 0
-  for (let i = 0; i < period; i++) sum += closes[i]
-  result[period - 1] = sum / period
+  let ema = closes.slice(0, period).reduce((sum, close) => sum + close, 0) / period;
+  result[period - 1] = ema;
 
   for (let i = period; i < closes.length; i++) {
-    result[i] = closes[i] * k + result[i - 1] * (1 - k)
+    ema = (closes[i] ?? NaN) * k + ema * (1 - k);
+    result[i] = ema;
   }
-  return result
+  return result;
 }
 
-function buildEmaDataset(
-  quotes: Bar[],
-  period: number
-): ChartDataset<'line', ScatterDataPoint[]> {
-  const ema = computeEma(quotes.map(q => q.close), period)
+function buildEmaDataset(quotes: Bar[], period: number): ChartDataset<"line", ScatterDataPoint[]> {
+  const ema = computeEma(
+    quotes.map((q) => q.close),
+    period
+  );
   return {
-    type: 'line',
-    label: `EMA(${period})`,
-    data: quotes.map((q, i) => ({ x: new Date(q.timestamp).valueOf(), y: ema[i] })),
-    yAxisID: 'y',
-    borderColor: '#FFA726',
-    backgroundColor: '#FFA726',
+    type: "line",
+    label: `EMA(${String(period)})`,
+    data: quotes.map((q, i) => ({ x: new Date(q.timestamp).valueOf(), y: ema[i] ?? NaN })),
+    yAxisID: "y",
+    borderColor: "#FFA726",
+    backgroundColor: "#FFA726",
     borderWidth: 1.5,
     pointRadius: 0,
     fill: false,
     spanGaps: false,
     order: 0
-  }
+  };
 }
 
 function renderChart(): void {
-  if (!canvasEl.value) return
-  setupIndyCharts()
+  if (!canvasEl.value) return;
+  setupIndyCharts();
   // OverlayChart.destroy() releases the wrapper state and the underlying Chart.js instance.
-  overlayChart?.destroy()
-  const dark = isDark()
+  overlayChart?.destroy();
   overlayChart = new OverlayChart(canvasEl.value, {
-    isDarkTheme: dark,
+    isDarkTheme: isDark.value,
     showTooltips: false
-  })
-  overlayChart.render(quotes)
-  lastIsDark = dark
+  });
+  overlayChart.render(quotes);
 
   // Push an EMA(20) line onto the candlestick + volume chart.
-  overlayChart.chart?.data.datasets.push(buildEmaDataset(quotes, 20))
-  overlayChart.chart?.update('none')
+  overlayChart.chart?.data.datasets.push(buildEmaDataset(quotes, 20));
+  overlayChart.chart?.update("none");
 }
 
-function onHtmlClassChange(): void {
-  // VitePress mutates `<html>`'s class for things other than dark-mode toggle
-  // (nav-open state, scroll lock, etc.). Re-render only when the theme actually
-  // flips, otherwise every interaction would rebuild the chart.
-  const dark = isDark()
-  if (dark === lastIsDark) return
-  renderChart()
-}
+watch(isDark, renderChart);
 
-onMounted(() => {
-  renderChart()
-  observer = new MutationObserver(onHtmlClassChange)
-  observer.observe(document.documentElement, {
-    attributes: true,
-    attributeFilter: ['class']
-  })
-})
+onMounted(renderChart);
 
 onBeforeUnmount(() => {
-  observer?.disconnect()
-  observer = null
-  overlayChart?.destroy()
-  overlayChart = null
-})
+  overlayChart?.destroy();
+  overlayChart = null;
+});
 </script>
 
 <template>

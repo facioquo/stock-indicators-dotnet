@@ -14,7 +14,6 @@ public class RocHub
         LookbackPeriods = lookbackPeriods;
         Name = $"ROC({lookbackPeriods})";
 
-        // Validate cache size for warmup requirements
         ValidateCacheSize(lookbackPeriods + 1, Name);
 
         Reinitialize();
@@ -22,6 +21,7 @@ public class RocHub
 
     /// <inheritdoc/>
     public int LookbackPeriods { get; init; }
+
     /// <inheritdoc/>
     protected override (RocResult result, int index)
         ToIndicator(IReusable item, int? indexHint)
@@ -30,30 +30,10 @@ public class RocHub
 
         int i = indexHint ?? ProviderCache.IndexOf(item, true);
 
-        double roc;
-        double momentum;
-
-        if (i + 1 > LookbackPeriods)
-        {
-            IReusable back = ProviderCache[i - LookbackPeriods];
-
-            momentum = item.Value - back.Value;
-
-            roc = back.Value == 0
-                ? double.NaN
-                : 100d * momentum / back.Value;
-        }
-        else
-        {
-            momentum = double.NaN;
-            roc = double.NaN;
-        }
-
-        // candidate result
-        RocResult r = new(
-            Timestamp: item.Timestamp,
-            Momentum: momentum.NaN2Null(),
-            Roc: roc.NaN2Null());
+        RocResult r = Roc.Increment(
+            item.Timestamp,
+            item.Value,
+            i >= LookbackPeriods ? ProviderCache[i - LookbackPeriods].Value : double.NaN);
 
         return (r, i);
     }

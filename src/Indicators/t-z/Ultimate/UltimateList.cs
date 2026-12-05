@@ -5,10 +5,7 @@ namespace FacioQuo.Stock.Indicators;
 /// </summary>
 public class UltimateList : BufferList<UltimateResult>, IIncrementFromBar, IUltimate
 {
-    private readonly Queue<(double Bp, double Tr)> _buffer;
-    private readonly (double Bp, double Tr)[] _bufferArray;
-    private double _previousClose;
-    private bool _isInitialized;
+    private readonly UltimateState _state;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="UltimateList"/> class.
@@ -27,9 +24,7 @@ public class UltimateList : BufferList<UltimateResult>, IIncrementFromBar, IUlti
         MiddlePeriods = middlePeriods;
         LongPeriods = longPeriods;
 
-        _buffer = new Queue<(double, double)>(longPeriods);
-        _bufferArray = new (double Bp, double Tr)[longPeriods];
-        _isInitialized = false;
+        _state = new UltimateState(shortPeriods, middlePeriods, longPeriods);
 
         Name = $"ULTIMATE({shortPeriods}, {middlePeriods}, {longPeriods})";
     }
@@ -62,79 +57,9 @@ public class UltimateList : BufferList<UltimateResult>, IIncrementFromBar, IUlti
     {
         ArgumentNullException.ThrowIfNull(bar);
 
-        DateTime timestamp = bar.Timestamp;
-        double high = (double)bar.High;
-        double low = (double)bar.Low;
-        double close = (double)bar.Close;
+        double ultimate = _state.Increment((double)bar.High, (double)bar.Low, (double)bar.Close);
 
-        // Handle first period - no calculation possible
-        if (!_isInitialized)
-        {
-            _previousClose = close;
-            _isInitialized = true;
-
-            AddInternal(new UltimateResult(timestamp, null));
-            return;
-        }
-
-        // Calculate buying pressure and true range
-        double bp = close - Math.Min(low, _previousClose);
-        double tr = Math.Max(high, _previousClose) - Math.Min(low, _previousClose);
-
-        // Update buffer with consolidated tuple
-        _buffer.Update(LongPeriods, (bp, tr));
-
-        double? ultimate = null;
-
-        // Calculate Ultimate Oscillator when we have enough data
-        if (_buffer.Count >= LongPeriods)
-        {
-            double sumBp1 = 0;  // short period
-            double sumBp2 = 0;  // middle period
-            double sumBp3 = 0;  // long period
-
-            double sumTr1 = 0;  // short period
-            double sumTr2 = 0;  // middle period
-            double sumTr3 = 0;  // long period
-
-            // Copy buffer into reusable array for indexed access (avoids per-Add allocation)
-            (double Bp, double Tr)[] bufferArray = _bufferArray;
-            _buffer.CopyTo(bufferArray, 0);
-            int bufferLength = _buffer.Count;
-
-            // Calculate sums for all three periods
-            for (int i = 0; i < bufferLength; i++)
-            {
-                // Long period includes all values
-                sumBp3 += bufferArray[i].Bp;
-                sumTr3 += bufferArray[i].Tr;
-
-                // Middle period includes more recent values
-                if (i >= bufferLength - MiddlePeriods)
-                {
-                    sumBp2 += bufferArray[i].Bp;
-                    sumTr2 += bufferArray[i].Tr;
-                }
-
-                // Short period includes most recent values
-                if (i >= bufferLength - ShortPeriods)
-                {
-                    sumBp1 += bufferArray[i].Bp;
-                    sumTr1 += bufferArray[i].Tr;
-                }
-            }
-
-            // Calculate averages (avoid division by zero)
-            double avg1 = sumTr1 == 0 ? double.NaN : sumBp1 / sumTr1;
-            double avg2 = sumTr2 == 0 ? double.NaN : sumBp2 / sumTr2;
-            double avg3 = sumTr3 == 0 ? double.NaN : sumBp3 / sumTr3;
-
-            // Calculate Ultimate Oscillator with weighted average
-            ultimate = (100d * ((4d * avg1) + (2d * avg2) + avg3) / 7d).NaN2Null();
-        }
-
-        AddInternal(new UltimateResult(timestamp, ultimate));
-        _previousClose = close;
+        AddInternal(new UltimateResult(bar.Timestamp, ultimate.NaN2Null()));
     }
 
     /// <inheritdoc />
@@ -152,9 +77,7 @@ public class UltimateList : BufferList<UltimateResult>, IIncrementFromBar, IUlti
     public override void Clear()
     {
         base.Clear();
-        _buffer.Clear();
-        _previousClose = 0;
-        _isInitialized = false;
+        _state.Reset();
     }
 }
 

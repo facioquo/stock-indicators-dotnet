@@ -6,15 +6,7 @@ namespace FacioQuo.Stock.Indicators;
 public class PmoHub
     : ChainHub<IReusable, PmoResult>, IPmo
 {
-    private readonly double smoothingConstant1;
-    private readonly double smoothingConstant2;
-    private readonly double smoothingConstant3;
-
-    private double _prevRocEma;
-
-    // History lists for SMA seed initialization at warmup boundaries
-    private readonly List<double> _rocHistory;
-    private readonly List<double> _rocEmaHistory;  // scaled ×10
+    private readonly PmoState _state;
 
     internal PmoHub(
         IChainProvider<IReusable> provider,
@@ -27,19 +19,11 @@ public class PmoHub
         SmoothPeriods = smoothPeriods;
         SignalPeriods = signalPeriods;
 
-        smoothingConstant1 = 2d / smoothPeriods;
-        smoothingConstant2 = 2d / timePeriods;
-        smoothingConstant3 = 2d / (signalPeriods + 1);
+        _state = new PmoState(timePeriods, smoothPeriods, signalPeriods);
 
         Name = $"PMO({timePeriods},{smoothPeriods},{signalPeriods})";
 
-        _prevRocEma = double.NaN;
-        _rocHistory = [];
-        _rocEmaHistory = [];
-
-        // Validate cache size for warmup requirements
-        // PMO signal first appears at index (timePeriods + smoothPeriods + signalPeriods - 2),
-        // requiring timePeriods + smoothPeriods + signalPeriods - 1 items.
+        // first signal is at index timePeriods + smoothPeriods + signalPeriods - 2
         int requiredWarmup = timePeriods + smoothPeriods + signalPeriods - 1;
         ValidateCacheSize(requiredWarmup, Name);
 
@@ -61,87 +45,12 @@ public class PmoHub
         ArgumentNullException.ThrowIfNull(item);
         int i = indexHint ?? ProviderCache.IndexOf(item, true);
 
-        double currentValue = item.Value;
-        double prevValue = i > 0 ? ProviderCache[i - 1].Value : double.NaN;
+        (double pmo, double signal) = _state.Increment(item.Value);
 
-        // Rate of change (ROC)
-        double roc = prevValue == 0 ? double.NaN : 100 * ((currentValue / prevValue) - 1);
-        _rocHistory.Add(roc);
-
-        // ROC EMA — re/initialize as SMA seed, then O(1) incremental
-        double rocEma;
-
-        if (double.IsNaN(_prevRocEma) && i >= TimePeriods)
-        {
-            double sum = 0;
-            for (int p = i - TimePeriods + 1; p <= i; p++)
-            {
-                sum += _rocHistory[p];
-            }
-
-            rocEma = sum / TimePeriods;
-        }
-        else if (!double.IsNaN(_prevRocEma))
-        {
-            rocEma = _prevRocEma + (smoothingConstant2 * (roc - _prevRocEma));
-        }
-        else
-        {
-            rocEma = double.NaN;
-        }
-
-        _prevRocEma = rocEma;
-        double rocEmaScaled = rocEma * 10;
-        _rocEmaHistory.Add(rocEmaScaled);
-
-        // PMO — re/initialize as SMA seed, then O(1) incremental via Cache reference
-        double prevPmo = i > 0 ? Cache[i - 1].Pmo ?? double.NaN : double.NaN;
-        double pmoValue;
-
-        if (double.IsNaN(prevPmo) && i >= SmoothPeriods + TimePeriods - 1)
-        {
-            double sum = 0;
-            for (int p = i - SmoothPeriods + 1; p <= i; p++)
-            {
-                sum += _rocEmaHistory[p];
-            }
-
-            pmoValue = sum / SmoothPeriods;
-        }
-        else if (!double.IsNaN(prevPmo))
-        {
-            pmoValue = prevPmo + (smoothingConstant1 * (rocEmaScaled - prevPmo));
-        }
-        else
-        {
-            pmoValue = double.NaN;
-        }
-
-        // Signal — re/initialize as SMA seed of PMO, then O(1) incremental via Cache reference
-        double prevSignal = i > 0 ? Cache[i - 1].Signal ?? double.NaN : double.NaN;
-        double signalValue;
-
-        if (double.IsNaN(prevSignal) && i >= SignalPeriods + SmoothPeriods + TimePeriods - 2)
-        {
-            double sum = 0;
-            for (int j = i - SignalPeriods + 1; j < i; j++)
-            {
-                sum += Cache[j].Pmo ?? double.NaN;
-            }
-
-            sum += pmoValue;
-            signalValue = sum / SignalPeriods;
-        }
-        else
-        {
-            signalValue = Ema.Increment(smoothingConstant3, prevSignal, pmoValue);
-        }
-
-        // Candidate result
         PmoResult r = new(
             Timestamp: item.Timestamp,
-            Pmo: pmoValue.NaN2Null(),
-            Signal: signalValue.NaN2Null());
+            Pmo: pmo.NaN2Null(),
+            Signal: signal.NaN2Null());
 
         return (r, i);
     }
@@ -149,63 +58,11 @@ public class PmoHub
     /// <inheritdoc/>
     protected override void RollbackState(int restoreIndex)
     {
-        _prevRocEma = double.NaN;
-        _rocHistory.Clear();
-        _rocEmaHistory.Clear();
+        _state.Reset();
 
-        if (restoreIndex < 0)
-        {
-            return;
-        }
-
-        // Replay items 0..restoreIndex to rebuild _prevRocEma,
-        // _rocHistory, and _rocEmaHistory so the next ToIndicator
-        // call continues with correct EMA state.
         for (int i = 0; i <= restoreIndex; i++)
         {
-            double currVal = ProviderCache[i].Value;
-            double prevVal = i > 0 ? ProviderCache[i - 1].Value : double.NaN;
-
-            double roc = prevVal == 0 ? double.NaN : 100 * ((currVal / prevVal) - 1);
-            _rocHistory.Add(roc);
-
-            double rocEma;
-
-            if (double.IsNaN(_prevRocEma) && i >= TimePeriods)
-            {
-                double sum = 0;
-                for (int p = i - TimePeriods + 1; p <= i; p++)
-                {
-                    sum += _rocHistory[p];
-                }
-
-                rocEma = sum / TimePeriods;
-            }
-            else if (!double.IsNaN(_prevRocEma))
-            {
-                rocEma = _prevRocEma + (smoothingConstant2 * (roc - _prevRocEma));
-            }
-            else
-            {
-                rocEma = double.NaN;
-            }
-
-            _prevRocEma = rocEma;
-            _rocEmaHistory.Add(rocEma * 10);
-        }
-    }
-
-    /// <inheritdoc/>
-    protected override void PruneState(DateTime toTimestamp)
-    {
-        // Keep history lists aligned with Cache after provider-driven pruning.
-        int targetSize = Cache.Count;
-
-        if (_rocHistory.Count > targetSize)
-        {
-            int excessCount = _rocHistory.Count - targetSize;
-            _rocHistory.RemoveRange(0, excessCount);
-            _rocEmaHistory.RemoveRange(0, excessCount);
+            _ = _state.Increment(ProviderCache[i].Value);
         }
     }
 }

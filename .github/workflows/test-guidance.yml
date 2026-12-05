@@ -1,0 +1,89 @@
+name: Test guidance server
+
+# Packs the library the way the release workflow does, which packs the developer guidance server's tool
+# package beside it, then checks the server from a consumer's side: dnx starts it from a client's entry, and
+# it answers for the project's version, handing off to that version's server, offline once downloaded.
+# A pull request checks Linux only; a push to main and a manual run check Linux, Windows, and macOS.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - "src/Guidance/**"
+      - "src/Indicators.csproj"
+      - "src/Directory.Build.props"
+      - "src/Directory.Packages.props"
+      - "global.json"
+      - ".github/workflows/deploy-package-*.yml"
+      - "docs/indicators/**"
+      - "docs/migration/**"
+      - "tools/guidance/**"
+      - ".github/workflows/test-guidance.yml"
+  push:
+    branches: [main]
+    paths:
+      - "src/Guidance/**"
+      - "src/Indicators.csproj"
+      - "src/Directory.Build.props"
+      - "src/Directory.Packages.props"
+      - "global.json"
+      - ".github/workflows/deploy-package-*.yml"
+      - "docs/indicators/**"
+      - "docs/migration/**"
+      - "tools/guidance/**"
+      - ".github/workflows/test-guidance.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: 26
+
+jobs:
+  guidance:
+    name: guidance-${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    if: ${{ !github.event.pull_request.draft }}
+
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ fromJSON(github.event_name == 'pull_request' && '["ubuntu-latest"]' || '["ubuntu-latest","windows-latest","macos-latest"]') }}
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: "11.x"
+          dotnet-quality: "ga"
+
+      # The checks are plain Node.js scripts with no packages to install.
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Pack the library and the server
+        run: node tools/guidance/pack.ts
+
+      - name: Launch the server with dnx as a consumer's client does
+        run: node tools/guidance/smoke.ts --no-pack
+
+      - name: Check the packages' contents, the server's version and pages, and its size
+        if: runner.os == 'Linux'
+        run: >
+          node tools/guidance/verify-package.ts
+          tools/guidance/feed/FacioQuo.Stock.Indicators.99.0.0-local.1.nupkg
+          tools/guidance/feed/FacioQuo.Stock.Indicators.Guidance.99.0.0-local.1.nupkg
+          99.0.0-local.1
+          "$(git rev-parse HEAD)"

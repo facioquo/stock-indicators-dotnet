@@ -3,7 +3,5 @@
   "config": {
     "MD033": false // allows <any-placeholder>
   },
-  "ignores": [
-    "vitepress/**"
-  ]
+  "ignores": ["vitepress/**"]
 }

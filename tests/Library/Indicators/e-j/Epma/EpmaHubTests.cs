@@ -58,6 +58,24 @@ public class EpmaHubTests : StreamHubTestBase, ITestChainObserver, ITestChainPro
     }
 
     [TestMethod]
+    public void LateArrival_DuringWarmup_MatchesSeriesExactly()
+    {
+        List<Bar> bars = [.. Bars.Take(100)];
+        IReadOnlyList<EpmaResult> expected = bars.ToEpma(lookbackPeriods);
+
+        for (int k = 0; k < lookbackPeriods; k++)
+        {
+            BarHub barHub = new();
+            EpmaHub observer = barHub.ToEpmaHub(lookbackPeriods);
+
+            barHub.Add(bars.Where((_, j) => j != k));
+            barHub.Add(bars[k]);
+
+            observer.Results.IsExactly(expected);
+        }
+    }
+
+    [TestMethod]
     public void WithCachePruning_MatchesSeriesExactly()
     {
         const int maxCacheSize = 100;  // 20 (lookback) + 80 extra for full EPMA calculation warmup

@@ -29,28 +29,16 @@ public static partial class Kvo
 public class KvoHub
     : ChainHub<IBar, KvoResult>, IKvo
 {
-    private readonly int _fastPeriods;
-    private readonly int _slowPeriods;
-    private readonly int _signalPeriods;
     private readonly double _kFast;
     private readonly double _kSlow;
     private readonly double _kSignal;
 
-    /// <summary>
-    /// State variables
-    /// </summary>
-    private double _prevHlc;
-    private double _prevTrend;
-    private double _prevDm;
-    private double _prevCm;
-    private double _prevVfFastEma;
-    private double _prevVfSlowEma;
-    private double _sumVf;
+    private KvoState _state;
 
     // recent state snapshots for O(1) near-tail rollback
     private readonly RollbackRing<KvoState> _rollback = new();
 
-    private const byte SnapshotStateVersion = 1;
+    private const byte SnapshotStateVersion = 2;
 
     internal KvoHub(
         IBarProvider<IBar> provider,
@@ -60,23 +48,17 @@ public class KvoHub
     {
         Kvo.Validate(fastPeriods, slowPeriods, signalPeriods);
 
-        _fastPeriods = fastPeriods;
-        _slowPeriods = slowPeriods;
-        _signalPeriods = signalPeriods;
-        _kFast = 2d / (fastPeriods + 1);
-        _kSlow = 2d / (slowPeriods + 1);
-        _kSignal = 2d / (signalPeriods + 1);
-
         FastPeriods = fastPeriods;
         SlowPeriods = slowPeriods;
         SignalPeriods = signalPeriods;
 
+        _kFast = 2d / (fastPeriods + 1);
+        _kSlow = 2d / (slowPeriods + 1);
+        _kSignal = 2d / (signalPeriods + 1);
+
         Name = $"KVO({fastPeriods},{slowPeriods},{signalPeriods})";
 
-        // Validate cache size for warmup requirements
-        // KVO needs the longer of fast/slow periods plus signal period
-        int requiredWarmup = Math.Max(fastPeriods, slowPeriods) + signalPeriods + 1;
-        ValidateCacheSize(requiredWarmup, Name);
+        ValidateCacheSize(slowPeriods + signalPeriods + 1, Name);
 
         Reinitialize();
     }
@@ -89,109 +71,41 @@ public class KvoHub
 
     /// <inheritdoc/>
     public int SignalPeriods { get; init; }
+
     /// <inheritdoc/>
     protected override (KvoResult result, int index)
         ToIndicator(IBar item, int? indexHint)
     {
         ArgumentNullException.ThrowIfNull(item);
-
         int i = indexHint ?? ProviderCache.IndexOf(item, true);
 
-        double high = (double)item.High;
-        double low = (double)item.Low;
-        double close = (double)item.Close;
-        double volume = (double)item.Volume;
+        // the period count, not the cache index, gates each warmup, since a pruned cache stops growing
+        int n = _state.Periods;
+        _state = _state.Increment(item, FastPeriods, SlowPeriods, _kFast, _kSlow);
+        _rollback.Add(item.Timestamp, _state);
 
         double? kvo = null;
         double? sig = null;
 
-        // trend basis
-        double hlc = high + low + close;
-
-        // daily measurement
-        double dm = high - low;
-
-        if (i <= 0)
+        if (n >= SlowPeriods + 1)
         {
-            _prevHlc = hlc;
-            _rollback.Add(item.Timestamp, CaptureState());
-            KvoResult r0 = new(item.Timestamp);
-            return (r0, i);
-        }
+            kvo = _state.PrevVfFastEma - _state.PrevVfSlowEma;
 
-        // trend direction
-        double trend = hlc > _prevHlc ? 1 : -1;
-
-        if (i <= 1)
-        {
-            _prevHlc = hlc;
-            _prevTrend = trend;
-            _prevDm = dm;
-            _prevCm = 0;
-            _rollback.Add(item.Timestamp, CaptureState());
-            KvoResult r1 = new(item.Timestamp);
-            return (r1, i);
-        }
-
-        // cumulative measurement
-        double cm = trend == _prevTrend ?
-                _prevCm + dm : _prevDm + dm;
-
-        // volume force (VF)
-        double vf = dm == cm || volume == 0 ? 0
-            : dm == 0 ? volume * 2d * trend * 100d
-            : cm != 0 ? volume * Math.Abs(2d * ((dm / cm) - 1)) * trend * 100d
-            : 0;
-
-        // accumulate VF for EMA initialization (starting from period 2)
-        if (i > 1)
-        {
-            _sumVf += vf;
-        }
-
-        // fast-period EMA of VF
-        double vfFastEma = 0;
-        if (i > _fastPeriods + 1)
-        {
-            vfFastEma = (vf * _kFast) + (_prevVfFastEma * (1 - _kFast));
-        }
-        else if (i == _fastPeriods + 1)
-        {
-            vfFastEma = _sumVf / _fastPeriods;
-        }
-
-        // slow-period EMA of VF
-        double vfSlowEma = 0;
-        if (i > _slowPeriods + 1)
-        {
-            vfSlowEma = (vf * _kSlow) + (_prevVfSlowEma * (1 - _kSlow));
-        }
-        else if (i == _slowPeriods + 1)
-        {
-            vfSlowEma = _sumVf / _slowPeriods;
-        }
-
-        // Klinger Oscillator
-        if (i >= _slowPeriods + 1)
-        {
-            kvo = vfFastEma - vfSlowEma;
-
-            // Signal
-            if (i > _slowPeriods + _signalPeriods)
+            if (n > SlowPeriods + SignalPeriods)
             {
                 double prevSignal = Cache[i - 1].Signal ?? 0;
                 sig = (kvo * _kSignal) + (prevSignal * (1 - _kSignal));
             }
-            else if (i == _slowPeriods + _signalPeriods)
+            else if (n == SlowPeriods + SignalPeriods)
             {
                 // current value first, then the earlier ones: Series' order, so the sum rounds the same
                 double sum = kvo ?? 0;
-                for (int p = _slowPeriods + 1; p < i; p++)
+                for (int p = i - SignalPeriods + 1; p < i; p++)
                 {
                     sum += Cache[p].Oscillator ?? 0;
                 }
 
-                sig = sum / _signalPeriods;
+                sig = sum / SignalPeriods;
             }
         }
 
@@ -199,17 +113,6 @@ public class KvoHub
             Timestamp: item.Timestamp,
             Oscillator: kvo,
             Signal: sig);
-
-        // Save state for next iteration
-        _prevHlc = hlc;
-        _prevTrend = trend;
-        _prevDm = dm;
-        _prevCm = cm;
-        _prevVfFastEma = vfFastEma;
-        _prevVfSlowEma = vfSlowEma;
-
-        // snapshot state for O(1) near-tail rollback
-        _rollback.Add(item.Timestamp, CaptureState());
 
         return (r, i);
     }
@@ -220,14 +123,7 @@ public class KvoHub
     /// <param name="restoreIndex">Last ProviderCache index to preserve, or -1 to reset.</param>
     protected override void RollbackState(int restoreIndex)
     {
-        // Reset all state
-        _prevHlc = 0;
-        _prevTrend = 0;
-        _prevDm = 0;
-        _prevCm = 0;
-        _prevVfFastEma = 0;
-        _prevVfSlowEma = 0;
-        _sumVf = 0;
+        _state = default;
 
         if (restoreIndex < 0)
         {
@@ -241,118 +137,20 @@ public class KvoHub
             ProviderCache[restoreIndex].Timestamp,
             out KvoState snapshot))
         {
-            RestoreState(snapshot);
+            _state = snapshot;
             return;
         }
 
-        // Rebuild state by recalculating all values up to restoreIndex
         for (int i = 0; i <= restoreIndex; i++)
         {
-            IBar item = ProviderCache[i];
-            double high = (double)item.High;
-            double low = (double)item.Low;
-            double close = (double)item.Close;
-            double volume = (double)item.Volume;
-
-            // trend basis
-            double hlc = high + low + close;
-
-            // daily measurement
-            double dm = high - low;
-
-            if (i == 0)
-            {
-                _prevHlc = hlc;
-                continue;
-            }
-
-            // trend direction
-            double trend = hlc > _prevHlc ? 1 : -1;
-
-            if (i == 1)
-            {
-                _prevHlc = hlc;
-                _prevTrend = trend;
-                _prevDm = dm;
-                _prevCm = 0;
-                continue;
-            }
-
-            // cumulative measurement
-            double cm = trend == _prevTrend ?
-                    _prevCm + dm : _prevDm + dm;
-
-            // volume force (VF)
-            double vf = dm == cm || volume == 0 ? 0
-                : dm == 0 ? volume * 2d * trend * 100d
-                : cm != 0 ? volume * Math.Abs(2d * ((dm / cm) - 1)) * trend * 100d
-                : 0;
-
-            // accumulate VF for EMA initialization (starting from period 2)
-            if (i > 1)
-            {
-                _sumVf += vf;
-            }
-
-            // fast-period EMA of VF
-            double vfFastEma = 0;
-            if (i > _fastPeriods + 1)
-            {
-                vfFastEma = (vf * _kFast) + (_prevVfFastEma * (1 - _kFast));
-            }
-            else if (i == _fastPeriods + 1)
-            {
-                vfFastEma = _sumVf / _fastPeriods;
-            }
-
-            // slow-period EMA of VF
-            double vfSlowEma = 0;
-            if (i > _slowPeriods + 1)
-            {
-                vfSlowEma = (vf * _kSlow) + (_prevVfSlowEma * (1 - _kSlow));
-            }
-            else if (i == _slowPeriods + 1)
-            {
-                vfSlowEma = _sumVf / _slowPeriods;
-            }
-
-            // Save state for next iteration
-            _prevHlc = hlc;
-            _prevTrend = trend;
-            _prevDm = dm;
-            _prevCm = cm;
-            _prevVfFastEma = vfFastEma;
-            _prevVfSlowEma = vfSlowEma;
+            _state = _state.Increment(ProviderCache[i], FastPeriods, SlowPeriods, _kFast, _kSlow);
         }
-    }
-
-    // Captures the current scalar state for rollback snapshots.
-    private KvoState CaptureState()
-        => new(
-            _prevHlc,
-            _prevTrend,
-            _prevDm,
-            _prevCm,
-            _prevVfFastEma,
-            _prevVfSlowEma,
-            _sumVf);
-
-    // Restores the scalar state from a rollback snapshot.
-    private void RestoreState(in KvoState snapshot)
-    {
-        _prevHlc = snapshot.PrevHlc;
-        _prevTrend = snapshot.PrevTrend;
-        _prevDm = snapshot.PrevDm;
-        _prevCm = snapshot.PrevCm;
-        _prevVfFastEma = snapshot.PrevVfFastEma;
-        _prevVfSlowEma = snapshot.PrevVfSlowEma;
-        _sumVf = snapshot.SumVf;
     }
 
     /// <inheritdoc/>
     private protected override byte[]? CaptureSnapshotState()
         => SnapshotCodec.Write(SnapshotStateVersion, w => {
-            WriteState(w, CaptureState());
+            WriteState(w, _state);
 
             // the rollback ring travels with the state, so corrections right after
             // a restore take the same path they would have without one
@@ -370,7 +168,7 @@ public class KvoHub
             ring = SnapshotCodec.ReadRing(r, _rollback.Capacity, ReadState);
         });
 
-        RestoreState(current);
+        _state = current;
         SnapshotCodec.LoadRing(_rollback, ring);
     }
 
@@ -383,6 +181,7 @@ public class KvoHub
         w.Write(s.PrevVfFastEma);
         w.Write(s.PrevVfSlowEma);
         w.Write(s.SumVf);
+        w.Write(s.Periods);
     }
 
     private static KvoState ReadState(BinaryReader r)
@@ -393,15 +192,6 @@ public class KvoHub
             r.ReadDouble(),
             r.ReadDouble(),
             r.ReadDouble(),
-            r.ReadDouble());
-
-    // Scalar state snapshot for O(1) near-tail rollback.
-    private readonly record struct KvoState(
-        double PrevHlc,
-        double PrevTrend,
-        double PrevDm,
-        double PrevCm,
-        double PrevVfFastEma,
-        double PrevVfSlowEma,
-        double SumVf);
+            r.ReadDouble(),
+            r.ReadInt32());
 }

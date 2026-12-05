@@ -28,19 +28,15 @@ public static partial class Bop
         this List<BarD> bars,
         int smoothPeriods)
     {
-        // check parameter arguments
         Validate(smoothPeriods);
 
-        // initialize
         int length = bars.Count;
         List<BopResult> results = [with(length)];
 
         double[] raw = bars
-            .Select(static x => x.High - x.Low != 0 ?
-                (x.Close - x.Open) / (x.High - x.Low) : double.NaN)
+            .Select(static x => Raw(x.Open, x.High, x.Low, x.Close))
             .ToArray();
 
-        // roll through source values
         for (int i = 0; i < length; i++)
         {
             double bop = double.NaN;

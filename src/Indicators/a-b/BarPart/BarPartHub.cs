@@ -37,18 +37,13 @@ public class BarPartHub
         }
     }
 
-
     /// <inheritdoc/>
     protected override (TimeValue result, int index)
         ToIndicator(IBar item, int? indexHint)
     {
         ArgumentNullException.ThrowIfNull(item);
 
-        // candidate result
-        TimeValue r
-            = item.ToBarPart(CandlePartSelection);
-
-        return (r, indexHint ?? Cache.Count);
+        return (item.ToBarPart(CandlePartSelection), indexHint ?? Cache.Count);
     }
 
     /// <inheritdoc/>

@@ -46,34 +46,15 @@ public static partial class FisherTransform
                 maxPrice = Math.Max(pr[p], maxPrice);
             }
 
-            double fisher;
-            double? trigger = null;
+            double prevFisher = i > 0 ? results[i - 1].Fisher : double.NaN;
 
-            if (i > 0)
-            {
-                xv[i] = maxPrice - minPrice != 0
-                    ? (0.33 * 2 * (((pr[i] - minPrice) / (maxPrice - minPrice)) - 0.5))
-                          + (0.67 * xv[i - 1])
-                    : 0d;
-
-                // limit xv to prevent log issues
-                xv[i] = xv[i] > 0.99 ? 0.999 : xv[i];
-                xv[i] = xv[i] < -0.99 ? -0.999 : xv[i];
-
-                fisher = DeMath.Atanh(xv[i]) + (0.5d * results[i - 1].Fisher);
-
-                trigger = results[i - 1].Fisher;
-            }
-            else
-            {
-                xv[i] = 0;
-                fisher = 0;
-            }
+            (xv[i], double fisher) = Increment(
+                pr[i], minPrice, maxPrice, i > 0 ? xv[i - 1] : 0, prevFisher);
 
             results.Add(new(
                 Timestamp: s.Timestamp,
                 Fisher: fisher,
-                Trigger: trigger));
+                Trigger: prevFisher.NaN2Null()));
         }
 
         return results;

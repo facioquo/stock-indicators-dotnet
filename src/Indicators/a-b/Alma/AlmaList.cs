@@ -29,21 +29,7 @@ public class AlmaList : BufferList<AlmaResult>, IIncrementFromChain, IAlma
 
         _buffer = new Queue<double>(lookbackPeriods);
 
-        // Pre-calculate weights and normalization factor for efficiency
-        double m = offset * (lookbackPeriods - 1);
-        double s = lookbackPeriods / sigma;
-
-        _weight = new double[lookbackPeriods];
-        double norm = 0;
-
-        for (int i = 0; i < lookbackPeriods; i++)
-        {
-            double wt = Math.Exp(-((i - m) * (i - m)) / (2 * s * s));
-            _weight[i] = wt;
-            norm += wt;
-        }
-
-        _norm = norm;
+        (_weight, _norm) = Alma.Weights(lookbackPeriods, offset, sigma);
         Name = FormattableString.Invariant($"ALMA({lookbackPeriods}, {offset}, {sigma})");
     }
 
@@ -73,18 +59,15 @@ public class AlmaList : BufferList<AlmaResult>, IIncrementFromChain, IAlma
     /// <inheritdoc />
     public void Add(DateTime timestamp, double value)
     {
-        // Use universal buffer extension method for consistent buffer management
         _buffer.Update(LookbackPeriods, value);
 
-        double? alma = null;
+        double alma = double.NaN;
 
-        // Calculate ALMA when we have enough values
         if (_buffer.Count == LookbackPeriods)
         {
             double weightedSum = 0;
             int n = 0;
 
-            // Apply weights to buffer values
             foreach (double bufferValue in _buffer)
             {
                 weightedSum += _weight[n] * bufferValue;
@@ -94,7 +77,7 @@ public class AlmaList : BufferList<AlmaResult>, IIncrementFromChain, IAlma
             alma = weightedSum / _norm;
         }
 
-        AddInternal(new AlmaResult(timestamp, alma));
+        AddInternal(new AlmaResult(timestamp, alma.NaN2Null()));
     }
 
     /// <inheritdoc />

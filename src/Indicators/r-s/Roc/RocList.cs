@@ -5,7 +5,7 @@ namespace FacioQuo.Stock.Indicators;
 /// </summary>
 public class RocList : BufferList<RocResult>, IIncrementFromChain, IRoc
 {
-    private readonly Queue<double> buffer;
+    private readonly Queue<double> _window;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="RocList"/> class.
@@ -16,7 +16,7 @@ public class RocList : BufferList<RocResult>, IIncrementFromChain, IRoc
     {
         Roc.Validate(lookbackPeriods);
         LookbackPeriods = lookbackPeriods;
-        buffer = new Queue<double>(lookbackPeriods + 1);
+        _window = new Queue<double>(lookbackPeriods + 1);
 
         Name = $"ROC({lookbackPeriods})";
     }
@@ -36,32 +36,12 @@ public class RocList : BufferList<RocResult>, IIncrementFromChain, IRoc
     /// <inheritdoc />
     public void Add(DateTime timestamp, double value)
     {
-        // Use BufferListUtilities extension method for consistent buffer management
-        buffer.Update(LookbackPeriods + 1, value);
+        _window.Update(LookbackPeriods + 1, value);
 
-        double roc;
-        double momentum;
-
-        // Calculate ROC when we have enough values
-        if (buffer.Count > LookbackPeriods)
-        {
-            double backValue = buffer.Peek();
-            momentum = value - backValue;
-
-            roc = backValue == 0
-                ? double.NaN
-                : 100d * momentum / backValue;
-        }
-        else
-        {
-            momentum = double.NaN;
-            roc = double.NaN;
-        }
-
-        AddInternal(new RocResult(
-            Timestamp: timestamp,
-            Momentum: momentum.NaN2Null(),
-            Roc: roc.NaN2Null()));
+        AddInternal(Roc.Increment(
+            timestamp,
+            value,
+            _window.Count > LookbackPeriods ? _window.Peek() : double.NaN));
     }
 
     /// <summary>
@@ -96,7 +76,7 @@ public class RocList : BufferList<RocResult>, IIncrementFromChain, IRoc
     public override void Clear()
     {
         base.Clear();
-        buffer.Clear();
+        _window.Clear();
     }
 }
 

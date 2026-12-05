@@ -17,6 +17,26 @@ public static partial class Adx
             static i => (2 * i) + 100);
 
     /// <summary>
+    /// Builds the result for one period from its <see cref="AdxState"/> step.
+    /// </summary>
+    /// <param name="timestamp">Timestamp of the period.</param>
+    /// <param name="step">Step values, or null while incalculable.</param>
+    /// <param name="priorAdx">ADX from <c>lookbackPeriods</c> periods ago, or NaN.</param>
+    internal static AdxResult ToResult(
+        DateTime timestamp,
+        (double Pdi, double Mdi, double Dx, double Adx)? step,
+        double priorAdx)
+        => step is (double pdi, double mdi, double dx, double adx)
+            ? new(
+                Timestamp: timestamp,
+                Pdi: pdi,
+                Mdi: mdi,
+                Dx: dx.NaN2Null(),
+                Adx: adx.NaN2Null(),
+                Adxr: ((adx + priorAdx) / 2).NaN2Null())
+            : new(timestamp);
+
+    /// <summary>
     /// Validates the parameters for the ADX calculation.
     /// </summary>
     /// <param name="lookbackPeriods">Quantity of periods in lookback window.</param>
@@ -24,7 +44,6 @@ public static partial class Adx
     internal static void Validate(
         int lookbackPeriods)
     {
-        // check parameter arguments
         if (lookbackPeriods <= 1)
         {
             throw new ArgumentOutOfRangeException(nameof(lookbackPeriods), lookbackPeriods,

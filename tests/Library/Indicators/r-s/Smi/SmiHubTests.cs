@@ -286,4 +286,27 @@ public class SmiHubTests : StreamHubTestBase, ITestBarObserver, ITestChainProvid
         sut.IsBetween(static x => x.Smi, -100, 100);
         sut.IsBetween(static x => x.Signal, -100, 100);
     }
+
+    [TestMethod]
+    public void RemoveAt_InsideWarmup_MatchesSeriesExactly()
+    {
+        IReadOnlyList<Bar> bars = Bars.Take(80).ToList();
+
+        // every removal inside the warmup rolls back to a partly filled state
+        for (int k = 0; k <= 50; k++)
+        {
+            BarHub barHub = new();
+            SmiHub observer = barHub.ToSmiHub(lookbackPeriods, firstSmoothPeriods, secondSmoothPeriods, signalPeriods);
+            barHub.Add(bars);
+            barHub.RemoveAt(k);
+
+            IReadOnlyList<SmiResult> expected
+                = bars.Where((_, idx) => idx != k).ToList().ToSmi(lookbackPeriods, firstSmoothPeriods, secondSmoothPeriods, signalPeriods);
+
+            observer.Results.IsExactly(expected);
+
+            observer.Unsubscribe();
+            barHub.EndTransmission();
+        }
+    }
 }

@@ -6,7 +6,6 @@ namespace FacioQuo.Stock.Indicators;
 public class UlcerIndexList : BufferList<UlcerIndexResult>, IIncrementFromChain
 {
     private readonly Queue<double> _buffer;
-    private readonly double[] _bufferArray;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="UlcerIndexList"/> class.
@@ -19,7 +18,6 @@ public class UlcerIndexList : BufferList<UlcerIndexResult>, IIncrementFromChain
         LookbackPeriods = lookbackPeriods;
 
         _buffer = new Queue<double>(lookbackPeriods);
-        _bufferArray = new double[lookbackPeriods];
 
         Name = $"ULCERINDEX({lookbackPeriods})";
     }
@@ -39,51 +37,13 @@ public class UlcerIndexList : BufferList<UlcerIndexResult>, IIncrementFromChain
     /// <inheritdoc />
     public void Add(DateTime timestamp, double value)
     {
-        // Update buffer
         _buffer.Update(LookbackPeriods, value);
 
-        double? ui;
-
-        if (_buffer.Count == LookbackPeriods)
-        {
-            // Calculate Ulcer Index
-            double sumSquared = 0;
-
-            // copy buffer into reusable array (avoids per-Add allocation)
-            double[] bufferArray = _bufferArray;
-            _buffer.CopyTo(bufferArray, 0);
-
-            for (int p = 0; p < LookbackPeriods; p++)
-            {
-                // Find maximum close up to and including current position p
-                double maxClose = 0;
-                for (int z = 0; z <= p; z++)
-                {
-                    if (bufferArray[z] > maxClose)
-                    {
-                        maxClose = bufferArray[z];
-                    }
-                }
-
-                // Calculate percent drawdown
-                double percentDrawdown = maxClose == 0 ? double.NaN
-                    : 100 * ((bufferArray[p] - maxClose) / maxClose);
-
-                sumSquared += percentDrawdown * percentDrawdown;
-            }
-
-            ui = Math.Sqrt(sumSquared / LookbackPeriods).NaN2Null();
-        }
-        else
-        {
-            ui = null;
-        }
-
-        UlcerIndexResult result = new(
+        AddInternal(new UlcerIndexResult(
             Timestamp: timestamp,
-            UlcerIndex: ui);
-
-        AddInternal(result);
+            UlcerIndex: _buffer.Count == LookbackPeriods
+                ? UlcerIndex.Increment(_buffer, LookbackPeriods).NaN2Null()
+                : null));
     }
 
     /// <inheritdoc />

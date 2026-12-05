@@ -18,6 +18,28 @@ public static partial class RollingPivots
         => windowPeriods + offsetPeriods;
 
     /// <summary>
+    /// Builds a result from a window's levels.
+    /// </summary>
+    /// <param name="timestamp">Timestamp of the result.</param>
+    /// <param name="wp">Pivot levels, or null during warmup.</param>
+    /// <returns>The rolling pivots result.</returns>
+    internal static RollingPivotsResult ToResult(DateTime timestamp, WindowPoint? wp)
+        => wp is null
+        ? new RollingPivotsResult { Timestamp = timestamp }
+        : new RollingPivotsResult {
+            Timestamp = timestamp,
+            PP = wp.PP,
+            S1 = wp.S1,
+            S2 = wp.S2,
+            S3 = wp.S3,
+            S4 = wp.S4,
+            R1 = wp.R1,
+            R2 = wp.R2,
+            R3 = wp.R3,
+            R4 = wp.R4
+        };
+
+    /// <summary>
     /// Validates the parameters for Rolling Pivots calculations.
     /// </summary>
     /// <param name="windowPeriods">Number of periods in the rolling window.</param>
@@ -27,7 +49,6 @@ public static partial class RollingPivots
         int windowPeriods,
         int offsetPeriods)
     {
-        // check parameter arguments
         if (windowPeriods <= 0)
         {
             throw new ArgumentOutOfRangeException(nameof(windowPeriods), windowPeriods,

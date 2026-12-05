@@ -53,6 +53,50 @@ public class VolatilityStopHubTests : StreamHubTestBase, ITestBarObserver
     }
 
     [TestMethod]
+    public void AtSmallestCacheSize_MatchesSeriesExactly()
+    {
+        const int maxCacheSize = 8;
+        IReadOnlyList<Bar> bars = Bars.Take(100).ToList();
+
+        BarHub barHub = new(maxCacheSize);
+        VolatilityStopHub observer = barHub.ToVolatilityStopHub(7, 3);
+
+        // the first stop clears every earlier result, so compare after each bar
+        for (int i = 0; i < bars.Count; i++)
+        {
+            barHub.Add(bars[i]);
+
+            observer.Results.IsExactly(bars
+                .Take(i + 1)
+                .ToList()
+                .ToVolatilityStop(7, 3)
+                .TakeLast(maxCacheSize));
+        }
+
+        observer.Unsubscribe();
+        barHub.EndTransmission();
+    }
+
+    [TestMethod]
+    public void Rebuild_InWarmupAndAtSeed_MatchesSeriesExactly()
+    {
+        BarHub barHub = new();
+        barHub.Add(Bars.Take(100));
+        VolatilityStopHub observer = barHub.ToVolatilityStopHub(7, 3);
+
+        IReadOnlyList<VolatilityStopResult> expected = Bars.Take(100).ToList().ToVolatilityStop(7, 3);
+
+        for (int i = 0; i <= 14; i++)
+        {
+            observer.Rebuild(i);
+            observer.Results.IsExactly(expected);
+        }
+
+        observer.Unsubscribe();
+        barHub.EndTransmission();
+    }
+
+    [TestMethod]
     public void WithCachePruning_MatchesSeriesExactly()
     {
         const int maxCacheSize = 50;
@@ -114,6 +158,22 @@ public class VolatilityStopHubTests : StreamHubTestBase, ITestBarObserver
         // cleanup
         observer.Unsubscribe();
         barHub.EndTransmission();
+    }
+
+    [TestMethod]
+    public void Removal_OfFirstStop_RestoresEarlierRows()
+    {
+        // the series clears every row through the first stop
+        int firstStop = Bars.ToVolatilityStop().ToList().FindIndex(static r => r.IsStop != null) - 1;
+        List<Bar> bars = [.. Bars.Take(firstStop + 1)];
+
+        BarHub barHub = new();
+        VolatilityStopHub observer = barHub.ToVolatilityStopHub();
+        barHub.Add(bars);
+
+        barHub.RemoveAt(firstStop);
+
+        observer.Results.IsExactly(bars.Take(firstStop).ToList().ToVolatilityStop());
     }
 
     [TestMethod]

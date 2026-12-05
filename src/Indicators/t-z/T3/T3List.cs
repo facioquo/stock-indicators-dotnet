@@ -5,15 +5,7 @@ namespace FacioQuo.Stock.Indicators;
 /// </summary>
 public class T3List : BufferList<T3Result>, IIncrementFromChain, IT3
 {
-    /// <summary>
-    /// State for six-layer EMA calculations
-    /// </summary>
-    private double _lastEma1 = double.NaN;
-    private double _lastEma2 = double.NaN;
-    private double _lastEma3 = double.NaN;
-    private double _lastEma4 = double.NaN;
-    private double _lastEma5 = double.NaN;
-    private double _lastEma6 = double.NaN;
+    private T3Result? _prior;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="T3List"/> class.
@@ -30,12 +22,7 @@ public class T3List : BufferList<T3Result>, IIncrementFromChain, IT3
         LookbackPeriods = lookbackPeriods;
         VolumeFactor = volumeFactor;
         K = 2d / (lookbackPeriods + 1);
-
-        double a = volumeFactor;
-        C1 = -a * a * a;
-        C2 = (3 * a * a) + (3 * a * a * a);
-        C3 = (-6 * a * a) - (3 * a) - (3 * a * a * a);
-        C4 = 1 + (3 * a) + (a * a * a) + (3 * a * a);
+        (C1, C2, C3, C4) = T3.Coefficients(volumeFactor);
 
         Name = FormattableString.Invariant($"T3({lookbackPeriods}, {volumeFactor})");
     }
@@ -77,50 +64,8 @@ public class T3List : BufferList<T3Result>, IIncrementFromChain, IT3
     /// <inheritdoc />
     public void Add(DateTime timestamp, double value)
     {
-        double ema1;
-        double ema2;
-        double ema3;
-        double ema4;
-        double ema5;
-        double ema6;
-
-        // re/seed values on first data point
-        if (double.IsNaN(_lastEma6))
-        {
-            ema1 = ema2 = ema3 = ema4 = ema5 = ema6 = value;
-        }
-        // normal T3 calculation with six layers
-        else
-        {
-            ema1 = _lastEma1 + (K * (value - _lastEma1));
-            ema2 = _lastEma2 + (K * (ema1 - _lastEma2));
-            ema3 = _lastEma3 + (K * (ema2 - _lastEma3));
-            ema4 = _lastEma4 + (K * (ema3 - _lastEma4));
-            ema5 = _lastEma5 + (K * (ema4 - _lastEma5));
-            ema6 = _lastEma6 + (K * (ema5 - _lastEma6));
-        }
-
-        // calculate T3 with coefficients
-        double t3 = (C1 * ema6) + (C2 * ema5) + (C3 * ema4) + (C4 * ema3);
-
-        AddInternal(new T3Result(
-            timestamp,
-            t3.NaN2Null()) {
-            Ema1 = ema1,
-            Ema2 = ema2,
-            Ema3 = ema3,
-            Ema4 = ema4,
-            Ema5 = ema5,
-            Ema6 = ema6
-        });
-
-        // store state for next calculation
-        _lastEma1 = ema1;
-        _lastEma2 = ema2;
-        _lastEma3 = ema3;
-        _lastEma4 = ema4;
-        _lastEma5 = ema5;
-        _lastEma6 = ema6;
+        _prior = this.Increment(timestamp, value, _prior);
+        AddInternal(_prior);
     }
 
     /// <inheritdoc />
@@ -145,12 +90,7 @@ public class T3List : BufferList<T3Result>, IIncrementFromChain, IT3
     public override void Clear()
     {
         base.Clear();
-        _lastEma1 = double.NaN;
-        _lastEma2 = double.NaN;
-        _lastEma3 = double.NaN;
-        _lastEma4 = double.NaN;
-        _lastEma5 = double.NaN;
-        _lastEma6 = double.NaN;
+        _prior = null;
     }
 }
 

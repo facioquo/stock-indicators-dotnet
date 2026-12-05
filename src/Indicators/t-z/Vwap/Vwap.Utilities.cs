@@ -5,7 +5,6 @@ namespace FacioQuo.Stock.Indicators;
 /// </summary>
 public static partial class Vwap
 {
-    // parameter validation
     /// <summary>
     /// Validates the parameters for the VWAP calculation.
     /// </summary>
@@ -18,13 +17,11 @@ public static partial class Vwap
         IReadOnlyList<BarD> bars,
         DateTime? startDate)
     {
-        // nothing to do for 0 length
         if (bars.Count == 0)
         {
             return;
         }
 
-        // check parameter arguments (intentionally after bars check)
         if (startDate < bars[0].Timestamp)
         {
             throw new ArgumentOutOfRangeException(nameof(startDate), startDate,

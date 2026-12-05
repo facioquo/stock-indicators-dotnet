@@ -25,27 +25,17 @@ public class ObvList : BufferList<ObvResult>, IIncrementFromBar
     {
         ArgumentNullException.ThrowIfNull(bar);
 
-        // Handle volume direction changes in streaming mode
-        if (!double.IsNaN(_previousClose))
-        {
-            if ((double)bar.Close > _previousClose)
-            {
-                _obvValue += (double)bar.Volume;
-            }
-            else if ((double)bar.Close < _previousClose)
-            {
-                _obvValue -= (double)bar.Volume;
-            }
-            // No change if bar.Close == _previousClose
-        }
+        ObvResult result = Obv.Increment(
+            bar.Timestamp,
+            (double)bar.Close,
+            (double)bar.Volume,
+            _previousClose,
+            _obvValue);
 
-        // Add result with current OBV value
-        AddInternal(new ObvResult(
-            Timestamp: bar.Timestamp,
-            Obv: _obvValue));
-
-        // Update previous close for next iteration
         _previousClose = (double)bar.Close;
+        _obvValue = result.Obv;
+
+        AddInternal(result);
     }
 
     /// <inheritdoc />

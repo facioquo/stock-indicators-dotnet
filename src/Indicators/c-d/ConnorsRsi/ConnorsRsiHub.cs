@@ -14,6 +14,9 @@ public class ConnorsRsiHub
     private double streakAvgGain;
     private double streakAvgLoss;
 
+    // RSI of streak shows from this many periods past its lookback, as in the static series
+    private const int RsiWarmupOffset = 2;
+
     internal ConnorsRsiHub(
         IChainProvider<IReusable> provider,
         int rsiPeriods,
@@ -114,78 +117,7 @@ public class ConnorsRsiHub
             streakBuffer.Add(currentStreak);
         }
 
-        // Calculate RSI of streak (manual Wilder's smoothing)
-        double? rsiStreak = null;
-
-        // Constants for clarity
-        const int rsiWarmupOffset = 2;  // Additional warmup periods beyond lookback for RSI calculation
-
-        // Only calculate streak RSI if current streak is valid
-        if (i > 0 && !double.IsNaN(currentStreak))
-        {
-            double prevStreak = streakBuffer[i - 1];
-
-            // Only proceed if previous streak is also valid
-            if (!double.IsNaN(prevStreak))
-            {
-                double streakGain = currentStreak > prevStreak ? currentStreak - prevStreak : 0;
-                double streakLoss = currentStreak < prevStreak ? prevStreak - currentStreak : 0;
-
-                // Initialize or update streak RSI averages
-                if (i >= StreakPeriods && (double.IsNaN(streakAvgGain) || double.IsNaN(streakAvgLoss)))
-                {
-                    // Initial SMA calculation matching standard RSI initialization
-                    double sumGain = 0;
-                    double sumLoss = 0;
-                    bool hasValidStreaks = true;
-
-                    // Calculate gain/loss for StreakPeriods pairs
-                    for (int p = i - StreakPeriods + 1; p <= i; p++)
-                    {
-                        double s1 = streakBuffer[p - 1];
-                        double s2 = streakBuffer[p];
-
-                        // Check for NaN values in the lookback window
-                        if (double.IsNaN(s1) || double.IsNaN(s2))
-                        {
-                            hasValidStreaks = false;
-                            break;
-                        }
-
-                        sumGain += s2 > s1 ? s2 - s1 : 0;
-                        sumLoss += s2 < s1 ? s1 - s2 : 0;
-                    }
-
-                    if (hasValidStreaks)
-                    {
-                        streakAvgGain = sumGain / StreakPeriods;
-                        streakAvgLoss = sumLoss / StreakPeriods;
-
-                        // Only populate rsiStreak when displaying (after additional warmup)
-                        if (i >= StreakPeriods + rsiWarmupOffset)
-                        {
-                            rsiStreak = streakAvgLoss > 0
-                                ? 100 - (100 / (1 + (streakAvgGain / streakAvgLoss)))
-                                : 100;
-                        }
-                    }
-                }
-                else if (i > StreakPeriods && !double.IsNaN(streakAvgGain) && !double.IsNaN(streakAvgLoss))
-                {
-                    // Wilder's smoothing (EMA-style update)
-                    streakAvgGain = ((streakAvgGain * (StreakPeriods - 1)) + streakGain) / StreakPeriods;
-                    streakAvgLoss = ((streakAvgLoss * (StreakPeriods - 1)) + streakLoss) / StreakPeriods;
-
-                    // Only populate rsiStreak when displaying (after additional warmup)
-                    if (i >= StreakPeriods + rsiWarmupOffset)
-                    {
-                        rsiStreak = streakAvgLoss > 0
-                            ? 100 - (100 / (1 + (streakAvgGain / streakAvgLoss)))
-                            : 100;
-                    }
-                }
-            }
-        }
+        double? rsiStreak = UpdateStreakRsi(i, currentStreak);
 
         // Calculate gain for percent rank
         double gain = double.IsNaN(currentValue) || double.IsNaN(prevValue) || prevValue <= 0
@@ -224,7 +156,7 @@ public class ConnorsRsiHub
 
         // Calculate ConnorsRsi
         double? connorsRsi = null;
-        int startPeriod = Math.Max(RsiPeriods, Math.Max(StreakPeriods, RankPeriods)) + rsiWarmupOffset;
+        int startPeriod = Math.Max(RsiPeriods, Math.Max(StreakPeriods, RankPeriods)) + RsiWarmupOffset;
 
         if (i >= startPeriod - 1 && rsi.HasValue && rsiStreak.HasValue && percentRank.HasValue)
         {
@@ -314,52 +246,7 @@ public class ConnorsRsiHub
 
                 streakBuffer.Add(streak);
 
-                // Restore streak RSI state - only if current and previous streaks are valid
-                if (i > 0 && !double.IsNaN(streak))
-                {
-                    double prevStreak = streakBuffer[i - 1];
-
-                    if (!double.IsNaN(prevStreak))
-                    {
-                        double streakGain = streak > prevStreak ? streak - prevStreak : 0;
-                        double streakLoss = streak < prevStreak ? prevStreak - streak : 0;
-
-                        if (i >= StreakPeriods && (double.IsNaN(streakAvgGain) || double.IsNaN(streakAvgLoss)))
-                        {
-                            // Initial SMA calculation
-                            double sumGain = 0;
-                            double sumLoss = 0;
-                            bool hasValidStreaks = true;
-
-                            for (int p = i - StreakPeriods + 1; p <= i; p++)
-                            {
-                                double s1 = streakBuffer[p - 1];
-                                double s2 = streakBuffer[p];
-
-                                if (double.IsNaN(s1) || double.IsNaN(s2))
-                                {
-                                    hasValidStreaks = false;
-                                    break;
-                                }
-
-                                sumGain += s2 > s1 ? s2 - s1 : 0;
-                                sumLoss += s2 < s1 ? s1 - s2 : 0;
-                            }
-
-                            if (hasValidStreaks)
-                            {
-                                streakAvgGain = sumGain / StreakPeriods;
-                                streakAvgLoss = sumLoss / StreakPeriods;
-                            }
-                        }
-                        else if (i > StreakPeriods && !double.IsNaN(streakAvgGain) && !double.IsNaN(streakAvgLoss))
-                        {
-                            // Wilder's smoothing
-                            streakAvgGain = ((streakAvgGain * (StreakPeriods - 1)) + streakGain) / StreakPeriods;
-                            streakAvgLoss = ((streakAvgLoss * (StreakPeriods - 1)) + streakLoss) / StreakPeriods;
-                        }
-                    }
-                }
+                _ = UpdateStreakRsi(i, streak);
 
                 // Restore gain buffer
                 double gain = double.IsNaN(value) || double.IsNaN(prevValue) || prevValue <= 0
@@ -375,6 +262,82 @@ public class ConnorsRsiHub
                 prevValue = value;
             }
         }
+    }
+
+    /// <summary>
+    /// Advances the streak RSI averages (Wilder's smoothing) by one period.
+    /// A NaN streak leaves the averages NaN, and they re-initialize as an
+    /// SMA once the lookback window is clear, as RSI does.
+    /// </summary>
+    /// <param name="i">Index of the period.</param>
+    /// <param name="currentStreak">Streak value at <paramref name="i"/>.</param>
+    /// <returns>The streak RSI, or null while incalculable or in warmup.</returns>
+    private double? UpdateStreakRsi(int i, double currentStreak)
+    {
+        if (i == 0)
+        {
+            return null;
+        }
+
+        double prevStreak = streakBuffer[i - 1];
+        double gain = double.NaN;
+        double loss = double.NaN;
+
+        if (!double.IsNaN(currentStreak) && !double.IsNaN(prevStreak))
+        {
+            gain = currentStreak > prevStreak ? currentStreak - prevStreak : 0;
+            loss = currentStreak < prevStreak ? prevStreak - currentStreak : 0;
+        }
+
+        double rsi = double.NaN;
+
+        // re/initialize as SMA of the window's gains and losses
+        if (i >= StreakPeriods && (double.IsNaN(streakAvgGain) || double.IsNaN(streakAvgLoss)))
+        {
+            double sumGain = 0;
+            double sumLoss = 0;
+
+            for (int p = i - StreakPeriods + 1; p <= i; p++)
+            {
+                double s1 = streakBuffer[p - 1];
+                double s2 = streakBuffer[p];
+
+                if (double.IsNaN(s1) || double.IsNaN(s2))
+                {
+                    sumGain = sumLoss = double.NaN;
+                    break;
+                }
+
+                sumGain += s2 > s1 ? s2 - s1 : 0;
+                sumLoss += s2 < s1 ? s1 - s2 : 0;
+            }
+
+            streakAvgGain = sumGain / StreakPeriods;
+            streakAvgLoss = sumLoss / StreakPeriods;
+
+            if (!double.IsNaN(streakAvgGain / streakAvgLoss))
+            {
+                rsi = Rsi(streakAvgGain, streakAvgLoss);
+            }
+        }
+
+        // Wilder's smoothing
+        else if (i > StreakPeriods)
+        {
+            streakAvgGain = ((streakAvgGain * (StreakPeriods - 1)) + gain) / StreakPeriods;
+            streakAvgLoss = ((streakAvgLoss * (StreakPeriods - 1)) + loss) / StreakPeriods;
+
+            if (!double.IsNaN(streakAvgLoss))
+            {
+                rsi = Rsi(streakAvgGain, streakAvgLoss);
+            }
+        }
+
+        // populate only after the static series warmup
+        return i >= StreakPeriods + RsiWarmupOffset ? rsi.NaN2Null() : null;
+
+        static double Rsi(double avgGain, double avgLoss)
+            => avgLoss > 0 ? 100 - (100 / (1 + (avgGain / avgLoss))) : 100;
     }
 
     /// <inheritdoc/>
