@@ -105,7 +105,7 @@ public abstract partial class StreamHub<TIn, TOut> : ISnapshotLineage
             }
 
             // a provider that is not a hub, such as a custom observable, has no identity either
-            return (Provider as ISnapshotLineage)?.SnapshotLineage is string providerLineage
+            return Provider is ISnapshotLineage { SnapshotLineage: string providerLineage }
                 ? string.Create(CultureInfo.InvariantCulture, $"{providerLineage}/{identity}")
                 : null;
         }

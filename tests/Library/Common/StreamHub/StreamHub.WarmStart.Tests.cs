@@ -767,7 +767,7 @@ public class WarmStart : TestBase
         ema.SupportsSnapshots.Should().BeFalse();
 
         Action capture = () => ema.CaptureSnapshot();
-        Action restore = () => ema.RestoreSnapshot(new byte[] { 0 });
+        Action restore = () => ema.RestoreSnapshot([0]);
 
         capture.Should().ThrowExactly<NotSupportedException>().WithMessage("*EMA(5)*chained after*");
         restore.Should().ThrowExactly<NotSupportedException>().WithMessage("*EMA(5)*chained after*");
