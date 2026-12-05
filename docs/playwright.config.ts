@@ -1,4 +1,4 @@
-import { defineConfig, devices } from '@playwright/test'
+import { defineConfig, devices } from "@playwright/test";
 
 /**
  * Playwright configuration for the documentation site's browser tests.
@@ -26,76 +26,76 @@ import { defineConfig, devices } from '@playwright/test'
  * collection time. `test:parity` sets PARITY_ONLY to skip it.
  */
 export default defineConfig({
-  testDir: './tests',
+  testDir: "./tests",
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   // Chart tests keep `fullyParallel: false` so the whole file runs serially in
   // one worker; more than one worker lets the a11y file advance at the same
   // time rather than waiting behind it.
   workers: process.env.CI ? 2 : 4,
-  reporter: process.env.CI ? [['github'], ['html', { open: 'never' }]] : 'list',
+  reporter: process.env.CI ? [["github"], ["html", { open: "never" }]] : "list",
 
   use: {
-    baseURL: 'http://localhost:4173',
-    trace: 'on-first-retry',
-    screenshot: 'only-on-failure',
+    baseURL: "http://localhost:4173",
+    trace: "on-first-retry",
+    screenshot: "only-on-failure"
   },
 
   projects: [
     {
-      name: 'charts',
+      name: "charts",
       testMatch: /charts\.spec\.ts/,
       fullyParallel: false,
-      use: { ...devices['Desktop Chrome'] },
+      use: { ...devices["Desktop Chrome"] }
     },
     {
-      name: 'offline',
+      name: "offline",
       testMatch: /(offline-snapshot|chart-key)\.spec\.ts/,
       fullyParallel: true,
-      use: { ...devices['Desktop Chrome'] },
+      use: { ...devices["Desktop Chrome"] }
     },
     {
-      name: 'a11y',
+      name: "a11y",
       testMatch: /a11y\.spec\.ts/,
       fullyParallel: true,
-      use: { ...devices['Desktop Chrome'] },
+      use: { ...devices["Desktop Chrome"] }
     },
     {
-      name: 'agent-features',
+      name: "agent-features",
       testMatch: /agent-(features|artifacts)\.spec\.ts/,
       fullyParallel: true,
-      use: { ...devices['Desktop Chrome'] },
+      use: { ...devices["Desktop Chrome"] }
     },
     {
-      name: 'layout',
+      name: "layout",
       testMatch: /(theme-flash|landing|indicator-style)\.spec\.ts/,
       fullyParallel: true,
-      use: { ...devices['Desktop Chrome'] },
+      use: { ...devices["Desktop Chrome"] }
     },
     {
       // Source-only drift check of indicator pages against the library source.
-      name: 'parity',
+      name: "parity",
       testMatch: /catalog-parity\.spec\.ts/,
-      fullyParallel: true,
+      fullyParallel: true
     },
     {
       // Verifies the controls that keep automated runs out of the production
       // analytics property. Runs alongside `a11y`, which is the suite that
       // loads every page and so carries the risk these controls cover.
-      name: 'analytics',
+      name: "analytics",
       testMatch: /analytics-guard\.spec\.ts/,
       fullyParallel: true,
-      use: { ...devices['Desktop Chrome'] },
-    },
+      use: { ...devices["Desktop Chrome"] }
+    }
   ],
 
   // The parity project reads source files only and needs no server.
-  webServer: process.env.PARITY_ONLY
-    ? undefined
-    : {
-        command: 'pnpm run docs:build && pnpm run docs:preview',
-        url: 'http://localhost:4173',
-        reuseExistingServer: !process.env.CI,
-        timeout: 180_000,
-      },
-})
+  ...(!process.env.PARITY_ONLY && {
+    webServer: {
+      command: "pnpm run docs:build && pnpm run docs:preview",
+      url: "http://localhost:4173",
+      reuseExistingServer: !process.env.CI,
+      timeout: 180_000
+    }
+  })
+});

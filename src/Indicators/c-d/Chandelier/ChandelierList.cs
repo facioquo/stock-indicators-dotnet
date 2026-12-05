@@ -39,13 +39,13 @@ public class ChandelierList : BufferList<ChandelierResult>, IIncrementFromBar, I
         : this(lookbackPeriods, multiplier, type) => Add(bars);
 
     /// <inheritdoc />
-    public int LookbackPeriods { get; init; }
+    public int LookbackPeriods { get; }
 
     /// <inheritdoc />
-    public double Multiplier { get; init; }
+    public double Multiplier { get; }
 
     /// <inheritdoc />
-    public Direction Type { get; init; }
+    public Direction Type { get; }
 
     /// <inheritdoc />
     public void Add(IBar bar)

@@ -1,0 +1,100 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The developer guidance MCP server for FacioQuo.Stock.Indicators, packed as a .NET tool that dnx runs.
+    Indicators.csproj packs it beside the library at the same version. It never references the library:
+    it loads the package a consuming project restores, so it answers for whichever version that is.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <!-- The oldest runtime a library consumer is sure to have; RollForward lets a newer major runtime run it. -->
+    <TargetFramework>net10.0</TargetFramework>
+    <RollForward>Major</RollForward>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <LangVersion>latest</LangVersion>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AssemblyName>stock-indicators-guidance</AssemblyName>
+    <RootNamespace>FacioQuo.Stock.Indicators.Guidance</RootNamespace>
+
+    <PackAsTool>true</PackAsTool>
+    <ToolCommandName>stock-indicators-guidance</ToolCommandName>
+    <PackageId>FacioQuo.Stock.Indicators.Guidance</PackageId>
+    <Authors>Dave Skender</Authors>
+    <Product>Stock Indicators for .NET</Product>
+    <Copyright>@2020 Dave Skender</Copyright>
+    <Description>A local MCP server that answers coding agents' questions about FacioQuo.Stock.Indicators for the version a project restores. Run it with dnx FacioQuo.Stock.Indicators.Guidance.</Description>
+    <PackageTags>Stock;Indicators;MCP;ModelContextProtocol;AI;Agent;Guidance</PackageTags>
+    <PackageProjectUrl>https://dotnet.stockindicators.dev/guide/guidance-server</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/facioquo/stock-indicators-dotnet</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+    <PackageRequireLicenseAcceptance>true</PackageRequireLicenseAcceptance>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageIcon>icon.png</PackageIcon>
+    <DebugType>embedded</DebugType>
+
+    <EnableNETAnalyzers>true</EnableNETAnalyzers>
+    <AnalysisLevel>latest</AnalysisLevel>
+    <AnalysisMode>AllEnabledByDefault</AnalysisMode>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+
+    <NuGetAudit>true</NuGetAudit>
+    <NuGetAuditMode>all</NuGetAuditMode>
+    <NuGetAuditLevel>low</NuGetAuditLevel>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Not PrivateAssets="All", the default here, which would leave the package out of the packed tool. -->
+    <PackageReference Include="ModelContextProtocol.Core" PrivateAssets="none" />
+    <PackageReference Include="Roslynator.Analyzers" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Tests.Guidance" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="" />
+    <None Include="..\..\LICENSE" Pack="true" PackagePath="" />
+    <None Include="..\..\NOTICE" Pack="true" PackagePath="" />
+    <None Include="THIRD-PARTY-NOTICES.txt" Pack="true" PackagePath="" />
+    <None Include="..\icon.png" Pack="true" PackagePath="" />
+  </ItemGroup>
+
+  <!--
+    A published or packed server carries the documentation pages and the commit they were read at, in docs/ beside it,
+    so it serves them offline. Every page of the directories the server reads goes in, so a page missing here is
+    missing at this commit. A build alone carries none, and says so in each answer.
+  -->
+  <Target Name="AddGuidancePages" BeforeTargets="ComputeResolvedFilesToPublishList" DependsOnTargets="InitializeSourceControlInformation">
+    <PropertyGroup>
+      <_GuidanceCommit>$(SourceRevisionId)</_GuidanceCommit>
+      <_GuidanceDocsDir>$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '..', '..', 'docs'))</_GuidanceDocsDir>
+      <_GuidanceSourceFile>$(IntermediateOutputPath)docs/source.json</_GuidanceSourceFile>
+    </PropertyGroup>
+
+    <Error Condition="'$(_GuidanceCommit)' == ''"
+           Text="Publishing or packing the guidance server needs the source commit its pages are read at: run it from a git checkout." />
+
+    <WriteLinesToFile File="$(_GuidanceSourceFile)"
+                      Lines="{ &quot;repository&quot;: &quot;$(RepositoryUrl)&quot;, &quot;commit&quot;: &quot;$(_GuidanceCommit)&quot; }"
+                      Overwrite="true"
+                      WriteOnlyWhenDifferent="true" />
+
+    <ItemGroup>
+      <ResolvedFileToPublish Include="$(_GuidanceSourceFile)" RelativePath="docs/source.json" CopyToPublishDirectory="PreserveNewest" />
+      <_GuidancePage Include="$(_GuidanceDocsDir)indicators/*.md" Folder="indicators/" />
+      <_GuidancePage Include="$(_GuidanceDocsDir)migration/*.md" Folder="migration/" />
+      <_GuidancePage Include="$(_GuidanceDocsDir)utilities/*.md" Folder="utilities/" />
+      <!-- The parts other pages include, such as an enum's table. -->
+      <_GuidancePage Include="$(_GuidanceDocsDir)shared/*.md" Folder="shared/" />
+      <ResolvedFileToPublish Include="@(_GuidancePage)" RelativePath="docs/%(_GuidancePage.Folder)%(_GuidancePage.Filename)%(_GuidancePage.Extension)" CopyToPublishDirectory="PreserveNewest" />
+      <!-- The guide nests pages, such as guide/styles/stream/threading.md, so its paths keep their folders. -->
+      <_GuidanceGuidePage Include="$(_GuidanceDocsDir)guide/**/*.md" />
+      <ResolvedFileToPublish Include="@(_GuidanceGuidePage)" RelativePath="docs/guide/%(_GuidanceGuidePage.RecursiveDir)%(_GuidanceGuidePage.Filename)%(_GuidanceGuidePage.Extension)" CopyToPublishDirectory="PreserveNewest" />
+    </ItemGroup>
+  </Target>
+
+</Project>

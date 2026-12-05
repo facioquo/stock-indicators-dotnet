@@ -53,16 +53,16 @@ public class PivotsList : BufferList<PivotsResult>, IIncrementFromBar
         : this(leftSpan, rightSpan, maxTrendPeriods, endType) => Add(bars);
 
     /// <inheritdoc />
-    public int LeftSpan { get; init; }
+    public int LeftSpan { get; }
 
     /// <inheritdoc />
-    public int RightSpan { get; init; }
+    public int RightSpan { get; }
 
     /// <inheritdoc />
-    public int MaxTrendPeriods { get; init; }
+    public int MaxTrendPeriods { get; }
 
     /// <inheritdoc />
-    public EndType EndType { get; init; }
+    public EndType EndType { get; }
 
     /// <inheritdoc />
     public void Add(IBar bar)

@@ -1,9 +1,17 @@
+packages:
+  - docs
+
 allowBuilds:
   '@parcel/watcher': false
   esbuild: false
   workerd: false
 
+# Run package scripts through pnpm's POSIX shell emulator, so scripts such as
+# `PARITY_ONLY=1 playwright test` also work where the default shell is cmd.exe.
+shellEmulator: true
+
 minimumReleaseAge: 0
 minimumReleaseAgeStrict: false
+
 patchedDependencies:
   vitepress-plugin-llms@1.15.0: patches/vitepress-plugin-llms@1.15.0.patch

@@ -9,7 +9,7 @@ internal static class ServerManager
     {
         try
         {
-            // Find the repository root by looking for Stock.Indicators.sln
+            // Find the repository root by looking for its global.json
             string? repoRoot = FindRepositoryRoot();
             if (repoRoot is null)
             {
@@ -117,7 +117,7 @@ internal static class ServerManager
         string currentDir = Directory.GetCurrentDirectory();
         while (!string.IsNullOrEmpty(currentDir))
         {
-            if (File.Exists(Path.Combine(currentDir, "Stock.Indicators.sln")))
+            if (File.Exists(Path.Combine(currentDir, "global.json")))
             {
                 return currentDir;
             }

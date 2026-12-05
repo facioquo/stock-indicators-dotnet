@@ -44,13 +44,13 @@ public class PvoList : BufferList<PvoResult>, IIncrementFromBar, IPvo
         : this(fastPeriods, slowPeriods, signalPeriods) => Add(bars);
 
     /// <inheritdoc/>
-    public int FastPeriods { get; init; }
+    public int FastPeriods { get; }
 
     /// <inheritdoc/>
-    public int SlowPeriods { get; init; }
+    public int SlowPeriods { get; }
 
     /// <inheritdoc/>
-    public int SignalPeriods { get; init; }
+    public int SignalPeriods { get; }
 
     /// <inheritdoc />
     public void Add(DateTime timestamp, double value)

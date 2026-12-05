@@ -33,7 +33,7 @@ public class BollingerBandsList : BufferList<BollingerBandsResult>, IIncrementFr
         : this(lookbackPeriods, standardDeviations) => Add(values);
 
     /// <inheritdoc />
-    public int LookbackPeriods { get; init; }
+    public int LookbackPeriods { get; }
 
     /// <inheritdoc />
     public double StandardDeviations { get; }

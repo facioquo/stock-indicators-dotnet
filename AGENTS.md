@@ -32,9 +32,9 @@ During discovery and planning, read this repository's [Discussions](https://gith
 # Unit tests (excludes regression and integration categories)
 dotnet test tests/Library/Tests.Indicators.csproj --no-restore --settings tests/tests.unit.runsettings
 
-# Lint and fix (run markdownlint from the repo root so its config loads)
+# Lint and fix: .NET analyzers, then ESLint, Prettier, and markdownlint (pnpm install once, from the repo root)
 dotnet format --severity info --no-restore
-npx markdownlint-cli2 --fix
+pnpm run lint:fix
 ```
 
 The code-completion skill holds the full quality-gate sequence, its commands, and VS Code task names.
@@ -62,6 +62,7 @@ Read a folder's AGENTS.md before working in it:
 
 - [src/AGENTS.md](src/AGENTS.md) — implementation constraints, NaN policy, result and facade conventions
 - [src/Common/AGENTS.md](src/Common/AGENTS.md) — streaming, buffer, and catalog framework invariants
+- [src/Guidance/AGENTS.md](src/Guidance/AGENTS.md) — the developer guidance MCP server, shipped as its own .NET tool package
 - [tests/AGENTS.md](tests/AGENTS.md) — test projects and commands
 - [docs/AGENTS.md](docs/AGENTS.md) — documentation site
 - [.agents/skills/AGENTS.md](.agents/skills/AGENTS.md) — skill authoring

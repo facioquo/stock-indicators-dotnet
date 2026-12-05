@@ -1,0 +1,16 @@
+{
+  "mcpServers": {
+    "stock-indicators-guidance": {
+      "type": "stdio",
+      "command": "dotnet",
+      "args": ["dnx", "--yes", "FacioQuo.Stock.Indicators.Guidance"]
+    }
+  },
+  "servers": {
+    "stock-indicators-guidance": {
+      "type": "stdio",
+      "command": "dotnet",
+      "args": ["dnx", "--yes", "FacioQuo.Stock.Indicators.Guidance"]
+    }
+  }
+}

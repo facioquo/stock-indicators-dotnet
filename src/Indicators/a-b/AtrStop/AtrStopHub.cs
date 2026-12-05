@@ -31,13 +31,13 @@ public class AtrStopHub
     }
 
     /// <inheritdoc/>
-    public int LookbackPeriods { get; init; }
+    public int LookbackPeriods { get; }
 
     /// <inheritdoc/>
-    public double Multiplier { get; init; }
+    public double Multiplier { get; }
 
     /// <inheritdoc/>
-    public EndType EndType { get; init; }
+    public EndType EndType { get; }
 
     /// <inheritdoc/>
     protected override (AtrStopResult result, int index)

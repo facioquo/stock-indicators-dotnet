@@ -20,7 +20,7 @@ public class AroonHub
     }
 
     /// <inheritdoc/>
-    public int LookbackPeriods { get; init; }
+    public int LookbackPeriods { get; }
 
     /// <inheritdoc/>
     protected override (AroonResult result, int index)

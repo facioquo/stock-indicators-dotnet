@@ -37,10 +37,10 @@ public class SuperTrendList : BufferList<SuperTrendResult>, IIncrementFromBar
         : this(lookbackPeriods, multiplier) => Add(bars);
 
     /// <inheritdoc />
-    public int LookbackPeriods { get; init; }
+    public int LookbackPeriods { get; }
 
     /// <inheritdoc />
-    public double Multiplier { get; init; }
+    public double Multiplier { get; }
 
     /// <inheritdoc />
     public void Add(IBar bar)

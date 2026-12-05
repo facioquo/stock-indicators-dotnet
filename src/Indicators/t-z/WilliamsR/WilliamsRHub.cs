@@ -25,7 +25,7 @@ public class WilliamsRHub
     }
 
     /// <inheritdoc/>
-    public int LookbackPeriods { get; init; }
+    public int LookbackPeriods { get; }
 
     /// <inheritdoc/>
     protected override (WilliamsResult result, int index)

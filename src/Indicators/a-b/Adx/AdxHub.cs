@@ -29,7 +29,7 @@ public class AdxHub
     }
 
     /// <inheritdoc/>
-    public int LookbackPeriods { get; init; }
+    public int LookbackPeriods { get; }
 
     /// <inheritdoc/>
     public override string ToString() => Cache.Count > 0

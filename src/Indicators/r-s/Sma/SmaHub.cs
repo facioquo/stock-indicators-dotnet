@@ -23,7 +23,7 @@ public class SmaHub
     }
 
     /// <inheritdoc/>
-    public int LookbackPeriods { get; init; }
+    public int LookbackPeriods { get; }
 
     /// <inheritdoc/>
     protected override (SmaResult result, int index)

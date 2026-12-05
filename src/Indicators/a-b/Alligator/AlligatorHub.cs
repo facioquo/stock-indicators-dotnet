@@ -38,22 +38,22 @@ public class AlligatorHub
     }
 
     /// <inheritdoc/>
-    public int JawPeriods { get; init; }
+    public int JawPeriods { get; }
 
     /// <inheritdoc/>
-    public int JawOffset { get; init; }
+    public int JawOffset { get; }
 
     /// <inheritdoc/>
-    public int TeethPeriods { get; init; }
+    public int TeethPeriods { get; }
 
     /// <inheritdoc/>
-    public int TeethOffset { get; init; }
+    public int TeethOffset { get; }
 
     /// <inheritdoc/>
-    public int LipsPeriods { get; init; }
+    public int LipsPeriods { get; }
 
     /// <inheritdoc/>
-    public int LipsOffset { get; init; }
+    public int LipsOffset { get; }
 
     /// <inheritdoc/>
     protected override (AlligatorResult result, int index)

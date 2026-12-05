@@ -33,13 +33,13 @@ public class TsiHub
     }
 
     /// <inheritdoc/>
-    public int LookbackPeriods { get; init; }
+    public int LookbackPeriods { get; }
 
     /// <inheritdoc/>
-    public int SmoothPeriods { get; init; }
+    public int SmoothPeriods { get; }
 
     /// <inheritdoc/>
-    public int SignalPeriods { get; init; }
+    public int SignalPeriods { get; }
     /// <inheritdoc/>
     protected override (TsiResult result, int index)
         ToIndicator(IReusable item, int? indexHint)

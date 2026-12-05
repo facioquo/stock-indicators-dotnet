@@ -23,7 +23,7 @@ public class BollingerBandsHub
     }
 
     /// <inheritdoc/>
-    public int LookbackPeriods { get; init; }
+    public int LookbackPeriods { get; }
 
     /// <inheritdoc/>
     public double StandardDeviations { get; }

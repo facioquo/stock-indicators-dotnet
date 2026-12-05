@@ -1,8 +1,6 @@
 {
-  "globs": [
-    "**/*.md",
-    "**/*.markdown"
-  ],
+  "$schema": "https://raw.githubusercontent.com/DavidAnson/markdownlint-cli2/main/schema/markdownlint-cli2-config-schema.json",
+  "globs": ["**/*.md", "**/*.markdown"],
   "gitignore": true,
   "ignores": [
     // not otherwise in root .gitignore
@@ -11,7 +9,8 @@
     ".claude/skills/**", // symlink to .agents/skills
     "**/BenchmarkDotNet.Artifacts/**",
     "tools/performance/baselines/**",
-    "**/*playwright*/**"
+    "**/*playwright*/**",
+    "**/node_modules/**"
   ],
   "config": {
     "default": true,
@@ -62,6 +61,8 @@
     "MD048": {
       "style": "backtick"
     },
-    "MD060": false
+    "MD060": {
+      "style": "compact"
+    }
   }
 }

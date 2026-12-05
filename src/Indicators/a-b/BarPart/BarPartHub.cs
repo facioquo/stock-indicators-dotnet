@@ -17,7 +17,7 @@ public class BarPartHub
     }
 
     /// <inheritdoc/>
-    public CandlePart CandlePartSelection { get; init; }
+    public CandlePart CandlePartSelection { get; }
 
     /// <inheritdoc/>
     public override void OnAdd(IBar item, bool notify, int? indexHint)

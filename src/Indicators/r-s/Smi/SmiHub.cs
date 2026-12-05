@@ -36,25 +36,25 @@ public sealed class SmiHub
     }
 
     /// <inheritdoc/>
-    public int LookbackPeriods { get; init; }
+    public int LookbackPeriods { get; }
 
     /// <inheritdoc/>
-    public int FirstSmoothPeriods { get; init; }
+    public int FirstSmoothPeriods { get; }
 
     /// <inheritdoc/>
-    public int SecondSmoothPeriods { get; init; }
+    public int SecondSmoothPeriods { get; }
 
     /// <inheritdoc/>
-    public int SignalPeriods { get; init; }
+    public int SignalPeriods { get; }
 
     /// <inheritdoc/>
-    public double K1 { get; private init; }
+    public double K1 { get; }
 
     /// <inheritdoc/>
-    public double K2 { get; private init; }
+    public double K2 { get; }
 
     /// <inheritdoc/>
-    public double KS { get; private init; }
+    public double KS { get; }
 
     /// <inheritdoc/>
     protected override (SmiResult result, int index)

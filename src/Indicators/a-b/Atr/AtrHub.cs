@@ -21,7 +21,7 @@ public class AtrHub
     }
 
     /// <inheritdoc/>
-    public int LookbackPeriods { get; init; }
+    public int LookbackPeriods { get; }
 
     /// <inheritdoc/>
     protected override (AtrResult result, int index)

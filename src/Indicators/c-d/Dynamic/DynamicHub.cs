@@ -22,10 +22,10 @@ public class DynamicHub
     }
 
     /// <inheritdoc/>
-    public int LookbackPeriods { get; init; }
+    public int LookbackPeriods { get; }
 
     /// <inheritdoc/>
-    public double KFactor { get; init; }
+    public double KFactor { get; }
 
     /// <inheritdoc/>
     protected override (DynamicResult result, int index)

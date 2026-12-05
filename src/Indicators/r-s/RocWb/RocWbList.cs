@@ -43,13 +43,13 @@ public class RocWbList : BufferList<RocWbResult>, IIncrementFromChain, IRocWb
         : this(lookbackPeriods, emaPeriods, stdDevPeriods) => Add(values);
 
     /// <inheritdoc />
-    public int LookbackPeriods { get; init; }
+    public int LookbackPeriods { get; }
 
     /// <inheritdoc />
-    public int EmaPeriods { get; init; }
+    public int EmaPeriods { get; }
 
     /// <inheritdoc />
-    public int StdDevPeriods { get; init; }
+    public int StdDevPeriods { get; }
 
     /// <inheritdoc />
     public void Add(DateTime timestamp, double value)
