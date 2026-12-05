@@ -17,7 +17,7 @@ Add it to `.mcp.json` in your repository root, which Claude Code, GitHub Copilot
     "stock-indicators-guidance": {
       "type": "stdio",
       "command": "dotnet",
-      "args": ["dnx", "--yes", "--verbosity", "quiet", "FacioQuo.Stock.Indicators.Guidance"]
+      "args": ["dnx", "--yes", "FacioQuo.Stock.Indicators.Guidance"]
     }
   }
 }
