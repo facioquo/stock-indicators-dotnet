@@ -17,7 +17,7 @@ The server needs the .NET 10 SDK or later, which provides the `dotnet dnx` comma
     "stock-indicators-guidance": {
       "type": "stdio",
       "command": "dotnet",
-      "args": ["dnx", "--yes", "FacioQuo.Stock.Indicators.Guidance"]
+      "args": ["dnx", "--yes", "--verbosity", "quiet", "FacioQuo.Stock.Indicators.Guidance"]
     }
   }
 }
@@ -25,6 +25,7 @@ The server needs the .NET 10 SDK or later, which provides the `dotnet dnx` comma
 
 - **Other MCP clients** take the same command and arguments in their own configuration format. The server reads only the projects below the folder it starts in, so start it in your repository root; a client with a user-level configuration needs a working-folder setting such as `cwd`.
 - **Keep `--yes`.** It lets `dnx` download the tool without a prompt, which an agent's client can't answer.
+- **Keep `--verbosity quiet`.** It keeps `dnx`'s own messages off the server's output, which your client reads as MCP messages only.
 - **Run it through `dotnet`.** `dotnet` is on your `PATH` wherever the SDK is installed; a bare `dnx` command is a script on Windows that some clients can't start.
 
 Restore or build your project before you start your agent, and restart your agent's MCP server after a first restore or a library upgrade: the server reads your version from each project's `obj/project.assets.json` when it starts.
@@ -41,7 +42,7 @@ Visual Studio reads `.mcp.json` beside your solution, with a top-level `servers`
     "stock-indicators-guidance": {
       "type": "stdio",
       "command": "dotnet",
-      "args": ["dnx", "--yes", "FacioQuo.Stock.Indicators.Guidance"]
+      "args": ["dnx", "--yes", "--verbosity", "quiet", "FacioQuo.Stock.Indicators.Guidance"]
     }
   }
 }
@@ -80,7 +81,7 @@ If you need your machine to run only a server version you chose, such as under a
 Name your library version and pass `--no-handoff`:
 
 ```json
-"args": ["dnx", "--yes", "FacioQuo.Stock.Indicators.Guidance@3.2.0", "--no-handoff"]
+"args": ["dnx", "--yes", "--verbosity", "quiet", "FacioQuo.Stock.Indicators.Guidance@3.2.0", "--no-handoff"]
 ```
 
 Without a pin, every start first runs the newest server on NuGet, which then hands off to your version's server. A pin runs only the version you name. Update it with each library upgrade: until it matches the version your project restores, that version's documentation pages are reported missing.

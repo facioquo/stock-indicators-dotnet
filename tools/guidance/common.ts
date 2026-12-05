@@ -94,11 +94,13 @@ export function packagesFolder(folder: string): string {
 
 // The server loads packages only from NuGet's global packages folder, so a check that starts it names the
 // copy's packages folder as that, the way a person whose restore uses another folder sets NUGET_PACKAGES.
+// Signature verification is off, as it is by default on macOS, where dnx then notes that it skips it, so
+// every runner checks that the note stays off stdout.
 export function trusting(
   packages: string,
   env: NodeJS.ProcessEnv = process.env
 ): NodeJS.ProcessEnv {
-  return { ...env, NUGET_PACKAGES: packages };
+  return { ...env, NUGET_PACKAGES: packages, DOTNET_NUGET_SIGNATURE_VERIFICATION: "false" };
 }
 
 // Points a copy at the local feed for the library and the server, and at nuget.org for the rest.
