@@ -4,15 +4,22 @@ namespace Utilities;
 
 /// <summary>
 /// A buffer list or stream hub takes its configuration through its constructor only.
-/// A public or protected <c>init</c> or <c>set</c> accessor on a property that a
-/// constructor parameter sets would let an object initializer overwrite the value
-/// after the constructor validated it and sized state from it.
+/// A public or protected <c>init</c> or <c>set</c> accessor on a configuration
+/// property, or a value derived from one, would let an object initializer overwrite
+/// it after the constructor validated it and sized state from it.
 /// </summary>
 [TestClass]
 public class ConfigurationAccessorsTests
 {
     // VWMA converts with the open pull request that changes VwmaList and VwmaHub (#2472)
     private static readonly HashSet<string> Pending = ["VwmaList", "VwmaHub"];
+
+    // changeable after construction by design, or set only by the base classes
+    private static readonly HashSet<string> Settable = [
+        nameof(BufferList<>.MaxListSize),
+        nameof(BufferList<>.ThrowOnOutOfOrder),
+        nameof(BufferList<>.Name),
+        nameof(SmaHub.Properties)];
 
     private static readonly Type[] ListsAndHubs = typeof(BufferList<>).Assembly
         .GetExportedTypes()
@@ -30,25 +37,19 @@ public class ConfigurationAccessorsTests
     }
 
     [TestMethod]
-    public void ConstructorParameters_OnListsAndHubs_HaveNoPublicSetter()
+    public void Configuration_OnListsAndHubs_HasNoPublicSetter()
     {
         List<string> violations = [];
 
         foreach (Type type in ListsAndHubs.Where(static t => !Pending.Contains(t.Name)))
         {
-            HashSet<string> parameterNames = type
-                .GetConstructors(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
-                .SelectMany(static c => c.GetParameters())
-                .Select(static p => p.Name)
-                .ToHashSet(StringComparer.OrdinalIgnoreCase);
-
             foreach (PropertyInfo property in type.GetProperties(BindingFlags.Instance | BindingFlags.Public))
             {
                 MethodInfo setter = property.SetMethod;
 
                 if (setter is not null
                     && (setter.IsPublic || setter.IsFamily || setter.IsFamilyOrAssembly)
-                    && parameterNames.Contains(property.Name))
+                    && !Settable.Contains(property.Name))
                 {
                     violations.Add($"{type.Name}.{property.Name}");
                 }
