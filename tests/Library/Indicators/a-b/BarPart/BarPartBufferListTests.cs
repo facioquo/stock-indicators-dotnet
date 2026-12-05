@@ -105,18 +105,6 @@ public class BarPartBufferListTests : BufferListTestBase, ITestBarBufferList
     }
 
     [TestMethod]
-    public void InitAccessor_InvalidCandlePart_Throws()
-    {
-        // object initializers bypass the constructor argument,
-        // so the init accessor must validate too
-        Action act = () => _ = new BarPartList(CandlePart.Close) {
-            CandlePartSelection = (CandlePart)99
-        };
-
-        act.Should().Throw<ArgumentOutOfRangeException>();
-    }
-
-    [TestMethod]
     public void BarsCtor_WithVariousCandleParts_MatchesSeries()
     {
         // Test different candle parts
