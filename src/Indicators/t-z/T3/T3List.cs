@@ -41,25 +41,25 @@ public class T3List : BufferList<T3Result>, IIncrementFromChain, IT3
         : this(lookbackPeriods, volumeFactor) => Add(values);
 
     /// <inheritdoc/>
-    public int LookbackPeriods { get; init; }
+    public int LookbackPeriods { get; }
 
     /// <inheritdoc/>
-    public double VolumeFactor { get; init; }
+    public double VolumeFactor { get; }
 
     /// <inheritdoc/>
-    public double K { get; private init; }
+    public double K { get; }
 
     /// <inheritdoc/>
-    public double C1 { get; private init; }
+    public double C1 { get; }
 
     /// <inheritdoc/>
-    public double C2 { get; private init; }
+    public double C2 { get; }
 
     /// <inheritdoc/>
-    public double C3 { get; private init; }
+    public double C3 { get; }
 
     /// <inheritdoc/>
-    public double C4 { get; private init; }
+    public double C4 { get; }
 
     /// <inheritdoc />
     public void Add(DateTime timestamp, double value)

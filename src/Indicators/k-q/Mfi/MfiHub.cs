@@ -24,7 +24,7 @@ public class MfiHub : ChainHub<IBar, MfiResult>, IMfi
     }
 
     /// <inheritdoc/>
-    public int LookbackPeriods { get; init; }
+    public int LookbackPeriods { get; }
 
     /// <inheritdoc/>
     protected override (MfiResult result, int index)

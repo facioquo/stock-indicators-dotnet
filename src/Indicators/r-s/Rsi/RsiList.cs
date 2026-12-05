@@ -36,7 +36,7 @@ public class RsiList : BufferList<RsiResult>, IIncrementFromChain, IRsi
         : this(lookbackPeriods) => Add(values);
 
     /// <inheritdoc />
-    public int LookbackPeriods { get; init; }
+    public int LookbackPeriods { get; }
 
     /// <inheritdoc />
     public void Add(DateTime timestamp, double value)

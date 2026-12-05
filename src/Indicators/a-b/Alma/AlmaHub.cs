@@ -29,13 +29,13 @@ public class AlmaHub
     }
 
     /// <inheritdoc/>
-    public int LookbackPeriods { get; init; }
+    public int LookbackPeriods { get; }
 
     /// <inheritdoc/>
-    public double Offset { get; init; }
+    public double Offset { get; }
 
     /// <inheritdoc/>
-    public double Sigma { get; init; }
+    public double Sigma { get; }
 
     /// <inheritdoc/>
     protected override (AlmaResult result, int index)

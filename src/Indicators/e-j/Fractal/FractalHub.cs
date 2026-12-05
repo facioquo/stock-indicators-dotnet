@@ -42,13 +42,13 @@ public class FractalHub
     }
 
     /// <inheritdoc/>
-    public int LeftSpan { get; init; }
+    public int LeftSpan { get; }
 
     /// <inheritdoc/>
-    public int RightSpan { get; init; }
+    public int RightSpan { get; }
 
     /// <inheritdoc/>
-    public EndType EndType { get; init; }
+    public EndType EndType { get; }
 
     /// <inheritdoc/>
     public override void OnAdd(IBar item, bool notify, int? indexHint)

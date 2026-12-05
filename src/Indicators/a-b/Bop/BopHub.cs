@@ -20,7 +20,7 @@ public class BopHub
     }
 
     /// <inheritdoc/>
-    public int SmoothPeriods { get; init; }
+    public int SmoothPeriods { get; }
 
     /// <inheritdoc/>
     protected override (BopResult result, int index)

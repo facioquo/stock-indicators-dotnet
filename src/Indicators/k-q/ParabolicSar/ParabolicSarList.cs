@@ -56,13 +56,13 @@ public class ParabolicSarList : BufferList<ParabolicSarResult>, IIncrementFromBa
         : this(accelerationStep, maxAccelerationFactor, initialFactor) => Add(bars);
 
     /// <inheritdoc />
-    public double AccelerationStep { get; init; }
+    public double AccelerationStep { get; }
 
     /// <inheritdoc />
-    public double MaxAccelerationFactor { get; init; }
+    public double MaxAccelerationFactor { get; }
 
     /// <inheritdoc />
-    public double InitialFactor { get; init; }
+    public double InitialFactor { get; }
 
     /// <inheritdoc />
     public void Add(IBar bar)

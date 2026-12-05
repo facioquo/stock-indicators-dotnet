@@ -28,7 +28,7 @@ public class EpmaHub
     }
 
     /// <inheritdoc/>
-    public int LookbackPeriods { get; init; }
+    public int LookbackPeriods { get; }
 
     /// <inheritdoc/>
     public override void OnAdd(SlopeResult item, bool notify, int? indexHint)

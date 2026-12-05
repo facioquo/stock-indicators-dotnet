@@ -29,10 +29,10 @@ public class VolatilityStopHub
     }
 
     /// <inheritdoc/>
-    public int LookbackPeriods { get; init; }
+    public int LookbackPeriods { get; }
 
     /// <inheritdoc/>
-    public double Multiplier { get; init; }
+    public double Multiplier { get; }
 
     /// <inheritdoc/>
     protected override (VolatilityStopResult result, int index)

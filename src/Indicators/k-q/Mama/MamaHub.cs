@@ -25,10 +25,10 @@ public class MamaHub
     }
 
     /// <inheritdoc/>
-    public double FastLimit { get; init; }
+    public double FastLimit { get; }
 
     /// <inheritdoc/>
-    public double SlowLimit { get; init; }
+    public double SlowLimit { get; }
 
     /// <inheritdoc/>
     protected override (MamaResult result, int index)

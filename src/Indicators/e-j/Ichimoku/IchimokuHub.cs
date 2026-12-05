@@ -53,19 +53,19 @@ public class IchimokuHub
     }
 
     /// <inheritdoc/>
-    public int TenkanPeriods { get; init; }
+    public int TenkanPeriods { get; }
 
     /// <inheritdoc/>
-    public int KijunPeriods { get; init; }
+    public int KijunPeriods { get; }
 
     /// <inheritdoc/>
-    public int SenkouBPeriods { get; init; }
+    public int SenkouBPeriods { get; }
 
     /// <inheritdoc/>
-    public int SenkouOffset { get; init; }
+    public int SenkouOffset { get; }
 
     /// <inheritdoc/>
-    public int ChikouOffset { get; init; }
+    public int ChikouOffset { get; }
 
     /// <summary>
     /// Adds a bar, then sets this bar's close as the lagging span of the result

@@ -28,10 +28,10 @@ public class DpoHub
     }
 
     /// <inheritdoc/>
-    public int LookbackPeriods { get; init; }
+    public int LookbackPeriods { get; }
 
     /// <inheritdoc/>
-    public int Offset { get; init; }
+    public int Offset { get; }
 
     /// <remarks>
     /// DPO at any position requires an offset number of subsequent values for calculation.

@@ -20,7 +20,7 @@ public class SmmaHub
     }
 
     /// <inheritdoc/>
-    public int LookbackPeriods { get; init; }
+    public int LookbackPeriods { get; }
 
     /// <inheritdoc/>
     protected override (SmmaResult result, int index)

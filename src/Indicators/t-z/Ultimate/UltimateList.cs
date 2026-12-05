@@ -44,13 +44,13 @@ public class UltimateList : BufferList<UltimateResult>, IIncrementFromBar, IUlti
         : this(shortPeriods, middlePeriods, longPeriods) => Add(bars);
 
     /// <inheritdoc />
-    public int ShortPeriods { get; init; }
+    public int ShortPeriods { get; }
 
     /// <inheritdoc />
-    public int MiddlePeriods { get; init; }
+    public int MiddlePeriods { get; }
 
     /// <inheritdoc />
-    public int LongPeriods { get; init; }
+    public int LongPeriods { get; }
 
     /// <inheritdoc />
     public void Add(IBar bar)

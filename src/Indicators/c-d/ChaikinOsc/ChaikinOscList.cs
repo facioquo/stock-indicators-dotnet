@@ -34,10 +34,10 @@ public class ChaikinOscList : BufferList<ChaikinOscResult>, IIncrementFromBar, I
         : this(fastPeriods, slowPeriods) => Add(bars);
 
     /// <inheritdoc />
-    public int FastPeriods { get; init; }
+    public int FastPeriods { get; }
 
     /// <inheritdoc />
-    public int SlowPeriods { get; init; }
+    public int SlowPeriods { get; }
 
     /// <inheritdoc />
     public void Add(IBar bar)
