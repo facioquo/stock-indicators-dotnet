@@ -126,7 +126,7 @@ public static partial class StringOutExtensions
     public static string ToConsole<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] T>(
         this IEnumerable<T> source,
         Func<T, bool> filter,
-        int limitQty = int.MaxValue,
+        int limitQty,
         IDictionary<string, string>? args = null)
         where T : ISeries
     {

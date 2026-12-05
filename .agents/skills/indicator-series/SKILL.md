@@ -68,7 +68,7 @@ These rules hold for every public method and constructor in all three styles:
 2. Adding a parameter to a shipped method keeps the old signature as an overload with required parameters only, which calls the longer one and passes the new parameter's default explicitly. The new parameter goes last on the longer overload, with its default, and only that overload declares optional parameters (`ToStoch`).
 3. A replaced or renamed signature keeps an `[Obsolete]` shim in `src/Obsolete/` until the next major version, and the docs leave it out.
 
-Rule 2 covers only a shorter overload that equals the longer one with a fixed value. An overload that derives the omitted value from other arguments (`ToIchimoku`, `ToParabolicSar`), computes something different (`ToPrs` without `lookbackPeriods`, `ToVwap` without `startDate`), or offers an alternative form (`ToFractal` with `windowSpan`) keeps its own shape. `OptionalParametersTests` names the families allowed more than one overload with optional parameters.
+Rule 2 covers only a shorter overload that equals the longer one with a fixed value. An overload that derives the omitted value from other arguments (`ToIchimoku`, `ToParabolicSar`), computes something different (`ToPrs` without `lookbackPeriods`, `ToVwap` without `startDate`), or offers an alternative form (`ToFractal` with `windowSpan`) keeps its own shape. Optional parameters may sit on more than one overload only when no call can bind to both, such as `windowSpan` beside `leftSpan` and `rightSpan`; `OptionalParametersTests` enforces this.
 
 ## Reference examples
 
