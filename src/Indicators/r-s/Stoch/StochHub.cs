@@ -63,22 +63,22 @@ public class StochHub
     }
 
     /// <inheritdoc />
-    public int LookbackPeriods { get; init; }
+    public int LookbackPeriods { get; }
 
     /// <inheritdoc />
-    public int SignalPeriods { get; init; }
+    public int SignalPeriods { get; }
 
     /// <inheritdoc />
-    public int SmoothPeriods { get; init; }
+    public int SmoothPeriods { get; }
 
     /// <inheritdoc />
-    public double KFactor { get; init; }
+    public double KFactor { get; }
 
     /// <inheritdoc />
-    public double DFactor { get; init; }
+    public double DFactor { get; }
 
     /// <inheritdoc />
-    public MaType MovingAverageType { get; init; }
+    public MaType MovingAverageType { get; }
 
     /// <inheritdoc/>
     protected override (StochResult result, int index)

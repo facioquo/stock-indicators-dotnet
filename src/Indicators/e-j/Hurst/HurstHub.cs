@@ -28,7 +28,7 @@ public class HurstHub
     }
 
     /// <inheritdoc/>
-    public int LookbackPeriods { get; init; }
+    public int LookbackPeriods { get; }
 
     /// <inheritdoc/>
     protected override (HurstResult result, int index)

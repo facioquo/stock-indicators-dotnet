@@ -24,7 +24,7 @@ public class VortexHub
     }
 
     /// <inheritdoc />
-    public int LookbackPeriods { get; init; }
+    public int LookbackPeriods { get; }
 
     /// <inheritdoc/>
     protected override (VortexResult result, int index)

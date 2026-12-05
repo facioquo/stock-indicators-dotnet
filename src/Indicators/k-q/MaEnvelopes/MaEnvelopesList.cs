@@ -71,13 +71,13 @@ public class MaEnvelopesList : BufferList<MaEnvelopeResult>, IIncrementFromChain
         : this(lookbackPeriods, percentOffset, movingAverageType) => Add(values);
 
     /// <inheritdoc />
-    public int LookbackPeriods { get; init; }
+    public int LookbackPeriods { get; }
 
     /// <inheritdoc />
-    public double PercentOffset { get; init; }
+    public double PercentOffset { get; }
 
     /// <inheritdoc />
-    public MaType MovingAverageType { get; init; }
+    public MaType MovingAverageType { get; }
 
     /// <inheritdoc />
     public void Add(DateTime timestamp, double value)

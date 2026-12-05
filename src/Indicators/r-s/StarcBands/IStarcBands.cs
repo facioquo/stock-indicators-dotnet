@@ -8,15 +8,15 @@ public interface IStarcBands
     /// <summary>
     /// Gets the number of periods for the Simple Moving Average (SMA).
     /// </summary>
-    int SmaPeriods { get; init; }
+    int SmaPeriods { get; }
 
     /// <summary>
     /// Gets the multiplier for the Average True Range (ATR).
     /// </summary>
-    double Multiplier { get; init; }
+    double Multiplier { get; }
 
     /// <summary>
     /// Gets the number of periods for the ATR calculation.
     /// </summary>
-    int AtrPeriods { get; init; }
+    int AtrPeriods { get; }
 }

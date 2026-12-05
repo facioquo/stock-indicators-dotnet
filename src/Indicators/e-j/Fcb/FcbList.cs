@@ -38,7 +38,7 @@ public class FcbList : BufferList<FcbResult>, IIncrementFromBar, IFcb
         : this(windowSpan) => Add(bars);
 
     /// <inheritdoc />
-    public int WindowSpan { get; init; }
+    public int WindowSpan { get; }
 
     /// <inheritdoc />
     public void Add(IBar bar)

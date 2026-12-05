@@ -44,7 +44,7 @@ public class EpmaList : BufferList<EpmaResult>, IIncrementFromChain, IEpma
         : this(lookbackPeriods) => Add(values);
 
     /// <inheritdoc />
-    public int LookbackPeriods { get; init; }
+    public int LookbackPeriods { get; }
 
     /// <summary>
     /// Gets the quantity of values held in the internal cache.

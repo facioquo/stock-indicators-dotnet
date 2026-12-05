@@ -23,7 +23,7 @@ public class ForceIndexHub
     }
 
     /// <inheritdoc/>
-    public int LookbackPeriods { get; init; }
+    public int LookbackPeriods { get; }
 
     /// <inheritdoc />
     public override string ToString() => Name;

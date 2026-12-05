@@ -30,16 +30,16 @@ public class ChaikinOscHub
     }
 
     /// <inheritdoc/>
-    public int FastPeriods { get; init; }
+    public int FastPeriods { get; }
 
     /// <inheritdoc/>
-    public int SlowPeriods { get; init; }
+    public int SlowPeriods { get; }
 
     /// <inheritdoc/>
-    public double FastK { get; private init; }
+    public double FastK { get; }
 
     /// <inheritdoc/>
-    public double SlowK { get; private init; }
+    public double SlowK { get; }
 
     /// <inheritdoc/>
     protected override (ChaikinOscResult result, int index)

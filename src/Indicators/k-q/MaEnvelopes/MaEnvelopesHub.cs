@@ -56,13 +56,13 @@ public class MaEnvelopesHub
     }
 
     /// <inheritdoc/>
-    public int LookbackPeriods { get; init; }
+    public int LookbackPeriods { get; }
 
     /// <inheritdoc/>
-    public double PercentOffset { get; init; }
+    public double PercentOffset { get; }
 
     /// <inheritdoc/>
-    public MaType MovingAverageType { get; init; }
+    public MaType MovingAverageType { get; }
 
     /// <summary>
     /// Builds the moving-average hub this hub reads its centerline from.

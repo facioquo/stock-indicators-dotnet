@@ -24,7 +24,7 @@ public class FcbHub
     }
 
     /// <inheritdoc/>
-    public int WindowSpan { get; init; }
+    public int WindowSpan { get; }
 
     /// <inheritdoc/>
     protected override (FcbResult result, int index)

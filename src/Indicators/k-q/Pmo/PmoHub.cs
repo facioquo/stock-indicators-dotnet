@@ -31,13 +31,13 @@ public class PmoHub
     }
 
     /// <inheritdoc/>
-    public int TimePeriods { get; init; }
+    public int TimePeriods { get; }
 
     /// <inheritdoc/>
-    public int SmoothPeriods { get; init; }
+    public int SmoothPeriods { get; }
 
     /// <inheritdoc/>
-    public int SignalPeriods { get; init; }
+    public int SignalPeriods { get; }
     /// <inheritdoc/>
     protected override (PmoResult result, int index)
         ToIndicator(IReusable item, int? indexHint)

@@ -43,13 +43,13 @@ public class StcHub
     }
 
     /// <inheritdoc/>
-    public int CyclePeriods { get; init; }
+    public int CyclePeriods { get; }
 
     /// <inheritdoc/>
-    public int FastPeriods { get; init; }
+    public int FastPeriods { get; }
 
     /// <inheritdoc/>
-    public int SlowPeriods { get; init; }
+    public int SlowPeriods { get; }
 
     /// <inheritdoc/>
     protected override (StcResult result, int index)

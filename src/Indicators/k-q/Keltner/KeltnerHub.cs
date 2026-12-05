@@ -30,16 +30,16 @@ public class KeltnerHub
     }
 
     /// <inheritdoc/>
-    public int EmaPeriods { get; init; }
+    public int EmaPeriods { get; }
 
     /// <inheritdoc/>
-    public double Multiplier { get; init; }
+    public double Multiplier { get; }
 
     /// <inheritdoc/>
-    public int AtrPeriods { get; init; }
+    public int AtrPeriods { get; }
 
     /// <inheritdoc/>
-    public double EmaK { get; private init; }
+    public double EmaK { get; }
 
     /// <inheritdoc/>
     protected override (KeltnerResult result, int index)

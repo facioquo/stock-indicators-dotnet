@@ -34,10 +34,10 @@ public class AwesomeList : BufferList<AwesomeResult>, IIncrementFromChain, IAwes
         : this(fastPeriods, slowPeriods) => Add(values);
 
     /// <inheritdoc />
-    public int FastPeriods { get; init; }
+    public int FastPeriods { get; }
 
     /// <inheritdoc />
-    public int SlowPeriods { get; init; }
+    public int SlowPeriods { get; }
 
     /// <summary>
     /// Adds a new value to the Awesome list.

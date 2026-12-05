@@ -31,7 +31,7 @@ public class AroonList : BufferList<AroonResult>, IIncrementFromBar, IAroon
         : this(lookbackPeriods) => Add(bars);
 
     /// <inheritdoc />
-    public int LookbackPeriods { get; init; }
+    public int LookbackPeriods { get; }
 
     /// <summary>
     /// Adds a new bar to the Aroon list.

@@ -28,13 +28,13 @@ public class StarcBandsHub
     }
 
     /// <inheritdoc/>
-    public int SmaPeriods { get; init; }
+    public int SmaPeriods { get; }
 
     /// <inheritdoc/>
-    public double Multiplier { get; init; }
+    public double Multiplier { get; }
 
     /// <inheritdoc/>
-    public int AtrPeriods { get; init; }
+    public int AtrPeriods { get; }
 
     /// <inheritdoc/>
     protected override (StarcBandsResult result, int index)

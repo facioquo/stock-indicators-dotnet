@@ -41,13 +41,13 @@ public class ParabolicSarHub
     }
 
     /// <inheritdoc/>
-    public double AccelerationStep { get; init; }
+    public double AccelerationStep { get; }
 
     /// <inheritdoc/>
-    public double MaxAccelerationFactor { get; init; }
+    public double MaxAccelerationFactor { get; }
 
     /// <inheritdoc/>
-    public double InitialFactor { get; init; }
+    public double InitialFactor { get; }
 
     /// <inheritdoc/>
     protected override (ParabolicSarResult result, int index)

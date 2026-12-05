@@ -24,7 +24,7 @@ public class ElderRayHub
     }
 
     /// <inheritdoc/>
-    public int LookbackPeriods { get; init; }
+    public int LookbackPeriods { get; }
 
     /// <inheritdoc/>
     protected override (ElderRayResult result, int index)

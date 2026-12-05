@@ -23,7 +23,7 @@ public class StdDevHub
     }
 
     /// <inheritdoc/>
-    public int LookbackPeriods { get; init; }
+    public int LookbackPeriods { get; }
 
     /// <inheritdoc/>
     protected override (StdDevResult result, int index)

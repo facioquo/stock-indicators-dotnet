@@ -49,10 +49,10 @@ public class RollingPivotsHub
     }
 
     /// <inheritdoc/>
-    public int WindowPeriods { get; init; }
+    public int WindowPeriods { get; }
 
     /// <inheritdoc/>
-    public int OffsetPeriods { get; init; }
+    public int OffsetPeriods { get; }
 
     /// <summary>
     /// Gets the deterministic warmup period (WindowPeriods + OffsetPeriods), i.e., the number
@@ -61,7 +61,7 @@ public class RollingPivotsHub
     public int LookbackPeriods => WindowPeriods + OffsetPeriods;
 
     /// <inheritdoc/>
-    public PivotPointType PointType { get; init; }
+    public PivotPointType PointType { get; }
 
     /// <inheritdoc/>
     protected override (RollingPivotsResult result, int index)

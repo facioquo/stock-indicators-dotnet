@@ -25,10 +25,10 @@ public class PivotPointsHub
     }
 
     /// <inheritdoc/>
-    public BarInterval WindowSize { get; init; }
+    public BarInterval WindowSize { get; }
 
     /// <inheritdoc/>
-    public PivotPointType PointType { get; init; }
+    public PivotPointType PointType { get; }
 
     /// <inheritdoc/>
     protected override (PivotPointsResult result, int index)

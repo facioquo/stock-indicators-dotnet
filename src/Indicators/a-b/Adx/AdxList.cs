@@ -36,7 +36,7 @@ public class AdxList : BufferList<AdxResult>, IIncrementFromBar, IAdx
         : this(lookbackPeriods) => Add(bars);
 
     /// <inheritdoc />
-    public int LookbackPeriods { get; private init; }
+    public int LookbackPeriods { get; }
 
     /// <inheritdoc />
     public void Add(IBar bar)

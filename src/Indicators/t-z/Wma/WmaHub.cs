@@ -21,7 +21,7 @@ public class WmaHub
     }
 
     /// <inheritdoc/>
-    public int LookbackPeriods { get; init; }
+    public int LookbackPeriods { get; }
 
 
     /// <inheritdoc />

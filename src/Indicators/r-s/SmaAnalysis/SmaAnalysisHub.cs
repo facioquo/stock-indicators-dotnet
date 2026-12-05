@@ -23,7 +23,7 @@ public class SmaAnalysisHub
     }
 
     /// <inheritdoc/>
-    public int LookbackPeriods { get; init; }
+    public int LookbackPeriods { get; }
     /// <inheritdoc/>
     protected override (SmaAnalysisResult result, int index)
         ToIndicator(IReusable item, int? indexHint)

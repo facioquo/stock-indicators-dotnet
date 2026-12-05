@@ -47,13 +47,13 @@ public class AtrStopList : BufferList<AtrStopResult>, IIncrementFromBar, IAtrSto
         : this(lookbackPeriods, multiplier, endType) => Add(bars);
 
     /// <inheritdoc/>
-    public int LookbackPeriods { get; init; }
+    public int LookbackPeriods { get; }
 
     /// <inheritdoc/>
-    public double Multiplier { get; init; }
+    public double Multiplier { get; }
 
     /// <inheritdoc/>
-    public EndType EndType { get; init; }
+    public EndType EndType { get; }
 
     /// <summary>
     /// Adds a new bar to the AtrStop list.

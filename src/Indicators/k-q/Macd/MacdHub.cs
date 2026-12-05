@@ -32,22 +32,22 @@ public class MacdHub
     }
 
     /// <inheritdoc/>
-    public int FastPeriods { get; init; }
+    public int FastPeriods { get; }
 
     /// <inheritdoc/>
-    public int SlowPeriods { get; init; }
+    public int SlowPeriods { get; }
 
     /// <inheritdoc/>
-    public int SignalPeriods { get; init; }
+    public int SignalPeriods { get; }
 
     /// <inheritdoc/>
-    public double FastK { get; private init; }
+    public double FastK { get; }
 
     /// <inheritdoc/>
-    public double SlowK { get; private init; }
+    public double SlowK { get; }
 
     /// <inheritdoc/>
-    public double SignalK { get; private init; }
+    public double SignalK { get; }
     /// <inheritdoc/>
     protected override (MacdResult result, int index)
         ToIndicator(IReusable item, int? indexHint)

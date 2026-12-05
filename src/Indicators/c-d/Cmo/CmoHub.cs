@@ -23,7 +23,7 @@ public class CmoHub
     }
 
     /// <inheritdoc/>
-    public int LookbackPeriods { get; init; }
+    public int LookbackPeriods { get; }
 
     /// <inheritdoc/>
     protected override (CmoResult result, int index)

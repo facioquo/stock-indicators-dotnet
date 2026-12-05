@@ -22,10 +22,10 @@ public class EmaHub
     }
 
     /// <inheritdoc/>
-    public int LookbackPeriods { get; init; }
+    public int LookbackPeriods { get; }
 
     /// <inheritdoc/>
-    public double K { get; private init; }
+    public double K { get; }
 
     /// <inheritdoc/>
     protected override (EmaResult result, int index)
