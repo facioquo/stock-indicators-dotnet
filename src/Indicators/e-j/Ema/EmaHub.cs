@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace FacioQuo.Stock.Indicators;
 
 /// <summary>
@@ -6,8 +8,6 @@ namespace FacioQuo.Stock.Indicators;
 public class EmaHub
     : ChainHub<IReusable, EmaResult>, IEma
 {
-    private const byte SnapshotStateVersion = 1;
-
     internal EmaHub(
         IChainProvider<IReusable> provider,
         int lookbackPeriods) : base(provider)
@@ -59,12 +59,11 @@ public class EmaHub
 
     // each EMA reads only the prior cached result, so the cache is the whole state
     /// <inheritdoc/>
-    private protected override byte[]? CaptureSnapshotState()
-        => SnapshotCodec.Write(SnapshotStateVersion, static _ => { });
+    private protected override SnapshotStateKind SnapshotState => SnapshotStateKind.Derived;
 
     /// <inheritdoc/>
-    private protected override void RestoreSnapshotState(ReadOnlySpan<byte> state)
-        => SnapshotCodec.Read(state, SnapshotStateVersion, static _ => { });
+    private protected override string SnapshotIdentity
+        => string.Create(CultureInfo.InvariantCulture, $"EMA({LookbackPeriods})");
 }
 
 public static partial class Ema

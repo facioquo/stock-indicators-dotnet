@@ -11,6 +11,7 @@
     <!-- CA1303: Do not pass literals as localized parameters (tests use hardcoded strings) -->
     <!-- CS1591: Missing XML documentation comments (not required for tests) -->
     <!-- CA1707: Identifiers should not contain underscores (allow underscores in test method names, see tests/AGENTS.md) -->
-    <NoWarn>$(NoWarn);CA1303;CS1591;CA1707</NoWarn>
+    <!-- FQSI0001: the stream hub snapshot members are experimental; the tests exercise them on purpose -->
+    <NoWarn>$(NoWarn);CA1303;CS1591;CA1707;FQSI0001</NoWarn>
   </PropertyGroup>
 </Project>

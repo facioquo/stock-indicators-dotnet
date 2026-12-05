@@ -1,12 +1,17 @@
-using System.Text.Json;
+using Test.Tools;
 
 namespace Behavioral;
 
 [TestClass]
 public class WarmStartTests : TestBase
 {
+    // a snapshot persisted as text, as a caller might keep it in a database or a file
+    private static string Persist(byte[] snapshot) => Convert.ToBase64String(snapshot);
+
+    private static byte[] Load(string stored) => Convert.FromBase64String(stored);
+
     [TestMethod]
-    public void PersistedSnapshots_ResumeBitExact()
+    public void RestoreSnapshot_PersistedChain_ResumesWithSeriesParity()
     {
         IReadOnlyList<Bar> bars = Bars.Take(200).ToList();
 
@@ -15,41 +20,76 @@ public class WarmStartTests : TestBase
         RsiHub sourceRsi = source.ToRsiHub(14);
         source.Add(bars.Take(120).ToList());
 
-        string barJson = JsonSerializer.Serialize(source.CaptureSnapshot());
-        string emaJson = JsonSerializer.Serialize(sourceEma.CaptureSnapshot());
-        string rsiJson = JsonSerializer.Serialize(sourceRsi.CaptureSnapshot());
-
-        // bars are stored as IBar, so read them back as a concrete bar type
-        HubSnapshot<Bar> barSnapshot = JsonSerializer.Deserialize<HubSnapshot<Bar>>(barJson);
+        string barStored = Persist(source.CaptureSnapshot());
+        string emaStored = Persist(sourceEma.CaptureSnapshot());
+        string rsiStored = Persist(sourceRsi.CaptureSnapshot());
 
         BarHub barHub = new();
         EmaHub ema = barHub.ToEmaHub(20);
         RsiHub rsi = barHub.ToRsiHub(14);
 
         // restore from the root hub outward
-        barHub.RestoreSnapshot(new HubSnapshot<IBar>(
-            barSnapshot.FormatVersion,
-            barSnapshot.HubName,
-            barSnapshot.PrunedThrough,
-            barSnapshot.Results,
-            barSnapshot.State));
-        ema.RestoreSnapshot(JsonSerializer.Deserialize<HubSnapshot<EmaResult>>(emaJson));
-        rsi.RestoreSnapshot(JsonSerializer.Deserialize<HubSnapshot<RsiResult>>(rsiJson));
+        barHub.RestoreSnapshot(Load(barStored));
+        ema.RestoreSnapshot(Load(emaStored));
+        rsi.RestoreSnapshot(Load(rsiStored));
 
         barHub.Add(bars.Skip(120).ToList());
 
-        ema.Results.Should().Equal(bars.ToEma(20));
-        rsi.Results.Should().Equal(bars.ToRsi(14));
+        ema.Results.IsExactly(bars.ToEma(20));
+        rsi.Results.IsExactly(bars.ToRsi(14));
     }
 
     [TestMethod]
-    public void UnsupportedHub_Throws()
+    public void RestoreSnapshot_PersistedWithOtherFormatVersion_ThrowsInvalidDataException()
+    {
+        BarHub source = new();
+        EmaHub sourceEma = source.ToEmaHub(20);
+        source.Add(Bars.Take(60).ToList());
+
+        // the format version is the byte after the four-byte magic
+        byte[] snapshot = sourceEma.CaptureSnapshot();
+        snapshot[4]++;
+        string stored = Persist(snapshot);
+
+        BarHub barHub = new();
+        EmaHub ema = barHub.ToEmaHub(20);
+        barHub.Add(Bars.Take(60).ToList());
+        EmaResult[] before = [.. ema.Results];
+
+        Action restore = () => ema.RestoreSnapshot(Load(stored));
+
+        restore.Should().ThrowExactly<InvalidDataException>();
+        ema.Results.Should().Equal(before);
+    }
+
+    [TestMethod]
+    public void RestoreSnapshot_IntoDifferentlyChainedHub_ThrowsInvalidDataException()
+    {
+        BarHub source = new();
+        EmaHub sourceEma = source.ToEmaHub(20);
+        source.Add(Bars.Take(60).ToList());
+        string stored = Persist(sourceEma.CaptureSnapshot());
+
+        // EMA(20) of RSI(14) caches a result for every bar, as EMA(20) of the closes does
+        BarHub barHub = new();
+        EmaHub ema = barHub.ToRsiHub(14).ToEmaHub(20);
+        barHub.Add(Bars.Take(60).ToList());
+
+        Action restore = () => ema.RestoreSnapshot(Load(stored));
+
+        restore.Should().ThrowExactly<InvalidDataException>();
+    }
+
+    [TestMethod]
+    public void CaptureSnapshot_UnsupportedHub_ThrowsNotSupportedException()
     {
         BarHub barHub = new();
-        SmaHub sma = barHub.ToSmaHub(20);
+        WmaHub wma = barHub.ToWmaHub(20);
         barHub.Add(Bars.Take(50).ToList());
 
-        Action capture = () => sma.CaptureSnapshot();
+        wma.SupportsSnapshots.Should().BeFalse();
+
+        Action capture = () => wma.CaptureSnapshot();
 
         capture.Should().ThrowExactly<NotSupportedException>();
     }

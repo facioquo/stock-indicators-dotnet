@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace FacioQuo.Stock.Indicators;
 
 /// <summary>
@@ -96,7 +98,14 @@ public class ParabolicSarHub
     }
 
     /// <inheritdoc/>
-    private protected override byte[]? CaptureSnapshotState()
+    private protected override SnapshotStateKind SnapshotState => SnapshotStateKind.Encoded;
+
+    /// <inheritdoc/>
+    private protected override string SnapshotIdentity
+        => string.Create(CultureInfo.InvariantCulture, $"PSAR({AccelerationStep},{MaxAccelerationFactor},{InitialFactor})");
+
+    /// <inheritdoc/>
+    private protected override byte[] CaptureSnapshotState()
         => SnapshotCodec.Write(SnapshotStateVersion, w => {
             WriteState(w, _state.Capture());
 

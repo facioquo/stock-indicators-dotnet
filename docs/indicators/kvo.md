@@ -105,6 +105,7 @@ IReadOnlyList<KvoResult> results = observer.Results;
 - `observer.Results` holds the results, one for each bar in the `BarHub` cache, in timestamp order.
 - Results update as bars arrive, including bars that arrive late or are revised.
 - The cache keeps up to 100,000 results by default; set `maxCacheSize` on the `BarHub` to keep fewer.
+- The hub supports [warm start](/guide/styles/stream/warm-start): `CaptureSnapshot()` saves its state, and `RestoreSnapshot()` resumes from it after a restart.
 - The first `L+1` periods will have `null` values since there's not enough data to calculate.
 :::
 

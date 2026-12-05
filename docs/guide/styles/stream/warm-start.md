@@ -5,20 +5,44 @@ description: Capture a stream hub's state, persist it, and resume streaming late
 
 # Warm start
 
-A restarted process normally rebuilds each hub by adding the full bar history again. A snapshot holds what a hub needs to resume instead: its results, its internal state, and how far it has pruned. Capture snapshots before you stop, restore them into new hubs, and keep adding live bars. The results match a chain that never stopped. For the basics, start with [Stream hubs](/guide/styles/stream).
+A restarted process normally rebuilds each hub by adding the full bar history again. A snapshot holds what a hub needs to resume instead: its results, its internal state, how far it has pruned, and what it was computed from. Capture snapshots before you stop, restore them into new hubs, and keep adding live bars. The results match a chain that never stopped. For the basics, start with [Stream hubs](/guide/styles/stream).
 
-::: warning Preview coverage
-Only some hubs support snapshots so far: `BarHub`, `AdxHub`, `EmaHub`, `KvoHub`, `ParabolicSarHub`, `RsiHub`, and `SuperTrendHub`. Every other hub throws `NotSupportedException` from `CaptureSnapshot()` and `RestoreSnapshot()`; rebuild those from history as before.
+::: warning Experimental
+`SupportsSnapshots`, `CaptureSnapshot()`, and `RestoreSnapshot()` are experimental, so their shape can still change within version 3. Using them reports diagnostic `FQSI0001`; suppress it in the project that calls them:
+
+```xml
+<PropertyGroup>
+  <NoWarn>$(NoWarn);FQSI0001</NoWarn>
+</PropertyGroup>
+```
+
 :::
 
-## Capture and restore
+## Check support
+
+Not every hub supports snapshots. Check `SupportsSnapshots` before capturing: on a hub that returns `false`, `CaptureSnapshot()` and `RestoreSnapshot()` throw `NotSupportedException`, and the hub is rebuilt from history as before. Each indicator page says whether its hub supports warm start.
+
+## Capture before stopping
 
 ```csharp
-// before stopping
-HubSnapshot<IBar> barSnapshot = barHub.CaptureSnapshot();
-HubSnapshot<EmaResult> emaSnapshot = emaHub.CaptureSnapshot();
+byte[] barSnapshot = barHub.CaptureSnapshot();
+byte[] emaSnapshot = emaHub.CaptureSnapshot();
+```
 
-// after restarting: build the same chain, then restore from the root hub outward
+::: warning Capture the whole chain at one point
+Every snapshot in a chain must describe the same bars, so nothing may change the chain between the first capture and the last:
+
+- Stop the producers, then dispose the hub's `StreamFeed`, which applies the bars still in its queue. A bar written to a feed but not yet applied is in no snapshot.
+- Capture each hub in the chain, one after another, with no bar added, revised, or removed in between.
+- Resume your source after the newest bar the snapshots hold, so no bar is lost or added twice.
+
+:::
+
+## Restore after restarting
+
+Build the same chain, then restore each hub:
+
+```csharp
 BarHub barHub = new();
 EmaHub emaHub = barHub.ToEmaHub(20);
 
@@ -29,46 +53,44 @@ emaHub.RestoreSnapshot(emaSnapshot);
 barHub.Add(liveBar);
 ```
 
-`CaptureSnapshot()` copies the hub under its lock, so the snapshot does not change as the hub keeps running. Capture every hub in the chain between the same two `Add` calls, so they describe the same bars.
+::: warning Restore from the root hub outward
+Restore the `BarHub` first, then each hub subscribed to it, then theirs. A subscribed hub checks that its results line up with its provider's bars, one for one, and throws `InvalidDataException` when they do not.
+:::
 
 ## Restore rules
 
-- **Root hub first.** Restore the `BarHub`, then each hub subscribed to it, then theirs. A subscribed hub checks that its results line up with its provider's bars and throws `InvalidDataException` when they do not.
-- **Same hub, same settings.** A snapshot restores only into a hub with the same name, such as `EMA(20)`. A snapshot from `EMA(20)` into `EMA(50)` throws `InvalidDataException`.
+- **Same hub, same settings, same chain.** A snapshot is bound to the hub's parameters and to the hubs it is chained after. A snapshot from `EMA(20)` of the bars restores neither into `EMA(50)` nor into an `EMA(20)` chained after `RSI(14)`; both throw `InvalidDataException`.
 - **Fresh hubs.** Restore into newly created hubs. A hub that already pruned further than the snapshot keeps its own later boundary and refuses bars the snapshot's hub accepted.
 - **Subscribers are not notified.** A restore replaces the hub's cache silently. A subscribed hub that does not support snapshots keeps its old results; call its `Rebuild()` after its provider is restored.
+- **Custom bar types come back as `Bar`.** A `BarHub` snapshot stores each bar as the built-in `Bar`, with the same timestamp and prices.
+- **A rejected snapshot changes nothing.** The hub keeps the cache and state it had.
 
 ## Persist a snapshot
 
-`HubSnapshot<T>` is a record, so `System.Text.Json` can save and load it. Treat its `State` as opaque bytes.
+A snapshot is a byte array in a format the library owns. Store it as it is, and pass it back unchanged:
 
 ```csharp
-string json = JsonSerializer.Serialize(emaHub.CaptureSnapshot());
-
-// later
-HubSnapshot<EmaResult> emaSnapshot = JsonSerializer.Deserialize<HubSnapshot<EmaResult>>(json);
-emaHub.RestoreSnapshot(emaSnapshot);
+File.WriteAllBytes("ema.snapshot", emaHub.CaptureSnapshot());
 ```
 
-A `BarHub` snapshot holds its bars as `IBar`, which a serializer cannot create. Load it as a concrete bar type, then rewrap it:
-
 ```csharp
-HubSnapshot<Bar> saved = JsonSerializer.Deserialize<HubSnapshot<Bar>>(json);
-
-barHub.RestoreSnapshot(new HubSnapshot<IBar>(
-    saved.FormatVersion, saved.HubName, saved.PrunedThrough, saved.Results, saved.State));
+emaHub.RestoreSnapshot(File.ReadAllBytes("ema.snapshot"));
 ```
 
 ## Compatibility
 
-A snapshot carries two versions: `FormatVersion` for the snapshot itself, and a version inside each hub's `State`. A library update may change either one when a hub's internal state changes.
+A snapshot is a versioned format, and it changes only with a new version.
 
-- A restore rejects any version it does not support, by throwing `InvalidDataException`, and leaves the hub as it was.
+- A restore throws `InvalidDataException` for any version it does not support, and for a snapshot taken from a hub with other parameters, after other hubs, or with results of another shape.
 - A restore never converts an older snapshot to a newer version.
+- A snapshot is a cache, not an archive. Keep the source bars you need to rebuild.
 
-Keep the source bars you need to rebuild, and treat a rejected snapshot as a cold start: add the history again, as you would without one.
+::: tip When a snapshot is rejected
+Treat it as a cold start: build the chain and add the history again, as you would without a snapshot.
+:::
 
 ## See also
 
 - [Stream hubs](/guide/styles/stream) for the basics
+- [Threading and live feeds](/guide/styles/stream/threading) for feeds and disposing them
 - [Corrections and memory](/guide/styles/stream/corrections) for cache sizing, pruning, and `Rebuild()`
