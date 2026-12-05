@@ -52,6 +52,22 @@ public class DpoHubTests : StreamHubTestBase, ITestChainObserver, ITestChainProv
     }
 
     [TestMethod]
+    [DataRow(1)]
+    [DataRow(2)]
+    [DataRow(3)]
+    public void ShortLookback_AddedLive_MatchesSeriesExactly(int periods)
+    {
+        BarHub barHub = new();
+        DpoHub observer = barHub.ToDpoHub(periods);
+
+        for (int n = 1; n <= 30; n++)
+        {
+            barHub.Add(Bars[n - 1]);
+            observer.Results.IsExactly(Bars.Take(n).ToList().ToDpo(periods));
+        }
+    }
+
+    [TestMethod]
     public void WithCachePruning_MatchesSeriesExactly()
     {
         const int maxCacheSize = 50;

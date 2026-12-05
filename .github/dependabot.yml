@@ -17,7 +17,7 @@ updates:
       include: scope
 
   - package-ecosystem: npm
-    directory: /docs
+    directory: /
     schedule:
       interval: monthly
     cooldown:

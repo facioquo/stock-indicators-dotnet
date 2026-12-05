@@ -17,6 +17,38 @@ public static partial class RocWb
             static i => i + 101);
 
     /// <summary>
+    /// Advances the ROC EMA and RMS deviation by one period. Both windows
+    /// hold NaN ROC values too, so a NaN gap gives NaN until it clears and
+    /// the EMA then re-initializes as an SMA, as in the static series.
+    /// </summary>
+    /// <param name="emaBuffer">Rolling window of the latest ROC values.</param>
+    /// <param name="sqBuffer">Rolling window of the latest squared ROC values.</param>
+    /// <param name="prevEma">Prior ROC EMA, or NaN at the start or after a gap; updated.</param>
+    /// <param name="roc">ROC value for this period, or NaN.</param>
+    /// <param name="k">EMA smoothing factor.</param>
+    /// <param name="emaPeriods">Quantity of periods for EMA smoothing.</param>
+    /// <param name="stdDevPeriods">Quantity of periods for the deviation bands.</param>
+    /// <returns>The ROC EMA and the RMS deviation, each NaN while incalculable.</returns>
+    internal static (double rocEma, double rocDev) Increment(
+        Queue<double> emaBuffer,
+        Queue<double> sqBuffer,
+        ref double prevEma,
+        double roc,
+        double k,
+        int emaPeriods,
+        int stdDevPeriods)
+    {
+        emaBuffer.Update(emaPeriods, roc);
+        sqBuffer.Update(stdDevPeriods, roc * roc);
+
+        prevEma = double.IsNaN(prevEma)
+            ? emaBuffer.Average(emaPeriods)
+            : Ema.Increment(k, prevEma, roc);
+
+        return (prevEma, Math.Sqrt(sqBuffer.Average(stdDevPeriods)));
+    }
+
+    /// <summary>
     /// Validates the parameters for RocWb calculations.
     /// </summary>
     /// <param name="lookbackPeriods">Quantity of periods in lookback window.</param>

@@ -19,7 +19,6 @@ public class TemaHub
         K = 2d / (lookbackPeriods + 1);
         Name = $"TEMA({lookbackPeriods})";
 
-        // Validate cache size for warmup requirements
         ValidateCacheSize(lookbackPeriods * 3, Name);
 
         Reinitialize();
@@ -37,26 +36,24 @@ public class TemaHub
         ArgumentNullException.ThrowIfNull(item);
         int i = indexHint ?? ProviderCache.IndexOf(item, true);
 
-        // if out-of-order change (insertion/deletion before current index) occurred
-        // invalidate state and backfill from previous cached EMA layers
-        if (i > 0 && Cache.Count > i && Cache[i - 1].Tema is not null && (double.IsNaN(lastEma1) || Cache[i - 1].Ema1 != lastEma1))
+        double tema = double.NaN;
+
+        if (i >= LookbackPeriods - 1)
         {
-            lastEma1 = Cache[i - 1].Ema1;
-            lastEma2 = Cache[i - 1].Ema2;
-            lastEma3 = Cache[i - 1].Ema3;
+            // re/initialize as SMA after warmup or a NaN gap
+            if (double.IsNaN(lastEma3))
+            {
+                lastEma1 = lastEma2 = lastEma3 = Sma.Increment(ProviderCache, LookbackPeriods, i);
+            }
+            else
+            {
+                lastEma1 = Ema.Increment(K, lastEma1, item.Value);
+                lastEma2 = Ema.Increment(K, lastEma2, lastEma1);
+                lastEma3 = Ema.Increment(K, lastEma3, lastEma2);
+            }
+
+            tema = Tema.Calculate(lastEma1, lastEma2, lastEma3);
         }
-
-        double tema = i >= LookbackPeriods - 1
-            ? i > 0 && Cache[i - 1].Tema is not null
-
-                // normal
-                ? CalculateIncrement(item.Value)
-
-                // re/initialize as SMA
-                : InitializeTema(i)
-
-            // warmup periods are never calculable
-            : double.NaN;
 
         TemaResult r = new(
             Timestamp: item.Timestamp,
@@ -72,7 +69,7 @@ public class TemaHub
     /// <inheritdoc/>
     protected override void RollbackState(int restoreIndex)
     {
-        if (restoreIndex >= LookbackPeriods)
+        if (restoreIndex >= 0)
         {
             TemaResult prior = Cache[restoreIndex];
             lastEma1 = prior.Ema1;
@@ -83,26 +80,6 @@ public class TemaHub
         {
             lastEma1 = lastEma2 = lastEma3 = double.NaN;
         }
-    }
-
-    private double InitializeTema(int index)
-    {
-        double sum = 0;
-        for (int p = index - LookbackPeriods + 1; p <= index; p++)
-        {
-            sum += ProviderCache[p].Value;
-        }
-
-        lastEma1 = lastEma2 = lastEma3 = sum / LookbackPeriods;
-        return (3 * lastEma1) - (3 * lastEma2) + lastEma3;
-    }
-
-    private double CalculateIncrement(double value)
-    {
-        lastEma1 = Ema.Increment(K, lastEma1, value);
-        lastEma2 = Ema.Increment(K, lastEma2, lastEma1);
-        lastEma3 = Ema.Increment(K, lastEma3, lastEma2);
-        return (3 * lastEma1) - (3 * lastEma2) + lastEma3;
     }
 }
 

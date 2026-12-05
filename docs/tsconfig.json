@@ -1,16 +1,7 @@
 {
+  "extends": "../tsconfig.base.json",
   "compilerOptions": {
-    "module": "ESNext",
-    "moduleResolution": "bundler",
-    "allowImportingTsExtensions": true,
-    "noEmit": true,
-    "target": "ESNext",
     "jsx": "preserve",
-    "strict": true,
-    "sourceMap": true,
-    "resolveJsonModule": true,
-    "esModuleInterop": true,
-    "skipLibCheck": true,
     "lib": ["ESNext", "DOM", "DOM.Iterable"],
     "types": ["vitepress/client", "node"],
     "paths": {
@@ -18,15 +9,14 @@
     }
   },
   "include": [
+    "*.ts",
     ".vitepress/**/*.ts",
     ".vitepress/**/*.mts",
     ".vitepress/**/*.vue",
     "examples/**/*.ts",
-    "examples/**/*.vue"
+    "examples/**/*.vue",
+    "functions/**/*.ts",
+    "tests/**/*.ts"
   ],
-  "exclude": [
-    "node_modules",
-    ".vitepress/dist",
-    ".vitepress/cache"
-  ]
+  "exclude": [".vitepress/cache", ".vitepress/dist"]
 }

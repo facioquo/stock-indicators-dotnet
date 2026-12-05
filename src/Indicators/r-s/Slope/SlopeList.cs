@@ -3,27 +3,9 @@ namespace FacioQuo.Stock.Indicators;
 /// <summary>
 /// Slope and linear regression from incremental reusable values.
 /// </summary>
-/// <remarks>
-/// Performance optimizations:
-/// - Pre-calculates sumSqX constant (variance of sequential X values)
-/// - Calculates sumX mathematically instead of iterating
-/// - Minimizes Line value updates to only necessary items
-/// <para>
-/// Two-pass deviation form (avgY pass, then sumSqY/sumSqXy pass) is retained because
-/// the textbook running-sums identity <c>sumSqY = Σy² − (Σy)²/n</c> cancels
-/// catastrophically when <c>Yi ≈ avgY</c>, producing ULP-level drift against the
-/// Series oracle and failing the BufferList <c>IsExactly</c> bit-equality contract.
-/// Numerically-stable O(1) sliding-window variants (Welford/Pébay) were not evaluated.
-/// </para>
-/// </remarks>
 public class SlopeList : BufferList<SlopeResult>, IIncrementFromChain, ISlope
 {
     private readonly Queue<double> _buffer;
-    private readonly int lookbackPeriods;
-
-    // Pre-calculated constant for X variance (sequential integers).
-    // Formula: n*(n²-1)/12 where n = lookbackPeriods
-    private readonly double sumSqXConstant;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="SlopeList"/> class.
@@ -33,14 +15,8 @@ public class SlopeList : BufferList<SlopeResult>, IIncrementFromChain, ISlope
     public SlopeList(int lookbackPeriods)
     {
         Slope.Validate(lookbackPeriods);
-        this.lookbackPeriods = lookbackPeriods;
         LookbackPeriods = lookbackPeriods;
         _buffer = new Queue<double>(lookbackPeriods);
-
-        // Pre-calculate constant sumSqX for sequential X values
-        // When X values are [x, x+1, ..., x+n-1], avgX = x + (n-1)/2
-        // Sum of (Xi - avgX)^2 = n*(n^2 - 1)/12
-        sumSqXConstant = lookbackPeriods * ((lookbackPeriods * lookbackPeriods) - 1) / 12.0;
 
         Name = $"SLOPE({lookbackPeriods})";
     }
@@ -62,84 +38,26 @@ public class SlopeList : BufferList<SlopeResult>, IIncrementFromChain, ISlope
     /// <inheritdoc />
     public void Add(DateTime timestamp, double value)
     {
-        // Update the rolling buffer
-        _buffer.Update(lookbackPeriods, value);
+        _buffer.Update(LookbackPeriods, value);
 
-        // During initialization period
-        if (_buffer.Count < lookbackPeriods)
+        if (_buffer.Count < LookbackPeriods)
         {
             AddInternal(new SlopeResult(timestamp));
             return;
         }
 
-        // The current global index (0-based, but we use 1-based for X values)
-        int currentIndex = TotalCount;
+        (double slope, double intercept, double stdDev, double rSquared)
+            = Slope.Increment(_buffer, LookbackPeriods, TotalCount);
 
-        // Optimization: Calculate X values mathematically (sequential integers)
-        // X values are: (currentIndex - lookbackPeriods + 2) to (currentIndex + 1)
-        // For sequential X = [a, a+1, ..., a+n-1]:
-        // - sumX = n*a + n*(n-1)/2
-        // - avgX = a + (n-1)/2
-        double firstX = currentIndex - lookbackPeriods + 2d;
-        double sumX = (lookbackPeriods * firstX) + (lookbackPeriods * (lookbackPeriods - 1) / 2.0);
-        double avgX = sumX / lookbackPeriods;
-
-        // Calculate sums for least squares method
-        // Two passes required: 1) get avgY, 2) calculate deviations
-
-        // First pass: calculate avgY
-        double sumY = 0;
-        foreach (double bufferValue in _buffer)
-        {
-            sumY += bufferValue;
-        }
-
-        double avgY = sumY / _buffer.Count;
-
-        // Second pass: calculate deviations and their products
-        double sumSqY = 0;
-        double sumSqXy = 0;
-        int relativeIndex = 0;
-        foreach (double bufferValue in _buffer)
-        {
-            double xValue = firstX + relativeIndex;
-            double devX = xValue - avgX;
-            double devY = bufferValue - avgY;
-
-            sumSqY += devY * devY;
-            sumSqXy += devX * devY;
-            relativeIndex++;
-        }
-
-        // Use pre-calculated constant for sumSqX
-        double? slope = (sumSqXy / sumSqXConstant).NaN2Null();
-        double? intercept = (avgY - (slope * avgX)).NaN2Null();
-
-        // Calculate Standard deviation and R-squared
-        double stdDevX = Math.Sqrt(sumSqXConstant / lookbackPeriods);
-        double stdDevY = Math.Sqrt(sumSqY / lookbackPeriods);
-
-        double? rSquared = null;
-
-        if (stdDevX * stdDevY != 0)
-        {
-            double arrr = sumSqXy / (stdDevX * stdDevY) / lookbackPeriods;
-            rSquared = (arrr * arrr).NaN2Null();
-        }
-
-        // Write result (Line will be calculated after we have the current slope)
-        SlopeResult result = new(
+        AddInternal(new SlopeResult(
             Timestamp: timestamp,
-            Slope: slope,
-            Intercept: intercept,
-            StdDev: stdDevY.NaN2Null(),
-            RSquared: rSquared,
-            Line: null);
+            Slope: slope.NaN2Null(),
+            Intercept: intercept.NaN2Null(),
+            StdDev: stdDev.NaN2Null(),
+            RSquared: rSquared.NaN2Null(),
+            Line: null));
 
-        AddInternal(result);
-
-        // Update Line values for the last lookbackPeriods results
-        // This is legitimate historical repaint matching Series behavior
+        // repaint the line over the window, as the static series does for its last window
         UpdateLineValues();
     }
 
@@ -157,7 +75,7 @@ public class SlopeList : BufferList<SlopeResult>, IIncrementFromChain, ISlope
 
         for (int i = 0; i < values.Count; i++)
         {
-            Add(values[i].Timestamp, values[i].Value);
+            Add(values[i]);
         }
     }
 
@@ -169,48 +87,26 @@ public class SlopeList : BufferList<SlopeResult>, IIncrementFromChain, ISlope
     }
 
     /// <summary>
-    /// Updates Line values for the last lookbackPeriods results using the most recent slope/intercept.
-    /// This is legitimate historical repaint behavior matching the Series implementation.
-    /// Optimized: Only updates the necessary items to minimize overhead.
+    /// Updates Line values for the last LookbackPeriods results using the most recent slope/intercept.
     /// </summary>
     private void UpdateLineValues()
     {
         // positions count pruned results, so the window does not depend on MaxListSize
         int total = TotalCount;
+        SlopeResult last = this[^1];
 
-        // Only update if we have enough results
-        if (total < lookbackPeriods)
+        // the value that just left the window loses its line, unless it was pruned
+        int exited = total - LookbackPeriods - 1 - PrunedCount;
+        if (exited >= 0 && this[exited].Line is not null)
         {
-            return;
+            UpdateInternal(exited, this[exited] with { Line = null });
         }
 
-        // Get the most recent result (just added) which has the current slope/intercept
-        SlopeResult lastResult = this[^1];
-
-        // Only nullify the one item that just fell out of the window, if it was not pruned
-        int itemToNullify = total - lookbackPeriods - 1 - PrunedCount;
-        if (itemToNullify >= 0)
+        for (int p = Math.Max(0, total - LookbackPeriods - PrunedCount); p < Count; p++)
         {
-            SlopeResult existing = this[itemToNullify];
-            if (existing.Line is not null)
-            {
-                SlopeResult updated = existing with { Line = null };
-                UpdateInternal(itemToNullify, updated);
-            }
-        }
-
-        // Update Line values for the retained results in the last lookbackPeriods,
-        // using global indices (globalIndex + 1) like the series implementation
-        int startIndex = Math.Max(0, total - lookbackPeriods - PrunedCount);
-        for (int p = startIndex; p < Count; p++)
-        {
-            SlopeResult existing = this[p];
-
             int globalIndex = PrunedCount + p;
-            decimal? line = DeMath.ToDecimal(((lastResult.Slope * (globalIndex + 1)) + lastResult.Intercept).NaN2Null());
-
-            SlopeResult updated = existing with { Line = line };
-            UpdateInternal(p, updated);
+            decimal? line = DeMath.ToDecimal(((last.Slope * (globalIndex + 1)) + last.Intercept).NaN2Null());
+            UpdateInternal(p, this[p] with { Line = line });
         }
     }
 }

@@ -58,29 +58,7 @@ public class StcHub
         ArgumentNullException.ThrowIfNull(item);
         int i = indexHint ?? ProviderCache.IndexOf(item, true);
 
-        double macd = item.Macd ?? double.NaN;
-
-        if (!double.IsNaN(macd))
-        {
-            _macdBuffer.Add(macd);
-        }
-
-        double rawK = double.NaN;
-        if (i >= SlowPeriods + CyclePeriods - 2 &&
-            !double.IsNaN(macd) &&
-            _macdBuffer.IsFull)
-        {
-            double highHigh = _macdBuffer.GetMax();
-            double lowLow = _macdBuffer.GetMin();
-
-            rawK = Stc.RawK(macd, highHigh, lowLow);
-        }
-
-        _rawKBuffer.Enqueue(rawK);
-        if (_rawKBuffer.Count > 3)
-        {
-            _rawKBuffer.Dequeue();
-        }
+        AddRawK(i, item.Macd.Null2NaN());
 
         double? stc = null;
         if (i >= SlowPeriods + CyclePeriods)
@@ -116,46 +94,40 @@ public class StcHub
             return;
         }
 
-        int startIdx = Math.Max(0, restoreIndex + 1 - CyclePeriods);
+        // replay enough periods to refill the MACD window behind the last three raw %K values
+        int startIdx = Math.Max(0, restoreIndex - CyclePeriods - 2);
         for (int p = startIdx; p <= restoreIndex; p++)
         {
-            MacdResult macdResult = ProviderCache[p];
-            double macdValue = macdResult.Macd ?? double.NaN;
-            if (!double.IsNaN(macdValue))
-            {
-                _macdBuffer.Add(macdValue);
-            }
+            AddRawK(p, ProviderCache[p].Macd.Null2NaN());
+        }
+    }
+
+    /// <summary>
+    /// Adds the raw %K of a MACD value to the smoothing window. A NaN MACD
+    /// in the cycle window gives NaN, as in the static series.
+    /// </summary>
+    /// <param name="i">Index of the period in the provider cache.</param>
+    /// <param name="macd">MACD value for the period, or NaN.</param>
+    private void AddRawK(int i, double macd)
+    {
+        if (double.IsNaN(macd))
+        {
+            _macdBuffer.Clear();
+        }
+        else
+        {
+            _macdBuffer.Add(macd);
         }
 
-        if (restoreIndex >= SlowPeriods + CyclePeriods - 2)
+        double rawK = i >= SlowPeriods + CyclePeriods - 2
+            && _macdBuffer.IsFull
+            ? Stc.RawK(macd, _macdBuffer.GetMax(), _macdBuffer.GetMin())
+            : double.NaN;
+
+        _rawKBuffer.Enqueue(rawK);
+        if (_rawKBuffer.Count > 3)
         {
-            int kStart = Math.Max(SlowPeriods + CyclePeriods - 2, restoreIndex + 1 - 3);
-            for (int p = kStart; p <= restoreIndex; p++)
-            {
-                int rStart = Math.Max(0, p + 1 - CyclePeriods);
-                double hh = double.NegativeInfinity;
-                double ll = double.PositiveInfinity;
-
-                for (int r = rStart; r <= p; r++)
-                {
-                    MacdResult macdAtR = ProviderCache[r];
-                    double macdValue = macdAtR.Macd ?? double.NaN;
-                    if (macdValue > hh)
-                    {
-                        hh = macdValue;
-                    }
-
-                    if (macdValue < ll)
-                    {
-                        ll = macdValue;
-                    }
-                }
-
-                MacdResult macdAtP = ProviderCache[p];
-                double macdAtPValue = macdAtP.Macd ?? double.NaN;
-                double rawAtP = Stc.RawK(macdAtPValue, hh, ll);
-                _rawKBuffer.Enqueue(rawAtP);
-            }
+            _ = _rawKBuffer.Dequeue();
         }
     }
 }

@@ -8,13 +8,10 @@ public class MacdList : BufferList<MacdResult>, IIncrementFromChain, IMacd
     private readonly Queue<double> _fastBuffer;
     private readonly Queue<double> _slowBuffer;
     private readonly Queue<double> _macdBuffer;
-    private double _fastBufferSum;
-    private double _slowBufferSum;
-    private double _macdBufferSum;
 
-    private double? _lastFastEma;
-    private double? _lastSlowEma;
-    private double? _lastSignalEma;
+    private double _lastFastEma = double.NaN;
+    private double _lastSlowEma = double.NaN;
+    private double _lastSignalEma = double.NaN;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="MacdList"/> class.
@@ -40,10 +37,6 @@ public class MacdList : BufferList<MacdResult>, IIncrementFromChain, IMacd
         _fastBuffer = new Queue<double>(fastPeriods);
         _slowBuffer = new Queue<double>(slowPeriods);
         _macdBuffer = new Queue<double>(signalPeriods);
-
-        _fastBufferSum = 0;
-        _slowBufferSum = 0;
-        _macdBufferSum = 0;
 
         Name = $"MACD({fastPeriods}, {slowPeriods}, {signalPeriods})";
     }
@@ -83,121 +76,58 @@ public class MacdList : BufferList<MacdResult>, IIncrementFromChain, IMacd
     /// <inheritdoc />
     public void Add(DateTime timestamp, double value)
     {
-        // Update fast EMA buffer using BufferListUtilities
-        double? dequeuedFast = _fastBuffer.UpdateWithDequeue(FastPeriods, value);
-        if (dequeuedFast.HasValue)
+        int i = TotalCount;
+
+        _fastBuffer.Update(FastPeriods, value);
+        _slowBuffer.Update(SlowPeriods, value);
+
+        // fast and slow EMA, each re/initialized as SMA after warmup or a NaN gap
+        double fastEma = i >= FastPeriods - 1 && double.IsNaN(_lastFastEma)
+            ? _fastBuffer.Average(FastPeriods)
+            : Ema.Increment(FastK, _lastFastEma, value);
+
+        double slowEma = i >= SlowPeriods - 1 && double.IsNaN(_lastSlowEma)
+            ? _slowBuffer.Average(SlowPeriods)
+            : Ema.Increment(SlowK, _lastSlowEma, value);
+
+        double macd = fastEma - slowEma;
+
+        // signal EMA of MACD, re/initialized as SMA of the latest MACD values
+        double signal;
+
+        if (i >= SignalPeriods + SlowPeriods - 2 && double.IsNaN(_lastSignalEma))
         {
-            _fastBufferSum = _fastBufferSum - dequeuedFast.Value + value;
+            // sum current then prior values, in the static series order
+            double sum = macd;
+            int skip = _macdBuffer.Count - (SignalPeriods - 1);
+
+            foreach (double prior in _macdBuffer)
+            {
+                if (skip-- > 0) { continue; }
+
+                sum += prior;
+            }
+
+            signal = sum / SignalPeriods;
         }
         else
         {
-            _fastBufferSum += value;
+            signal = Ema.Increment(SignalK, _lastSignalEma, macd);
         }
 
-        // Update slow EMA buffer using BufferListUtilities
-        double? dequeuedSlow = _slowBuffer.UpdateWithDequeue(SlowPeriods, value);
-        if (dequeuedSlow.HasValue)
-        {
-            _slowBufferSum = _slowBufferSum - dequeuedSlow.Value + value;
-        }
-        else
-        {
-            _slowBufferSum += value;
-        }
+        _macdBuffer.Update(SignalPeriods, macd);
 
-        // Calculate Fast EMA
-        double? fastEma = null;
-        if (TotalCount >= FastPeriods - 1)
-        {
-            if (_lastFastEma is null)
-            {
-                // Initialize as SMA
-                fastEma = _fastBufferSum / FastPeriods;
-            }
-            else
-            {
-                // Calculate EMA normally
-                fastEma = Ema.Increment(FastK, _lastFastEma.Value, value);
-            }
+        _lastFastEma = fastEma;
+        _lastSlowEma = slowEma;
+        _lastSignalEma = signal;
 
-            _lastFastEma = fastEma;
-        }
-
-        // Calculate Slow EMA
-        double? slowEma = null;
-        if (TotalCount >= SlowPeriods - 1)
-        {
-            if (_lastSlowEma is null)
-            {
-                // Initialize as SMA
-                slowEma = _slowBufferSum / SlowPeriods;
-            }
-            else
-            {
-                // Calculate EMA normally
-                slowEma = Ema.Increment(SlowK, _lastSlowEma.Value, value);
-            }
-
-            _lastSlowEma = slowEma;
-        }
-
-        // Calculate MACD
-        double? macd = null;
-        if (fastEma.HasValue && slowEma.HasValue)
-        {
-            macd = fastEma.Value - slowEma.Value;
-        }
-
-        // Calculate Signal
-        double? signal = null;
-        if (macd.HasValue)
-        {
-            // Update MACD buffer for signal calculation using BufferListUtilities
-            double? dequeuedMacd = _macdBuffer.UpdateWithDequeue(SignalPeriods, macd.Value);
-            if (dequeuedMacd.HasValue)
-            {
-                _macdBufferSum = _macdBufferSum - dequeuedMacd.Value + macd.Value;
-            }
-            else
-            {
-                _macdBufferSum += macd.Value;
-            }
-
-            // Calculate signal line
-            if (TotalCount >= SlowPeriods + SignalPeriods - 2)
-            {
-                if (_lastSignalEma is null)
-                {
-                    // Initialize signal as SMA of MACD values
-                    signal = _macdBufferSum / SignalPeriods;
-                }
-                else
-                {
-                    // Calculate signal EMA normally
-                    signal = Ema.Increment(SignalK, _lastSignalEma.Value, macd.Value);
-                }
-
-                _lastSignalEma = signal;
-            }
-        }
-
-        // Calculate Histogram
-        double? histogram = null;
-        if (macd.HasValue && signal.HasValue)
-        {
-            histogram = macd.Value - signal.Value;
-        }
-
-        // Add result
-        MacdResult result = new(
+        AddInternal(new MacdResult(
             Timestamp: timestamp,
-            Macd: macd,
-            Signal: signal,
-            Histogram: histogram,
-            FastEma: fastEma,
-            SlowEma: slowEma);
-
-        AddInternal(result);
+            Macd: macd.NaN2Null(),
+            Signal: signal.NaN2Null(),
+            Histogram: (macd - signal).NaN2Null(),
+            FastEma: fastEma.NaN2Null(),
+            SlowEma: slowEma.NaN2Null()));
     }
 
     /// <inheritdoc />
@@ -214,7 +144,7 @@ public class MacdList : BufferList<MacdResult>, IIncrementFromChain, IMacd
 
         for (int i = 0; i < values.Count; i++)
         {
-            Add(values[i].Timestamp, values[i].Value);
+            Add(values[i]);
         }
     }
 
@@ -225,12 +155,9 @@ public class MacdList : BufferList<MacdResult>, IIncrementFromChain, IMacd
         _fastBuffer.Clear();
         _slowBuffer.Clear();
         _macdBuffer.Clear();
-        _fastBufferSum = 0;
-        _slowBufferSum = 0;
-        _macdBufferSum = 0;
-        _lastFastEma = null;
-        _lastSlowEma = null;
-        _lastSignalEma = null;
+        _lastFastEma = double.NaN;
+        _lastSlowEma = double.NaN;
+        _lastSignalEma = double.NaN;
     }
 }
 

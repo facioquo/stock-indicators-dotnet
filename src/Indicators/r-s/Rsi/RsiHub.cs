@@ -177,14 +177,18 @@ public class RsiHub
             return;
         }
 
-        // Calculate initial averages at first calculable position (index = LookbackPeriods)
-        (double sumGain, double sumLoss) = CalculateInitialSums(LookbackPeriods);
-        _avgGain = sumGain / LookbackPeriods;
-        _avgLoss = sumLoss / LookbackPeriods;
-
-        // Apply Wilder's smoothing for subsequent positions up to restoreIndex
-        for (int p = LookbackPeriods + 1; p <= restoreIndex; p++)
+        // replay the same steps as ToIndicator: re/initialize while state is NaN,
+        // then apply Wilder's smoothing
+        for (int p = LookbackPeriods; p <= restoreIndex; p++)
         {
+            if (double.IsNaN(_avgGain) || double.IsNaN(_avgLoss))
+            {
+                (double sumGain, double sumLoss) = CalculateInitialSums(p);
+                _avgGain = sumGain / LookbackPeriods;
+                _avgLoss = sumLoss / LookbackPeriods;
+                continue;
+            }
+
             double pPrevVal = ProviderCache[p - 1].Value;
             double pCurrVal = ProviderCache[p].Value;
 
@@ -198,7 +202,7 @@ public class RsiHub
             }
             else
             {
-                // NaN contaminates state - will be re-initialized in ToIndicator
+                // NaN contaminates state, re-initialized at a later position
                 _avgGain = double.NaN;
                 _avgLoss = double.NaN;
             }

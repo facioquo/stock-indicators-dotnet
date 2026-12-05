@@ -6,8 +6,7 @@ namespace FacioQuo.Stock.Indicators;
 public class KamaList : BufferList<KamaResult>, IIncrementFromChain, IKama
 {
     private readonly Queue<double> _buffer;
-    private readonly double[] _bufferArray;
-    private readonly int _erPeriods;
+    private readonly double[] _window;
     private readonly double _scFast;
     private readonly double _scSlow;
     private double _prevKama = double.NaN;
@@ -27,7 +26,6 @@ public class KamaList : BufferList<KamaResult>, IIncrementFromChain, IKama
     {
         Kama.Validate(erPeriods, fastPeriods, slowPeriods);
 
-        _erPeriods = erPeriods;
         ErPeriods = erPeriods;
         FastPeriods = fastPeriods;
         SlowPeriods = slowPeriods;
@@ -36,7 +34,7 @@ public class KamaList : BufferList<KamaResult>, IIncrementFromChain, IKama
         _scSlow = 2d / (slowPeriods + 1);
 
         _buffer = new Queue<double>(erPeriods + 1);
-        _bufferArray = new double[erPeriods + 1];
+        _window = new double[erPeriods + 1];
 
         Name = $"KAMA({erPeriods}, {fastPeriods}, {slowPeriods})";
     }
@@ -68,70 +66,30 @@ public class KamaList : BufferList<KamaResult>, IIncrementFromChain, IKama
     /// <inheritdoc />
     public void Add(DateTime timestamp, double value)
     {
-        // Use universal buffer extension method for consistent buffer management
-        _buffer.Update(_erPeriods + 1, value);
+        _buffer.Update(ErPeriods + 1, value);
 
-        // add nulls for incalculable periods
-        if (_buffer.Count < _erPeriods)
+        if (_buffer.Count < ErPeriods)
         {
             AddInternal(new KamaResult(timestamp));
             return;
         }
 
-        double er;
-        double kama;
+        // without a prior KAMA (warmup or a NaN gap), re/initialize to the value
+        double er = double.NaN;
+        double kama = value;
 
-        // Calculate if we have enough data
-        if (_buffer.Count == _erPeriods + 1)
+        if (_buffer.Count > ErPeriods && !double.IsNaN(_prevKama))
         {
-            // copy buffer into reusable array (avoids per-Add allocation)
-            double[] bufferArray = _bufferArray;
-            _buffer.CopyTo(bufferArray, 0);
-            double newVal = bufferArray[^1]; // Current value
+            _buffer.CopyTo(_window, 0);
+            double change = Math.Abs(value - _window[0]);
 
-            // Check if we have a previous KAMA value
-            if (!double.IsNaN(_prevKama))
+            double sumPv = 0;
+            for (int p = 1; p < _window.Length; p++)
             {
-                // ER period change
-                double change = Math.Abs(newVal - bufferArray[0]); // First value in buffer
-
-                // volatility - sum of absolute differences
-                double sumPv = 0;
-                for (int i = 1; i < bufferArray.Length; i++)
-                {
-                    sumPv += Math.Abs(bufferArray[i] - bufferArray[i - 1]);
-                }
-
-                if (sumPv != 0)
-                {
-                    // efficiency ratio
-                    er = change / sumPv;
-
-                    // smoothing constant
-                    double sc = (er * (_scFast - _scSlow)) + _scSlow;  // squared later
-
-                    // kama calculation
-                    kama = _prevKama + (sc * sc * (newVal - _prevKama));
-                }
-                else
-                {
-                    // handle flatline case
-                    er = 0;
-                    kama = newVal;
-                }
+                sumPv += Math.Abs(_window[p] - _window[p - 1]);
             }
-            else
-            {
-                // re/initialize
-                er = double.NaN;
-                kama = newVal;
-            }
-        }
-        else
-        {
-            // Not enough data yet
-            er = double.NaN;
-            kama = value;
+
+            (er, kama) = Kama.Increment(_scFast, _scSlow, _prevKama, value, change, sumPv);
         }
 
         AddInternal(new KamaResult(

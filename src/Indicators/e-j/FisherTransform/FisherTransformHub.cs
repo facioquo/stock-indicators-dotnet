@@ -9,6 +9,7 @@ public class FisherTransformHub
 
     private readonly List<double> xv = []; // value transform (intermediate state)
     private CircularDoubleBuffer _priceBuffer;
+    private bool _afterNaN; // the window restarted at a NaN price, so it must fill again
 
     internal FisherTransformHub(
         IChainProvider<IReusable> provider,
@@ -41,53 +42,27 @@ public class FisherTransformHub
         }
 
         double currentValue = item.Hl2OrValue();
+        Track(currentValue);
 
-        if (!double.IsNaN(currentValue))
-        {
-            _priceBuffer.Add(currentValue);
-        }
+        double maxPrice = double.NaN;
+        double minPrice = double.NaN;
 
-        double maxPrice;
-        double minPrice;
-
-        if (!_priceBuffer.IsEmpty)
+        // a NaN in the lookback window leaves min/max NaN, as in the static series
+        if (_priceBuffer.IsFull || !_afterNaN)
         {
             maxPrice = _priceBuffer.GetMax();
             minPrice = _priceBuffer.GetMin();
         }
-        else
-        {
-            maxPrice = currentValue;
-            minPrice = currentValue;
-        }
 
-        double fisher;
-        double? trigger = null;
+        double prevFisher = i > 0 ? Cache[i - 1].Fisher : double.NaN;
 
-        if (i > 0)
-        {
-            xv[i] = maxPrice - minPrice != 0
-                ? (0.33 * 2 * (((currentValue - minPrice) / (maxPrice - minPrice)) - 0.5))
-                      + (0.67 * xv[i - 1])
-                : 0d;
-
-            xv[i] = xv[i] > 0.99 ? 0.999 : xv[i];
-            xv[i] = xv[i] < -0.99 ? -0.999 : xv[i];
-
-            fisher = DeMath.Atanh(xv[i]) + (0.5d * Cache[i - 1].Fisher);
-
-            trigger = Cache[i - 1].Fisher;
-        }
-        else
-        {
-            xv[i] = 0;
-            fisher = 0;
-        }
+        (xv[i], double fisher) = FisherTransform.Increment(
+            currentValue, minPrice, maxPrice, i > 0 ? xv[i - 1] : 0, prevFisher);
 
         FisherTransformResult r = new(
             Timestamp: item.Timestamp,
             Fisher: fisher,
-            Trigger: trigger);
+            Trigger: prevFisher.NaN2Null());
 
         return (r, i);
     }
@@ -99,6 +74,7 @@ public class FisherTransformHub
     protected override void RollbackState(int restoreIndex)
     {
         _priceBuffer.Clear();
+        _afterNaN = false;
 
         if (restoreIndex < 0)
         {
@@ -116,13 +92,24 @@ public class FisherTransformHub
 
         for (int p = startIdx; p <= restoreIndex; p++)
         {
-            double priceValue = ProviderCache[p].Hl2OrValue();
-
-            if (!double.IsNaN(priceValue))
-            {
-                _priceBuffer.Add(priceValue);
-            }
+            Track(ProviderCache[p].Hl2OrValue());
         }
+    }
+
+    /// <summary>
+    /// Adds a price to the rolling window, or restarts the window at a NaN.
+    /// </summary>
+    /// <param name="price">Price value for the period.</param>
+    private void Track(double price)
+    {
+        if (double.IsNaN(price))
+        {
+            _priceBuffer.Clear();
+            _afterNaN = true;
+            return;
+        }
+
+        _priceBuffer.Add(price);
     }
 
     /// <inheritdoc/>

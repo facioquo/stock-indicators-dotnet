@@ -25,8 +25,8 @@ public class KamaHub
 
         Name = $"KAMA({erPeriods},{fastPeriods},{slowPeriods})";
 
-        // Validate cache size for warmup requirements
         ValidateCacheSize(erPeriods + 1, Name);
+
         Reinitialize();
     }
 
@@ -38,6 +38,7 @@ public class KamaHub
 
     /// <inheritdoc/>
     public int SlowPeriods { get; init; }
+
     /// <inheritdoc/>
     protected override (KamaResult result, int index)
         ToIndicator(IReusable item, int? indexHint)
@@ -45,58 +46,29 @@ public class KamaHub
         ArgumentNullException.ThrowIfNull(item);
         int i = indexHint ?? ProviderCache.IndexOf(item, true);
 
-        // skip incalculable periods
         if (i < ErPeriods - 1)
         {
             KamaResult r = new(item.Timestamp);
             return (r, i);
         }
 
-        double er;
-        double kama;
+        // without a prior KAMA (warmup or a NaN gap), re/initialize to the value
+        double er = double.NaN;
+        double kama = item.Value;
 
         if (i > ErPeriods - 1 && Cache[i - 1].Kama is not null)
         {
-            double newVal = item.Value;
+            double change = Math.Abs(item.Value - ProviderCache[i - ErPeriods].Value);
 
-            // ER period change
-            double change = Math.Abs(newVal - ProviderCache[i - ErPeriods].Value);
-
-            // volatility
             double sumPv = 0;
             for (int p = i - ErPeriods + 1; p <= i; p++)
             {
                 sumPv += Math.Abs(ProviderCache[p].Value - ProviderCache[p - 1].Value);
             }
 
-            if (sumPv != 0)
-            {
-                // efficiency ratio
-                er = change / sumPv;
-
-                // smoothing constant
-                double sc = (er * (_scFast - _scSlow)) + _scSlow;  // squared later
-
-                // kama calculation
-                kama = Cache[i - 1].Value + (sc * sc * (newVal - Cache[i - 1].Value));
-            }
-
-            // handle flatline case
-            else
-            {
-                er = 0;
-                kama = item.Value;
-            }
+            (er, kama) = Kama.Increment(_scFast, _scSlow, Cache[i - 1].Value, item.Value, change, sumPv);
         }
 
-        // re/initialize
-        else
-        {
-            er = double.NaN;
-            kama = item.Value;
-        }
-
-        // candidate result
         KamaResult result = new(
             Timestamp: item.Timestamp,
             Er: er.NaN2Null(),

@@ -61,6 +61,7 @@ Point agents at the [`/llms.txt`](/llms.txt) index so they fetch only the pages 
 
 ## Machine-readable documentation
 
+- **MCP server**: the [guidance MCP server](/guide/guidance-server), a .NET tool released with each library version, answers your agent from the exact version your project restores.
 - **Markdown pages**: add `.md` to any page URL, such as `/indicators/sma.md`, or request the page with an `Accept: text/markdown` header.
 - **Agent skill**: agents that support [Agent Skills](https://agentskills.io) can install the skill listed at [`/.well-known/agent-skills/index.json`](/.well-known/agent-skills/index.json).
 - **Browser tools**: in browsers that support [WebMCP](https://webmachinelearning.github.io/webmcp/), every page exposes read-only tools to search the documentation, get any indexed page as Markdown, and get the current page as Markdown.

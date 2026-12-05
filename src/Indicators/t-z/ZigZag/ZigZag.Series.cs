@@ -18,11 +18,9 @@ public static partial class ZigZag
         decimal percentChange = 5
     )
     {
-        // check parameter arguments
         ArgumentNullException.ThrowIfNull(bars);
         Validate(percentChange);
 
-        // initialize
         int length = bars.Count;
         List<ZigZagResult> results = [with(length)];
 
@@ -126,10 +124,8 @@ public static partial class ZigZag
         decimal changeThreshold,
         ZigZagPoint lastPoint)
     {
-        // initialize
         bool trendUp = lastPoint.PointType == "L";
 
-        // candidate
         ZigZagPoint extremePoint = new() {
             Index = lastPoint.Index,
             Value = lastPoint.Value,
@@ -278,52 +274,29 @@ public static partial class ZigZag
                 break;
         }
 
-        // nothing to draw cases
-        if (
-            lastDirection == "U" // first line skipped, single line
-         || priorPoint.Index == 1 // first line skipped, normal case
-         || nextPoint.Index == priorPoint.Index) // no span
+        // nothing to draw: the first line, or no span
+        if (lastDirection is not ("L" or "H")
+         || priorPoint.Index == 1
+         || nextPoint.Index == priorPoint.Index)
         {
             return;
         }
 
-        // narrow to period
         decimal? increment
             = (nextPoint.Value - priorPoint.Value)
             / (nextPoint.Index - priorPoint.Index);
 
-        // add new line segment
         for (int i = priorPoint.Index - 1; i < nextPoint.Index; i++)
         {
-            ZigZagResult r = results[i];
             int index = i + 1;
 
-            switch (lastDirection)
-            {
-                // high line
-                case "L":
+            decimal? retrace
+                = priorPoint.Value
+                + (increment * (index - priorPoint.Index));
 
-                    decimal? retraceHigh
-                        = priorPoint.Value
-                        + (increment * (index - priorPoint.Index));
-
-                    results[i] = r with { RetraceHigh = retraceHigh };
-                    break;
-
-                // low line
-                case "H":
-
-                    decimal? retraceLow
-                        = priorPoint.Value
-                        + (increment * (index - priorPoint.Index));
-
-                    results[i] = r with { RetraceLow = retraceLow };
-                    break;
-
-                default:
-                    // no action needed for other cases
-                    break;
-            }
+            results[i] = lastDirection == "L"
+                ? results[i] with { RetraceHigh = retrace }
+                : results[i] with { RetraceLow = retrace };
         }
     }
 
@@ -364,33 +337,5 @@ public static partial class ZigZag
         }
 
         return eval;
-    }
-
-    /// <summary>
-    /// Calculates interpolated ZigZag value between two points.
-    /// </summary>
-    /// <param name="fromPoint">Starting ZigZag point.</param>
-    /// <param name="toPoint">Ending ZigZag point.</param>
-    /// <param name="currentIndex">Current index for interpolation.</param>
-    /// <returns>Interpolated ZigZag value.</returns>
-    internal static decimal? CalculateInterpolatedValue(
-        ZigZagPoint fromPoint,
-        ZigZagPoint toPoint,
-        int currentIndex)
-    {
-        if (fromPoint.Index == 0 || currentIndex <= fromPoint.Index)
-        {
-            return null;
-        }
-
-        if (toPoint.Index == fromPoint.Index)
-        {
-            return fromPoint.Value;
-        }
-
-        decimal? increment = (toPoint.Value - fromPoint.Value)
-                           / (toPoint.Index - fromPoint.Index);
-
-        return fromPoint.Value + (increment * (currentIndex - fromPoint.Index));
     }
 }

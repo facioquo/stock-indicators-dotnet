@@ -6,7 +6,7 @@ namespace FacioQuo.Stock.Indicators;
 public class CmoHub
     : ChainHub<IReusable, CmoResult>, ICmo
 {
-    private readonly Queue<(bool? isUp, double value)> _tickBuffer;
+    private readonly Queue<double> _changes;
 
     internal CmoHub(
         IChainProvider<IReusable> provider,
@@ -15,9 +15,8 @@ public class CmoHub
         Cmo.Validate(lookbackPeriods);
         LookbackPeriods = lookbackPeriods;
         Name = $"CMO({lookbackPeriods})";
-        _tickBuffer = new Queue<(bool? isUp, double value)>(lookbackPeriods);
+        _changes = new Queue<double>(lookbackPeriods);
 
-        // Validate cache size for warmup requirements
         ValidateCacheSize(lookbackPeriods + 1, Name);
 
         Reinitialize();
@@ -25,6 +24,7 @@ public class CmoHub
 
     /// <inheritdoc/>
     public int LookbackPeriods { get; init; }
+
     /// <inheritdoc/>
     protected override (CmoResult result, int index)
         ToIndicator(IReusable item, int? indexHint)
@@ -32,71 +32,23 @@ public class CmoHub
         ArgumentNullException.ThrowIfNull(item);
         int i = indexHint ?? ProviderCache.IndexOf(item, true);
 
-        double? cmo = null;
+        double cmo = i > 0
+            ? Cmo.Increment(_changes, LookbackPeriods, item.Value - ProviderCache[i - 1].Value)
+            : double.NaN;
 
-        // Build up the tick buffer (starting from index 1, since we need previous value)
-        if (i > 0)
-        {
-            double prevValue = ProviderCache[i - 1].Value;
-            double currValue = item.Value;
-
-            double tickValue = Math.Abs(currValue - prevValue);
-            bool? isUp = double.IsNaN(tickValue) || currValue == prevValue
-                ? null
-                : currValue > prevValue;
-
-            // Update buffer using universal buffer utilities
-            _tickBuffer.Update(LookbackPeriods, (isUp, tickValue));
-
-            // Calculate CMO only when we have enough data
-            if (i >= LookbackPeriods)
-            {
-                cmo = Cmo.PeriodCalculation(_tickBuffer);
-            }
-        }
-
-        // candidate result
-        CmoResult r = new(
-            Timestamp: item.Timestamp,
-            Cmo: cmo);
-
-        return (r, i);
+        return (new CmoResult(item.Timestamp, cmo.NaN2Null()), i);
     }
 
-    /// <summary>
-    /// Restores the tick buffer state up to the specified timestamp.
-    /// Clears and rebuilds _tickBuffer from ProviderCache for Add/Remove operations.
-    /// </summary>
     /// <inheritdoc/>
     protected override void RollbackState(int restoreIndex)
     {
-        // Clear tick buffer
-        _tickBuffer.Clear();
+        _changes.Clear();
 
-        if (restoreIndex < 0)
+        for (int p = Math.Max(1, restoreIndex + 1 - LookbackPeriods); p <= restoreIndex; p++)
         {
-            return;
-        }
-
-        // Need at least LookbackPeriods items to rebuild buffer
-        // Start from restoreIndex - LookbackPeriods + 1, but not before index 1 (we need i-1 for prevValue)
-        int startIdx = Math.Max(1, restoreIndex + 1 - LookbackPeriods);
-
-        // Rebuild tick buffer from ProviderCache
-        for (int p = startIdx; p <= restoreIndex; p++)
-        {
-            double prevValue = ProviderCache[p - 1].Value;
-            double currValue = ProviderCache[p].Value;
-
-            double tickValue = Math.Abs(currValue - prevValue);
-            bool? isUp = double.IsNaN(tickValue) || currValue == prevValue
-                ? null
-                : currValue > prevValue;
-
-            _tickBuffer.Enqueue((isUp, tickValue));
+            _changes.Update(LookbackPeriods, ProviderCache[p].Value - ProviderCache[p - 1].Value);
         }
     }
-
 }
 
 public static partial class Cmo

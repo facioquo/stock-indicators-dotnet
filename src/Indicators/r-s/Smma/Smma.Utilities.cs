@@ -6,6 +6,16 @@ namespace FacioQuo.Stock.Indicators;
 public static partial class Smma
 {
     /// <summary>
+    /// Advances the SMMA by one period.
+    /// </summary>
+    /// <param name="lookbackPeriods">Quantity of periods in lookback window.</param>
+    /// <param name="prevSmma">SMMA for the prior period.</param>
+    /// <param name="value">Value for the period.</param>
+    /// <returns>SMMA for the period.</returns>
+    internal static double Increment(int lookbackPeriods, double prevSmma, double value)
+        => ((prevSmma * (lookbackPeriods - 1)) + value) / lookbackPeriods;
+
+    /// <summary>
     /// Removes the warmup periods and the further periods SMMA needs for its values to converge.
     /// </summary>
     /// <param name="results">SMMA results to evaluate.</param>

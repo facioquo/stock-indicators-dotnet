@@ -5,5 +5,5 @@
 // lets a hint of the chart data show through behind axis ticks and legend
 // annotations.
 
-export const DARK_SURFACE = '#1b1b1fCC'
-export const LIGHT_SURFACE = '#ffffffCC'
+export const DARK_SURFACE = "#1b1b1fCC";
+export const LIGHT_SURFACE = "#ffffffCC";

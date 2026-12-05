@@ -36,6 +36,10 @@ Use the static bar sets on `TestBase` instead of loading data: `Bars` (the 502-b
 - Assert a bounded indicator's documented range with `sut.IsBetween(static x => x.WilliamsR, -100, 0)`, which skips null and NaN values.
 - Assert exceptions with `FluentActions.Invoking(() => ...).Should().ThrowExactly<ArgumentOutOfRangeException>()`.
 
+## NaN input
+
+`NaNInputTests` (`tests/Library/Common/Reusable/NaNInput.Tests.cs`) checks every chain-input indicator in all three styles against chained values with NaN gaps, including list pruning and `Clear()`. Cover a new chain-input indicator with a row there, not with per-indicator NaN tests.
+
 ## Running
 
 Unit runs use `tests/tests.unit.runsettings`, which excludes the `Regression` and `Integration` categories. Run regression tests with `--settings tests/tests.regression.runsettings`. The code-completion skill owns the full quality-gate commands and VS Code task names.

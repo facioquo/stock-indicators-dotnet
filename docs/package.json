@@ -3,12 +3,11 @@
   "version": "1.0.0",
   "description": "Stock Indicators for .NET documentation",
   "type": "module",
-  "packageManager": "pnpm@12.18.0",
   "engines": {
     "node": ">=26"
   },
   "scripts": {
-    "cleanup": "pnpm clean && rm -rf dist .vitepress/dist .vitepress/cache _site && rm -f pnpm-lock.yaml package-lock.json yarn.lock",
+    "cleanup": "pnpm clean && rm -rf dist .vitepress/dist .vitepress/cache _site && rm -f package-lock.json yarn.lock",
     "docs:dev": "vitepress dev",
     "docs:build": "vitepress build",
     "docs:preview": "vitepress preview",
@@ -20,22 +19,26 @@
     "test:agents": "playwright test --project=agent-features",
     "test:layout": "playwright test --project=layout",
     "test:parity": "PARITY_ONLY=1 playwright test --project=parity",
-    "test:links": "bash .vitepress/test-links.sh"
+    "test:links": "bash .vitepress/test-links.sh",
+    "typecheck": "vue-tsc"
   },
   "devDependencies": {
-    "@axe-core/playwright": "^4.14.0",
+    "@axe-core/playwright": "^4.14.1",
     "@octokit/rest": "^22.0.1",
-    "@playwright/test": "^1.65.1",
-    "@types/node": "^26",
+    "@playwright/test": "^1.65.2",
+    "@types/markdown-it": "^14.2.0",
+    "@types/node": "^26.6.11",
     "sass-embedded": "^1.108.2",
-    "vitepress": "2.0.0-alpha.20",
+    "typescript": "npm:@typescript/typescript6@^6.0.2",
+    "vitepress": "2.0.0-alpha.21",
     "vitepress-plugin-llms": "1.15.0",
-    "vue": "^3.5.45",
-    "wrangler": "^4.162.0"
+    "vue": "^3.5.47",
+    "vue-tsc": "^3.3.14",
+    "wrangler": "^4.171.0"
   },
   "dependencies": {
     "@facioquo/indy-charts": "^0.18.2",
-    "chart.js": "^4.6.1",
+    "chart.js": "^4.6.2",
     "chartjs-plugin-annotation": "^3.1.0"
   }
 }

@@ -14,7 +14,7 @@ Load the [formatting standards](references/formatting-standards.md) before writi
 ### Step 1: Auto-fix
 
 ```bash
-npx markdownlint-cli2 --no-globs path/to/file.md --fix
+pnpm exec markdownlint-cli2 --no-globs path/to/file.md --fix
 ```
 
 Run from the repository root. From a subfolder the root `.markdownlint-cli2.jsonc` is not read, and default rules such as `MD013` line length fire. `--no-globs` lints only the paths you pass; without it the config's `globs` add every Markdown file in the repository.
@@ -33,10 +33,10 @@ Apply the [formatting standards](references/formatting-standards.md). The usual 
 ### Step 3: Verify
 
 ```bash
-npx markdownlint-cli2 --no-globs path/to/file.md
+pnpm exec markdownlint-cli2 --no-globs path/to/file.md
 ```
 
-Zero errors required. CI runs `echo y | npx markdownlint-cli2` over the whole repository; the VS Code tasks `Lint: Markdown` and `Lint: Markdown (fix)` do the same. Then work through the [validation checklist](references/validation-checklist.md) for the semantic checks.
+Zero errors required. CI runs `pnpm run lint:md` over the whole repository; the VS Code tasks `Lint: Markdown` and `Lint: Markdown (fix)` do the same. Then work through the [validation checklist](references/validation-checklist.md) for the semantic checks.
 
 ## Tooling and configuration
 

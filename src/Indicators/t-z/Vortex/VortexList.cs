@@ -5,11 +5,7 @@ namespace FacioQuo.Stock.Indicators;
 /// </summary>
 public class VortexList : BufferList<VortexResult>, IIncrementFromBar
 {
-    private readonly Queue<(double Tr, double Pvm, double Nvm)> _buffer;
-    private double _prevHigh;
-    private double _prevLow;
-    private double _prevClose;
-    private bool _isInitialized;
+    private readonly VortexState _state;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="VortexList"/> class.
@@ -20,8 +16,7 @@ public class VortexList : BufferList<VortexResult>, IIncrementFromBar
     {
         Vortex.Validate(lookbackPeriods);
         LookbackPeriods = lookbackPeriods;
-        _buffer = new Queue<(double, double, double)>(lookbackPeriods);
-        _isInitialized = false;
+        _state = new VortexState(lookbackPeriods);
 
         Name = $"VORTEX({lookbackPeriods})";
     }
@@ -43,65 +38,8 @@ public class VortexList : BufferList<VortexResult>, IIncrementFromBar
     {
         ArgumentNullException.ThrowIfNull(bar);
 
-        double high = (double)bar.High;
-        double low = (double)bar.Low;
-        double close = (double)bar.Close;
-
-        // Handle first period - no calculations possible
-        if (!_isInitialized)
-        {
-            _prevHigh = high;
-            _prevLow = low;
-            _prevClose = close;
-            _isInitialized = true;
-
-            AddInternal(new VortexResult(bar.Timestamp));
-            return;
-        }
-
-        // Calculate trend information
-        double highMinusPrevClose = Math.Abs(high - _prevClose);
-        double lowMinusPrevClose = Math.Abs(low - _prevClose);
-
-        double tr = Math.Max(high - low, Math.Max(highMinusPrevClose, lowMinusPrevClose));
-        double pvm = Math.Abs(high - _prevLow);
-        double nvm = Math.Abs(low - _prevHigh);
-
-        // Update buffer
-        _buffer.Update(LookbackPeriods, (tr, pvm, nvm));
-
-        double? pvi = null;
-        double? nvi = null;
-
-        // Calculate vortex indicator when we have enough data
-        if (_buffer.Count == LookbackPeriods)
-        {
-            double sumTr = 0;
-            double sumPvm = 0;
-            double sumNvm = 0;
-
-            foreach ((double Tr, double Pvm, double Nvm) item in _buffer)
-            {
-                sumTr += item.Tr;
-                sumPvm += item.Pvm;
-                sumNvm += item.Nvm;
-            }
-
-            if (sumTr is not 0)
-            {
-                pvi = sumPvm / sumTr;
-                nvi = sumNvm / sumTr;
-            }
-        }
-
-        AddInternal(new VortexResult(
-            Timestamp: bar.Timestamp,
-            Pvi: pvi,
-            Nvi: nvi));
-
-        _prevHigh = high;
-        _prevLow = low;
-        _prevClose = close;
+        (double pvi, double nvi) = _state.Increment((double)bar.High, (double)bar.Low, (double)bar.Close);
+        AddInternal(new VortexResult(bar.Timestamp, pvi.NaN2Null(), nvi.NaN2Null()));
     }
 
     /// <inheritdoc />
@@ -119,11 +57,7 @@ public class VortexList : BufferList<VortexResult>, IIncrementFromBar
     public override void Clear()
     {
         base.Clear();
-        _buffer.Clear();
-        _prevHigh = 0;
-        _prevLow = 0;
-        _prevClose = 0;
-        _isInitialized = false;
+        _state.Reset();
     }
 }
 

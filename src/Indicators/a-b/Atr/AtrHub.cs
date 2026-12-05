@@ -14,9 +14,7 @@ public class AtrHub
         LookbackPeriods = lookbackPeriods;
         Name = $"ATR({lookbackPeriods})";
 
-        // Validate cache size for warmup requirements
-        // ATR re-init loop accesses ProviderCache[p] and ProviderCache[p-1] where p runs up to
-        // i = LookbackPeriods, so index LookbackPeriods must exist: needs LookbackPeriods + 1 items.
+        // the ATR seed reads the bar before the first of LookbackPeriods true ranges
         ValidateCacheSize(lookbackPeriods + 1, Name);
 
         Reinitialize();
@@ -30,53 +28,31 @@ public class AtrHub
         ToIndicator(IBar item, int? indexHint)
     {
         ArgumentNullException.ThrowIfNull(item);
-
         int i = indexHint ?? ProviderCache.IndexOf(item, true);
 
-        // skip incalculable periods
         if (i == 0)
         {
             return (new AtrResult(item.Timestamp), i);
         }
 
-        AtrResult r;
+        double prevClose = (double)ProviderCache[i - 1].Close;
+        double? prevAtr = Cache[i - 1].Atr;
 
-        // re-initialize as average TR, if necessary
-        if (Cache[i - 1].Atr is null && i >= LookbackPeriods)
+        // re/initialize as average TR, if necessary
+        if (prevAtr is null && i >= LookbackPeriods)
         {
-            double sumTr = 0;
-            double tr = double.NaN;
+            double atr = Atr.Increment(LookbackPeriods, ProviderCache, i, double.NaN);
 
-            for (int p = i - LookbackPeriods + 1; p <= i; p++)
-            {
-                tr = Tr.Increment(
-                    (double)ProviderCache[p].High,
-                    (double)ProviderCache[p].Low,
-                    (double)ProviderCache[p - 1].Close);
-
-                sumTr += tr;
-            }
-
-            double atr = sumTr / LookbackPeriods;
-
-            r = new AtrResult(
+            AtrResult init = new(
                 item.Timestamp,
-                tr,
+                Tr.Increment((double)item.High, (double)item.Low, prevClose),
                 atr,
                 atr / (double)item.Close * 100);
+
+            return (init, i);
         }
 
-        // calculate ATR (normally)
-        else
-        {
-            r = Atr.Increment(
-                LookbackPeriods,
-                item,
-                (double)ProviderCache[i - 1].Close,
-                Cache[i - 1].Atr);
-        }
-
-        return (r, i);
+        return (Atr.Increment(LookbackPeriods, item, prevClose, prevAtr), i);
     }
 }
 

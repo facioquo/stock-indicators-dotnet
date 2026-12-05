@@ -44,7 +44,7 @@ public class StyleComparison
 
     [BenchmarkCategory("Adl")]
     [Benchmark]
-    public IReadOnlyList<AdlResult> AdlStream() => barHub.ToAdlHub().Results;
+    public IReadOnlyList<AdlResult> AdlStream() => barHub.ToAdlHub().DetachedResults();
 
     [BenchmarkCategory("Adx")]
     [Benchmark(Baseline = true)]
@@ -56,7 +56,7 @@ public class StyleComparison
 
     [BenchmarkCategory("Adx")]
     [Benchmark]
-    public IReadOnlyList<AdxResult> AdxStream() => barHub.ToAdxHub(n).Results;
+    public IReadOnlyList<AdxResult> AdxStream() => barHub.ToAdxHub(n).DetachedResults();
 
     [BenchmarkCategory("Alligator")]
     [Benchmark(Baseline = true)]
@@ -68,7 +68,7 @@ public class StyleComparison
 
     [BenchmarkCategory("Alligator")]
     [Benchmark]
-    public IReadOnlyList<AlligatorResult> AlligatorStream() => barHub.ToAlligatorHub().Results;
+    public IReadOnlyList<AlligatorResult> AlligatorStream() => barHub.ToAlligatorHub().DetachedResults();
 
     [BenchmarkCategory("Alma")]
     [Benchmark(Baseline = true)]
@@ -80,7 +80,7 @@ public class StyleComparison
 
     [BenchmarkCategory("Alma")]
     [Benchmark]
-    public IReadOnlyList<AlmaResult> AlmaStream() => barHub.ToAlmaHub(9, 0.85, 6).Results;
+    public IReadOnlyList<AlmaResult> AlmaStream() => barHub.ToAlmaHub(9, 0.85, 6).DetachedResults();
 
     [BenchmarkCategory("Aroon")]
     [Benchmark(Baseline = true)]
@@ -92,7 +92,7 @@ public class StyleComparison
 
     [BenchmarkCategory("Aroon")]
     [Benchmark]
-    public IReadOnlyList<AroonResult> AroonStream() => barHub.ToAroonHub().Results;
+    public IReadOnlyList<AroonResult> AroonStream() => barHub.ToAroonHub().DetachedResults();
 
     [BenchmarkCategory("Atr")]
     [Benchmark(Baseline = true)]
@@ -104,7 +104,7 @@ public class StyleComparison
 
     [BenchmarkCategory("Atr")]
     [Benchmark]
-    public IReadOnlyList<AtrResult> AtrStream() => barHub.ToAtrHub(n).Results;
+    public IReadOnlyList<AtrResult> AtrStream() => barHub.ToAtrHub(n).DetachedResults();
 
     [BenchmarkCategory("AtrStop")]
     [Benchmark(Baseline = true)]
@@ -116,7 +116,7 @@ public class StyleComparison
 
     [BenchmarkCategory("AtrStop")]
     [Benchmark]
-    public IReadOnlyList<AtrStopResult> AtrStopStream() => barHub.ToAtrStopHub().Results;
+    public IReadOnlyList<AtrStopResult> AtrStopStream() => barHub.ToAtrStopHub().DetachedResults();
 
     [BenchmarkCategory("Awesome")]
     [Benchmark(Baseline = true)]
@@ -128,7 +128,7 @@ public class StyleComparison
 
     [BenchmarkCategory("Awesome")]
     [Benchmark]
-    public IReadOnlyList<AwesomeResult> AwesomeStream() => barHub.ToAwesomeHub().Results;
+    public IReadOnlyList<AwesomeResult> AwesomeStream() => barHub.ToAwesomeHub().DetachedResults();
 
     [BenchmarkCategory("Beta")]
     [Benchmark(Baseline = true)]
@@ -144,7 +144,7 @@ public class StyleComparison
 
     [BenchmarkCategory("BollingerBands")]
     [Benchmark]
-    public IReadOnlyList<BollingerBandsResult> BollingerBandsStream() => barHub.ToBollingerBandsHub(20, 2).Results;
+    public IReadOnlyList<BollingerBandsResult> BollingerBandsStream() => barHub.ToBollingerBandsHub(20, 2).DetachedResults();
 
     [BenchmarkCategory("Bop")]
     [Benchmark(Baseline = true)]
@@ -156,7 +156,7 @@ public class StyleComparison
 
     [BenchmarkCategory("Bop")]
     [Benchmark]
-    public IReadOnlyList<BopResult> BopStream() => barHub.ToBopHub(n).Results;
+    public IReadOnlyList<BopResult> BopStream() => barHub.ToBopHub(n).DetachedResults();
 
     [BenchmarkCategory("Cci")]
     [Benchmark(Baseline = true)]
@@ -168,7 +168,7 @@ public class StyleComparison
 
     [BenchmarkCategory("Cci")]
     [Benchmark]
-    public IReadOnlyList<CciResult> CciStream() => barHub.ToCciHub(n).Results;
+    public IReadOnlyList<CciResult> CciStream() => barHub.ToCciHub(n).DetachedResults();
 
     [BenchmarkCategory("ChaikinOsc")]
     [Benchmark(Baseline = true)]
@@ -180,7 +180,7 @@ public class StyleComparison
 
     [BenchmarkCategory("ChaikinOsc")]
     [Benchmark]
-    public IReadOnlyList<ChaikinOscResult> ChaikinOscStream() => barHub.ToChaikinOscHub().Results;
+    public IReadOnlyList<ChaikinOscResult> ChaikinOscStream() => barHub.ToChaikinOscHub().DetachedResults();
 
     [BenchmarkCategory("Chandelier")]
     [Benchmark(Baseline = true)]
@@ -192,7 +192,7 @@ public class StyleComparison
 
     [BenchmarkCategory("Chandelier")]
     [Benchmark]
-    public IReadOnlyList<ChandelierResult> ChandelierStream() => barHub.ToChandelierHub().Results;
+    public IReadOnlyList<ChandelierResult> ChandelierStream() => barHub.ToChandelierHub().DetachedResults();
 
     [BenchmarkCategory("Chop")]
     [Benchmark(Baseline = true)]
@@ -204,7 +204,7 @@ public class StyleComparison
 
     [BenchmarkCategory("Chop")]
     [Benchmark]
-    public IReadOnlyList<ChopResult> ChopStream() => barHub.ToChopHub(n).Results;
+    public IReadOnlyList<ChopResult> ChopStream() => barHub.ToChopHub(n).DetachedResults();
 
     [BenchmarkCategory("Cmf")]
     [Benchmark(Baseline = true)]
@@ -216,7 +216,7 @@ public class StyleComparison
 
     [BenchmarkCategory("Cmf")]
     [Benchmark]
-    public IReadOnlyList<CmfResult> CmfStream() => barHub.ToCmfHub(n).Results;
+    public IReadOnlyList<CmfResult> CmfStream() => barHub.ToCmfHub(n).DetachedResults();
 
     [BenchmarkCategory("Cmo")]
     [Benchmark(Baseline = true)]
@@ -228,7 +228,7 @@ public class StyleComparison
 
     [BenchmarkCategory("Cmo")]
     [Benchmark]
-    public IReadOnlyList<CmoResult> CmoStream() => barHub.ToCmoHub(n).Results;
+    public IReadOnlyList<CmoResult> CmoStream() => barHub.ToCmoHub(n).DetachedResults();
 
     [BenchmarkCategory("ConnorsRsi")]
     [Benchmark(Baseline = true)]
@@ -240,7 +240,7 @@ public class StyleComparison
 
     [BenchmarkCategory("ConnorsRsi")]
     [Benchmark]
-    public IReadOnlyList<ConnorsRsiResult> ConnorsRsiStream() => barHub.ToConnorsRsiHub(3, 2, 100).Results;
+    public IReadOnlyList<ConnorsRsiResult> ConnorsRsiStream() => barHub.ToConnorsRsiHub(3, 2, 100).DetachedResults();
 
     [BenchmarkCategory("Correlation")]
     [Benchmark(Baseline = true)]
@@ -256,7 +256,7 @@ public class StyleComparison
 
     [BenchmarkCategory("Dema")]
     [Benchmark]
-    public IReadOnlyList<DemaResult> DemaStream() => barHub.ToDemaHub(n).Results;
+    public IReadOnlyList<DemaResult> DemaStream() => barHub.ToDemaHub(n).DetachedResults();
 
     [BenchmarkCategory("Doji")]
     [Benchmark(Baseline = true)]
@@ -268,7 +268,7 @@ public class StyleComparison
 
     [BenchmarkCategory("Doji")]
     [Benchmark]
-    public IReadOnlyList<CandleResult> DojiStream() => barHub.ToDojiHub().Results;
+    public IReadOnlyList<CandleResult> DojiStream() => barHub.ToDojiHub().DetachedResults();
 
     [BenchmarkCategory("Donchian")]
     [Benchmark(Baseline = true)]
@@ -280,7 +280,7 @@ public class StyleComparison
 
     [BenchmarkCategory("Donchian")]
     [Benchmark]
-    public IReadOnlyList<DonchianResult> DonchianStream() => barHub.ToDonchianHub(20).Results;
+    public IReadOnlyList<DonchianResult> DonchianStream() => barHub.ToDonchianHub(20).DetachedResults();
 
     [BenchmarkCategory("Dpo")]
     [Benchmark(Baseline = true)]
@@ -292,7 +292,7 @@ public class StyleComparison
 
     [BenchmarkCategory("Dpo")]
     [Benchmark]
-    public IReadOnlyList<DpoResult> DpoStream() => barHub.ToDpoHub(n).Results;
+    public IReadOnlyList<DpoResult> DpoStream() => barHub.ToDpoHub(n).DetachedResults();
 
     [BenchmarkCategory("Dynamic")]
     [Benchmark(Baseline = true)]
@@ -304,7 +304,7 @@ public class StyleComparison
 
     [BenchmarkCategory("Dynamic")]
     [Benchmark]
-    public IReadOnlyList<DynamicResult> DynamicStream() => barHub.ToDynamicHub(n).Results;
+    public IReadOnlyList<DynamicResult> DynamicStream() => barHub.ToDynamicHub(n).DetachedResults();
 
     [BenchmarkCategory("ElderRay")]
     [Benchmark(Baseline = true)]
@@ -316,7 +316,7 @@ public class StyleComparison
 
     [BenchmarkCategory("ElderRay")]
     [Benchmark]
-    public IReadOnlyList<ElderRayResult> ElderRayStream() => barHub.ToElderRayHub(13).Results;
+    public IReadOnlyList<ElderRayResult> ElderRayStream() => barHub.ToElderRayHub(13).DetachedResults();
 
     [BenchmarkCategory("Ema")]
     [Benchmark(Baseline = true)]
@@ -328,7 +328,7 @@ public class StyleComparison
 
     [BenchmarkCategory("Ema")]
     [Benchmark]
-    public IReadOnlyList<EmaResult> EmaStream() => barHub.ToEmaHub(20).Results;
+    public IReadOnlyList<EmaResult> EmaStream() => barHub.ToEmaHub(20).DetachedResults();
 
     [BenchmarkCategory("Epma")]
     [Benchmark(Baseline = true)]
@@ -340,7 +340,7 @@ public class StyleComparison
 
     [BenchmarkCategory("Epma")]
     [Benchmark]
-    public IReadOnlyList<EpmaResult> EpmaStream() => barHub.ToEpmaHub(n).Results;
+    public IReadOnlyList<EpmaResult> EpmaStream() => barHub.ToEpmaHub(n).DetachedResults();
 
     [BenchmarkCategory("Fcb")]
     [Benchmark(Baseline = true)]
@@ -352,7 +352,7 @@ public class StyleComparison
 
     [BenchmarkCategory("Fcb")]
     [Benchmark]
-    public IReadOnlyList<FcbResult> FcbStream() => barHub.ToFcbHub(2).Results;
+    public IReadOnlyList<FcbResult> FcbStream() => barHub.ToFcbHub(2).DetachedResults();
 
     [BenchmarkCategory("FisherTransform")]
     [Benchmark(Baseline = true)]
@@ -364,7 +364,7 @@ public class StyleComparison
 
     [BenchmarkCategory("FisherTransform")]
     [Benchmark]
-    public IReadOnlyList<FisherTransformResult> FisherTransformStream() => barHub.ToFisherTransformHub(10).Results;
+    public IReadOnlyList<FisherTransformResult> FisherTransformStream() => barHub.ToFisherTransformHub(10).DetachedResults();
 
     [BenchmarkCategory("ForceIndex")]
     [Benchmark(Baseline = true)]
@@ -376,7 +376,7 @@ public class StyleComparison
 
     [BenchmarkCategory("ForceIndex")]
     [Benchmark]
-    public IReadOnlyList<ForceIndexResult> ForceIndexStream() => barHub.ToForceIndexHub(2).Results;
+    public IReadOnlyList<ForceIndexResult> ForceIndexStream() => barHub.ToForceIndexHub(2).DetachedResults();
 
     [BenchmarkCategory("Fractal")]
     [Benchmark(Baseline = true)]
@@ -388,7 +388,7 @@ public class StyleComparison
 
     [BenchmarkCategory("Fractal")]
     [Benchmark]
-    public IReadOnlyList<FractalResult> FractalStream() => barHub.ToFractalHub().Results;
+    public IReadOnlyList<FractalResult> FractalStream() => barHub.ToFractalHub().DetachedResults();
 
     [BenchmarkCategory("Gator")]
     [Benchmark(Baseline = true)]
@@ -400,7 +400,7 @@ public class StyleComparison
 
     [BenchmarkCategory("Gator")]
     [Benchmark]
-    public IReadOnlyList<GatorResult> GatorStream() => barHub.ToGatorHub().Results;
+    public IReadOnlyList<GatorResult> GatorStream() => barHub.ToGatorHub().DetachedResults();
 
     [BenchmarkCategory("HeikinAshi")]
     [Benchmark(Baseline = true)]
@@ -412,7 +412,7 @@ public class StyleComparison
 
     [BenchmarkCategory("HeikinAshi")]
     [Benchmark]
-    public IReadOnlyList<HeikinAshiResult> HeikinAshiStream() => barHub.ToHeikinAshiHub().Results;
+    public IReadOnlyList<HeikinAshiResult> HeikinAshiStream() => barHub.ToHeikinAshiHub().DetachedResults();
 
     [BenchmarkCategory("Hma")]
     [Benchmark(Baseline = true)]
@@ -424,7 +424,7 @@ public class StyleComparison
 
     [BenchmarkCategory("Hma")]
     [Benchmark]
-    public IReadOnlyList<HmaResult> HmaStream() => barHub.ToHmaHub(n).Results;
+    public IReadOnlyList<HmaResult> HmaStream() => barHub.ToHmaHub(n).DetachedResults();
 
     [BenchmarkCategory("HtTrendline")]
     [Benchmark(Baseline = true)]
@@ -436,7 +436,7 @@ public class StyleComparison
 
     [BenchmarkCategory("HtTrendline")]
     [Benchmark]
-    public IReadOnlyList<HtlResult> HtTrendlineStream() => barHub.ToHtTrendlineHub().Results;
+    public IReadOnlyList<HtlResult> HtTrendlineStream() => barHub.ToHtTrendlineHub().DetachedResults();
 
     [BenchmarkCategory("Hurst")]
     [Benchmark(Baseline = true)]
@@ -448,7 +448,7 @@ public class StyleComparison
 
     [BenchmarkCategory("Hurst")]
     [Benchmark]
-    public IReadOnlyList<HurstResult> HurstStream() => barHub.ToHurstHub(100).Results;
+    public IReadOnlyList<HurstResult> HurstStream() => barHub.ToHurstHub(100).DetachedResults();
 
     [BenchmarkCategory("Ichimoku")]
     [Benchmark(Baseline = true)]
@@ -460,7 +460,7 @@ public class StyleComparison
 
     [BenchmarkCategory("Ichimoku")]
     [Benchmark]
-    public IReadOnlyList<IchimokuResult> IchimokuStream() => barHub.ToIchimokuHub().Results;
+    public IReadOnlyList<IchimokuResult> IchimokuStream() => barHub.ToIchimokuHub().DetachedResults();
 
     [BenchmarkCategory("Kama")]
     [Benchmark(Baseline = true)]
@@ -472,7 +472,7 @@ public class StyleComparison
 
     [BenchmarkCategory("Kama")]
     [Benchmark]
-    public IReadOnlyList<KamaResult> KamaStream() => barHub.ToKamaHub(10, 2, 30).Results;
+    public IReadOnlyList<KamaResult> KamaStream() => barHub.ToKamaHub(10, 2, 30).DetachedResults();
 
     [BenchmarkCategory("Keltner")]
     [Benchmark(Baseline = true)]
@@ -484,7 +484,7 @@ public class StyleComparison
 
     [BenchmarkCategory("Keltner")]
     [Benchmark]
-    public IReadOnlyList<KeltnerResult> KeltnerStream() => barHub.ToKeltnerHub(20, 2, 10).Results;
+    public IReadOnlyList<KeltnerResult> KeltnerStream() => barHub.ToKeltnerHub(20, 2, 10).DetachedResults();
 
     [BenchmarkCategory("Kvo")]
     [Benchmark(Baseline = true)]
@@ -496,7 +496,7 @@ public class StyleComparison
 
     [BenchmarkCategory("Kvo")]
     [Benchmark]
-    public IReadOnlyList<KvoResult> KvoStream() => barHub.ToKvoHub(34, 55, 13).Results;
+    public IReadOnlyList<KvoResult> KvoStream() => barHub.ToKvoHub(34, 55, 13).DetachedResults();
 
     [BenchmarkCategory("MaEnvelopes")]
     [Benchmark(Baseline = true)]
@@ -508,7 +508,7 @@ public class StyleComparison
 
     [BenchmarkCategory("MaEnvelopes")]
     [Benchmark]
-    public IReadOnlyList<MaEnvelopeResult> MaEnvelopesStream() => barHub.ToMaEnvelopesHub(20, 2.5, MaType.SMA).Results;
+    public IReadOnlyList<MaEnvelopeResult> MaEnvelopesStream() => barHub.ToMaEnvelopesHub(20, 2.5, MaType.SMA).DetachedResults();
 
     [BenchmarkCategory("Macd")]
     [Benchmark(Baseline = true)]
@@ -520,7 +520,7 @@ public class StyleComparison
 
     [BenchmarkCategory("Macd")]
     [Benchmark]
-    public IReadOnlyList<MacdResult> MacdStream() => barHub.ToMacdHub(12, 26, 9).Results;
+    public IReadOnlyList<MacdResult> MacdStream() => barHub.ToMacdHub(12, 26, 9).DetachedResults();
 
     [BenchmarkCategory("Mama")]
     [Benchmark(Baseline = true)]
@@ -532,7 +532,7 @@ public class StyleComparison
 
     [BenchmarkCategory("Mama")]
     [Benchmark]
-    public IReadOnlyList<MamaResult> MamaStream() => barHub.ToMamaHub(0.5, 0.05).Results;
+    public IReadOnlyList<MamaResult> MamaStream() => barHub.ToMamaHub(0.5, 0.05).DetachedResults();
 
     [BenchmarkCategory("Marubozu")]
     [Benchmark(Baseline = true)]
@@ -544,7 +544,7 @@ public class StyleComparison
 
     [BenchmarkCategory("Marubozu")]
     [Benchmark]
-    public IReadOnlyList<CandleResult> MarubozuStream() => barHub.ToMarubozuHub(95).Results;
+    public IReadOnlyList<CandleResult> MarubozuStream() => barHub.ToMarubozuHub(95).DetachedResults();
 
     [BenchmarkCategory("Mfi")]
     [Benchmark(Baseline = true)]
@@ -556,7 +556,7 @@ public class StyleComparison
 
     [BenchmarkCategory("Mfi")]
     [Benchmark]
-    public IReadOnlyList<MfiResult> MfiStream() => barHub.ToMfiHub(n).Results;
+    public IReadOnlyList<MfiResult> MfiStream() => barHub.ToMfiHub(n).DetachedResults();
 
     [BenchmarkCategory("Obv")]
     [Benchmark(Baseline = true)]
@@ -568,7 +568,7 @@ public class StyleComparison
 
     [BenchmarkCategory("Obv")]
     [Benchmark]
-    public IReadOnlyList<ObvResult> ObvStream() => barHub.ToObvHub().Results;
+    public IReadOnlyList<ObvResult> ObvStream() => barHub.ToObvHub().DetachedResults();
 
     [BenchmarkCategory("ParabolicSar")]
     [Benchmark(Baseline = true)]
@@ -580,7 +580,7 @@ public class StyleComparison
 
     [BenchmarkCategory("ParabolicSar")]
     [Benchmark]
-    public IReadOnlyList<ParabolicSarResult> ParabolicSarStream() => barHub.ToParabolicSarHub().Results;
+    public IReadOnlyList<ParabolicSarResult> ParabolicSarStream() => barHub.ToParabolicSarHub().DetachedResults();
 
     [BenchmarkCategory("PivotPoints")]
     [Benchmark(Baseline = true)]
@@ -592,7 +592,7 @@ public class StyleComparison
 
     [BenchmarkCategory("PivotPoints")]
     [Benchmark]
-    public IReadOnlyList<PivotPointsResult> PivotPointsStream() => barHub.ToPivotPointsHub(BarInterval.Month, PivotPointType.Standard).Results;
+    public IReadOnlyList<PivotPointsResult> PivotPointsStream() => barHub.ToPivotPointsHub(BarInterval.Month, PivotPointType.Standard).DetachedResults();
 
     [BenchmarkCategory("Pivots")]
     [Benchmark(Baseline = true)]
@@ -604,7 +604,7 @@ public class StyleComparison
 
     [BenchmarkCategory("Pivots")]
     [Benchmark]
-    public IReadOnlyList<PivotsResult> PivotsStream() => barHub.ToPivotsHub(2, 2, 20).Results;
+    public IReadOnlyList<PivotsResult> PivotsStream() => barHub.ToPivotsHub(2, 2, 20).DetachedResults();
 
     [BenchmarkCategory("Pmo")]
     [Benchmark(Baseline = true)]
@@ -616,7 +616,7 @@ public class StyleComparison
 
     [BenchmarkCategory("Pmo")]
     [Benchmark]
-    public IReadOnlyList<PmoResult> PmoStream() => barHub.ToPmoHub(35, 20, 10).Results;
+    public IReadOnlyList<PmoResult> PmoStream() => barHub.ToPmoHub(35, 20, 10).DetachedResults();
 
     [BenchmarkCategory("Prs")]
     [Benchmark(Baseline = true)]
@@ -632,7 +632,7 @@ public class StyleComparison
 
     [BenchmarkCategory("Pvo")]
     [Benchmark]
-    public IReadOnlyList<PvoResult> PvoStream() => barHub.ToPvoHub().Results;
+    public IReadOnlyList<PvoResult> PvoStream() => barHub.ToPvoHub().DetachedResults();
 
     [BenchmarkCategory("BarPart")]
     [Benchmark(Baseline = true)]
@@ -644,7 +644,7 @@ public class StyleComparison
 
     [BenchmarkCategory("BarPart")]
     [Benchmark]
-    public IReadOnlyList<TimeValue> BarPartStream() => barHub.ToBarPartHub(CandlePart.OHL3).Results;
+    public IReadOnlyList<TimeValue> BarPartStream() => barHub.ToBarPartHub(CandlePart.OHL3).DetachedResults();
 
     [BenchmarkCategory("Renko")]
     [Benchmark(Baseline = true)]
@@ -656,7 +656,7 @@ public class StyleComparison
 
     [BenchmarkCategory("Renko")]
     [Benchmark]
-    public IReadOnlyList<RenkoResult> RenkoStream() => barHub.ToRenkoHub(2.5m).Results;
+    public IReadOnlyList<RenkoResult> RenkoStream() => barHub.ToRenkoHub(2.5m).DetachedResults();
 
     [BenchmarkCategory("RenkoAtr")]
     [Benchmark(Baseline = true)]
@@ -672,7 +672,7 @@ public class StyleComparison
 
     [BenchmarkCategory("Roc")]
     [Benchmark]
-    public IReadOnlyList<RocResult> RocStream() => barHub.ToRocHub(20).Results;
+    public IReadOnlyList<RocResult> RocStream() => barHub.ToRocHub(20).DetachedResults();
 
     [BenchmarkCategory("RocWb")]
     [Benchmark(Baseline = true)]
@@ -684,7 +684,7 @@ public class StyleComparison
 
     [BenchmarkCategory("RocWb")]
     [Benchmark]
-    public IReadOnlyList<RocWbResult> RocWbStream() => barHub.ToRocWbHub(20, 5, 5).Results;
+    public IReadOnlyList<RocWbResult> RocWbStream() => barHub.ToRocWbHub(20, 5, 5).DetachedResults();
 
     [BenchmarkCategory("RollingPivots")]
     [Benchmark(Baseline = true)]
@@ -696,7 +696,7 @@ public class StyleComparison
 
     [BenchmarkCategory("RollingPivots")]
     [Benchmark]
-    public IReadOnlyList<RollingPivotsResult> RollingPivotsStream() => barHub.ToRollingPivotsHub(20, 0, PivotPointType.Standard).Results;
+    public IReadOnlyList<RollingPivotsResult> RollingPivotsStream() => barHub.ToRollingPivotsHub(20, 0, PivotPointType.Standard).DetachedResults();
 
     [BenchmarkCategory("Rsi")]
     [Benchmark(Baseline = true)]
@@ -708,7 +708,7 @@ public class StyleComparison
 
     [BenchmarkCategory("Rsi")]
     [Benchmark]
-    public IReadOnlyList<RsiResult> RsiStream() => barHub.ToRsiHub(n).Results;
+    public IReadOnlyList<RsiResult> RsiStream() => barHub.ToRsiHub(n).DetachedResults();
 
     [BenchmarkCategory("Slope")]
     [Benchmark(Baseline = true)]
@@ -720,7 +720,7 @@ public class StyleComparison
 
     [BenchmarkCategory("Slope")]
     [Benchmark]
-    public IReadOnlyList<SlopeResult> SlopeStream() => barHub.ToSlopeHub(n).Results;
+    public IReadOnlyList<SlopeResult> SlopeStream() => barHub.ToSlopeHub(n).DetachedResults();
 
     [BenchmarkCategory("Sma")]
     [Benchmark(Baseline = true)]
@@ -732,7 +732,7 @@ public class StyleComparison
 
     [BenchmarkCategory("Sma")]
     [Benchmark]
-    public IReadOnlyList<SmaResult> SmaStream() => barHub.ToSmaHub(n).Results;
+    public IReadOnlyList<SmaResult> SmaStream() => barHub.ToSmaHub(n).DetachedResults();
 
     [BenchmarkCategory("SmaAnalysis")]
     [Benchmark(Baseline = true)]
@@ -744,7 +744,7 @@ public class StyleComparison
 
     [BenchmarkCategory("SmaAnalysis")]
     [Benchmark]
-    public IReadOnlyList<SmaAnalysisResult> SmaAnalysisStream() => barHub.ToSmaAnalysisHub(n).Results;
+    public IReadOnlyList<SmaAnalysisResult> SmaAnalysisStream() => barHub.ToSmaAnalysisHub(n).DetachedResults();
 
     [BenchmarkCategory("Smi")]
     [Benchmark(Baseline = true)]
@@ -756,7 +756,7 @@ public class StyleComparison
 
     [BenchmarkCategory("Smi")]
     [Benchmark]
-    public IReadOnlyList<SmiResult> SmiStream() => barHub.ToSmiHub(13, 25, 2, 3).Results;
+    public IReadOnlyList<SmiResult> SmiStream() => barHub.ToSmiHub(13, 25, 2, 3).DetachedResults();
 
     [BenchmarkCategory("Smma")]
     [Benchmark(Baseline = true)]
@@ -768,7 +768,7 @@ public class StyleComparison
 
     [BenchmarkCategory("Smma")]
     [Benchmark]
-    public IReadOnlyList<SmmaResult> SmmaStream() => barHub.ToSmmaHub(n).Results;
+    public IReadOnlyList<SmmaResult> SmmaStream() => barHub.ToSmmaHub(n).DetachedResults();
 
     [BenchmarkCategory("StarcBands")]
     [Benchmark(Baseline = true)]
@@ -780,7 +780,7 @@ public class StyleComparison
 
     [BenchmarkCategory("StarcBands")]
     [Benchmark]
-    public IReadOnlyList<StarcBandsResult> StarcBandsStream() => barHub.ToStarcBandsHub(5, 2, 10).Results;
+    public IReadOnlyList<StarcBandsResult> StarcBandsStream() => barHub.ToStarcBandsHub(5, 2, 10).DetachedResults();
 
     [BenchmarkCategory("Stc")]
     [Benchmark(Baseline = true)]
@@ -792,7 +792,7 @@ public class StyleComparison
 
     [BenchmarkCategory("Stc")]
     [Benchmark]
-    public IReadOnlyList<StcResult> StcStream() => barHub.ToStcHub(10, 23, 50).Results;
+    public IReadOnlyList<StcResult> StcStream() => barHub.ToStcHub(10, 23, 50).DetachedResults();
 
     [BenchmarkCategory("StdDev")]
     [Benchmark(Baseline = true)]
@@ -804,7 +804,7 @@ public class StyleComparison
 
     [BenchmarkCategory("StdDev")]
     [Benchmark]
-    public IReadOnlyList<StdDevResult> StdDevStream() => barHub.ToStdDevHub(n).Results;
+    public IReadOnlyList<StdDevResult> StdDevStream() => barHub.ToStdDevHub(n).DetachedResults();
 
     [BenchmarkCategory("StdDevChannels")]
     [Benchmark(Baseline = true)]
@@ -820,7 +820,7 @@ public class StyleComparison
 
     [BenchmarkCategory("Stoch")]
     [Benchmark]
-    public IReadOnlyList<StochResult> StochStream() => barHub.ToStochHub(14, 3, 3).Results;
+    public IReadOnlyList<StochResult> StochStream() => barHub.ToStochHub(14, 3, 3).DetachedResults();
 
     [BenchmarkCategory("StochRsi")]
     [Benchmark(Baseline = true)]
@@ -832,7 +832,7 @@ public class StyleComparison
 
     [BenchmarkCategory("StochRsi")]
     [Benchmark]
-    public IReadOnlyList<StochRsiResult> StochRsiStream() => barHub.ToStochRsiHub(14, 14, 3, 1).Results;
+    public IReadOnlyList<StochRsiResult> StochRsiStream() => barHub.ToStochRsiHub(14, 14, 3, 1).DetachedResults();
 
     [BenchmarkCategory("StochSmma")]
     [Benchmark(Baseline = true)]
@@ -844,7 +844,7 @@ public class StyleComparison
 
     [BenchmarkCategory("StochSmma")]
     [Benchmark]
-    public IReadOnlyList<StochResult> StochSmmaStream() => barHub.ToStochHub(14, 3, 3).Results;
+    public IReadOnlyList<StochResult> StochSmmaStream() => barHub.ToStochHub(14, 3, 3).DetachedResults();
 
     [BenchmarkCategory("SuperTrend")]
     [Benchmark(Baseline = true)]
@@ -856,7 +856,7 @@ public class StyleComparison
 
     [BenchmarkCategory("SuperTrend")]
     [Benchmark]
-    public IReadOnlyList<SuperTrendResult> SuperTrendStream() => barHub.ToSuperTrendHub(10, 3).Results;
+    public IReadOnlyList<SuperTrendResult> SuperTrendStream() => barHub.ToSuperTrendHub(10, 3).DetachedResults();
 
     [BenchmarkCategory("T3")]
     [Benchmark(Baseline = true)]
@@ -868,7 +868,7 @@ public class StyleComparison
 
     [BenchmarkCategory("T3")]
     [Benchmark]
-    public IReadOnlyList<T3Result> T3Stream() => barHub.ToT3Hub(5, 0.7).Results;
+    public IReadOnlyList<T3Result> T3Stream() => barHub.ToT3Hub(5, 0.7).DetachedResults();
 
     [BenchmarkCategory("Tema")]
     [Benchmark(Baseline = true)]
@@ -880,7 +880,7 @@ public class StyleComparison
 
     [BenchmarkCategory("Tema")]
     [Benchmark]
-    public IReadOnlyList<TemaResult> TemaStream() => barHub.ToTemaHub(n).Results;
+    public IReadOnlyList<TemaResult> TemaStream() => barHub.ToTemaHub(n).DetachedResults();
 
     [BenchmarkCategory("Tr")]
     [Benchmark(Baseline = true)]
@@ -892,7 +892,7 @@ public class StyleComparison
 
     [BenchmarkCategory("Tr")]
     [Benchmark]
-    public IReadOnlyList<TrResult> TrStream() => barHub.ToTrHub().Results;
+    public IReadOnlyList<TrResult> TrStream() => barHub.ToTrHub().DetachedResults();
 
     [BenchmarkCategory("Trix")]
     [Benchmark(Baseline = true)]
@@ -904,7 +904,7 @@ public class StyleComparison
 
     [BenchmarkCategory("Trix")]
     [Benchmark]
-    public IReadOnlyList<TrixResult> TrixStream() => barHub.ToTrixHub(n).Results;
+    public IReadOnlyList<TrixResult> TrixStream() => barHub.ToTrixHub(n).DetachedResults();
 
     [BenchmarkCategory("Tsi")]
     [Benchmark(Baseline = true)]
@@ -916,7 +916,7 @@ public class StyleComparison
 
     [BenchmarkCategory("Tsi")]
     [Benchmark]
-    public IReadOnlyList<TsiResult> TsiStream() => barHub.ToTsiHub(25, 13, 7).Results;
+    public IReadOnlyList<TsiResult> TsiStream() => barHub.ToTsiHub(25, 13, 7).DetachedResults();
 
     [BenchmarkCategory("UlcerIndex")]
     [Benchmark(Baseline = true)]
@@ -928,7 +928,7 @@ public class StyleComparison
 
     [BenchmarkCategory("UlcerIndex")]
     [Benchmark]
-    public IReadOnlyList<UlcerIndexResult> UlcerIndexStream() => barHub.ToUlcerIndexHub(n).Results;
+    public IReadOnlyList<UlcerIndexResult> UlcerIndexStream() => barHub.ToUlcerIndexHub(n).DetachedResults();
 
     [BenchmarkCategory("Ultimate")]
     [Benchmark(Baseline = true)]
@@ -940,7 +940,7 @@ public class StyleComparison
 
     [BenchmarkCategory("Ultimate")]
     [Benchmark]
-    public IReadOnlyList<UltimateResult> UltimateStream() => barHub.ToUltimateHub(7, 14, 28).Results;
+    public IReadOnlyList<UltimateResult> UltimateStream() => barHub.ToUltimateHub(7, 14, 28).DetachedResults();
 
     [BenchmarkCategory("VolatilityStop")]
     [Benchmark(Baseline = true)]
@@ -952,7 +952,7 @@ public class StyleComparison
 
     [BenchmarkCategory("VolatilityStop")]
     [Benchmark]
-    public IReadOnlyList<VolatilityStopResult> VolatilityStopStream() => barHub.ToVolatilityStopHub(7, 3).Results;
+    public IReadOnlyList<VolatilityStopResult> VolatilityStopStream() => barHub.ToVolatilityStopHub(7, 3).DetachedResults();
 
     [BenchmarkCategory("Vortex")]
     [Benchmark(Baseline = true)]
@@ -964,7 +964,7 @@ public class StyleComparison
 
     [BenchmarkCategory("Vortex")]
     [Benchmark]
-    public IReadOnlyList<VortexResult> VortexStream() => barHub.ToVortexHub(n).Results;
+    public IReadOnlyList<VortexResult> VortexStream() => barHub.ToVortexHub(n).DetachedResults();
 
     [BenchmarkCategory("Vwap")]
     [Benchmark(Baseline = true)]
@@ -976,7 +976,7 @@ public class StyleComparison
 
     [BenchmarkCategory("Vwap")]
     [Benchmark]
-    public IReadOnlyList<VwapResult> VwapStream() => barHub.ToVwapHub().Results;
+    public IReadOnlyList<VwapResult> VwapStream() => barHub.ToVwapHub().DetachedResults();
 
     [BenchmarkCategory("Vwma")]
     [Benchmark(Baseline = true)]
@@ -988,7 +988,7 @@ public class StyleComparison
 
     [BenchmarkCategory("Vwma")]
     [Benchmark]
-    public IReadOnlyList<VwmaResult> VwmaStream() => barHub.ToVwmaHub(n).Results;
+    public IReadOnlyList<VwmaResult> VwmaStream() => barHub.ToVwmaHub(n).DetachedResults();
 
     [BenchmarkCategory("WilliamsR")]
     [Benchmark(Baseline = true)]
@@ -1000,7 +1000,7 @@ public class StyleComparison
 
     [BenchmarkCategory("WilliamsR")]
     [Benchmark]
-    public IReadOnlyList<WilliamsResult> WilliamsRStream() => barHub.ToWilliamsRHub().Results;
+    public IReadOnlyList<WilliamsResult> WilliamsRStream() => barHub.ToWilliamsRHub().DetachedResults();
 
     [BenchmarkCategory("Wma")]
     [Benchmark(Baseline = true)]
@@ -1012,7 +1012,7 @@ public class StyleComparison
 
     [BenchmarkCategory("Wma")]
     [Benchmark]
-    public IReadOnlyList<WmaResult> WmaStream() => barHub.ToWmaHub(n).Results;
+    public IReadOnlyList<WmaResult> WmaStream() => barHub.ToWmaHub(n).DetachedResults();
 
     [BenchmarkCategory("ZigZag")]
     [Benchmark(Baseline = true)]

@@ -14,18 +14,12 @@ namespace FacioQuo.Stock.Indicators;
 /// </remarks>
 public class EpmaList : BufferList<EpmaResult>, IIncrementFromChain, IEpma
 {
-    private readonly Queue<double> _buffer;
-    private readonly List<IReusable> _cache;
-
-    /// <summary>
-    /// Tracks how many items have been pruned from cache
-    /// </summary>
-    private int _cacheOffset;
-
-    /// <summary>
-    /// Trigger point to prune cache
-    /// </summary>
     private const int MaxCacheSize = 1000;
+
+    private readonly List<IReusable> _cache = [];
+
+    // values pruned from the cache, to keep X values at their absolute positions
+    private int _cacheOffset;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="EpmaList"/> class.
@@ -36,9 +30,6 @@ public class EpmaList : BufferList<EpmaResult>, IIncrementFromChain, IEpma
     {
         Epma.Validate(lookbackPeriods);
         LookbackPeriods = lookbackPeriods;
-        _buffer = new Queue<double>(lookbackPeriods);
-        _cache = [];
-        _cacheOffset = 0;
 
         Name = $"EPMA({lookbackPeriods})";
     }
@@ -63,21 +54,16 @@ public class EpmaList : BufferList<EpmaResult>, IIncrementFromChain, IEpma
     /// <inheritdoc />
     public void Add(DateTime timestamp, double value)
     {
-        // Use universal buffer extension method for consistent buffer management
-        _buffer.Update(LookbackPeriods, value);
-
-        // Add to cache for Increment calculation
         _cache.Add(new TimeValue(Timestamp: timestamp, Value: value));
 
-        // Calculate EPMA when we have enough values using shared Increment method
-        // The actual global index is cache index + offset (to account for pruned items)
-        int cacheIndex = _cache.Count - 1;
-        double epma = Epma.Increment(_cache, LookbackPeriods, cacheIndex, _cacheOffset);
+        double epma = Epma.Increment(_cache, LookbackPeriods, _cache.Count - 1, _cacheOffset);
 
         AddInternal(new EpmaResult(timestamp, epma.NaN2Null()));
 
-        // Prune cache if it exceeds MaxCacheSize
-        PruneCache();
+        if (_cache.Count > MaxCacheSize)
+        {
+            TrimCache(LookbackPeriods);
+        }
     }
 
     /// <inheritdoc />
@@ -101,7 +87,6 @@ public class EpmaList : BufferList<EpmaResult>, IIncrementFromChain, IEpma
     /// <inheritdoc />
     public override void Clear()
     {
-        _buffer.Clear();
         _cache.Clear();
         _cacheOffset = 0;
         base.Clear();
@@ -120,21 +105,6 @@ public class EpmaList : BufferList<EpmaResult>, IIncrementFromChain, IEpma
     }
 
     /// <summary>
-    /// Prunes the internal cache to prevent unbounded memory growth.
-    /// Removes older data while preserving the minimum required periods for calculations.
-    /// </summary>
-    private void PruneCache()
-    {
-        if (_cache.Count <= MaxCacheSize)
-        {
-            return;
-        }
-
-        // Keep at least LookbackPeriods elements for calculations
-        TrimCache(LookbackPeriods);
-    }
-
-    /// <summary>
     /// Removes the oldest cache elements, retaining the most recent <paramref name="keepCount"/>.
     /// </summary>
     /// <param name="keepCount">Quantity of most recent cache elements to retain.</param>
@@ -145,7 +115,7 @@ public class EpmaList : BufferList<EpmaResult>, IIncrementFromChain, IEpma
         if (removeCount > 0)
         {
             _cache.RemoveRange(0, removeCount);
-            _cacheOffset += removeCount; // Track total number of items removed
+            _cacheOffset += removeCount;
         }
     }
 }

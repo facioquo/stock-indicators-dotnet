@@ -5,9 +5,7 @@ namespace FacioQuo.Stock.Indicators;
 /// </summary>
 public class MfiList : BufferList<MfiResult>, IIncrementFromBar
 {
-    private readonly Queue<(double TruePrice, double MoneyFlow, int Direction)> _buffer;
-    private double? _prevTruePrice;
-    private int _barsProcessed;
+    private readonly MfiState _state;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="MfiList"/> class.
@@ -18,8 +16,7 @@ public class MfiList : BufferList<MfiResult>, IIncrementFromBar
     {
         Mfi.Validate(lookbackPeriods);
         LookbackPeriods = lookbackPeriods;
-        _buffer = new Queue<(double, double, int)>(lookbackPeriods);
-        _barsProcessed = 0;
+        _state = new MfiState(lookbackPeriods);
 
         Name = $"MFI({lookbackPeriods})";
     }
@@ -41,58 +38,9 @@ public class MfiList : BufferList<MfiResult>, IIncrementFromBar
     {
         ArgumentNullException.ThrowIfNull(bar);
 
-        DateTime timestamp = bar.Timestamp;
+        double mfi = _state.Increment(TotalCount, bar);
 
-        // Calculate true price
-        double truePrice = ((double)bar.High + (double)bar.Low + (double)bar.Close) / 3;
-
-        // Calculate raw money flow
-        double moneyFlow = truePrice * (double)bar.Volume;
-
-        // Determine direction
-        int direction = _prevTruePrice == null || truePrice == _prevTruePrice
-            ? 0 :
-            truePrice > _prevTruePrice ? 1 : -1;
-
-        // Update buffer
-        _buffer.Update(LookbackPeriods, (truePrice, moneyFlow, direction));
-        _barsProcessed++;
-
-        // Calculate MFI when we have enough data
-        // Need lookbackPeriods + 1 total bars (at least one full buffer cycle)
-        double? mfi = null;
-        if (_barsProcessed > LookbackPeriods)
-        {
-            double sumPosMFs = 0;
-            double sumNegMFs = 0;
-
-            foreach ((double _, double mf, int dir) in _buffer)
-            {
-                if (dir == 1)
-                {
-                    sumPosMFs += mf;
-                }
-                else if (dir == -1)
-                {
-                    sumNegMFs += mf;
-                }
-            }
-
-            // Calculate MFI
-            if (sumNegMFs != 0)
-            {
-                double mfRatio = sumPosMFs / sumNegMFs;
-                mfi = 100 - (100 / (1 + mfRatio));
-            }
-            else
-            {
-                mfi = 100;
-            }
-        }
-
-        _prevTruePrice = truePrice;
-
-        AddInternal(new MfiResult(timestamp, mfi));
+        AddInternal(new MfiResult(bar.Timestamp, mfi.NaN2Null()));
     }
 
     /// <inheritdoc />
@@ -110,9 +58,7 @@ public class MfiList : BufferList<MfiResult>, IIncrementFromBar
     public override void Clear()
     {
         base.Clear();
-        _buffer.Clear();
-        _prevTruePrice = null;
-        _barsProcessed = 0;
+        _state.Reset();
     }
 }
 

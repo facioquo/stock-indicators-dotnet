@@ -10,12 +10,12 @@ A new indicator adds one line to each style suite it supports, in alphabetical o
 | ---- | ----- | -------------- |
 | `Perf.Series.cs` | `SeriesIndicators` | `[Benchmark] public void ToEmaBatch() => q.ToEma(20);` |
 | `Perf.Buffer.cs` | `BufferIndicators` | `[Benchmark] public EmaList EmaList() => q.ToEmaList(20);` |
-| `Perf.Stream.cs` | `StreamIndicators` | `[Benchmark] public object EmaHub() => barHub.ToEmaHub(20).Results;` |
+| `Perf.Stream.cs` | `StreamIndicators` | `[Benchmark] public object EmaHub() => barHub.ToEmaHub(20).DetachedResults();` |
 | `Perf.StyleComparison.cs` | `StyleComparison` | `EmaSeries()`, `EmaBuffer()`, `EmaStream()` triplet, below |
 
 - Series arguments equal the catalog default parameter values; Buffer and Stream arguments equal the Series ones.
 - Use the class fields: `q` (`Data.GetDefault()`, 502 bars), `n` (14), and, where declared, `o` (`Data.GetCompare()`, for two-series indicators such as Beta and Correlation).
-- `StreamIndicators` measures observer cost only: `GlobalSetup` prepopulates `barHub` and `barHubOther`, so each Stream benchmark builds a hub over an already-filled provider.
+- `StreamIndicators` measures observer cost only: `GlobalSetup` prepopulates `barHub` and `barHubOther`, so each Stream benchmark builds a hub over an already-filled provider. End it with `DetachedResults()`, which unsubscribes the hub; a hub left subscribed slows every later operation.
 - `detect-regressions.sh` matches results to baselines by class and method name and silently skips a method with no baseline entry, so a new or renamed benchmark goes unchecked until the next `perf.sh reset`.
 
 ## Style comparison triplet
@@ -31,7 +31,7 @@ public IReadOnlyList<EmaResult> EmaBuffer() => bars.ToEmaList(20);
 
 [BenchmarkCategory("Ema")]
 [Benchmark]
-public IReadOnlyList<EmaResult> EmaStream() => barHub.ToEmaHub(20).Results;
+public IReadOnlyList<EmaResult> EmaStream() => barHub.ToEmaHub(20).DetachedResults();
 ```
 
 The class groups by category, so the report shows each Buffer and Stream ratio against its own Series baseline; compare those ratios with the [performance targets](../SKILL.md#targets).

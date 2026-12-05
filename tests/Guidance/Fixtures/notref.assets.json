@@ -1,0 +1,20 @@
+{
+  "version": 4,
+  "targets": {
+    "net10.0": {}
+  },
+  "libraries": {},
+  "project": {
+    "version": "1.0.0",
+    "restore": {
+      "projectName": "NotRef",
+      "projectPath": "/repo/NotRef/NotRef.csproj",
+      "projectStyle": "PackageReference"
+    },
+    "frameworks": {
+      "net10.0": {
+        "targetAlias": "net10.0"
+      }
+    }
+  }
+}

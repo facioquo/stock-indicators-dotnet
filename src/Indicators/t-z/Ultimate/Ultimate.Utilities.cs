@@ -5,7 +5,6 @@ namespace FacioQuo.Stock.Indicators;
 /// </summary>
 public static partial class Ultimate
 {
-    // parameter validation
     /// <summary>
     /// Validates the parameters for the Ultimate Oscillator calculation.
     /// </summary>

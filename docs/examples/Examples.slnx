@@ -1,0 +1,21 @@
+<Solution>
+  <Folder Name="/Applications/">
+    <Project Path="ConsoleApp/ConsoleApp.csproj" />
+    <Project Path="Backtest/Backtest.csproj" />
+    <Project Path="UseQuoteApi/UseQuoteApi.csproj" />
+  </Folder>
+  <Folder Name="/Custom Indicators/">
+    <Project Path="CustomIndicatorsLibrary/CustomIndicatorsLibrary.csproj" />
+    <Project Path="CustomIndicatorsUsage/CustomIndicatorsUsage.csproj" />
+    <Project Path="CustomIndicatorsTests/CustomIndicatorsTests.csproj" />
+  </Folder>
+  <Folder Name="/Live Signals/">
+    <Project Path="LiveSignals/LiveSignals.csproj" />
+  </Folder>
+  <Folder Name="/Solution Items/">
+    <File Path=".editorconfig" />
+    <File Path=".mcp.json" />
+    <File Path="Directory.Build.props" />
+    <File Path="index.md" />
+  </Folder>
+</Solution>

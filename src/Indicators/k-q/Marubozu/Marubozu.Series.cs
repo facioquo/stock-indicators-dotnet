@@ -17,36 +17,17 @@ public static partial class Marubozu
         this IReadOnlyList<IBar> bars,
         double minBodyPercent = 95)
     {
-        // check parameter arguments
         ArgumentNullException.ThrowIfNull(bars);
         Validate(minBodyPercent);
 
-        // initialize
         int length = bars.Count;
         List<CandleResult> results = [with(length)];
 
-        minBodyPercent /= 100;
+        double minBodyFraction = minBodyPercent / 100;
 
-        // roll through candles
         for (int i = 0; i < length; i++)
         {
-            IBar q = bars[i];
-            decimal? matchPrice = null;
-            Match matchType = Match.None;
-            CandleProperties candle = q.ToCandle();
-
-            // check for current signal
-            if (candle.BodyPct >= minBodyPercent)
-            {
-                matchPrice = q.Close;
-                matchType = candle.IsBullish ? Match.BullSignal : Match.BearSignal;
-            }
-
-            results.Add(new(
-                timestamp: q.Timestamp,
-                candle: candle,
-                match: matchType,
-                price: matchPrice));
+            results.Add(Increment(bars[i], minBodyFraction));
         }
 
         return results;

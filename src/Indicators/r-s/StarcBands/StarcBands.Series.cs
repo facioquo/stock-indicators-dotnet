@@ -45,17 +45,9 @@ public static partial class StarcBands
         List<AtrResult> atrResults = bars.CalcAtr(atrPeriods);
         IReadOnlyList<SmaResult> smaResults = bars.ToSma(smaPeriods);
 
-        // roll through source values
         for (int i = 0; i < length; i++)
         {
-            SmaResult s = smaResults[i];
-            AtrResult a = atrResults[i];
-
-            results.Add(new(
-                Timestamp: s.Timestamp,
-                UpperBand: s.Sma + (multiplier * a.Atr),
-                Centerline: s.Sma,
-                LowerBand: s.Sma - (multiplier * a.Atr)));
+            results.Add(ToResult(smaResults[i].Timestamp, smaResults[i].Sma, atrResults[i].Atr, multiplier));
         }
 
         return results;

@@ -195,6 +195,23 @@ public class AtrStopHubTests : StreamHubTestBase, ITestBarObserver
     }
 
     [TestMethod]
+    public void Revision_BeforeTrendFlip_MatchesSeries()
+    {
+        List<Bar> bars = [.. Bars.Take(200)];
+        Bar bar = bars[51];
+        Bar revised = new(bar.Timestamp, bar.Open, bar.High * 1.02m, bar.Low * 0.98m, bar.Close * 1.01m, bar.Volume);
+
+        BarHub barHub = new();
+        AtrStopHub observer = barHub.ToAtrStopHub();
+        barHub.Add(bars);
+
+        barHub.Add(revised);
+        bars[51] = revised;
+
+        observer.Results.IsExactly(bars.ToAtrStop());
+    }
+
+    [TestMethod]
     public override void ToStringOverride_ReturnsExpectedName()
     {
         AtrStopHub hub = new(new BarHub(), 14, 3, EndType.Close);

@@ -7,6 +7,7 @@ This folder holds the library's test projects. Benchmarks live in `tools/perform
 | `Library/Tests.Indicators.csproj` | Unit and regression tests: per-indicator tests under `Indicators/{a-b … t-z}/{Name}/`, plus `Common/`, `Precision/`, `Obsolete/` shim tests, `TestBase/`, and `TestTools/` |
 | `PublicApi/Tests.PublicApi.csproj` | Public-surface tests: `Convergence.*` checks that Series, BufferList, and StreamHub agree end to end; `Customizable/` and `Guide/` cover consumer scenarios |
 | `Integration/Tests.Integration.csproj` | Tests against live external services, including the SSE thread-safety suite |
+| `Guidance/Tests.Guidance.csproj` | Tests for the developer guidance server in `src/Guidance/`, against published library versions it downloads but never references, plus its tool contract |
 | `Aot/Tests.Aot.csproj` | NativeAOT smoke app, outside the solution: its native output must match its JIT output |
 
 `[TestCategory("Regression")]` and `[TestCategory("Integration")]` select the regression and integration tests; the `.runsettings` files filter on them.
@@ -19,6 +20,9 @@ dotnet test tests/Library/Tests.Indicators.csproj --settings tests/tests.unit.ru
 
 # Regression baselines
 dotnet test tests/Library/Tests.Indicators.csproj --settings tests/tests.regression.runsettings
+
+# Developer guidance server
+dotnet test tests/Guidance/Tests.Guidance.csproj
 
 # Public API and integration tests
 dotnet test tests/PublicApi/Tests.PublicApi.csproj

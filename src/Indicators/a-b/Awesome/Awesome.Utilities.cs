@@ -25,4 +25,51 @@ public static partial class Awesome
                 "Slow periods must be larger than Fast Periods for Awesome Oscillator.");
         }
     }
+
+    /// <summary>
+    /// Adds a value to the slow window and calculates the oscillator.
+    /// </summary>
+    /// <param name="window">Values of the slow window, updated in place.</param>
+    /// <param name="fastPeriods">Number of periods in the fast moving average.</param>
+    /// <param name="slowPeriods">Number of periods in the slow moving average.</param>
+    /// <param name="timestamp">Timestamp of the period.</param>
+    /// <param name="value">Current value, HL2 for bars.</param>
+    /// <returns>Awesome Oscillator result for the period.</returns>
+    internal static AwesomeResult Increment(
+        Queue<double> window,
+        int fastPeriods,
+        int slowPeriods,
+        DateTime timestamp,
+        double value)
+    {
+        window.Update(slowPeriods, value);
+
+        if (window.Count < slowPeriods)
+        {
+            return new AwesomeResult(timestamp, null, null);
+        }
+
+        double sumSlow = 0;
+        double sumFast = 0;
+        int p = 0;
+
+        foreach (double v in window)
+        {
+            sumSlow += v;
+
+            if (p >= slowPeriods - fastPeriods)
+            {
+                sumFast += v;
+            }
+
+            p++;
+        }
+
+        double? oscillator = ((sumFast / fastPeriods) - (sumSlow / slowPeriods)).NaN2Null();
+
+        return new AwesomeResult(
+            Timestamp: timestamp,
+            Oscillator: oscillator,
+            Normalized: value != 0 ? 100 * oscillator / value : null);
+    }
 }
