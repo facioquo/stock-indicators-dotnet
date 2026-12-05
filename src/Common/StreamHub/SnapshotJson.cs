@@ -9,7 +9,8 @@ namespace FacioQuo.Stock.Indicators;
 /// <remarks>
 /// The metadata comes from <see cref="IndicatorJsonContext"/>, so the path needs no reflection
 /// and stays trimming and Native AOT safe. Timestamps are written as stored ticks, so they
-/// restore bit-exact under any time zone; doubles round-trip exactly, including NaN.
+/// restore bit-exact under any time zone; finite doubles round-trip exactly, and a NaN comes back
+/// as the standard NaN.
 /// </remarks>
 internal static class SnapshotJson
 {
@@ -51,7 +52,7 @@ internal static class SnapshotJson
 
             while (reader.Read() && reader.TokenType == JsonTokenType.PropertyName)
             {
-                string name = reader.GetString()!;
+                string name = ReadName(ref reader);
 
                 if (!members.Contains(name))
                 {
@@ -71,6 +72,19 @@ internal static class SnapshotJson
             {
                 throw new InvalidDataException("A snapshot result is missing a member.");
             }
+        }
+    }
+
+    // the reader checks a name's escapes and encoding only when the name is read as a string
+    private static string ReadName(ref Utf8JsonReader reader)
+    {
+        try
+        {
+            return reader.GetString()!;
+        }
+        catch (InvalidOperationException ex)
+        {
+            throw new InvalidDataException("A snapshot result has a member name that is not valid text.", ex);
         }
     }
 

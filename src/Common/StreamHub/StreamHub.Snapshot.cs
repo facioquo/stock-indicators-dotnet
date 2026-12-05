@@ -30,9 +30,10 @@ internal enum SnapshotStateKind
 internal interface ISnapshotLineage
 {
     /// <summary>
-    /// Gets the identities from the root hub to this one, separated by <c>/</c>.
+    /// Gets the identities from the root hub to this one, separated by <c>/</c>,
+    /// or <c>null</c> when this hub or one before it has no snapshot identity.
     /// </summary>
-    string SnapshotLineage { get; }
+    string? SnapshotLineage { get; }
 }
 
 /// <summary>
@@ -67,14 +68,16 @@ public abstract partial class StreamHub<TIn, TOut> : ISnapshotLineage
     private protected virtual SnapshotStateKind SnapshotState => SnapshotStateKind.Unsupported;
 
     /// <summary>
-    /// Gets this hub's identity in a snapshot: its kind and every parameter, in the invariant culture.
+    /// Gets this hub's identity in a snapshot: its kind and every parameter, in the invariant culture,
+    /// or <c>null</c> when it has none.
     /// </summary>
     /// <remarks>
     /// Unlike <see cref="Name"/>, it never depends on the current culture and leaves no parameter out,
-    /// so a snapshot restores on any machine and only into a hub configured the same way. A hub that
-    /// does not support snapshots contributes its <see cref="Name"/> to the lineage of the hubs after it.
+    /// so a snapshot restores on any machine and only into a hub configured the same way. A hub without
+    /// one cannot be captured, and neither can any hub chained after it: a display name would bind the
+    /// snapshot to a culture, or to two hubs whose names hide a parameter.
     /// </remarks>
-    private protected virtual string SnapshotIdentity => Name;
+    private protected virtual string? SnapshotIdentity => null;
 
     /// <summary>
     /// Gets the shape a snapshot's results must have, from the result type's generated metadata.
@@ -82,16 +85,31 @@ public abstract partial class StreamHub<TIn, TOut> : ISnapshotLineage
     private protected virtual string SnapshotResultShape => SnapshotJson<TOut>.Shape;
 
     /// <inheritdoc/>
-    string ISnapshotLineage.SnapshotLineage => SnapshotLineage;
+    string? ISnapshotLineage.SnapshotLineage => SnapshotLineage;
 
     /// <summary>
-    /// Gets the identities from the root hub to this one, which a snapshot is bound to.
+    /// Gets the identities from the root hub to this one, which a snapshot is bound to,
+    /// or <c>null</c> when this hub or one before it has no snapshot identity.
     /// </summary>
-    internal string SnapshotLineage
-        => IsRootHub
-            ? SnapshotIdentity
-            : string.Create(CultureInfo.InvariantCulture,
-                $"{(Provider as ISnapshotLineage)?.SnapshotLineage ?? Provider.GetType().Name}/{SnapshotIdentity}");
+    internal string? SnapshotLineage
+    {
+        get {
+            if (SnapshotIdentity is not string identity)
+            {
+                return null;
+            }
+
+            if (IsRootHub)
+            {
+                return identity;
+            }
+
+            // a provider that is not a hub, such as a custom observable, has no identity either
+            return (Provider as ISnapshotLineage)?.SnapshotLineage is string providerLineage
+                ? string.Create(CultureInfo.InvariantCulture, $"{providerLineage}/{identity}")
+                : null;
+        }
+    }
 
     /// <summary>
     /// Encodes the hub's internal indicator state as of its newest cached item.
@@ -132,8 +150,12 @@ public abstract partial class StreamHub<TIn, TOut> : ISnapshotLineage
     /// Gets a value indicating whether <see cref="CaptureSnapshot"/> and <see cref="RestoreSnapshot"/>
     /// work on this hub.
     /// </summary>
+    /// <remarks>
+    /// It is <c>false</c> for a hub that does not support snapshots, and for a hub chained after one,
+    /// since a snapshot is bound to every hub before it.
+    /// </remarks>
     [Experimental(SnapshotApi.DiagnosticId, UrlFormat = SnapshotApi.DiagnosticUrl)]
-    public bool SupportsSnapshots => SnapshotState != SnapshotStateKind.Unsupported;
+    public bool SupportsSnapshots => SnapshotState != SnapshotStateKind.Unsupported && SnapshotLineage is not null;
 
     /// <summary>
     /// Captures the result cache and internal state, so a later process can resume
@@ -144,12 +166,14 @@ public abstract partial class StreamHub<TIn, TOut> : ISnapshotLineage
     /// shape of its results. Store the bytes as they are; their format belongs to the library.
     /// </remarks>
     /// <returns>The snapshot, which does not change as the hub keeps running.</returns>
-    /// <exception cref="NotSupportedException">The hub does not support snapshots; see <see cref="SupportsSnapshots"/>.</exception>
+    /// <exception cref="NotSupportedException">
+    /// The hub, or a hub it is chained after, does not support snapshots; see <see cref="SupportsSnapshots"/>.
+    /// </exception>
     [Experimental(SnapshotApi.DiagnosticId, UrlFormat = SnapshotApi.DiagnosticUrl)]
     public byte[] CaptureSnapshot()
     {
         SnapshotStateKind kind = SnapshotState;
-        ThrowIfUnsupported(kind);
+        string lineage = RequireLineage(kind);
 
         TOut[] results;
         byte[] state;
@@ -167,7 +191,7 @@ public abstract partial class StreamHub<TIn, TOut> : ISnapshotLineage
         // encoded outside the lock: the copied results do not change, and writing them is the slow part
         return new HubSnapshot(
             HubSnapshot.CurrentFormatVersion,
-            SnapshotLineage,
+            lineage,
             SnapshotResultShape,
             prunedThrough,
             WriteSnapshotResults(results),
@@ -193,15 +217,16 @@ public abstract partial class StreamHub<TIn, TOut> : ISnapshotLineage
     /// results than the cache holds, or results out of order or not lined up with the provider's
     /// inputs; or its state has a version or length the hub cannot read.
     /// </exception>
-    /// <exception cref="NotSupportedException">The hub does not support snapshots; see <see cref="SupportsSnapshots"/>.</exception>
+    /// <exception cref="NotSupportedException">
+    /// The hub, or a hub it is chained after, does not support snapshots; see <see cref="SupportsSnapshots"/>.
+    /// </exception>
     [Experimental(SnapshotApi.DiagnosticId, UrlFormat = SnapshotApi.DiagnosticUrl)]
     public void RestoreSnapshot(ReadOnlySpan<byte> snapshot)
     {
         SnapshotStateKind kind = SnapshotState;
-        ThrowIfUnsupported(kind);
+        string lineage = RequireLineage(kind);
 
         HubSnapshot envelope = HubSnapshot.Read(snapshot);
-        string lineage = SnapshotLineage;
 
         if (!string.Equals(envelope.Lineage, lineage, StringComparison.Ordinal))
         {
@@ -268,12 +293,15 @@ public abstract partial class StreamHub<TIn, TOut> : ISnapshotLineage
         }
     }
 
-    private void ThrowIfUnsupported(SnapshotStateKind kind)
+    private string RequireLineage(SnapshotStateKind kind)
     {
         if (kind == SnapshotStateKind.Unsupported)
         {
             throw new NotSupportedException($"{Name} does not support state snapshots.");
         }
+
+        return SnapshotLineage ?? throw new NotSupportedException(
+            $"{Name} is chained after a hub that does not support state snapshots.");
     }
 
     // a root hub's cache is the timeline that every lookup searches as ascending

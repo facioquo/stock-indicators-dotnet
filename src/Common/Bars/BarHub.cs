@@ -101,12 +101,14 @@ public class BarHub
         return (item, index == -1 ? Cache.Count : index);
     }
 
-    // the cache is a root hub's only state
+    // the cache is a bar hub's only state; a subclass may hold more, so it does not inherit support
     /// <inheritdoc/>
-    private protected override SnapshotStateKind SnapshotState => SnapshotStateKind.Derived;
+    private protected override SnapshotStateKind SnapshotState
+        => GetType() == typeof(BarHub) ? SnapshotStateKind.Derived : SnapshotStateKind.Unsupported;
 
     /// <inheritdoc/>
-    private protected override string SnapshotIdentity => "BARS";
+    private protected override string? SnapshotIdentity
+        => GetType() == typeof(BarHub) ? "BARS" : null;
 
     // bars are written as the built-in Bar, so a custom IBar type comes back as a Bar with its values
     /// <inheritdoc/>

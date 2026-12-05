@@ -8,7 +8,7 @@ description: Capture a stream hub's state, persist it, and resume streaming late
 A restarted process normally rebuilds each hub by adding the full bar history again. A snapshot holds what a hub needs to resume instead: its results, its internal state, how far it has pruned, and what it was computed from. Capture snapshots before you stop, restore them into new hubs, and keep adding live bars. The results match a chain that never stopped. For the basics, start with [Stream hubs](/guide/styles/stream).
 
 ::: warning Experimental
-`SupportsSnapshots`, `CaptureSnapshot()`, and `RestoreSnapshot()` are experimental, so their shape can still change within version 3. Using them reports diagnostic `FQSI0001`; suppress it in the project that calls them:
+`SupportsSnapshots`, `CaptureSnapshot()`, and `RestoreSnapshot()` are experimental, so their shape can still change within version 3. Using them is a build error, diagnostic `FQSI0001`, until you suppress it in the project that calls them:
 
 ```xml
 <PropertyGroup>
@@ -21,6 +21,8 @@ A restarted process normally rebuilds each hub by adding the full bar history ag
 ## Check support
 
 Not every hub supports snapshots. Check `SupportsSnapshots` before capturing: on a hub that returns `false`, `CaptureSnapshot()` and `RestoreSnapshot()` throw `NotSupportedException`, and the hub is rebuilt from history as before. Each indicator page says whether its hub supports warm start.
+
+A snapshot is bound to every hub before it in the chain, so a hub chained after one that does not support snapshots returns `false` too, even when its own indicator supports them.
 
 ## Capture before stopping
 
@@ -62,7 +64,7 @@ Restore the `BarHub` first, then each hub subscribed to it, then theirs. A subsc
 - **Same hub, same settings, same chain.** A snapshot is bound to the hub's parameters and to the hubs it is chained after. A snapshot from `EMA(20)` of the bars restores neither into `EMA(50)` nor into an `EMA(20)` chained after `RSI(14)`; both throw `InvalidDataException`.
 - **Fresh hubs.** Restore into newly created hubs. A hub that already pruned further than the snapshot keeps its own later boundary and refuses bars the snapshot's hub accepted.
 - **Subscribers are not notified.** A restore replaces the hub's cache silently. A subscribed hub that does not support snapshots keeps its old results; call its `Rebuild()` after its provider is restored.
-- **Custom bar types come back as `Bar`.** A `BarHub` snapshot stores each bar as the built-in `Bar`, with the same timestamp and prices.
+- **Custom bar types come back as `Bar`.** A `BarHub` snapshot stores each bar as the built-in `Bar`, with the same timestamp, prices, and volume.
 - **A rejected snapshot changes nothing.** The hub keeps the cache and state it had.
 
 ## Persist a snapshot

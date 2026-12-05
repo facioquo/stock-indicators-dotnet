@@ -42,6 +42,8 @@ public class WarmStart : TestBase
 
     private static byte[] StateOf(RsiHub rsi) => rsi.CaptureSnapshot().Open().State;
 
+    private static byte[] Utf8(string text) => Encoding.UTF8.GetBytes(text);
+
     [TestMethod]
     public void Restore_ResumesBitExact_WithoutReplayingHistory()
     {
@@ -84,7 +86,7 @@ public class WarmStart : TestBase
 
         Action restore = () => other.RestoreSnapshot(snapshot);
 
-        restore.Should().Throw<InvalidDataException>().WithMessage("*RSI(14)*RSI(10)*");
+        restore.Should().ThrowExactly<InvalidDataException>().WithMessage("*RSI(14)*RSI(10)*");
     }
 
     [TestMethod]
@@ -102,7 +104,7 @@ public class WarmStart : TestBase
 
         Action restore = () => target.RestoreSnapshot(source.CaptureSnapshot());
 
-        restore.Should().Throw<InvalidDataException>().WithMessage("*for BARS/EMA(20), not BARS/RSI(14)/EMA(20)*");
+        restore.Should().ThrowExactly<InvalidDataException>().WithMessage("*for BARS/EMA(20), not BARS/RSI(14)/EMA(20)*");
         target.Cache.Should().Equal(before);
     }
 
@@ -149,7 +151,7 @@ public class WarmStart : TestBase
 
         Action restore = () => rsi.RestoreSnapshot(snapshot);
 
-        restore.Should().Throw<InvalidDataException>().WithMessage("*format 99*");
+        restore.Should().ThrowExactly<InvalidDataException>().WithMessage("*format 99*");
     }
 
     [TestMethod]
@@ -162,7 +164,7 @@ public class WarmStart : TestBase
 
         Action restore = () => rsi.RestoreSnapshot((snapshot with { ResultShape = "RsiResult{Timestamp:DateTime,Rsi:Double}" }).Write());
 
-        restore.Should().Throw<InvalidDataException>().WithMessage("*shape*");
+        restore.Should().ThrowExactly<InvalidDataException>().WithMessage("*shape*");
     }
 
     [TestMethod]
@@ -217,23 +219,25 @@ public class WarmStart : TestBase
         long ticks = SnapshotCodec.ToStored(Bars[0].Timestamp);
         Encoding.UTF8.GetString(snapshot.Results).Should().StartWith($"[{{\"Timestamp\":{ticks},\"Rsi\":null}}");
 
-        (string Case, string Json, string Message)[] cases = [
-            ("missing member", $"[{{\"Timestamp\":{ticks}}}]", "*missing a member*"),
-            ("renamed member", $"[{{\"Timestamp\":{ticks},\"RsiValue\":null}}]", "*unknown member 'RsiValue'*"),
-            ("extra member", $"[{{\"Timestamp\":{ticks},\"Rsi\":null,\"Extra\":1}}]", "*unknown member 'Extra'*"),
-            ("repeated member", $"[{{\"Timestamp\":{ticks},\"Rsi\":null,\"Rsi\":50}}]", "*repeats the member 'Rsi'*"),
-            ("null result", "[null]", "*not a JSON object*"),
-            ("null results", "null", "*not a JSON array*"),
-            ("object for array", "{}", "*not a JSON array*"),
-            ("truncated", $"[{{\"Timestamp\":{ticks},\"Rsi\":null}}", "*cannot be read*"),
-            ("text timestamp", "[{\"Timestamp\":\"2017-01-03\",\"Rsi\":null}]", "*cannot be read*"),
-            ("timestamp kind out of range", $"[{{\"Timestamp\":{ticks | (3L << 62)},\"Rsi\":null}}]", "*cannot be read*"),
-            ("text value", $"[{{\"Timestamp\":{ticks},\"Rsi\":\"x\"}}]", "*cannot be read*"),
+        (string Case, byte[] Json, string Message)[] cases = [
+            ("missing member", Utf8($"[{{\"Timestamp\":{ticks}}}]"), "*missing a member*"),
+            ("renamed member", Utf8($"[{{\"Timestamp\":{ticks},\"RsiValue\":null}}]"), "*unknown member 'RsiValue'*"),
+            ("extra member", Utf8($"[{{\"Timestamp\":{ticks},\"Rsi\":null,\"Extra\":1}}]"), "*unknown member 'Extra'*"),
+            ("repeated member", Utf8($"[{{\"Timestamp\":{ticks},\"Rsi\":null,\"Rsi\":50}}]"), "*repeats the member 'Rsi'*"),
+            ("lone surrogate in a name", Utf8("[{\"\\uD800\":1,\"Rsi\":null}]"), "*member name that is not valid text*"),
+            ("invalid UTF-8 in a name", [.. "[{\""u8, 0xFF, 0xFE, .. "\":1}]"u8], "*member name that is not valid text*"),
+            ("null result", Utf8("[null]"), "*not a JSON object*"),
+            ("null results", Utf8("null"), "*not a JSON array*"),
+            ("object for array", Utf8("{}"), "*not a JSON array*"),
+            ("truncated", Utf8($"[{{\"Timestamp\":{ticks},\"Rsi\":null}}"), "*cannot be read*"),
+            ("text timestamp", Utf8("[{\"Timestamp\":\"2017-01-03\",\"Rsi\":null}]"), "*cannot be read*"),
+            ("timestamp kind out of range", Utf8($"[{{\"Timestamp\":{ticks | (3L << 62)},\"Rsi\":null}}]"), "*cannot be read*"),
+            ("text value", Utf8($"[{{\"Timestamp\":{ticks},\"Rsi\":\"x\"}}]"), "*cannot be read*"),
         ];
 
-        foreach ((string label, string json, string message) in cases)
+        foreach ((string label, byte[] json, string message) in cases)
         {
-            byte[] bad = (snapshot with { Results = Encoding.UTF8.GetBytes(json) }).Write();
+            byte[] bad = (snapshot with { Results = json }).Write();
 
             Action restore = () => rsi.RestoreSnapshot(bad);
             restore.Should().ThrowExactly<InvalidDataException>(label).WithMessage(message, label);
@@ -274,7 +278,7 @@ public class WarmStart : TestBase
 
         Action restore = () => rsi.RestoreSnapshot(snapshot);
 
-        restore.Should().Throw<InvalidDataException>().WithMessage("*provider*");
+        restore.Should().ThrowExactly<InvalidDataException>().WithMessage("*provider*");
         rsi.Cache.Should().BeEmpty();
     }
 
@@ -288,7 +292,7 @@ public class WarmStart : TestBase
 
         Action capture = () => wma.CaptureSnapshot();
 
-        capture.Should().Throw<NotSupportedException>().WithMessage("*WMA(10)*");
+        capture.Should().ThrowExactly<NotSupportedException>().WithMessage("*WMA(10)*");
     }
 
     [TestMethod]
@@ -300,7 +304,7 @@ public class WarmStart : TestBase
 
         Action restore = () => wma.RestoreSnapshot(rsi.CaptureSnapshot());
 
-        restore.Should().Throw<NotSupportedException>().WithMessage("*WMA(10)*");
+        restore.Should().ThrowExactly<NotSupportedException>().WithMessage("*WMA(10)*");
     }
 
     [TestMethod]
@@ -313,7 +317,7 @@ public class WarmStart : TestBase
 
         Action restore = () => small.RestoreSnapshot(source.CaptureSnapshot());
 
-        restore.Should().Throw<InvalidDataException>().WithMessage("*cache limit*");
+        restore.Should().ThrowExactly<InvalidDataException>().WithMessage("*cache limit*");
         small.Cache.Should().BeEmpty();
     }
 
@@ -348,7 +352,7 @@ public class WarmStart : TestBase
 
         Action restore = () => target.RestoreSnapshot(snapshot);
 
-        restore.Should().Throw<InvalidDataException>().WithMessage("*line up*");
+        restore.Should().ThrowExactly<InvalidDataException>().WithMessage("*line up*");
     }
 
     [TestMethod]
@@ -363,7 +367,7 @@ public class WarmStart : TestBase
 
         Action restore = () => target.RestoreSnapshot(snapshot);
 
-        restore.Should().Throw<InvalidDataException>().WithMessage("*line up*");
+        restore.Should().ThrowExactly<InvalidDataException>().WithMessage("*line up*");
     }
 
     [TestMethod]
@@ -381,7 +385,7 @@ public class WarmStart : TestBase
 
         Action restore = () => target.RestoreSnapshot(snapshot);
 
-        restore.Should().Throw<InvalidDataException>().WithMessage("*line up*");
+        restore.Should().ThrowExactly<InvalidDataException>().WithMessage("*line up*");
         target.Cache.Should().Equal(before);
     }
 
@@ -449,7 +453,7 @@ public class WarmStart : TestBase
 
         Action restore = () => rsi.RestoreSnapshot(bad);
 
-        restore.Should().Throw<InvalidDataException>();
+        restore.Should().ThrowExactly<InvalidDataException>();
         rsi.Cache.Should().Equal(good);
         StateOf(rsi).Should().Equal(goodState);
 
@@ -468,7 +472,7 @@ public class WarmStart : TestBase
 
         Action restore = () => rsi.RestoreSnapshot((snapshot with { State = state }).Write());
 
-        restore.Should().Throw<InvalidDataException>().WithMessage("*State version 7*");
+        restore.Should().ThrowExactly<InvalidDataException>().WithMessage("*State version 7*");
     }
 
     [TestMethod]
@@ -480,8 +484,8 @@ public class WarmStart : TestBase
         Action truncated = () => rsi.RestoreSnapshot((snapshot with { State = snapshot.State[..5] }).Write());
         Action extended = () => rsi.RestoreSnapshot((snapshot with { State = [.. snapshot.State, 0] }).Write());
 
-        truncated.Should().Throw<InvalidDataException>().WithMessage("*shorter*");
-        extended.Should().Throw<InvalidDataException>().WithMessage("*longer*");
+        truncated.Should().ThrowExactly<InvalidDataException>().WithMessage("*shorter*");
+        extended.Should().ThrowExactly<InvalidDataException>().WithMessage("*longer*");
     }
 
     [TestMethod]
@@ -555,7 +559,7 @@ public class WarmStart : TestBase
 
         Action restore = () => barHub.RestoreSnapshot([]);
 
-        restore.Should().Throw<InvalidDataException>();
+        restore.Should().ThrowExactly<InvalidDataException>();
     }
 
     [TestMethod]
@@ -566,7 +570,7 @@ public class WarmStart : TestBase
 
         Action restore = () => rsi.RestoreSnapshot((snapshot with { State = [] }).Write());
 
-        restore.Should().Throw<InvalidDataException>().WithMessage("*empty*");
+        restore.Should().ThrowExactly<InvalidDataException>().WithMessage("*empty*");
     }
 
     [TestMethod]
@@ -582,7 +586,7 @@ public class WarmStart : TestBase
 
         Action restore = () => target.RestoreSnapshot((snapshot with { State = state }).Write());
 
-        restore.Should().Throw<InvalidDataException>().WithMessage("*State version 9*");
+        restore.Should().ThrowExactly<InvalidDataException>().WithMessage("*State version 9*");
         target.Cache.Should().BeEmpty();
     }
 
@@ -629,7 +633,7 @@ public class WarmStart : TestBase
 
         Action restore = () => rsi.RestoreSnapshot((snapshot with { State = v1 }).Write());
 
-        restore.Should().Throw<InvalidDataException>().WithMessage("*State version 1*");
+        restore.Should().ThrowExactly<InvalidDataException>().WithMessage("*State version 1*");
     }
 
     [TestMethod]
@@ -733,7 +737,7 @@ public class WarmStart : TestBase
 
         // a root hub is not chained after anything, so it refuses the chained hub's snapshot
         Action restore = () => new BarHub().RestoreSnapshot(snapshot);
-        restore.Should().Throw<InvalidDataException>().WithMessage("*for BARS/BARS, not BARS*");
+        restore.Should().ThrowExactly<InvalidDataException>().WithMessage("*for BARS/BARS, not BARS*");
     }
 
     [TestMethod]
@@ -749,6 +753,85 @@ public class WarmStart : TestBase
 
         target.Cache.Should().AllBeOfType<Bar>();
         target.Cache.Should().Equal(Bars.Take(30));
+    }
+
+    [TestMethod]
+    public void Capture_HubChainedAfterAnUnsupportedHub_IsNotSupported()
+    {
+        // T3's display name rounds its volume factor, so T3(5, 0.70) and T3(5, 0.74) share it;
+        // binding the EMA's snapshot to that name would restore it after the wrong T3
+        BarHub barHub = new();
+        EmaHub ema = barHub.ToT3Hub(5, 0.74).ToEmaHub(5);
+        barHub.Add(Bars.Take(60).ToList());
+
+        ema.SupportsSnapshots.Should().BeFalse();
+
+        Action capture = () => ema.CaptureSnapshot();
+        Action restore = () => ema.RestoreSnapshot(new byte[] { 0 });
+
+        capture.Should().ThrowExactly<NotSupportedException>().WithMessage("*EMA(5)*chained after*");
+        restore.Should().ThrowExactly<NotSupportedException>().WithMessage("*EMA(5)*chained after*");
+    }
+
+    [TestMethod]
+    public void SupportsSnapshots_BarHubSubclass_IsFalse()
+    {
+        // a subclass may keep state of its own, which a restore would silently drop
+        StatefulBarHub subclass = new();
+
+        subclass.SupportsSnapshots.Should().BeFalse();
+        subclass.ToEmaHub(5).SupportsSnapshots.Should().BeFalse();
+    }
+
+    [TestMethod]
+    public void Restore_ChainedBarHub_ResumesBitExact()
+    {
+        IReadOnlyList<Bar> bars = Bars.Take(200).ToList();
+
+        BarHub sourceRoot = new();
+        BarHub sourceChained = new(sourceRoot);
+        EmaHub sourceEma = sourceChained.ToEmaHub(20);
+        sourceRoot.Add(bars.Take(Split).ToList());
+
+        BarHub root = new();
+        BarHub chained = new(root);
+        EmaHub ema = chained.ToEmaHub(20);
+        root.RestoreSnapshot(sourceRoot.CaptureSnapshot());
+        chained.RestoreSnapshot(sourceChained.CaptureSnapshot());
+        ema.RestoreSnapshot(sourceEma.CaptureSnapshot());
+
+        root.Add(bars.Skip(Split).ToList());
+
+        chained.Results.Should().Equal(bars);
+        ema.Results.IsExactly(bars.ToEma(20));
+    }
+
+    [TestMethod]
+    public void Restore_ChainedDerivedHubWithOtherStateVersion_Throws()
+    {
+        BarHub barHub = new();
+        EmaHub ema = barHub.ToEmaHub(20);
+        barHub.Add(Bars.Take(60).ToList());
+        EmaResult[] before = [.. ema.Cache];
+
+        HubSnapshot snapshot = ema.CaptureSnapshot().Open();
+        snapshot.State.Should().Equal(SnapshotCodec.DerivedStateVersion);
+
+        Action restore = () => ema.RestoreSnapshot((snapshot with { State = [9] }).Write());
+
+        restore.Should().ThrowExactly<InvalidDataException>().WithMessage("*State version 9*");
+        ema.Cache.Should().Equal(before);
+    }
+
+    private sealed class StatefulBarHub : BarHub
+    {
+        public int Seen { get; private set; }
+
+        public override void OnAdd(IBar item, bool notify, int? indexHint)
+        {
+            Seen++;
+            base.OnAdd(item, notify, indexHint);
+        }
     }
 
     private sealed record OtherBar(
