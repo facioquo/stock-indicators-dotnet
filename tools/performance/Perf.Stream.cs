@@ -133,6 +133,7 @@ public class StreamIndicators
     [Benchmark] public object TrHub() => barHub.ToTrHub().DetachedResults();
     [Benchmark] public object TrixHub() => barHub.ToTrixHub(n).DetachedResults();
     [Benchmark] public object TsiHub() => barHub.ToTsiHub(25, 13, 7).DetachedResults();
+    [Benchmark] public object TtmSqueezeHub() => barHub.ToTtmSqueezeHub(20, 2, 1.5).DetachedResults();
     [Benchmark] public object UlcerIndexHub() => barHub.ToUlcerIndexHub(n).DetachedResults();
     [Benchmark] public object UltimateHub() => barHub.ToUltimateHub(7, n, 28).DetachedResults();
     [Benchmark] public object VolatilityStopHub() => barHub.ToVolatilityStopHub(7, 3).DetachedResults();
