@@ -94,11 +94,13 @@ export function packagesFolder(folder: string): string {
 
 // The server loads packages only from NuGet's global packages folder, so a check that starts it names the
 // copy's packages folder as that, the way a person whose restore uses another folder sets NUGET_PACKAGES.
+// Signature verification is off, as it is by default on macOS, where dnx then notes on stdout that it skips
+// it, so every runner checks that the handoff keeps its own dnx's note out of the session.
 export function trusting(
   packages: string,
   env: NodeJS.ProcessEnv = process.env
 ): NodeJS.ProcessEnv {
-  return { ...env, NUGET_PACKAGES: packages };
+  return { ...env, NUGET_PACKAGES: packages, DOTNET_NUGET_SIGNATURE_VERIFICATION: "false" };
 }
 
 // Points a copy at the local feed for the library and the server, and at nuget.org for the rest.
@@ -188,6 +190,9 @@ export function dotnet(cwd: string, ...args: string[]): string {
   return result.stdout;
 }
 
+// What dnx writes to stdout on a download when NuGet signature verification is off, as on macOS by default.
+const dnxSkipsVerification = "Skipping NuGet package signature verification.";
+
 export type Call = [string, Record<string, unknown>];
 interface McpConfig {
   mcpServers: Record<string, { command: string; args: string[] } | undefined>;
@@ -260,12 +265,19 @@ export function session<const C extends readonly Call[]>(
       }
     });
 
+    let hostNotes = 0;
     createInterface({ input: server.stdout }).on("line", (line) => {
       let message: JsonRpcMessage | undefined;
       try {
         message = JSON.parse(line) as JsonRpcMessage;
       } catch {
         message = undefined;
+      }
+
+      // The client's own dnx writes this note to stdout when it downloads the server with verification off,
+      // before the server runs, and clients skip the line; it can come once, ahead of every answer.
+      if (line === dnxSkipsVerification && results.length === 0 && hostNotes++ === 0) {
+        return;
       }
 
       if (message?.jsonrpc !== "2.0") {
