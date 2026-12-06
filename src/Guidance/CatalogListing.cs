@@ -1,6 +1,8 @@
 using System.Globalization;
 using System.Text.Json;
 
+#pragma warning disable IDE0072 // Missing cases in switch statement
+
 namespace FacioQuo.Stock.Indicators.Guidance;
 
 internal sealed record CatalogParameter(
@@ -68,6 +70,12 @@ internal sealed record CatalogListing(
         JsonValueKind.Number => value.GetDouble().ToString(CultureInfo.InvariantCulture),
         JsonValueKind.True => "true",
         JsonValueKind.False => "false",
-        _ => null,
+
+        _ => throw new ArgumentOutOfRangeException(
+            nameof(value), value,
+            string.Format(
+                CultureInfo.InvariantCulture,
+                "Catalog does not support {0} kind.",
+                Enum.GetName(value.ValueKind)))
     };
 }
