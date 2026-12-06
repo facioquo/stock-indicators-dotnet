@@ -26,9 +26,9 @@
       },
       "ModelContextProtocol.Core": {
         "type": "Direct",
-        "requested": "[2.4.0, )",
-        "resolved": "2.4.0",
-        "contentHash": "q98pZMlcxhsh0LpGXcT2ow7sGNveCPhDlJT3zJ7Cz5nNyPmPkm8P57dUIUpzv1w6qWbdSZcR/Z+RbZtNYjEmXQ==",
+        "requested": "[2.4.1, )",
+        "resolved": "2.4.1",
+        "contentHash": "wo7SzY5Ro6+YEPFpONnODZVz5rQQ/mKw0NziJr0iM6fvMpmbUAvlVBdK8DlXDeQS93YS3EmYCt4UueCxPSYzBg==",
         "dependencies": {
           "Microsoft.Extensions.AI.Abstractions": "10.11.0"
         }
@@ -129,7 +129,7 @@
       "FacioQuo.Stock.Indicators.Guidance": {
         "type": "Project",
         "dependencies": {
-          "ModelContextProtocol.Core": "[2.4.0, )"
+          "ModelContextProtocol.Core": "[2.4.1, )"
         }
       }
     }
