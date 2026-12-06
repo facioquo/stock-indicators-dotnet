@@ -7,7 +7,7 @@ description: Capture a stream hub's state, persist it, and resume streaming afte
 
 A restarted process normally rebuilds each hub by adding the full bar history again. A snapshot holds what a hub needs to resume instead: its results, its internal state, how far it has pruned, and what it was computed from. Capture snapshots before you stop, restore them into new hubs, and keep adding live bars. The results match a chain that never stopped. For the basics, start with [Stream hubs](/guide/styles/stream).
 
-Persisting state pays off when the history is expensive to fetch again, or when the provider cache has pruned it. When the bars are already in memory, adding them again is usually faster than restoring snapshots.
+Persisting state pays off when the history is expensive to fetch again, or when the provider cache has pruned it. When the bars are still in memory, you can add them again instead.
 
 ::: warning Experimental
 `SupportsSnapshots`, `CaptureSnapshot()`, and `RestoreSnapshot()` are experimental, so their shape can still change within version 3. Using them is a build error, diagnostic `FQSI0001`, until you suppress it in the project that calls them:
@@ -24,7 +24,7 @@ Persisting state pays off when the history is expensive to fetch again, or when 
 
 Not every hub supports snapshots. Check `SupportsSnapshots` before capturing: on a hub that returns `false`, `CaptureSnapshot()` and `RestoreSnapshot()` throw `NotSupportedException`, and the hub is rebuilt from history as before. An indicator page notes in its stream section when its hub supports persisting state.
 
-A snapshot is bound to every hub before it in the chain, so a hub chained after one that does not support snapshots returns `false` too, even when its own indicator supports them.
+A snapshot is bound to every hub before it in the chain, so a hub chained after one that does not support snapshots returns `false` too, even when its own indicator supports them. A subclass of `BarHub` and a hub whose provider is not a hub return `false` as well.
 
 ## Capture before stopping
 
@@ -87,7 +87,7 @@ emaHub.RestoreSnapshot(File.ReadAllBytes("ema.snapshot"));
 A snapshot is a versioned format, and it changes only with a new version.
 
 - A restore throws `InvalidDataException` for any version it does not support, and for a snapshot taken from a hub with other parameters, after other hubs, or with results of another shape.
-- A snapshot carries a checksum. A restore throws `InvalidDataException` when its bytes changed after it was captured.
+- A snapshot carries a checksum. A restore throws `InvalidDataException` when its bytes changed after it was captured, such as by corruption in storage. The checksum is not a signature, so restore only snapshots from storage you trust.
 - A restore never converts an older snapshot to a newer version.
 - A snapshot is a cache, not an archive. Keep the source bars you need to rebuild.
 
