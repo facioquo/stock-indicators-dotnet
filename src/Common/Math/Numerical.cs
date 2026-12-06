@@ -1,8 +1,5 @@
 namespace FacioQuo.Stock.Indicators;
 
-#pragma warning disable IDE0066 // Convert switch statement to expression
-#pragma warning disable IDE0072 // Missing cases in switch statement
-
 /// <summary>
 /// Provides numerical utility methods.
 /// </summary>
@@ -180,7 +177,7 @@ public static class Numerical
             BarInterval.FourHours => TimeSpan.FromHours(4),
             BarInterval.Day => TimeSpan.FromDays(1),
             BarInterval.Week => TimeSpan.FromDays(7),
-            // intentionally skipping Month
+            BarInterval.Month => TimeSpan.Zero,
             _ => TimeSpan.Zero
         };
 
@@ -223,22 +220,11 @@ public static class Numerical
 
         Type realType = Nullable.GetUnderlyingType(type) ?? type;
 
-        switch (Type.GetTypeCode(realType))
-        {
-            case TypeCode.Byte:
-            case TypeCode.SByte:
-            case TypeCode.Int16:
-            case TypeCode.UInt16:
-            case TypeCode.Int32:
-            case TypeCode.UInt32:
-            case TypeCode.Int64:
-            case TypeCode.UInt64:
-            case TypeCode.Single:
-            case TypeCode.Double:
-            case TypeCode.Decimal:
-                return true;
-            default:
-                return false;
-        }
+        return Type.GetTypeCode(realType) is
+            TypeCode.Byte or TypeCode.SByte
+            or TypeCode.Int16 or TypeCode.UInt16
+            or TypeCode.Int32 or TypeCode.UInt32
+            or TypeCode.Int64 or TypeCode.UInt64
+            or TypeCode.Single or TypeCode.Double or TypeCode.Decimal;
     }
 }

@@ -606,6 +606,10 @@ public abstract partial class StreamHub<TIn, TOut> : IStreamHub<TIn, TOut>
                 Rebuild(result.Timestamp);
                 break;
 
+            // never chosen above
+            case Act.Ignore:
+                throw new InvalidOperationException("Ignore is not a possible cache action here.");
+
             // would never happen
             default:
                 throw new InvalidOperationException();

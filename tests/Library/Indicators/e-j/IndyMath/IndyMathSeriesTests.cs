@@ -272,7 +272,7 @@ public class IndyMathSeriesTests : StaticSeriesTestBase
         IReadOnlyList<MathResult> spread = fast.Minus(slow);
         spread.Should().HaveCount(barsCount);
         spread[18].Result.Should().BeNull();
-        spread[19].Result.Should().Be(fast[19].Sma!.Value - slow[19].Sma!.Value);
+        spread[19].Result.Should().Be(fast[19].Sma.Value - slow[19].Sma.Value);
 
         IReadOnlyList<SmaResult> smoothed = spread.ToSma(5);
         smoothed[22].Sma.Should().BeNull();
@@ -304,17 +304,17 @@ public class IndyMathSeriesTests : StaticSeriesTestBase
     {
         List<TimeValue> a = Series(1);
 
-        FluentActions.Invoking(static () => ((IReadOnlyList<IReusable>)null!).Plus(1))
+        FluentActions.Invoking(static () => ((IReadOnlyList<IReusable>)null).Plus(1))
             .Should().ThrowExactly<ArgumentNullException>().WithParameterName("source");
-        FluentActions.Invoking(static () => ((IReadOnlyList<IReusable>)null!).DividedBy(double.NaN))
+        FluentActions.Invoking(static () => ((IReadOnlyList<IReusable>)null).DividedBy(double.NaN))
             .Should().ThrowExactly<ArgumentNullException>().WithParameterName("source");
-        FluentActions.Invoking(() => ((IReadOnlyList<IReusable>)null!).Minus(a))
+        FluentActions.Invoking(() => ((IReadOnlyList<IReusable>)null).Minus(a))
             .Should().ThrowExactly<ArgumentNullException>().WithParameterName("basisSource");
-        FluentActions.Invoking(() => a.MaxWith(null!))
+        FluentActions.Invoking(() => a.MaxWith(null))
             .Should().ThrowExactly<ArgumentNullException>().WithParameterName("otherSource");
-        FluentActions.Invoking(static () => ((IReadOnlyList<IReusable>)null!).RollingMin(2))
+        FluentActions.Invoking(static () => ((IReadOnlyList<IReusable>)null).RollingMin(2))
             .Should().ThrowExactly<ArgumentNullException>();
-        FluentActions.Invoking(static () => ((IReadOnlyList<IReusable>)null!).RollingMedian(2))
+        FluentActions.Invoking(static () => ((IReadOnlyList<IReusable>)null).RollingMedian(2))
             .Should().ThrowExactly<ArgumentNullException>();
     }
 

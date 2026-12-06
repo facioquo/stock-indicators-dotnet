@@ -96,7 +96,7 @@ public sealed class ResolvedVersionFinderTests : IDisposable
 
         Assert.AreSequenceEqual(
             [Path.Combine("..", "Outside", "Outside.csproj"), Path.Combine("Plain", "Plain.csproj")],
-            report.Projects.Select(p => p.ProjectPath).Order(StringComparer.Ordinal));
+            report.Projects.Select(static p => p.ProjectPath).Order(StringComparer.Ordinal));
         Assert.AreEqual("3.1.0", report.Version);
     }
 
@@ -131,7 +131,7 @@ public sealed class ResolvedVersionFinderTests : IDisposable
 
         LibraryVersionReport report = ResolvedVersionFinder.Find(solution);
 
-        ProjectResolution missing = report.Projects.Single(p => p.State == RestoreState.Missing);
+        ProjectResolution missing = report.Projects.Single(static p => p.State == RestoreState.Missing);
         Assert.AreEqual(Path.Combine(_root, "Gone", "Gone.csproj"), missing.ProjectFile);
         Assert.AreEqual("3.1.0", report.Version);
         Assert.Contains($"{Path.Combine("Gone", "Gone.csproj")} is listed in the solution but not found", report.Summary, StringComparison.Ordinal);
@@ -211,7 +211,7 @@ public sealed class ResolvedVersionFinderTests : IDisposable
 
         LibraryVersionReport report = ResolvedVersionFinder.Find(_root);
 
-        Assert.AreEqual(RestoreState.NotRestored, report.Projects.Single(p => p.ProjectPath.StartsWith("Broken", StringComparison.Ordinal)).State);
+        Assert.AreEqual(RestoreState.NotRestored, report.Projects.Single(static p => p.ProjectPath.StartsWith("Broken", StringComparison.Ordinal)).State);
         Assert.AreEqual("3.1.0", report.Version);
     }
 
@@ -447,7 +447,7 @@ public sealed class ResolvedVersionFinderTests : IDisposable
 
         LibraryVersionReport report = ResolvedVersionFinder.Find(solution, workspace: Path.Combine(_root, "app"));
 
-        ProjectResolution outside = report.Projects.Single(p => p.State == RestoreState.OutsideWorkspace);
+        ProjectResolution outside = report.Projects.Single(static p => p.State == RestoreState.OutsideWorkspace);
         Assert.IsEmpty(outside.Targets);
         Assert.AreEqual("3.1.0", report.Version);
         Assert.Contains($"{Path.Combine("..", "Outside", "Outside.csproj")} is listed in the solution but sits outside the workspace", report.Summary, StringComparison.Ordinal);

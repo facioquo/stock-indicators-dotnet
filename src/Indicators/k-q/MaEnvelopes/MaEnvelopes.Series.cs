@@ -1,7 +1,5 @@
 namespace FacioQuo.Stock.Indicators;
 
-#pragma warning disable IDE0072 // Missing cases in switch statement
-
 /// <summary>
 /// Moving Average Envelopes for a series of bars indicator.
 /// </summary>
@@ -38,12 +36,8 @@ public static partial class MaEnvelopes
             MaType.TEMA => source.ToTema(lookbackPeriods),
             MaType.WMA => source.ToWma(lookbackPeriods),
 
-            _ => throw new ArgumentOutOfRangeException(
-                    nameof(movingAverageType), movingAverageType,
-                    string.Format(
-                        CultureInfo.InvariantCulture,
-                        "Moving Average Envelopes does not support {0}.",
-                        Enum.GetName(movingAverageType)))
+            MaType.KAMA or MaType.MAMA => throw Unsupported(movingAverageType),
+            _ => throw Unsupported(movingAverageType)
         };
 
         List<MaEnvelopeResult> results = [with(centerline.Count)];

@@ -42,11 +42,11 @@ public class ObsoletePrsTests : TestBaseWithPrecision
         const int lookbackPeriods = 20;
 
         List<PrsResult> shimResults = Bars.GetPrs(OtherBars, lookbackPeriods).ToList();
-        double shim = shimResults[^1].Prs!.Value;
+        double shim = shimResults[^1].Prs.Value;
 
         IReadOnlyList<PrsResult> invertedResults
             = OtherBars.ToPrs(Bars, lookbackPeriods);
-        double inverted = invertedResults[^1].Prs!.Value;
+        double inverted = invertedResults[^1].Prs.Value;
 
         shim.Should().BeApproximately(1 / inverted, Money6);
     }
@@ -123,7 +123,7 @@ public class ObsoletePrsTests : TestBaseWithPrecision
     {
         // v2 rejected <= 0; null was the "no PrsPercent" marker, not 0. This overload
         // still distinguishes the two, so an explicit 0 stays an error.
-        Action act = () => _ = Bars.GetPrs(OtherBars, 0).ToList();
+        Action act = static () => _ = Bars.GetPrs(OtherBars, 0).ToList();
 
         act.Should().Throw<ArgumentOutOfRangeException>();
     }
@@ -131,7 +131,7 @@ public class ObsoletePrsTests : TestBaseWithPrecision
     [TestMethod]
     public void GetPrsRejectsANegativeLookback()
     {
-        Action act = () => _ = Bars.GetPrs(OtherBars, -5).ToList();
+        Action act = static () => _ = Bars.GetPrs(OtherBars, -5).ToList();
 
         act.Should().Throw<ArgumentOutOfRangeException>();
     }
@@ -163,7 +163,7 @@ public class ObsoletePrsTests : TestBaseWithPrecision
         MethodInfo overload = typeof(Prs).Assembly
             .GetType("FacioQuo.Stock.Indicators.Indicator")
             .GetMethods(BindingFlags.Public | BindingFlags.Static)
-            .Single(m => m.Name == "GetPrs"
+            .Single(static m => m.Name == "GetPrs"
                       && m.GetParameters().Length == 4
                       && m.GetParameters()[0].ParameterType == typeof(IEnumerable<IBar>));
 

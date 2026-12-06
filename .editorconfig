@@ -138,7 +138,6 @@ dotnet_style_predefined_type_for_locals_parameters_members = true:suggestion
 
 # Diagnostic analyzer suppressions
 dotnet_diagnostic.IDE0058.severity = none        # Unused expression value, use _ discard variable
-dotnet_diagnostic.IDE0072.severity = none        # Populate switch (conflicts with IDE0010)
 dotnet_diagnostic.IDE0230.severity = suggestion  # Use raw string literal when beneficial
 dotnet_diagnostic.IDE0305.severity = none        # Use collection expression for fluent, foo.ToList→[..foo]
 dotnet_diagnostic.IDE0306.severity = none        # Use collection expression for new, new(foo)→[..foo]
@@ -149,7 +148,6 @@ dotnet_analyzer_diagnostic.category-roslynator.severity = warning
 
 # Roslynator analyzer suppressions
 dotnet_diagnostic.IDE0008.severity = suggestion  # Use explicit type
-dotnet_diagnostic.IDE0010.severity = none        # Add missing cases (can be verbose)
 dotnet_diagnostic.IDE0028.severity = none        # Simplify collection initialization (flakey)
 dotnet_diagnostic.IDE0045.severity = none        # Use conditional expression for assignment
 dotnet_diagnostic.IDE0046.severity = none        # Use conditional expression for return
@@ -182,7 +180,7 @@ csharp_style_var_when_type_is_apparent = false  # Do not prefer 'var' when type 
 csharp_indent_labels = one_less_than_current
 csharp_using_directive_placement = outside_namespace:warning
 csharp_prefer_static_local_function = true:suggestion
-csharp_prefer_static_anonymous_function = false:none   # re-enabled in src/.editorconfig
+csharp_prefer_static_anonymous_function = true:suggestion
 
 # Namespace and method preferences
 csharp_style_namespace_declarations = file_scoped:suggestion

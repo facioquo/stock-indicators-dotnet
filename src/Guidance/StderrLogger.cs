@@ -45,6 +45,7 @@ internal sealed class StderrLogger(TextWriter writer, string category, LogLevel 
         LogLevel.Information => "info",
         LogLevel.Warning => "warn",
         LogLevel.Error => "fail",
+        LogLevel.Critical or LogLevel.None => "crit",
         _ => "crit",
     };
 }

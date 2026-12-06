@@ -70,6 +70,7 @@ internal sealed class ScalarKernel
     /// </remarks>
     /// <param name="value">Source value; NaN propagates.</param>
     /// <returns>The operation result.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when the operation is undefined.</exception>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal double Apply(double value)
         => _operation switch {
@@ -77,6 +78,7 @@ internal sealed class ScalarKernel
             ScalarOperation.Minus => value - _operand,
             ScalarOperation.Times => value * _operand,
             ScalarOperation.PlusPercent => value + (value * _operand / 100d),
-            _ => value / _operand
+            ScalarOperation.DividedBy => value / _operand,
+            _ => throw new InvalidOperationException("Undefined scalar operation.")
         };
 }

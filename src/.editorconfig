@@ -6,9 +6,6 @@ root = false
 # Allow singular 'using' directive
 dotnet_style_namespace_match_folder = false:none
 
-# Other source-only
-csharp_prefer_static_anonymous_function = true:suggestion   # IDE0320: make anonymous function static (re-enabled)
-
 # Maintainability rules (enabled)
 dotnet_diagnostic.CA1501.severity  = warning     # Avoid excessive inheritance
 dotnet_diagnostic.CA1502.severity  = suggestion  # Avoid excessive complexity
