@@ -635,8 +635,10 @@ public abstract partial class StreamHub<TIn, TOut> : IStreamHub<TIn, TOut>
     /// </item>
     /// <item>
     /// <description>
-    /// <c>-1</c> signals that no entries precede the rollback point;
-    /// reset all internal state to its initial post-construction values.
+    /// <c>-1</c> signals that no retained entries precede the rollback point;
+    /// reset all internal state to its initial post-construction values,
+    /// or to the state kept for the prune boundary once the provider has
+    /// pruned (see <see cref="AdvanceBoundary"/>).
     /// </description>
     /// </item>
     /// <item>
@@ -677,13 +679,15 @@ public abstract partial class StreamHub<TIn, TOut> : IStreamHub<TIn, TOut>
         // store timestamp of last item being removed
         DateTime toTimestamp = Cache[count - 1].Timestamp;
 
+        // observers record their prune boundary while this cache still holds it
+        CapturePruneBoundary(0, count);
+        NotifyObserversOnPrune(toTimestamp);
+
         // remove all items in one operation
         Cache.RemoveRange(0, count);
 
         // this history is now unrecoverable; refuse later re-admits below it
         MarkPruned(toTimestamp);
-
-        NotifyObserversOnPrune(toTimestamp);
     }
 
     /// <summary>

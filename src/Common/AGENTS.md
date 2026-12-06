@@ -58,6 +58,16 @@ The base computes `restoreIndex` as the last `ProviderCache` index to keep (`Ind
 - An override may read `ProviderCache[0..restoreIndex]` to rebuild state; it never re-emits or mutates the result cache.
 - Every hub with state beyond the cache overrides it.
 
+## Prune boundary
+
+A provider prunes its oldest items when its cache is full. A rollback that reaches the head of the cache then needs the history just before it, so each hub records what a prune discards before it is gone (`StreamHub/StreamHub.Boundary.cs`).
+
+- A prune notifies observers **before** it removes anything: `PruneCache` and `OnPrune` record the boundary, notify downstream, then remove. Every hub in a chain therefore sees its provider's departing items still in `ProviderCache` during its own `OnPrune`. `PruneState` still runs after the hub's own cache is pruned.
+- `ProviderPrunedCount` counts the provider items pruned since the hub subscribed. Test warmup against `i + ProviderPrunedCount`, not `i`, so a replay from the head is not mistaken for warmup.
+- `KeepPruneBoundary(depth)` (constructor, before `Reinitialize`) keeps the newest `depth` pruned provider items and results. `ProviderAt(i)` and `ResultAt(i)` read them at negative indices; `HasProviderAt` and `HasResultAt` say whether an index is held. Use the deepest look back `ToIndicator` reads.
+- A hub whose `RollbackState` replays from `ProviderCache[0]` overrides `AdvanceBoundary(providerCount)` to fold the departing `ProviderCache[0..providerCount - 1]` into a copy of its state, and replays from that copy instead of its initial state.
+- Corrections to bars already pruned stay out of contract: `BarHub` refuses them (`PrunedHistory`).
+
 ## State snapshots
 
 `StreamHub/StreamHub.Snapshot.cs` captures and restores a hub's results and state, and `StreamHub/HubSnapshot.cs` owns the byte format. A hub opts in with two overrides.
