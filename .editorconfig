@@ -138,10 +138,10 @@ dotnet_style_predefined_type_for_locals_parameters_members = true:suggestion
 
 # Diagnostic analyzer suppressions
 dotnet_diagnostic.IDE0058.severity = none        # Unused expression value, use _ discard variable
+dotnet_diagnostic.IDE0072.severity = none        # Populate switch (conflicts with IDE0010)
 dotnet_diagnostic.IDE0230.severity = suggestion  # Use raw string literal when beneficial
 dotnet_diagnostic.IDE0305.severity = none        # Use collection expression for fluent, foo.ToList→[..foo]
 dotnet_diagnostic.IDE0306.severity = none        # Use collection expression for new, new(foo)→[..foo]
-
 dotnet_diagnostic.IDE0330.severity = warning     # Prefer 'System.Threading.Lock'
 
 # Roslynator analyzers: report every enabled rule as a build warning, so builds with -warnAsError enforce them
@@ -182,6 +182,7 @@ csharp_style_var_when_type_is_apparent = false  # Do not prefer 'var' when type 
 csharp_indent_labels = one_less_than_current
 csharp_using_directive_placement = outside_namespace:warning
 csharp_prefer_static_local_function = true:suggestion
+csharp_prefer_static_anonymous_function = false:none   # re-enabled in src/.editorconfig
 
 # Namespace and method preferences
 csharp_style_namespace_declarations = file_scoped:suggestion
@@ -197,6 +198,7 @@ csharp_style_expression_bodied_properties = true:suggestion
 csharp_style_expression_bodied_indexers = true:suggestion
 csharp_style_expression_bodied_accessors = true:suggestion
 csharp_style_expression_bodied_lambdas = true:suggestion
+csharp_style_expression_bodied_local_functions = true:suggestion
 
 # Function preferences
 csharp_style_prefer_local_over_anonymous_function = true:suggestion

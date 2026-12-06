@@ -1,4 +1,3 @@
-using System.Text.Json;
 using ModelContextProtocol.Protocol;
 
 namespace FacioQuo.Stock.Indicators.Guidance.Tests;

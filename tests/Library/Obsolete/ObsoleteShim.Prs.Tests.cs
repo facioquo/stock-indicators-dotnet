@@ -26,7 +26,7 @@ public class ObsoletePrsTests : TestBaseWithPrecision
             = Bars.GetPrs(OtherBars, lookbackPeriods).ToList();
 
         IReadOnlyList<PrsResult> expected
-            = ((IReadOnlyList<IReusable>)Bars).ToPrs(OtherBars, lookbackPeriods);
+            = Bars.ToPrs(OtherBars, lookbackPeriods);
 
         shim.Select(static r => r.Prs).Should().Equal(expected.Select(static r => r.Prs),
             "GetPrs(quotesEval, quotesBase) evaluates the first series against the second, as it did before 3.0.0");
@@ -45,7 +45,7 @@ public class ObsoletePrsTests : TestBaseWithPrecision
         double shim = shimResults[^1].Prs!.Value;
 
         IReadOnlyList<PrsResult> invertedResults
-            = ((IReadOnlyList<IReusable>)OtherBars).ToPrs(Bars, lookbackPeriods);
+            = OtherBars.ToPrs(Bars, lookbackPeriods);
         double inverted = invertedResults[^1].Prs!.Value;
 
         shim.Should().BeApproximately(1 / inverted, Money6);
@@ -58,7 +58,7 @@ public class ObsoletePrsTests : TestBaseWithPrecision
         IReadOnlyList<PrsResult> shim = Bars.GetPrs(OtherBars).ToList();
 
         IReadOnlyList<PrsResult> expected
-            = ((IReadOnlyList<IReusable>)Bars).ToPrs(OtherBars);
+            = Bars.ToPrs(OtherBars);
 
         shim.Should().HaveCount(expected.Count);
         shim.Select(static r => r.Prs).Should().Equal(expected.Select(static r => r.Prs));
@@ -77,7 +77,7 @@ public class ObsoletePrsTests : TestBaseWithPrecision
         IReadOnlyList<PrsResult> shim = evalTuples.GetPrs(baseTuples, 20).ToList();
 
         IReadOnlyList<PrsResult> expected
-            = ((IReadOnlyList<IReusable>)Bars).ToPrs(OtherBars, 20);
+            = Bars.ToPrs(OtherBars, 20);
 
         shim.Select(static r => r.Prs).Should().Equal(expected.Select(static r => r.Prs));
     }
@@ -94,7 +94,7 @@ public class ObsoletePrsTests : TestBaseWithPrecision
         IReadOnlyList<PrsResult> shim = evalTuples.GetPrs(baseTuples).ToList();
 
         IReadOnlyList<PrsResult> expected
-            = ((IReadOnlyList<IReusable>)Bars).ToPrs(OtherBars);
+            = Bars.ToPrs(OtherBars);
 
         shim.Should().HaveCount(Bars.Count);
         shim.Select(static r => r.Prs).Should().Equal(expected.Select(static r => r.Prs));

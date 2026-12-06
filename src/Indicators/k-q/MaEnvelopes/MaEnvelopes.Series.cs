@@ -1,5 +1,3 @@
-using System.Globalization;
-
 namespace FacioQuo.Stock.Indicators;
 
 #pragma warning disable IDE0072 // Missing cases in switch statement
