@@ -8,7 +8,7 @@ using System.Text;
 namespace Observables;
 
 [TestClass]
-public class WarmStart : TestBase
+public class StateSnapshot : TestBase
 {
     private const int Lookback = 14;
     private const int Split = 120;

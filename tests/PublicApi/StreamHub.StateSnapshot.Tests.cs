@@ -8,7 +8,7 @@ using Test.Tools;
 namespace Behavioral;
 
 [TestClass]
-public class WarmStartTests : TestBase
+public class StateSnapshotTests : TestBase
 {
     // a snapshot persisted as text, as a caller might keep it in a database or a file
     private static string Persist(byte[] snapshot) => Convert.ToBase64String(snapshot);
