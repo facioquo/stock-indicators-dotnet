@@ -15,7 +15,7 @@ internal static class SnapshotBytes
 
 /// <summary>
 /// Snapshot behaviour every snapshot-capable bar hub must keep. The snapshot contract itself
-/// is covered once, in <see cref="WarmStart"/>; this checks each hub's own state.
+/// is covered once, in <see cref="StateSnapshot"/>; this checks each hub's own state.
 /// </summary>
 /// <remarks>
 /// The defaults describe a hub that derives its state on restore: its state is the version byte
@@ -23,7 +23,7 @@ internal static class SnapshotBytes
 /// </remarks>
 /// <typeparam name="TIn">Hub input type.</typeparam>
 /// <typeparam name="TResult">Hub result type.</typeparam>
-public abstract class WarmStartCases<TIn, TResult> : TestBase
+public abstract class StateSnapshotCases<TIn, TResult> : TestBase
     where TIn : ISeries
     where TResult : ISeries
 {
@@ -400,7 +400,7 @@ public abstract class WarmStartCases<TIn, TResult> : TestBase
 }
 
 [TestClass]
-public class RsiWarmStart : WarmStartCases<IReusable, RsiResult>
+public class RsiStateSnapshot : StateSnapshotCases<IReusable, RsiResult>
 {
     private const int Lookback = 14;
 
@@ -420,7 +420,7 @@ public class RsiWarmStart : WarmStartCases<IReusable, RsiResult>
 }
 
 [TestClass]
-public class EmaWarmStart : WarmStartCases<IReusable, EmaResult>
+public class EmaStateSnapshot : StateSnapshotCases<IReusable, EmaResult>
 {
     private const int Lookback = 20;
 
@@ -436,7 +436,7 @@ public class EmaWarmStart : WarmStartCases<IReusable, EmaResult>
 }
 
 [TestClass]
-public class SmaWarmStart : WarmStartCases<IReusable, SmaResult>
+public class SmaStateSnapshot : StateSnapshotCases<IReusable, SmaResult>
 {
     private const int Lookback = 20;
 
@@ -452,7 +452,7 @@ public class SmaWarmStart : WarmStartCases<IReusable, SmaResult>
 }
 
 [TestClass]
-public class AdxWarmStart : WarmStartCases<IBar, AdxResult>
+public class AdxStateSnapshot : StateSnapshotCases<IBar, AdxResult>
 {
     private const int Lookback = 14;
 
@@ -475,7 +475,7 @@ public class AdxWarmStart : WarmStartCases<IBar, AdxResult>
 }
 
 [TestClass]
-public class KvoWarmStart : WarmStartCases<IBar, KvoResult>
+public class KvoStateSnapshot : StateSnapshotCases<IBar, KvoResult>
 {
     private const int Fast = 34;
     private const int Slow = 55;
@@ -501,7 +501,7 @@ public class KvoWarmStart : WarmStartCases<IBar, KvoResult>
 }
 
 [TestClass]
-public class ParabolicSarWarmStart : WarmStartCases<IBar, ParabolicSarResult>
+public class ParabolicSarStateSnapshot : StateSnapshotCases<IBar, ParabolicSarResult>
 {
     private protected override StreamHub<IBar, ParabolicSarResult> Subscribe(BarHub barHub) => barHub.ToParabolicSarHub();
 
@@ -572,7 +572,7 @@ public class ParabolicSarWarmStart : WarmStartCases<IBar, ParabolicSarResult>
 }
 
 [TestClass]
-public class SuperTrendWarmStart : WarmStartCases<IBar, SuperTrendResult>
+public class SuperTrendStateSnapshot : StateSnapshotCases<IBar, SuperTrendResult>
 {
     private const int Lookback = 10;
 
