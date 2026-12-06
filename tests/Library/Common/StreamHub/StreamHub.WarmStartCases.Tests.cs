@@ -1,11 +1,26 @@
 using System.Reflection;
 
+// the stream hub snapshot members are experimental; this file exercises them on purpose
+#pragma warning disable FQSI0001
+
 namespace Observables;
 
 /// <summary>
-/// Warm-start behaviour every snapshot-capable bar hub must keep. The snapshot contract itself
-/// is covered once, in <see cref="WarmStart"/>; this checks each hub's own state encoding.
+/// Decodes the library-owned snapshot bytes, so a test can read or alter one part of them.
 /// </summary>
+internal static class SnapshotBytes
+{
+    internal static HubSnapshot Open(this byte[] snapshot) => HubSnapshot.Read(snapshot);
+}
+
+/// <summary>
+/// Snapshot behaviour every snapshot-capable bar hub must keep. The snapshot contract itself
+/// is covered once, in <see cref="WarmStart"/>; this checks each hub's own state.
+/// </summary>
+/// <remarks>
+/// The defaults describe a hub that derives its state on restore: its state is the version byte
+/// alone. A hub with its own encoding overrides <see cref="StateVersion"/> and <see cref="StateMembers"/>.
+/// </remarks>
 /// <typeparam name="TIn">Hub input type.</typeparam>
 /// <typeparam name="TResult">Hub result type.</typeparam>
 public abstract class WarmStartCases<TIn, TResult> : TestBase
@@ -19,6 +34,12 @@ public abstract class WarmStartCases<TIn, TResult> : TestBase
     private protected abstract IReadOnlyList<TResult> Series(IReadOnlyList<Bar> bars);
 
     /// <summary>
+    /// Gets the hub as <see cref="Subscribe"/> builds it, with one constructor parameter changed at a
+    /// time: one factory for each parameter after the provider, in the constructor's order.
+    /// </summary>
+    private protected abstract Func<BarHub, StreamHub<TIn, TResult>>[] Variants { get; }
+
+    /// <summary>
     /// Gets restore points inside the hub's warmup, where its state is partly unset.
     /// </summary>
     private protected abstract int[] WarmupSplits { get; }
@@ -26,12 +47,12 @@ public abstract class WarmStartCases<TIn, TResult> : TestBase
     /// <summary>
     /// Gets the hub's state version, the first byte of its encoded state.
     /// </summary>
-    private protected abstract byte StateVersion { get; }
+    private protected virtual byte StateVersion => 1;
 
     /// <summary>
     /// Gets the hub's private state members in their encoded order, which pins the byte layout.
     /// </summary>
-    private protected abstract string[] StateMembers { get; }
+    private protected virtual string[] StateMembers => [];
 
     /// <summary>
     /// Gets a provider cache limit short enough that a replay from the pruned provider
@@ -47,23 +68,50 @@ public abstract class WarmStartCases<TIn, TResult> : TestBase
         return (barHub, hub);
     }
 
-    private (BarHub Bars, StreamHub<TIn, TResult> Hub, HubSnapshot<TResult> Snapshot) StartFromSnapshot(
+    private (BarHub Bars, StreamHub<TIn, TResult> Hub, HubSnapshot Snapshot) StartFromSnapshot(
         IReadOnlyList<Bar> bars, int split = Split, int? maxCacheSize = null)
     {
         (BarHub source, StreamHub<TIn, TResult> sourceHub) = Chain(bars.Take(split), maxCacheSize);
-        HubSnapshot<IBar> barSnapshot = source.CaptureSnapshot();
-        HubSnapshot<TResult> snapshot = sourceHub.CaptureSnapshot();
+        byte[] barSnapshot = source.CaptureSnapshot();
+        byte[] snapshot = sourceHub.CaptureSnapshot();
 
         BarHub barHub = new(maxCacheSize);
         StreamHub<TIn, TResult> hub = Subscribe(barHub);
         barHub.RestoreSnapshot(barSnapshot);
         hub.RestoreSnapshot(snapshot);
 
-        return (barHub, hub, snapshot);
+        return (barHub, hub, snapshot.Open());
     }
+
+    private static byte[] StateOf(StreamHub<TIn, TResult> hub) => hub.CaptureSnapshot().Open().State;
 
     private static Bar Revise(Bar bar, decimal by = 1m)
         => new(bar.Timestamp, bar.Open, bar.High + by, bar.Low, bar.Close + (by / 2), bar.Volume);
+
+    [TestMethod]
+    public void SupportsSnapshots_IsTrue()
+        => Subscribe(new BarHub()).SupportsSnapshots.Should().BeTrue();
+
+    [TestMethod]
+    public void SnapshotIdentity_EachParameterChanged_IsAnotherIdentity()
+    {
+        // a parameter left out of the identity lets two differently configured hubs share a snapshot
+        StreamHub<TIn, TResult> hub = Subscribe(new BarHub());
+
+        int parameters = hub.GetType()
+            .GetConstructors(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
+            .Max(static c => c.GetParameters().Count(static p => !IsProvider(p.ParameterType)));
+        Variants.Should().HaveCount(parameters, "each constructor parameter after the provider needs a variant");
+
+        string[] lineages = [hub.SnapshotLineage, .. Variants.Select(static v => v(new BarHub()).SnapshotLineage)];
+
+        lineages.Should().NotContainNulls();
+        lineages.Should().OnlyHaveUniqueItems();
+    }
+
+    private static bool IsProvider(Type type)
+        => type.GetInterfaces().Append(type)
+            .Any(static i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(IStreamObservable<>));
 
     [TestMethod]
     public void Restore_ResumesBitExact()
@@ -83,9 +131,9 @@ public abstract class WarmStartCases<TIn, TResult> : TestBase
 
         foreach (int split in WarmupSplits)
         {
-            (BarHub barHub, StreamHub<TIn, TResult> hub, HubSnapshot<TResult> snapshot) = StartFromSnapshot(bars, split);
+            (BarHub barHub, StreamHub<TIn, TResult> hub, HubSnapshot snapshot) = StartFromSnapshot(bars, split);
 
-            hub.CaptureSnapshot().State.Should().Equal(snapshot.State, "split {0} re-encodes unchanged", split);
+            StateOf(hub).Should().Equal(snapshot.State, "split {0} re-encodes unchanged", split);
 
             barHub.Add(bars.Skip(split).ToList());
             hub.Results.IsExactly(Series(bars), "split {0}", split);
@@ -118,7 +166,7 @@ public abstract class WarmStartCases<TIn, TResult> : TestBase
 
         restored.Results.IsExactly(uninterrupted.Results);
         restoredBars.Cache.Should().Equal(uninterruptedBars.Cache);
-        restored.CaptureSnapshot().State.Should().Equal(uninterrupted.CaptureSnapshot().State);
+        StateOf(restored).Should().Equal(StateOf(uninterrupted));
     }
 
     [TestMethod]
@@ -131,14 +179,14 @@ public abstract class WarmStartCases<TIn, TResult> : TestBase
         bars[Split - 5] = Revise(bars[Split - 5]);
         source.Add(bars[Split - 5]);
 
-        HubSnapshot<TResult> snapshot = sourceHub.CaptureSnapshot();
+        byte[] snapshot = sourceHub.CaptureSnapshot();
 
         BarHub barHub = new();
         StreamHub<TIn, TResult> hub = Subscribe(barHub);
         barHub.RestoreSnapshot(source.CaptureSnapshot());
         hub.RestoreSnapshot(snapshot);
 
-        hub.CaptureSnapshot().State.Should().Equal(snapshot.State);
+        StateOf(hub).Should().Equal(snapshot.Open().State);
 
         // a newest-bar correction now resolves from the restored, non-ascending ring
         bars[Split - 1] = Revise(bars[Split - 1]);
@@ -205,8 +253,8 @@ public abstract class WarmStartCases<TIn, TResult> : TestBase
     public void Restore_TruncatedOrOtherVersionState_Throws()
     {
         (_, StreamHub<TIn, TResult> source) = Chain(Bars.Take(Split));
-        HubSnapshot<TResult> snapshot = source.CaptureSnapshot();
-        byte[] state = [.. snapshot.State];
+        HubSnapshot snapshot = source.CaptureSnapshot().Open();
+        byte[] state = snapshot.State;
 
         byte[] otherVersion = [.. state];
         otherVersion[0]++;
@@ -218,13 +266,13 @@ public abstract class WarmStartCases<TIn, TResult> : TestBase
         foreach (byte[] bad in new[] { state[..^1], [.. state, 0], otherVersion })
         {
             (BarHub targetBars, StreamHub<TIn, TResult> target) = Chain(other.Take(Split));
-            byte[] before = target.CaptureSnapshot().State;
+            byte[] before = StateOf(target);
             TResult[] cacheBefore = [.. target.Cache];
 
-            Action act = () => target.RestoreSnapshot(snapshot with { State = bad });
+            Action act = () => target.RestoreSnapshot((snapshot with { State = bad }).Write());
             act.Should().ThrowExactly<InvalidDataException>();
 
-            target.CaptureSnapshot().State.Should().Equal(before);
+            StateOf(target).Should().Equal(before);
             target.Cache.Should().Equal(cacheBefore);
 
             targetBars.Add(other.Skip(Split).ToList());
@@ -274,19 +322,28 @@ public abstract class WarmStartCases<TIn, TResult> : TestBase
             }
 
             byte[] expected = stream.ToArray();
-            byte[] state = hub.CaptureSnapshot().State;
+            byte[] state = StateOf(hub);
 
             state[..expected.Length].Should().Equal(expected, "flag {0} set alone", setFlag);
 
-            // the members end where the next count begins, so none is missing from the list
-            BitConverter.ToInt32(state, expected.Length).Should().Be(CountOf(ReadMember(hub, CountMemberAfterState)));
+            if (CountMemberAfterState is null)
+            {
+                // nothing follows the members, so none is missing from the list
+                state.Should().HaveCount(expected.Length);
+            }
+            else
+            {
+                // the members end where the next count begins, so none is missing from the list
+                BitConverter.ToInt32(state, expected.Length).Should().Be(CountOf(ReadMember(hub, CountMemberAfterState)));
+            }
         }
     }
 
     /// <summary>
-    /// Gets the member whose entry count the encoding writes right after the state members.
+    /// Gets the member whose entry count the encoding writes right after the state members,
+    /// or <c>null</c> when the state members end the encoding, as for a hub that derives its state.
     /// </summary>
-    private protected virtual string CountMemberAfterState => "_rollback";
+    private protected virtual string CountMemberAfterState => StateMembers.Length == 0 ? null : "_rollback";
 
     private static int CountOf(object collection) => collection switch {
         System.Collections.ICollection items => items.Count,
@@ -351,12 +408,47 @@ public class RsiWarmStart : WarmStartCases<IReusable, RsiResult>
 
     private protected override IReadOnlyList<RsiResult> Series(IReadOnlyList<Bar> bars) => bars.ToRsi(Lookback);
 
+    private protected override Func<BarHub, StreamHub<IReusable, RsiResult>>[] Variants
+        => [static b => b.ToRsiHub(Lookback + 1)];
+
     // empty hub, mid-warmup, the last bar before the seed, the seed
     private protected override int[] WarmupSplits => [0, 10, Lookback - 1, Lookback];
 
     private protected override byte StateVersion => 2;
 
     private protected override string[] StateMembers => ["_avgGain", "_avgLoss"];
+}
+
+[TestClass]
+public class EmaWarmStart : WarmStartCases<IReusable, EmaResult>
+{
+    private const int Lookback = 20;
+
+    private protected override StreamHub<IReusable, EmaResult> Subscribe(BarHub barHub) => barHub.ToEmaHub(Lookback);
+
+    private protected override IReadOnlyList<EmaResult> Series(IReadOnlyList<Bar> bars) => bars.ToEma(Lookback);
+
+    private protected override Func<BarHub, StreamHub<IReusable, EmaResult>>[] Variants
+        => [static b => b.ToEmaHub(Lookback + 1)];
+
+    // empty hub, mid-warmup, the last bar before the SMA seed, the seed, the first increment
+    private protected override int[] WarmupSplits => [0, 10, Lookback - 1, Lookback, Lookback + 1];
+}
+
+[TestClass]
+public class SmaWarmStart : WarmStartCases<IReusable, SmaResult>
+{
+    private const int Lookback = 20;
+
+    private protected override StreamHub<IReusable, SmaResult> Subscribe(BarHub barHub) => barHub.ToSmaHub(Lookback);
+
+    private protected override IReadOnlyList<SmaResult> Series(IReadOnlyList<Bar> bars) => bars.ToSma(Lookback);
+
+    private protected override Func<BarHub, StreamHub<IReusable, SmaResult>>[] Variants
+        => [static b => b.ToSmaHub(Lookback + 1)];
+
+    // empty hub, one bar in the window, the last bar before it fills, the first full window, the first slide
+    private protected override int[] WarmupSplits => [0, 1, Lookback - 1, Lookback, Lookback + 1];
 }
 
 [TestClass]
@@ -367,6 +459,9 @@ public class AdxWarmStart : WarmStartCases<IBar, AdxResult>
     private protected override StreamHub<IBar, AdxResult> Subscribe(BarHub barHub) => barHub.ToAdxHub(Lookback);
 
     private protected override IReadOnlyList<AdxResult> Series(IReadOnlyList<Bar> bars) => bars.ToAdx(Lookback);
+
+    private protected override Func<BarHub, StreamHub<IBar, AdxResult>>[] Variants
+        => [static b => b.ToAdxHub(Lookback + 1)];
 
     private protected override byte StateVersion => 2;
 
@@ -390,6 +485,11 @@ public class KvoWarmStart : WarmStartCases<IBar, KvoResult>
 
     private protected override IReadOnlyList<KvoResult> Series(IReadOnlyList<Bar> bars) => bars.ToKvo(Fast, Slow, Signal);
 
+    private protected override Func<BarHub, StreamHub<IBar, KvoResult>>[] Variants => [
+        static b => b.ToKvoHub(Fast + 1, Slow, Signal),
+        static b => b.ToKvoHub(Fast, Slow + 1, Signal),
+        static b => b.ToKvoHub(Fast, Slow, Signal + 1)];
+
     private protected override byte StateVersion => 2;
 
     private protected override string[] StateMembers => [
@@ -406,6 +506,12 @@ public class ParabolicSarWarmStart : WarmStartCases<IBar, ParabolicSarResult>
     private protected override StreamHub<IBar, ParabolicSarResult> Subscribe(BarHub barHub) => barHub.ToParabolicSarHub();
 
     private protected override IReadOnlyList<ParabolicSarResult> Series(IReadOnlyList<Bar> bars) => bars.ToParabolicSar();
+
+    // the defaults are a step of 0.02, a maximum of 0.2, and an initial factor equal to the step
+    private protected override Func<BarHub, StreamHub<IBar, ParabolicSarResult>>[] Variants => [
+        static b => b.ToParabolicSarHub(0.03, 0.2, 0.02),
+        static b => b.ToParabolicSarHub(0.02, 0.3, 0.02),
+        static b => b.ToParabolicSarHub(0.02, 0.2, 0.05)];
 
     private protected override byte StateVersion => 1;
 
@@ -448,7 +554,7 @@ public class ParabolicSarWarmStart : WarmStartCases<IBar, ParabolicSarResult>
         BarHub barHub = new();
         ParabolicSarHub hub = barHub.ToParabolicSarHub();
         barHub.Add(Bars.Take(50).ToList());
-        HubSnapshot<ParabolicSarResult> snapshot = hub.CaptureSnapshot();
+        HubSnapshot snapshot = hub.CaptureSnapshot().Open();
 
         // version, three doubles and three flags precede the prior-bar count
         const int countOffset = 1 + (3 * sizeof(double)) + 3;
@@ -460,7 +566,7 @@ public class ParabolicSarWarmStart : WarmStartCases<IBar, ParabolicSarResult>
         const int ringOffset = countOffset + sizeof(int) + (2 * 2 * sizeof(double));
         byte[] bad = [.. state[..ringOffset], .. new byte[2 * sizeof(double)], .. state[ringOffset..]];
 
-        Action act = () => hub.RestoreSnapshot(snapshot with { State = bad });
+        Action act = () => hub.RestoreSnapshot((snapshot with { State = bad }).Write());
         act.Should().ThrowExactly<InvalidDataException>();
     }
 }
@@ -473,6 +579,11 @@ public class SuperTrendWarmStart : WarmStartCases<IBar, SuperTrendResult>
     private protected override StreamHub<IBar, SuperTrendResult> Subscribe(BarHub barHub) => barHub.ToSuperTrendHub(Lookback);
 
     private protected override IReadOnlyList<SuperTrendResult> Series(IReadOnlyList<Bar> bars) => bars.ToSuperTrend(Lookback);
+
+    // the default multiplier is 3
+    private protected override Func<BarHub, StreamHub<IBar, SuperTrendResult>>[] Variants => [
+        static b => b.ToSuperTrendHub(Lookback + 1, 3),
+        static b => b.ToSuperTrendHub(Lookback, 3.5)];
 
     private protected override byte StateVersion => 1;
 

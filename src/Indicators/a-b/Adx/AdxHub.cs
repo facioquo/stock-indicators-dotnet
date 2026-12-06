@@ -82,7 +82,14 @@ public class AdxHub
     }
 
     /// <inheritdoc/>
-    private protected override byte[]? CaptureSnapshotState()
+    private protected override SnapshotStateKind SnapshotState => SnapshotStateKind.Encoded;
+
+    /// <inheritdoc/>
+    private protected override string SnapshotIdentity
+        => string.Create(CultureInfo.InvariantCulture, $"ADX({LookbackPeriods})");
+
+    /// <inheritdoc/>
+    private protected override byte[] CaptureSnapshotState()
         => SnapshotCodec.Write(SnapshotStateVersion, w => {
             WriteState(w, _state.Capture());
 

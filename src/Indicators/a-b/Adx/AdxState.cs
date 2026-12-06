@@ -31,7 +31,7 @@ internal sealed class AdxState
         Reset();
     }
 
-    // mutable state, as the stream hub records it for rollback and warm-start snapshots
+    // mutable state, as the stream hub records it for rollback and state snapshots
     internal readonly record struct Snapshot(
         int Periods,
         bool IsFirstPeriod,

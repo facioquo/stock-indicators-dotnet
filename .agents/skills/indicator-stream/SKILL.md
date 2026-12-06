@@ -92,6 +92,17 @@ When the hub and the list use the same `{Name}State` class (`TsiHub`), each hold
 
 A hub whose `ToIndicator` reads only `ProviderCache` and `Cache` (like `EmaHub`) needs no override.
 
+## State snapshots
+
+A hub supports `CaptureSnapshot()` and `RestoreSnapshot()` once it overrides `SnapshotState` and `SnapshotIdentity`; the contract is in `src/Common/AGENTS.md`. Its identity decides which snapshots it accepts, so get it complete:
+
+- the hub's kind and every constructor parameter, in the constructor's order;
+- formatted in the invariant culture, never through `Name`, which follows the current culture and can leave a parameter out;
+- an enum by its name, a `DateTime` as its ticks;
+- for a hub with a second provider (the `PairHub` family), that provider's lineage too.
+
+Add the hub's class to `WarmStartCases` with one `Variants` factory for each constructor parameter; it fails when two variants share an identity. On each covered indicator page, add the stream bullet that the documentation skill gives.
+
 ## Tests
 
 `{Name}HubTests` inherits `StreamHubTestBase`. Pick the observer interface by input type — `ITestChainObserver` for `IReusable` input, `ITestBarObserver` for `IBar` input — and add `ITestChainProvider` when the hub derives from `ChainHub` or `BarProvider`. The testing-standards skill owns the required methods and assertion patterns.

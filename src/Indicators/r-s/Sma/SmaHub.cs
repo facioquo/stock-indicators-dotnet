@@ -41,6 +41,14 @@ public class SmaHub
         return (r, i);
     }
 
+    // the window buffer refills from the provider cache, so a restore derives it
+    /// <inheritdoc/>
+    private protected override SnapshotStateKind SnapshotState => SnapshotStateKind.Derived;
+
+    /// <inheritdoc/>
+    private protected override string SnapshotIdentity
+        => string.Create(CultureInfo.InvariantCulture, $"SMA({LookbackPeriods})");
+
     /// <inheritdoc/>
     protected override void RollbackState(int restoreIndex)
     {

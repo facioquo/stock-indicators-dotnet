@@ -1,0 +1,196 @@
+using System.Text.Json;
+using System.Text.Json.Serialization.Metadata;
+
+namespace FacioQuo.Stock.Indicators;
+
+/// <summary>
+/// Writes and strictly reads a snapshot's results as JSON, through generated metadata.
+/// </summary>
+/// <remarks>
+/// The metadata comes from <see cref="IndicatorJsonContext"/>, so the path needs no reflection
+/// and stays trimming and Native AOT safe. Timestamps are written as stored ticks, so they
+/// restore bit-exact under any time zone; finite doubles round-trip exactly, and a NaN comes back
+/// as the standard NaN.
+/// </remarks>
+internal static class SnapshotJson
+{
+    /// <summary>
+    /// Generated metadata bound to the snapshot's strict options.
+    /// </summary>
+    internal static readonly IndicatorJsonContext Context = new(new JsonSerializerOptions {
+        UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
+        NumberHandling = JsonNumberHandling.AllowNamedFloatingPointLiterals,
+        Converters = { new StoredTimestampConverter() }
+    });
+
+    /// <summary>
+    /// Fails unless the JSON is an array of objects that each hold every member exactly once and nothing else.
+    /// </summary>
+    /// <param name="json">Results JSON.</param>
+    /// <param name="members">The result type's member names.</param>
+    /// <exception cref="InvalidDataException">The JSON is not such an array.</exception>
+    /// <exception cref="JsonException">The JSON is malformed.</exception>
+    internal static void CheckMembers(ReadOnlySpan<byte> json, IReadOnlyCollection<string> members)
+    {
+        Utf8JsonReader reader = new(json);
+
+        if (!reader.Read() || reader.TokenType != JsonTokenType.StartArray)
+        {
+            throw new InvalidDataException("Snapshot results are not a JSON array.");
+        }
+
+        HashSet<string> seen = new(StringComparer.Ordinal);
+
+        while (reader.Read() && reader.TokenType != JsonTokenType.EndArray)
+        {
+            if (reader.TokenType != JsonTokenType.StartObject)
+            {
+                throw new InvalidDataException("A snapshot result is not a JSON object.");
+            }
+
+            seen.Clear();
+
+            while (reader.Read() && reader.TokenType == JsonTokenType.PropertyName)
+            {
+                string name = ReadName(ref reader);
+
+                if (!members.Contains(name))
+                {
+                    throw new InvalidDataException($"A snapshot result has the unknown member '{name}'.");
+                }
+
+                if (!seen.Add(name))
+                {
+                    throw new InvalidDataException($"A snapshot result repeats the member '{name}'.");
+                }
+
+                reader.Read();
+                reader.Skip();
+            }
+
+            if (seen.Count != members.Count)
+            {
+                throw new InvalidDataException("A snapshot result is missing a member.");
+            }
+        }
+    }
+
+    // the reader checks a name's escapes and encoding only when the name is read as a string
+    private static string ReadName(ref Utf8JsonReader reader)
+    {
+        try
+        {
+            return reader.GetString()!;
+        }
+        catch (InvalidOperationException ex)
+        {
+            throw new InvalidDataException("A snapshot result has a member name that is not valid text.", ex);
+        }
+    }
+
+    /// <summary>
+    /// Writes a timestamp as its stored ticks and kind, never through the current time zone.
+    /// </summary>
+    private sealed class StoredTimestampConverter : JsonConverter<DateTime>
+    {
+        public override DateTime Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+        {
+            try
+            {
+                return SnapshotCodec.FromStored(reader.GetInt64());
+            }
+            catch (InvalidDataException ex)
+            {
+                throw new JsonException(ex.Message, ex);
+            }
+        }
+
+        public override void Write(Utf8JsonWriter writer, DateTime value, JsonSerializerOptions options)
+        {
+            ArgumentNullException.ThrowIfNull(writer);
+            writer.WriteNumberValue(SnapshotCodec.ToStored(value));
+        }
+    }
+}
+
+/// <summary>
+/// Snapshot results of one result type.
+/// </summary>
+/// <typeparam name="T">Result type.</typeparam>
+internal static class SnapshotJson<T>
+{
+    private static readonly JsonTypeInfo<IReadOnlyList<T>>? ListInfo
+        = SnapshotJson.Context.GetTypeInfo(typeof(IReadOnlyList<T>)) as JsonTypeInfo<IReadOnlyList<T>>;
+
+    private static readonly HashSet<string> Members = ListInfo is null
+        ? []
+        : [.. ElementInfo.Properties.Where(static p => p.Get is not null).Select(static p => p.Name)];
+
+    /// <summary>
+    /// Gets the result type's name and its members' names and types, which a snapshot must match.
+    /// </summary>
+    internal static string Shape { get; } = ListInfo is null
+        ? string.Empty
+        : $"{typeof(T).Name}{{{string.Join(",", ElementInfo.Properties
+            .Where(static p => p.Get is not null)
+            .Select(static p => $"{p.Name}:{TypeName(p.PropertyType)}"))}}}";
+
+    private static JsonTypeInfo ElementInfo
+        => SnapshotJson.Context.GetTypeInfo(typeof(T))!;
+
+    /// <summary>
+    /// Writes results as a JSON array.
+    /// </summary>
+    /// <param name="results">Results to write.</param>
+    /// <returns>UTF-8 JSON.</returns>
+    /// <exception cref="NotSupportedException">The result type has no generated metadata.</exception>
+    internal static byte[] Write(T[] results)
+        => JsonSerializer.SerializeToUtf8Bytes(results, RequireListInfo());
+
+    /// <summary>
+    /// Reads results written by <see cref="Write"/>, refusing anything else.
+    /// </summary>
+    /// <param name="json">UTF-8 JSON.</param>
+    /// <returns>The results.</returns>
+    /// <exception cref="InvalidDataException">
+    /// The JSON is malformed, or is not an array of complete results with no other members.
+    /// </exception>
+    /// <exception cref="NotSupportedException">The result type has no generated metadata.</exception>
+    internal static T[] Read(ReadOnlySpan<byte> json)
+    {
+        JsonTypeInfo<IReadOnlyList<T>> listInfo = RequireListInfo();
+
+        try
+        {
+            SnapshotJson.CheckMembers(json, Members);
+
+            return [.. JsonSerializer.Deserialize(json, listInfo)!];
+        }
+        catch (JsonException ex)
+        {
+            throw new InvalidDataException("Snapshot results cannot be read.", ex);
+        }
+    }
+
+    private static JsonTypeInfo<IReadOnlyList<T>> RequireListInfo()
+        => ListInfo ?? throw new NotSupportedException($"{typeof(T).Name} results cannot be written to a snapshot.");
+
+    // short names, so the shape is the same on every runtime version
+    private static string TypeName(Type type)
+    {
+        Type underlying = Nullable.GetUnderlyingType(type) ?? type;
+        string name = underlying.IsEnum ? $"{underlying.Name}[{EnumMembers(underlying)}]" : underlying.Name;
+        return underlying == type ? name : $"{name}?";
+    }
+
+    // an enum is stored as its number, so inserting or renumbering an enumerator changes what a
+    // stored value means; listing them makes that change read as another shape
+    private static string EnumMembers(Type enumType)
+    {
+        string[] names = Enum.GetNames(enumType);
+        Array values = Enum.GetValuesAsUnderlyingType(enumType);
+
+        return string.Join(",", names.Select((name, i)
+            => string.Create(CultureInfo.InvariantCulture, $"{name}={values.GetValue(i)}")));
+    }
+}

@@ -1,6 +1,9 @@
 using System.Text.Json;
 using FacioQuo.Stock.Indicators;
 
+// the stream hub snapshot members are experimental; this file exercises them on purpose
+#pragma warning disable FQSI0001
+
 // Runs every catalog listing and prints one line per outcome. A NativeAOT publish must
 // print exactly what the JIT run prints; any difference is behavior trimming removed.
 // Lines carry exception types, not messages: NativeAOT may strip resource strings.
@@ -81,6 +84,31 @@ if (!barsMatch)
 }
 
 Console.WriteLine($"json/Bar {barsJson.Length} {(barsMatch ? "ok" : "MISMATCH")}");
+
+// Snapshots write results through generated metadata, so the trimmed binary resumes a chain the same way:
+// bars and SMA derive their state on restore, RSI encodes its own
+BarHub capturedBars = new();
+SmaHub capturedSma = capturedBars.ToSmaHub(20);
+RsiHub capturedRsi = capturedBars.ToRsiHub(14);
+capturedBars.Add(bars.Take(300).ToList());
+byte[][] snapshots = [capturedBars.CaptureSnapshot(), capturedSma.CaptureSnapshot(), capturedRsi.CaptureSnapshot()];
+
+BarHub resumedBars = new();
+SmaHub resumedSma = resumedBars.ToSmaHub(20);
+RsiHub resumedRsi = resumedBars.ToRsiHub(14);
+resumedBars.RestoreSnapshot(snapshots[0]);
+resumedSma.RestoreSnapshot(snapshots[1]);
+resumedRsi.RestoreSnapshot(snapshots[2]);
+resumedBars.Add(bars.Skip(300).ToList());
+
+bool resumed = resumedSma.Results.SequenceEqual(bars.ToSma(20)) && resumedRsi.Results.SequenceEqual(bars.ToRsi(14));
+
+if (!resumed)
+{
+    failures++;
+}
+
+Console.WriteLine($"snapshot {string.Join(' ', snapshots.Select(static s => s.Length))} {(resumed ? "ok" : "MISMATCH")}");
 
 return failures;
 

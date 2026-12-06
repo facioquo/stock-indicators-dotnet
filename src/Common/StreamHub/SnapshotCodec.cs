@@ -9,6 +9,44 @@ namespace FacioQuo.Stock.Indicators;
 /// </remarks>
 internal static class SnapshotCodec
 {
+    private const long TicksMask = 0x3FFF_FFFF_FFFF_FFFF;
+
+    /// <summary>
+    /// Version of the state a derived hub writes: the version byte alone.
+    /// </summary>
+    internal const byte DerivedStateVersion = 1;
+
+    /// <summary>
+    /// Stores a timestamp as its ticks, with its kind in the top two bits.
+    /// </summary>
+    /// <remarks>
+    /// Unlike <see cref="DateTime.ToBinary"/>, a local time keeps its ticks rather than
+    /// converting through the current time zone, so it restores bit-exact on any machine.
+    /// </remarks>
+    /// <param name="timestamp">Timestamp to store.</param>
+    /// <returns>The stored value.</returns>
+    internal static long ToStored(DateTime timestamp)
+        => timestamp.Ticks | ((long)timestamp.Kind << 62);
+
+    /// <summary>
+    /// Reads a timestamp written by <see cref="ToStored"/>.
+    /// </summary>
+    /// <param name="stored">Stored value.</param>
+    /// <returns>The timestamp.</returns>
+    /// <exception cref="InvalidDataException">The kind or the ticks are out of range.</exception>
+    internal static DateTime FromStored(long stored)
+    {
+        long ticks = stored & TicksMask;
+        int kind = (int)((stored >> 62) & 0b11);
+
+        if (kind > (int)DateTimeKind.Local || ticks > DateTime.MaxValue.Ticks)
+        {
+            throw new InvalidDataException("Snapshot timestamp is out of range.");
+        }
+
+        return new DateTime(ticks, (DateTimeKind)kind);
+    }
+
     /// <summary>
     /// Encodes state with a leading version.
     /// </summary>

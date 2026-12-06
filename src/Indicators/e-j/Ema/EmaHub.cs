@@ -54,6 +54,14 @@ public class EmaHub
 
         return (r, i);
     }
+
+    // each EMA reads only the prior cached result, so the cache is the whole state
+    /// <inheritdoc/>
+    private protected override SnapshotStateKind SnapshotState => SnapshotStateKind.Derived;
+
+    /// <inheritdoc/>
+    private protected override string SnapshotIdentity
+        => string.Create(CultureInfo.InvariantCulture, $"EMA({LookbackPeriods})");
 }
 
 public static partial class Ema

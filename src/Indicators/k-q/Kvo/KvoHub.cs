@@ -148,7 +148,14 @@ public class KvoHub
     }
 
     /// <inheritdoc/>
-    private protected override byte[]? CaptureSnapshotState()
+    private protected override SnapshotStateKind SnapshotState => SnapshotStateKind.Encoded;
+
+    /// <inheritdoc/>
+    private protected override string SnapshotIdentity
+        => string.Create(CultureInfo.InvariantCulture, $"KVO({FastPeriods},{SlowPeriods},{SignalPeriods})");
+
+    /// <inheritdoc/>
+    private protected override byte[] CaptureSnapshotState()
         => SnapshotCodec.Write(SnapshotStateVersion, w => {
             WriteState(w, _state);
 

@@ -111,7 +111,14 @@ public class RsiHub
     }
 
     /// <inheritdoc/>
-    private protected override byte[]? CaptureSnapshotState()
+    private protected override SnapshotStateKind SnapshotState => SnapshotStateKind.Encoded;
+
+    /// <inheritdoc/>
+    private protected override string SnapshotIdentity
+        => string.Create(CultureInfo.InvariantCulture, $"RSI({LookbackPeriods})");
+
+    /// <inheritdoc/>
+    private protected override byte[] CaptureSnapshotState()
         => SnapshotCodec.Write(SnapshotStateVersion, w => {
             w.Write(_avgGain);
             w.Write(_avgLoss);
