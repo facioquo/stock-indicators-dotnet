@@ -11,8 +11,6 @@ on:
       - .github/workflows/test-indicators-matrix.yml
   pull_request:
     paths:
-      - src/**
-      - tests/Library/**
       - .github/workflows/test-indicators-matrix.yml
     types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
@@ -22,7 +20,7 @@ permissions:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  # Do not cancel a run: a cancelled run leaves that commit with no matrix coverage.
+  # Runs on push only: a cancelled run leaves that commit with no matrix coverage.
   cancel-in-progress: false
 
 jobs:
