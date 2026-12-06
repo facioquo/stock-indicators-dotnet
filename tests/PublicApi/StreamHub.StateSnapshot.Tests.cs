@@ -104,12 +104,12 @@ public class StateSnapshotTests : TestBase
     public void CaptureSnapshot_UnsupportedHub_ThrowsNotSupportedException()
     {
         BarHub barHub = new();
-        WmaHub wma = barHub.ToWmaHub(20);
+        T3Hub t3 = barHub.ToT3Hub(5, 0.7);
         barHub.Add(Bars.Take(50).ToList());
 
-        wma.SupportsSnapshots.Should().BeFalse();
+        t3.SupportsSnapshots.Should().BeFalse();
 
-        Action capture = () => wma.CaptureSnapshot();
+        Action capture = () => t3.CaptureSnapshot();
 
         capture.Should().ThrowExactly<NotSupportedException>();
     }

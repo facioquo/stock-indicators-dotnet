@@ -342,13 +342,13 @@ public class StateSnapshot : TestBase
     public void Capture_UnsupportedHub_Throws()
     {
         BarHub barHub = new();
-        WmaHub wma = barHub.ToWmaHub(10);
+        T3Hub t3 = barHub.ToT3Hub(5, 0.7);
 
-        wma.SupportsSnapshots.Should().BeFalse();
+        t3.SupportsSnapshots.Should().BeFalse();
 
-        Action capture = () => wma.CaptureSnapshot();
+        Action capture = () => t3.CaptureSnapshot();
 
-        capture.Should().ThrowExactly<NotSupportedException>().WithMessage("*WMA(10)*");
+        capture.Should().ThrowExactly<NotSupportedException>().WithMessage("*T3(5,*");
     }
 
     [TestMethod]
@@ -356,11 +356,11 @@ public class StateSnapshot : TestBase
     {
         (_, RsiHub rsi) = Chain(Bars.Take(60));
         BarHub barHub = new();
-        WmaHub wma = barHub.ToWmaHub(10);
+        T3Hub t3 = barHub.ToT3Hub(5, 0.7);
 
-        Action restore = () => wma.RestoreSnapshot(rsi.CaptureSnapshot());
+        Action restore = () => t3.RestoreSnapshot(rsi.CaptureSnapshot());
 
-        restore.Should().ThrowExactly<NotSupportedException>().WithMessage("*WMA(10)*");
+        restore.Should().ThrowExactly<NotSupportedException>().WithMessage("*T3(5,*");
     }
 
     [TestMethod]
@@ -681,15 +681,15 @@ public class StateSnapshot : TestBase
         (BarHub source, _) = Chain(bars.Take(60));
 
         BarHub barHub = new();
-        WmaHub wma = barHub.ToWmaHub(10);
+        T3Hub t3 = barHub.ToT3Hub(5, 0.7);
         barHub.RestoreSnapshot(source.CaptureSnapshot());
 
         // the subscriber was not told; it rebuilds from the restored provider
-        wma.Cache.Should().BeEmpty();
-        wma.Rebuild();
+        t3.Cache.Should().BeEmpty();
+        t3.Rebuild();
         barHub.Add(bars.Skip(60).ToList());
 
-        wma.Results.IsExactly(bars.ToWma(10));
+        t3.Results.IsExactly(bars.ToT3(5, 0.7));
     }
 
     [TestMethod]

@@ -62,6 +62,14 @@ public class HmaHub
 
         return (r, i);
     }
+
+    // reads only the caches, so the cache is the whole state
+    /// <inheritdoc/>
+    private protected override SnapshotStateKind SnapshotState => SnapshotStateKind.Derived;
+
+    /// <inheritdoc/>
+    private protected override string SnapshotIdentity
+        => string.Create(CultureInfo.InvariantCulture, $"HMA({LookbackPeriods})");
 }
 
 public static partial class Hma

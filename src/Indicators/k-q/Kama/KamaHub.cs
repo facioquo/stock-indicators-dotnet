@@ -76,6 +76,14 @@ public class KamaHub
 
         return (result, i);
     }
+
+    // reads only the caches, so the cache is the whole state
+    /// <inheritdoc/>
+    private protected override SnapshotStateKind SnapshotState => SnapshotStateKind.Derived;
+
+    /// <inheritdoc/>
+    private protected override string SnapshotIdentity
+        => string.Create(CultureInfo.InvariantCulture, $"KAMA({ErPeriods},{FastPeriods},{SlowPeriods})");
 }
 
 public static partial class Kama

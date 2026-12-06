@@ -42,6 +42,14 @@ public class WmaHub
 
         return (result, index);
     }
+
+    // reads only the caches, so the cache is the whole state
+    /// <inheritdoc/>
+    private protected override SnapshotStateKind SnapshotState => SnapshotStateKind.Derived;
+
+    /// <inheritdoc/>
+    private protected override string SnapshotIdentity
+        => string.Create(CultureInfo.InvariantCulture, $"WMA({LookbackPeriods})");
 }
 
 public static partial class Wma

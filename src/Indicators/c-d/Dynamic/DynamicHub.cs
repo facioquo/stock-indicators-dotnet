@@ -48,6 +48,14 @@ public class DynamicHub
 
         return (r, i);
     }
+
+    // reads only the caches, so the cache is the whole state
+    /// <inheritdoc/>
+    private protected override SnapshotStateKind SnapshotState => SnapshotStateKind.Derived;
+
+    /// <inheritdoc/>
+    private protected override string SnapshotIdentity
+        => string.Create(CultureInfo.InvariantCulture, $"DYNAMIC({LookbackPeriods},{KFactor})");
 }
 
 public static partial class MgDynamic
