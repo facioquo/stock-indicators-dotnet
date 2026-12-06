@@ -49,6 +49,14 @@ public class HtTrendlineHub
     /// <inheritdoc/>
     protected override void PruneState(DateTime toTimestamp)
         => _state.KeepLast(Cache.Count);
+
+    // RollbackState rebuilds the state from the caches, so a restore derives it the same way
+    /// <inheritdoc/>
+    private protected override SnapshotStateKind SnapshotState => SnapshotStateKind.Derived;
+
+    /// <inheritdoc/>
+    private protected override string SnapshotIdentity
+        => "HTL()";
 }
 
 public static partial class HtTrendline

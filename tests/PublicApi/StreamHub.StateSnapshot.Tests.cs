@@ -8,7 +8,7 @@ using Test.Tools;
 namespace Behavioral;
 
 [TestClass]
-public class WarmStartTests : TestBase
+public class StateSnapshotTests : TestBase
 {
     // a snapshot persisted as text, as a caller might keep it in a database or a file
     private static string Persist(byte[] snapshot) => Convert.ToBase64String(snapshot);
@@ -104,12 +104,12 @@ public class WarmStartTests : TestBase
     public void CaptureSnapshot_UnsupportedHub_ThrowsNotSupportedException()
     {
         BarHub barHub = new();
-        WmaHub wma = barHub.ToWmaHub(20);
+        T3Hub t3 = barHub.ToT3Hub(5, 0.7);
         barHub.Add(Bars.Take(50).ToList());
 
-        wma.SupportsSnapshots.Should().BeFalse();
+        t3.SupportsSnapshots.Should().BeFalse();
 
-        Action capture = () => wma.CaptureSnapshot();
+        Action capture = () => t3.CaptureSnapshot();
 
         capture.Should().ThrowExactly<NotSupportedException>();
     }
