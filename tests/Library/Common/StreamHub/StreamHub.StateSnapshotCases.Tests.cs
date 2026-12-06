@@ -384,9 +384,13 @@ internal static class SnapshotMemberAccess
         {
             field.SetValue(hub, value);
         }
+        else if (type.GetProperty(name, MemberFlags) is PropertyInfo property)
+        {
+            property.SetValue(hub, value);
+        }
         else
         {
-            type.GetProperty(name, MemberFlags).SetValue(hub, value);
+            throw new InvalidOperationException($"{type.Name} has no member {name}.");
         }
     }
 
@@ -447,13 +451,17 @@ public class SnapshotMemberAccessTests : TestBase
     [DataRow("State.")]
     [DataRow("State..Leaf")]
     [DataRow("State\uFF0ELeaf")]
-    public void ReadMember_InvalidPath_DoesNotResolve(string name)
+    public void ReadAndWriteMember_InvalidPath_DoesNotResolve(string name)
     {
         MemberFixture fixture = new();
 
         Action read = () => SnapshotMemberAccess.ReadMember(fixture, name);
+        Action write = () => SnapshotMemberAccess.WriteMember(fixture, name, 23);
 
         read.Should().ThrowExactly<InvalidOperationException>();
+        write.Should().ThrowExactly<InvalidOperationException>();
+        fixture.Value.Should().Be(7);
+        fixture.State.Leaf.Value.Should().Be(11);
     }
 
     private sealed class MemberFixture
