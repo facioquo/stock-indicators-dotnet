@@ -111,6 +111,7 @@ Add the hub's class to `StateSnapshotCases` with one `Variants` factory for each
 
 - `src/Indicators/{range}/{Name}/{Name}Hub.cs` holds the hub class and its `To{Name}Hub` extension.
 - Every stateful field is restored by `RollbackState` and, if it tracks absolute positions, adjusted by `PruneState`.
+- A rollback to the head of a pruned cache rebuilds exactly: `ToIndicator` reads prior items through `ProviderAt` and `ResultAt` with `KeepPruneBoundary`, tests warmup against `i + ProviderPrunedCount`, and a replaying `RollbackState` starts from state folded in by `AdvanceBoundary`. The prune boundary contract is in `src/Common/AGENTS.md`.
 - `tests/Library/Indicators/{range}/{Name}/{Name}HubTests.cs` passes, including late-arrival, removal, and pruning parity.
 - `tools/performance/Perf.Stream.cs` has a benchmark for the hub.
 
