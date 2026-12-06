@@ -76,7 +76,7 @@ A provider prunes its oldest items when its cache is full. A rollback that reach
 - `SnapshotIdentity` names the hub's kind and **every constructor parameter**, so two hubs configured differently never share a snapshot. Format it in the invariant culture (`string.Create(CultureInfo.InvariantCulture, ...)`), write an enum by its name and a `DateTime` as its ticks. A hub with a second provider (the `PairHub` family) also adds that provider's lineage. `Name` is not an identity: it follows the current culture and can leave a parameter out.
 - A restore expects one result per provider item, at the same timestamp. A hub with another timeline (Renko, the aggregators) overrides `ThrowIfNotAlignedWithProvider`, and cannot be `Derived`, since the rebuild relies on that alignment.
 - A change to the envelope layout bumps `HubSnapshot.CurrentFormatVersion`, and a change to an encoded hub's state bumps its state version. A restore rejects every other version and never converts an older snapshot.
-- `WarmStartCases` (`tests/Library/Common/StreamHub/`) holds every snapshot-capable hub to this contract. A new hub adds a test class there, with one `Variants` factory for each constructor parameter.
+- `StateSnapshotCases` (`tests/Library/Common/StreamHub/`) holds every snapshot-capable hub to this contract. A new hub adds a test class there, with one `Variants` factory for each constructor parameter.
 
 ## BufferList
 
