@@ -177,7 +177,20 @@ internal static class SnapshotJson<T>
 
     // short names, so the shape is the same on every runtime version
     private static string TypeName(Type type)
-        => Nullable.GetUnderlyingType(type) is Type underlying
-            ? $"{underlying.Name}?"
-            : type.Name;
+    {
+        Type underlying = Nullable.GetUnderlyingType(type) ?? type;
+        string name = underlying.IsEnum ? $"{underlying.Name}[{EnumMembers(underlying)}]" : underlying.Name;
+        return underlying == type ? name : $"{name}?";
+    }
+
+    // an enum is stored as its number, so inserting or renumbering an enumerator changes what a
+    // stored value means; listing them makes that change read as another shape
+    private static string EnumMembers(Type enumType)
+    {
+        string[] names = Enum.GetNames(enumType);
+        Array values = Enum.GetValuesAsUnderlyingType(enumType);
+
+        return string.Join(",", names.Select((name, i)
+            => string.Create(CultureInfo.InvariantCulture, $"{name}={values.GetValue(i)}")));
+    }
 }

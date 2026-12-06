@@ -118,7 +118,7 @@ function guideSidebar(withStreamPages: boolean): DefaultTheme.SidebarItem[] {
                 items: [
                   { text: "Threading and live feeds", link: "/guide/styles/stream/threading" },
                   { text: "Corrections and memory", link: "/guide/styles/stream/corrections" },
-                  { text: "Warm start", link: "/guide/styles/stream/warm-start" }
+                  { text: "Persist and restore state", link: "/guide/styles/stream/persistence" }
                 ]
               })
             }

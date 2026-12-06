@@ -58,6 +58,16 @@ The base computes `restoreIndex` as the last `ProviderCache` index to keep (`Ind
 - An override may read `ProviderCache[0..restoreIndex]` to rebuild state; it never re-emits or mutates the result cache.
 - Every hub with state beyond the cache overrides it.
 
+## State snapshots
+
+`StreamHub/StreamHub.Snapshot.cs` captures and restores a hub's results and state, and `StreamHub/HubSnapshot.cs` owns the byte format. A hub opts in with two overrides.
+
+- `SnapshotState` says how its state is carried. `Derived` is for a hub whose `RollbackState` rebuilds every state field from the caches: after a restore the base calls `RollbackState(Cache.Count - 1)`. `Encoded` is for a hub that cannot, such as one with a rollback ring. It also overrides `CaptureSnapshotState` and `RestoreSnapshotState`, writes a leading state version through `SnapshotCodec`, and decodes all of its state before changing anything.
+- `SnapshotIdentity` names the hub's kind and **every constructor parameter**, so two hubs configured differently never share a snapshot. Format it in the invariant culture (`string.Create(CultureInfo.InvariantCulture, ...)`), write an enum by its name and a `DateTime` as its ticks. A hub with a second provider (the `PairHub` family) also adds that provider's lineage. `Name` is not an identity: it follows the current culture and can leave a parameter out.
+- A restore expects one result per provider item, at the same timestamp. A hub with another timeline (Renko, the aggregators) overrides `ThrowIfNotAlignedWithProvider`, and cannot be `Derived`, since the rebuild relies on that alignment.
+- A change to the envelope layout bumps `HubSnapshot.CurrentFormatVersion`, and a change to an encoded hub's state bumps its state version. A restore rejects every other version and never converts an older snapshot.
+- `WarmStartCases` (`tests/Library/Common/StreamHub/`) holds every snapshot-capable hub to this contract. A new hub adds a test class there, with one `Variants` factory for each constructor parameter.
+
 ## BufferList
 
 `BufferList<TResult>` (`BufferLists/BufferList.cs`) is a standalone `IReadOnlyList` for synchronous incremental compute; `MaxListSize` prunes it for long-running use. `IIncrementFromChain` adds `Add(DateTime, double)` and `Add(IReusable)` overloads for chainable single-value indicators; `IIncrementFromBar` adds `Add(IBar)` for indicators that need OHLCV.

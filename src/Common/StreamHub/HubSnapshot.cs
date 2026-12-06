@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using System.Security.Cryptography;
 using System.Text;
 
 namespace FacioQuo.Stock.Indicators;
@@ -9,9 +10,13 @@ namespace FacioQuo.Stock.Indicators;
 /// <remarks>
 /// <para>
 /// Layout, little-endian: the ASCII magic <c>FQHS</c>, the format version byte, the hub lineage,
-/// the result shape, the pruned boundary, the results as UTF-8 JSON, then the hub's own state.
-/// A string or byte block is an <see cref="int"/> length followed by its bytes; the pruned
-/// boundary is a presence byte followed by a stored timestamp. Nothing may follow the state.
+/// the result shape, the pruned boundary, the results as UTF-8 JSON, the hub's own state, then a
+/// SHA-256 checksum of every byte before it. A string or byte block is an <see cref="int"/> length
+/// followed by its bytes; the pruned boundary is a presence byte followed by a stored timestamp.
+/// </para>
+/// <para>
+/// The checksum refuses a snapshot whose bytes changed in storage. Without it, a changed value inside
+/// a result or the state passes every structural check and the hub resumes with wrong numbers.
 /// </para>
 /// <para>
 /// Any change to this layout bumps <see cref="CurrentFormatVersion"/>; a read rejects every other
@@ -37,6 +42,8 @@ internal sealed record HubSnapshot(
     /// </summary>
     internal const byte CurrentFormatVersion = 1;
 
+    private const int ChecksumLength = SHA256.HashSizeInBytes;
+
     private static readonly UTF8Encoding StrictUtf8 = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
 
     private static ReadOnlySpan<byte> Magic => "FQHS"u8;
@@ -48,7 +55,7 @@ internal sealed record HubSnapshot(
     internal byte[] Write()
     {
         using MemoryStream stream = new();
-        using (BinaryWriter writer = new(stream))
+        using (BinaryWriter writer = new(stream, StrictUtf8, leaveOpen: true))
         {
             writer.Write(Magic);
             writer.Write(FormatVersion);
@@ -65,7 +72,20 @@ internal sealed record HubSnapshot(
             WriteBlock(writer, State);
         }
 
-        return stream.ToArray();
+        return Seal(stream.GetBuffer().AsSpan(0, (int)stream.Length));
+    }
+
+    /// <summary>
+    /// Appends the checksum of an encoded body.
+    /// </summary>
+    /// <param name="body">Every byte of the snapshot before the checksum.</param>
+    /// <returns>The body followed by its checksum.</returns>
+    internal static byte[] Seal(ReadOnlySpan<byte> body)
+    {
+        byte[] sealedSnapshot = new byte[body.Length + ChecksumLength];
+        body.CopyTo(sealedSnapshot);
+        SHA256.HashData(body, sealedSnapshot.AsSpan(body.Length));
+        return sealedSnapshot;
     }
 
     /// <summary>
@@ -74,24 +94,41 @@ internal sealed record HubSnapshot(
     /// <param name="snapshot">Encoded snapshot.</param>
     /// <returns>The decoded snapshot.</returns>
     /// <exception cref="InvalidDataException">
-    /// The input is not a snapshot, has another format version, or is shorter or longer than its layout.
+    /// The input is not a snapshot, has another format version, does not match its checksum,
+    /// or is shorter or longer than its layout.
     /// </exception>
     internal static HubSnapshot Read(ReadOnlySpan<byte> snapshot)
     {
-        Reader reader = new(snapshot);
-
-        if (snapshot.Length < Magic.Length + 1 || !reader.Take(Magic.Length).SequenceEqual(Magic))
+        if (snapshot.Length < Magic.Length + 1 || !snapshot[..Magic.Length].SequenceEqual(Magic))
         {
             throw new InvalidDataException("Input is not a stream hub snapshot.");
         }
 
-        byte version = reader.Take(1)[0];
+        // the version comes before the checksum: where the checksum sits belongs to the version's layout
+        byte version = snapshot[Magic.Length];
 
         if (version != CurrentFormatVersion)
         {
             throw new InvalidDataException(
                 $"Snapshot format {version} is not supported; expected {CurrentFormatVersion}.");
         }
+
+        if (snapshot.Length < Magic.Length + 1 + ChecksumLength)
+        {
+            throw new InvalidDataException("Snapshot is shorter than its layout.");
+        }
+
+        ReadOnlySpan<byte> body = snapshot[..^ChecksumLength];
+        Span<byte> checksum = stackalloc byte[ChecksumLength];
+        SHA256.HashData(body, checksum);
+
+        if (!checksum.SequenceEqual(snapshot[^ChecksumLength..]))
+        {
+            throw new InvalidDataException("Snapshot does not match its checksum; it changed after it was captured.");
+        }
+
+        Reader reader = new(body);
+        reader.Take(Magic.Length + 1);
 
         string lineage = reader.TakeString();
         string resultShape = reader.TakeString();

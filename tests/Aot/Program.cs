@@ -1,6 +1,9 @@
 using System.Text.Json;
 using FacioQuo.Stock.Indicators;
 
+// the stream hub snapshot members are experimental; this file exercises them on purpose
+#pragma warning disable FQSI0001
+
 // Runs every catalog listing and prints one line per outcome. A NativeAOT publish must
 // print exactly what the JIT run prints; any difference is behavior trimming removed.
 // Lines carry exception types, not messages: NativeAOT may strip resource strings.

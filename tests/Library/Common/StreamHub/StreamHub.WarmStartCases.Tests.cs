@@ -1,5 +1,8 @@
 using System.Reflection;
 
+// the stream hub snapshot members are experimental; this file exercises them on purpose
+#pragma warning disable FQSI0001
+
 namespace Observables;
 
 /// <summary>
@@ -11,7 +14,7 @@ internal static class SnapshotBytes
 }
 
 /// <summary>
-/// Warm-start behaviour every snapshot-capable bar hub must keep. The snapshot contract itself
+/// Snapshot behaviour every snapshot-capable bar hub must keep. The snapshot contract itself
 /// is covered once, in <see cref="WarmStart"/>; this checks each hub's own state.
 /// </summary>
 /// <remarks>
@@ -29,6 +32,12 @@ public abstract class WarmStartCases<TIn, TResult> : TestBase
     private protected abstract StreamHub<TIn, TResult> Subscribe(BarHub barHub);
 
     private protected abstract IReadOnlyList<TResult> Series(IReadOnlyList<Bar> bars);
+
+    /// <summary>
+    /// Gets the hub as <see cref="Subscribe"/> builds it, with one constructor parameter changed at a
+    /// time: one factory for each parameter after the provider, in the constructor's order.
+    /// </summary>
+    private protected abstract Func<BarHub, StreamHub<TIn, TResult>>[] Variants { get; }
 
     /// <summary>
     /// Gets restore points inside the hub's warmup, where its state is partly unset.
@@ -82,6 +91,27 @@ public abstract class WarmStartCases<TIn, TResult> : TestBase
     [TestMethod]
     public void SupportsSnapshots_IsTrue()
         => Subscribe(new BarHub()).SupportsSnapshots.Should().BeTrue();
+
+    [TestMethod]
+    public void SnapshotIdentity_EachParameterChanged_IsAnotherIdentity()
+    {
+        // a parameter left out of the identity lets two differently configured hubs share a snapshot
+        StreamHub<TIn, TResult> hub = Subscribe(new BarHub());
+
+        int parameters = hub.GetType()
+            .GetConstructors(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
+            .Max(static c => c.GetParameters().Count(static p => !IsProvider(p.ParameterType)));
+        Variants.Should().HaveCount(parameters, "each constructor parameter after the provider needs a variant");
+
+        string[] lineages = [hub.SnapshotLineage, .. Variants.Select(static v => v(new BarHub()).SnapshotLineage)];
+
+        lineages.Should().NotContainNulls();
+        lineages.Should().OnlyHaveUniqueItems();
+    }
+
+    private static bool IsProvider(Type type)
+        => type.GetInterfaces().Append(type)
+            .Any(static i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(IStreamObservable<>));
 
     [TestMethod]
     public void Restore_ResumesBitExact()
@@ -378,6 +408,9 @@ public class RsiWarmStart : WarmStartCases<IReusable, RsiResult>
 
     private protected override IReadOnlyList<RsiResult> Series(IReadOnlyList<Bar> bars) => bars.ToRsi(Lookback);
 
+    private protected override Func<BarHub, StreamHub<IReusable, RsiResult>>[] Variants
+        => [static b => b.ToRsiHub(Lookback + 1)];
+
     // empty hub, mid-warmup, the last bar before the seed, the seed
     private protected override int[] WarmupSplits => [0, 10, Lookback - 1, Lookback];
 
@@ -395,6 +428,9 @@ public class EmaWarmStart : WarmStartCases<IReusable, EmaResult>
 
     private protected override IReadOnlyList<EmaResult> Series(IReadOnlyList<Bar> bars) => bars.ToEma(Lookback);
 
+    private protected override Func<BarHub, StreamHub<IReusable, EmaResult>>[] Variants
+        => [static b => b.ToEmaHub(Lookback + 1)];
+
     // empty hub, mid-warmup, the last bar before the SMA seed, the seed, the first increment
     private protected override int[] WarmupSplits => [0, 10, Lookback - 1, Lookback, Lookback + 1];
 }
@@ -408,6 +444,9 @@ public class SmaWarmStart : WarmStartCases<IReusable, SmaResult>
 
     private protected override IReadOnlyList<SmaResult> Series(IReadOnlyList<Bar> bars) => bars.ToSma(Lookback);
 
+    private protected override Func<BarHub, StreamHub<IReusable, SmaResult>>[] Variants
+        => [static b => b.ToSmaHub(Lookback + 1)];
+
     // empty hub, one bar in the window, the last bar before it fills, the first full window, the first slide
     private protected override int[] WarmupSplits => [0, 1, Lookback - 1, Lookback, Lookback + 1];
 }
@@ -420,6 +459,9 @@ public class AdxWarmStart : WarmStartCases<IBar, AdxResult>
     private protected override StreamHub<IBar, AdxResult> Subscribe(BarHub barHub) => barHub.ToAdxHub(Lookback);
 
     private protected override IReadOnlyList<AdxResult> Series(IReadOnlyList<Bar> bars) => bars.ToAdx(Lookback);
+
+    private protected override Func<BarHub, StreamHub<IBar, AdxResult>>[] Variants
+        => [static b => b.ToAdxHub(Lookback + 1)];
 
     private protected override byte StateVersion => 2;
 
@@ -443,6 +485,11 @@ public class KvoWarmStart : WarmStartCases<IBar, KvoResult>
 
     private protected override IReadOnlyList<KvoResult> Series(IReadOnlyList<Bar> bars) => bars.ToKvo(Fast, Slow, Signal);
 
+    private protected override Func<BarHub, StreamHub<IBar, KvoResult>>[] Variants => [
+        static b => b.ToKvoHub(Fast + 1, Slow, Signal),
+        static b => b.ToKvoHub(Fast, Slow + 1, Signal),
+        static b => b.ToKvoHub(Fast, Slow, Signal + 1)];
+
     private protected override byte StateVersion => 2;
 
     private protected override string[] StateMembers => [
@@ -459,6 +506,12 @@ public class ParabolicSarWarmStart : WarmStartCases<IBar, ParabolicSarResult>
     private protected override StreamHub<IBar, ParabolicSarResult> Subscribe(BarHub barHub) => barHub.ToParabolicSarHub();
 
     private protected override IReadOnlyList<ParabolicSarResult> Series(IReadOnlyList<Bar> bars) => bars.ToParabolicSar();
+
+    // the defaults are a step of 0.02, a maximum of 0.2, and an initial factor equal to the step
+    private protected override Func<BarHub, StreamHub<IBar, ParabolicSarResult>>[] Variants => [
+        static b => b.ToParabolicSarHub(0.03, 0.2, 0.02),
+        static b => b.ToParabolicSarHub(0.02, 0.3, 0.02),
+        static b => b.ToParabolicSarHub(0.02, 0.2, 0.05)];
 
     private protected override byte StateVersion => 1;
 
@@ -526,6 +579,11 @@ public class SuperTrendWarmStart : WarmStartCases<IBar, SuperTrendResult>
     private protected override StreamHub<IBar, SuperTrendResult> Subscribe(BarHub barHub) => barHub.ToSuperTrendHub(Lookback);
 
     private protected override IReadOnlyList<SuperTrendResult> Series(IReadOnlyList<Bar> bars) => bars.ToSuperTrend(Lookback);
+
+    // the default multiplier is 3
+    private protected override Func<BarHub, StreamHub<IBar, SuperTrendResult>>[] Variants => [
+        static b => b.ToSuperTrendHub(Lookback + 1, 3),
+        static b => b.ToSuperTrendHub(Lookback, 3.5)];
 
     private protected override byte StateVersion => 1;
 

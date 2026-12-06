@@ -1,5 +1,4 @@
 using System.Diagnostics.CodeAnalysis;
-using System.Globalization;
 
 namespace FacioQuo.Stock.Indicators;
 
@@ -49,7 +48,7 @@ internal static class SnapshotApi
     /// <summary>
     /// Page that explains the diagnostic.
     /// </summary>
-    internal const string DiagnosticUrl = "https://dotnet.stockindicators.dev/guide/styles/stream/warm-start";
+    internal const string DiagnosticUrl = "https://dotnet.stockindicators.dev/guide/styles/stream/persistence";
 }
 
 public abstract partial class StreamHub<TIn, TOut> : ISnapshotLineage
@@ -317,8 +316,17 @@ public abstract partial class StreamHub<TIn, TOut> : ISnapshotLineage
         }
     }
 
-    // a chained hub caches one result per provider item, at the same timestamp
-    private void ThrowIfNotAlignedWithProvider(TOut[] results)
+    /// <summary>
+    /// Fails unless a chained hub's restored results line up with its provider's cache.
+    /// </summary>
+    /// <remarks>
+    /// The default expects one result per provider item, at the same timestamp, which the derived
+    /// rebuild after a restore relies on too. A hub with another timeline, such as one that
+    /// aggregates or skips provider items, overrides it with its own rule.
+    /// </remarks>
+    /// <param name="results">Results read from the snapshot.</param>
+    /// <exception cref="InvalidDataException">The results do not line up with the provider.</exception>
+    private protected virtual void ThrowIfNotAlignedWithProvider(TOut[] results)
     {
         bool aligned = results.Length == ProviderCache.Count;
 

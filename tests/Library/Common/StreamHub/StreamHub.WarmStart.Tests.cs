@@ -1,5 +1,9 @@
 using System.Globalization;
+using System.Security.Cryptography;
 using System.Text;
+
+// the stream hub snapshot members are experimental; this file exercises them on purpose
+#pragma warning disable FQSI0001
 
 namespace Observables;
 
@@ -18,7 +22,7 @@ public class WarmStart : TestBase
     }
 
     /// <summary>
-    /// Builds a warm-started chain: restored from snapshots of the first <paramref name="split"/> bars,
+    /// Builds a chain restored from snapshots of the first <paramref name="split"/> bars,
     /// with no history replay through the indicator.
     /// </summary>
     private static (BarHub Bars, RsiHub Rsi, RsiHub Source) StartFromSnapshot(
@@ -175,26 +179,33 @@ public class WarmStart : TestBase
         HubSnapshot open = snapshot.Open();
         RsiResult[] before = [.. rsi.Cache];
 
+        // the body is every byte before the checksum; a changed body is sealed again,
+        // so the structural checks are reached rather than the checksum
+        byte[] body = snapshot[..^SHA256.HashSizeInBytes];
+
         byte[] otherMagic = [.. snapshot];
         otherMagic[0] = (byte)'X';
 
         // the length prefix of the lineage claims more bytes than follow
-        byte[] longBlock = [.. snapshot];
+        byte[] longBlock = [.. body];
         BitConverter.GetBytes(int.MaxValue).CopyTo(longBlock, 5);
 
         // the pruned flag follows the magic, the version and the two strings
         int flagOffset = 5 + 4 + Encoding.UTF8.GetByteCount(open.Lineage) + 4 + Encoding.UTF8.GetByteCount(open.ResultShape);
-        snapshot[flagOffset].Should().Be(0);
-        byte[] badFlag = [.. snapshot];
+        body[flagOffset].Should().Be(0);
+        byte[] badFlag = [.. body];
         badFlag[flagOffset] = 2;
 
         (string Case, byte[] Bytes, string Message)[] cases = [
             ("empty", [], "*not a stream hub snapshot*"),
             ("other magic", otherMagic, "*not a stream hub snapshot*"),
-            ("truncated", snapshot[..^1], "*shorter*"),
-            ("trailing byte", [.. snapshot, 0], "*longer*"),
-            ("oversized block", longBlock, "*shorter*"),
-            ("pruned flag", badFlag, "*flag*"),
+            ("shorter than a checksum", snapshot[..8], "*shorter*"),
+            ("truncated", snapshot[..^1], "*checksum*"),
+            ("trailing byte", [.. snapshot, 0], "*checksum*"),
+            ("truncated body", HubSnapshot.Seal(body.AsSpan(..^1)), "*shorter*"),
+            ("trailing body byte", HubSnapshot.Seal([.. body, 0]), "*longer*"),
+            ("oversized block", HubSnapshot.Seal(longBlock), "*shorter*"),
+            ("pruned flag", HubSnapshot.Seal(badFlag), "*flag*"),
         ];
 
         foreach ((string label, byte[] bytes, string message) in cases)
@@ -206,6 +217,51 @@ public class WarmStart : TestBase
 
         barHub.Add(Bars.Skip(60).Take(20).ToList());
         rsi.Results.IsExactly(Bars.Take(80).ToList().ToRsi(Lookback));
+    }
+
+    [TestMethod]
+    public void Restore_ChangedResultValueOrStateByte_ThrowsChecksumMismatch()
+    {
+        // a changed value keeps every structural check passing, so only the checksum can refuse it
+        (BarHub barHub, RsiHub rsi) = Chain(Bars.Take(60));
+        byte[] snapshot = rsi.CaptureSnapshot();
+        HubSnapshot open = snapshot.Open();
+        RsiResult[] before = [.. rsi.Cache];
+        byte[] stateBefore = StateOf(rsi);
+
+        // the last digit of the newest RSI value, just before the closing "}]"
+        int resultsAt = snapshot.AsSpan().IndexOf(open.Results);
+        int digitAt = resultsAt + open.Results.Length - 3;
+        char.IsAsciiDigit((char)snapshot[digitAt]).Should().BeTrue();
+        byte[] changedResult = [.. snapshot];
+        changedResult[digitAt] = (byte)(snapshot[digitAt] == (byte)'9' ? '8' : snapshot[digitAt] + 1);
+
+        // a middle byte of the average gain, the first double after the state version
+        int stateAt = snapshot.AsSpan().LastIndexOf(open.State);
+        byte[] changedState = [.. snapshot];
+        changedState[stateAt + 1 + 3] ^= 0x01;
+
+        foreach ((string label, byte[] bytes) in new[] { ("result value", changedResult), ("state", changedState) })
+        {
+            Action restore = () => rsi.RestoreSnapshot(bytes);
+            restore.Should().ThrowExactly<InvalidDataException>(label).WithMessage("*checksum*", label);
+            rsi.Cache.Should().Equal(before, label);
+            StateOf(rsi).Should().Equal(stateBefore, label);
+        }
+
+        barHub.Add(Bars.Skip(60).Take(20).ToList());
+        rsi.Results.IsExactly(Bars.Take(80).ToList().ToRsi(Lookback));
+    }
+
+    [TestMethod]
+    public void ResultShape_EnumMember_ListsEachEnumeratorAndItsValue()
+    {
+        // an enum stored as its number changes meaning when an enumerator is inserted or renumbered,
+        // so the shape lists them and such a change reads as another shape
+        string shape = SnapshotJson<PivotsResult>.Shape;
+
+        shape.Should().Contain("HighTrend:PivotTrend[Hh=0,Lh=1,Hl=2,Ll=3]?");
+        shape.Should().Contain("LowTrend:PivotTrend[Hh=0,Lh=1,Hl=2,Ll=3]?");
     }
 
     [TestMethod]
@@ -550,6 +606,34 @@ public class WarmStart : TestBase
         barHub.Add(Bars.Take(10).ToList());
 
         barHub.CaptureSnapshot().Open().Lineage.Should().Be("BARS");
+    }
+
+    [TestMethod]
+    [DataRow(DateTimeKind.Utc)]
+    [DataRow(DateTimeKind.Local)]
+    [DataRow(DateTimeKind.Unspecified)]
+    public void StoredTimestamp_EachKind_RoundTripsTicksAndKind(DateTimeKind kind)
+    {
+        // DateTime equality ignores the kind, so the kind is asserted on its own
+        DateTime timestamp = new(2024, 3, 31, 2, 30, 15, 123, kind);
+
+        DateTime restored = SnapshotCodec.FromStored(SnapshotCodec.ToStored(timestamp));
+
+        restored.Ticks.Should().Be(timestamp.Ticks);
+        restored.Kind.Should().Be(kind);
+    }
+
+    [TestMethod]
+    public void Envelope_LocalPrunedBoundary_RoundTripsTicksAndKind()
+    {
+        // a local time is kept as its ticks, never converted through the current time zone
+        DateTime prunedThrough = new(2024, 10, 27, 2, 30, 0, DateTimeKind.Local);
+        HubSnapshot snapshot = new(HubSnapshot.CurrentFormatVersion, "BARS", "Bar{}", prunedThrough, Utf8("[]"), [1]);
+
+        DateTime restored = HubSnapshot.Read(snapshot.Write()).PrunedThrough!.Value;
+
+        restored.Ticks.Should().Be(prunedThrough.Ticks);
+        restored.Kind.Should().Be(DateTimeKind.Local);
     }
 
     [TestMethod]

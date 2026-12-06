@@ -1,4 +1,9 @@
+using System.Diagnostics.CodeAnalysis;
+using System.Reflection;
 using Test.Tools;
+
+// the stream hub snapshot members are experimental; this file exercises them on purpose
+#pragma warning disable FQSI0001
 
 namespace Behavioral;
 
@@ -78,6 +83,21 @@ public class WarmStartTests : TestBase
         Action restore = () => ema.RestoreSnapshot(Load(stored));
 
         restore.Should().ThrowExactly<InvalidDataException>();
+    }
+
+    [TestMethod]
+    [DataRow("SupportsSnapshots")]
+    [DataRow("CaptureSnapshot")]
+    [DataRow("RestoreSnapshot")]
+    public void SnapshotMember_IsExperimental_WithTheDocumentedDiagnosticAndPage(string member)
+    {
+        // the persistence page tells callers these members are experimental, under this id and link
+        ExperimentalAttribute experimental = typeof(StreamHub<,>).GetMember(member).Single()
+            .GetCustomAttribute<ExperimentalAttribute>();
+
+        experimental.Should().NotBeNull();
+        experimental.DiagnosticId.Should().Be("FQSI0001");
+        experimental.UrlFormat.Should().Be("https://dotnet.stockindicators.dev/guide/styles/stream/persistence");
     }
 
     [TestMethod]
