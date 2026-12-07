@@ -8,9 +8,9 @@ BenchmarkDotNet v0.15.8, Windows 11 (10.0.26300.10075)
 
 
 ```
-| Method | Mean      | Error     | StdDev    |
-|------- |----------:|----------:|----------:|
-| StdDev |  2.032 ns | 0.0357 ns | 0.0236 ns |
-| StdDev |  4.234 ns | 0.0574 ns | 0.0342 ns |
-| StdDev | 23.725 ns | 0.2485 ns | 0.1644 ns |
-| StdDev | 98.312 ns | 0.8702 ns | 0.5756 ns |
+| Method | Mean      | Error     | StdDev    | Gen0   | Allocated |
+|------- |----------:|----------:|----------:|-------:|----------:|
+| StdDev |  2.001 ns | 0.0551 ns | 0.0364 ns | 0.0002 |       3 B |
+| StdDev |  4.143 ns | 0.1082 ns | 0.0716 ns | 0.0002 |       3 B |
+| StdDev | 22.725 ns | 0.2257 ns | 0.1493 ns | 0.0002 |       3 B |
+| StdDev | 94.461 ns | 0.7421 ns | 0.4908 ns | 0.0002 |       3 B |
