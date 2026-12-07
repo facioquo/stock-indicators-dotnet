@@ -10,6 +10,9 @@ public class SuperTrendHub
 
     private readonly SuperTrendState _state;
 
+    // state after the provider items pruned so far; a rollback replays from it
+    private readonly SuperTrendState _boundary;
+
     // recent state snapshots for O(1) near-tail rollback
     private readonly RollbackRing<(bool IsBullish, double UpperBand, double LowerBand, double PrevAtr)> _rollback = new();
 
@@ -23,9 +26,11 @@ public class SuperTrendHub
         LookbackPeriods = lookbackPeriods;
         Multiplier = multiplier;
         _state = new SuperTrendState(multiplier);
+        _boundary = new SuperTrendState(multiplier);
         Name = $"SUPERTREND({lookbackPeriods},{multiplier})";
 
         ValidateCacheSize(lookbackPeriods + 1, Name);
+        KeepPruneBoundary(lookbackPeriods);
 
         Reinitialize();
     }
@@ -43,12 +48,12 @@ public class SuperTrendHub
         ArgumentNullException.ThrowIfNull(item);
         int i = indexHint ?? ProviderCache.IndexOf(item, true);
 
-        if (i < LookbackPeriods)
+        if (i + ProviderPrunedCount < LookbackPeriods)
         {
             return (new SuperTrendResult(item.Timestamp, null, null, null), i);
         }
 
-        SuperTrendResult r = Increment(i);
+        SuperTrendResult r = Increment(_state, i);
 
         _rollback.Add(item.Timestamp, _state.Capture());
 
@@ -58,7 +63,7 @@ public class SuperTrendHub
     /// <inheritdoc/>
     protected override void RollbackState(int restoreIndex)
     {
-        _state.Reset();
+        _state.Restore(_boundary.Capture());
 
         if (restoreIndex < 0)
         {
@@ -74,17 +79,30 @@ public class SuperTrendHub
             return;
         }
 
-        for (int i = LookbackPeriods; i <= restoreIndex; i++)
+        for (int i = FirstCalculable(); i <= restoreIndex; i++)
         {
-            _ = Increment(i);
+            _ = Increment(_state, i);
         }
     }
 
-    private SuperTrendResult Increment(int i)
-        => _state.Increment(
-            ProviderCache[i].ToBarD(),
-            (double)ProviderCache[i - 1].Close,
-            Atr.Increment(LookbackPeriods, ProviderCache, i, _state.PrevAtr));
+    /// <inheritdoc/>
+    private protected override void AdvanceBoundary(int providerCount)
+    {
+        for (int i = FirstCalculable(); i < providerCount; i++)
+        {
+            _ = Increment(_boundary, i);
+        }
+    }
+
+    // first cache index past the warmup
+    private int FirstCalculable()
+        => (int)Math.Max(0, LookbackPeriods - ProviderPrunedCount);
+
+    private SuperTrendResult Increment(SuperTrendState state, int i)
+        => state.Increment(
+            ProviderAt(i).ToBarD(),
+            (double)ProviderAt(i - 1).Close,
+            Atr.Increment(LookbackPeriods, ProviderHistory, ProviderHistoryIndex(i), state.PrevAtr));
 
     /// <inheritdoc/>
     private protected override SnapshotStateKind SnapshotState => SnapshotStateKind.Encoded;

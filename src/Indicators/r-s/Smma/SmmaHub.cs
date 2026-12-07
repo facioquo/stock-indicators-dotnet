@@ -15,6 +15,7 @@ public class SmmaHub
         Name = $"SMMA({lookbackPeriods})";
 
         ValidateCacheSize(lookbackPeriods, Name);
+        KeepPruneBoundary(Math.Max(1, lookbackPeriods - 1));
 
         Reinitialize();
     }
@@ -29,12 +30,12 @@ public class SmmaHub
         ArgumentNullException.ThrowIfNull(item);
         int i = indexHint ?? ProviderCache.IndexOf(item, true);
 
-        double smma = i >= LookbackPeriods - 1
-            ? i > 0 && Cache[i - 1].Smma is not null
-                ? Smma.Increment(LookbackPeriods, Cache[i - 1].Value, item.Value)
+        double smma = i + ProviderPrunedCount >= LookbackPeriods - 1
+            ? HasResultAt(i - 1) && ResultAt(i - 1).Smma is not null
+                ? Smma.Increment(LookbackPeriods, ResultAt(i - 1).Value, item.Value)
 
                 // re/initialize as SMA after warmup or a NaN gap
-                : Sma.Increment(ProviderCache, LookbackPeriods, i)
+                : Sma.Increment(ProviderHistory, LookbackPeriods, ProviderHistoryIndex(i))
             : double.NaN;
 
         SmmaResult r = new(

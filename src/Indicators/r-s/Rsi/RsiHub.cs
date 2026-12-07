@@ -14,6 +14,10 @@ public class RsiHub
     private double _avgGain = double.NaN;
     private double _avgLoss = double.NaN;
 
+    // averages after the provider items pruned so far; a rollback replays from them
+    private double _boundaryGain = double.NaN;
+    private double _boundaryLoss = double.NaN;
+
     private const byte SnapshotStateVersion = 2;
 
     // recent state snapshots for O(1) near-tail rollback
@@ -29,6 +33,7 @@ public class RsiHub
 
         // Validate cache size for warmup requirements
         ValidateCacheSize(lookbackPeriods * 2, Name);
+        KeepPruneBoundary(lookbackPeriods);
 
         Reinitialize();
     }
@@ -52,7 +57,7 @@ public class RsiHub
         double currentValue = item.Value;
 
         // Get previous value for gain/loss calculation
-        double prevValue = i > 0 ? ProviderCache[i - 1].Value : double.NaN;
+        double prevValue = HasProviderAt(i - 1) ? ProviderAt(i - 1).Value : double.NaN;
 
         // Calculate current gain/loss - O(1)
         double gain;
@@ -69,7 +74,7 @@ public class RsiHub
 
         // Re/initialize average gain/loss when needed - O(k)
         // This happens at first calculable position OR when state is NaN
-        if (i >= LookbackPeriods && (double.IsNaN(_avgGain) || double.IsNaN(_avgLoss)))
+        if (i + ProviderPrunedCount >= LookbackPeriods && (double.IsNaN(_avgGain) || double.IsNaN(_avgLoss)))
         {
             (double sumGain, double sumLoss) = CalculateInitialSums(i);
 
@@ -80,7 +85,7 @@ public class RsiHub
             rsi = double.IsNaN(_avgGain / _avgLoss) ? null : CalculateRsi(_avgGain, _avgLoss);
         }
         // Incremental update using Wilder's smoothing - O(1)
-        else if (i > LookbackPeriods)
+        else if (i + ProviderPrunedCount > LookbackPeriods)
         {
             if (!double.IsNaN(gain) && !double.IsNaN(_avgGain) && !double.IsNaN(_avgLoss))
             {
@@ -154,20 +159,19 @@ public class RsiHub
     /// Called during Add/Remove operations and explicit Rebuild() calls.
     /// </summary>
     /// <remarks>
-    /// This method rebuilds the state from the FIRST calculable position (LookbackPeriods)
-    /// up to the position just before the rollback timestamp. This ensures that when
-    /// ToIndicator is subsequently called during replay, the state is correct for
-    /// incremental updates.
+    /// This method rebuilds the state from the prune boundary, or from the first
+    /// calculable position, up to the position just before the rollback timestamp.
+    /// This ensures that when ToIndicator is subsequently called during replay,
+    /// the state is correct for incremental updates.
     /// </remarks>
     /// <inheritdoc/>
     protected override void RollbackState(int restoreIndex)
     {
-        // Reset state
-        _avgGain = double.NaN;
-        _avgLoss = double.NaN;
+        _avgGain = _boundaryGain;
+        _avgLoss = _boundaryLoss;
 
         // Not enough data to initialize state
-        if (restoreIndex < LookbackPeriods)
+        if (restoreIndex < 0 || restoreIndex + ProviderPrunedCount < LookbackPeriods)
         {
             return;
         }
@@ -184,35 +188,53 @@ public class RsiHub
             return;
         }
 
-        // replay the same steps as ToIndicator: re/initialize while state is NaN,
-        // then apply Wilder's smoothing
-        for (int p = LookbackPeriods; p <= restoreIndex; p++)
+        for (int p = FirstCalculable(); p <= restoreIndex; p++)
         {
-            if (double.IsNaN(_avgGain) || double.IsNaN(_avgLoss))
-            {
-                (double sumGain, double sumLoss) = CalculateInitialSums(p);
-                _avgGain = sumGain / LookbackPeriods;
-                _avgLoss = sumLoss / LookbackPeriods;
-                continue;
-            }
+            Replay(p, ref _avgGain, ref _avgLoss);
+        }
+    }
 
-            double pPrevVal = ProviderCache[p - 1].Value;
-            double pCurrVal = ProviderCache[p].Value;
+    /// <inheritdoc/>
+    private protected override void AdvanceBoundary(int providerCount)
+    {
+        for (int p = FirstCalculable(); p < providerCount; p++)
+        {
+            Replay(p, ref _boundaryGain, ref _boundaryLoss);
+        }
+    }
 
-            if (!double.IsNaN(pCurrVal) && !double.IsNaN(pPrevVal))
-            {
-                double pGain = pCurrVal > pPrevVal ? pCurrVal - pPrevVal : 0;
-                double pLoss = pCurrVal < pPrevVal ? pPrevVal - pCurrVal : 0;
+    // first cache index past the warmup
+    private int FirstCalculable()
+        => (int)Math.Max(0, LookbackPeriods - ProviderPrunedCount);
 
-                _avgGain = ((_avgGain * (LookbackPeriods - 1)) + pGain) / LookbackPeriods;
-                _avgLoss = ((_avgLoss * (LookbackPeriods - 1)) + pLoss) / LookbackPeriods;
-            }
-            else
-            {
-                // NaN contaminates state, re-initialized at a later position
-                _avgGain = double.NaN;
-                _avgLoss = double.NaN;
-            }
+    // replays the same step as ToIndicator: re/initialize while state is NaN,
+    // then apply Wilder's smoothing
+    private void Replay(int p, ref double avgGain, ref double avgLoss)
+    {
+        if (double.IsNaN(avgGain) || double.IsNaN(avgLoss))
+        {
+            (double sumGain, double sumLoss) = CalculateInitialSums(p);
+            avgGain = sumGain / LookbackPeriods;
+            avgLoss = sumLoss / LookbackPeriods;
+            return;
+        }
+
+        double pPrevVal = ProviderAt(p - 1).Value;
+        double pCurrVal = ProviderAt(p).Value;
+
+        if (!double.IsNaN(pCurrVal) && !double.IsNaN(pPrevVal))
+        {
+            double pGain = pCurrVal > pPrevVal ? pCurrVal - pPrevVal : 0;
+            double pLoss = pCurrVal < pPrevVal ? pPrevVal - pCurrVal : 0;
+
+            avgGain = ((avgGain * (LookbackPeriods - 1)) + pGain) / LookbackPeriods;
+            avgLoss = ((avgLoss * (LookbackPeriods - 1)) + pLoss) / LookbackPeriods;
+        }
+        else
+        {
+            // NaN contaminates state, re-initialized at a later position
+            avgGain = double.NaN;
+            avgLoss = double.NaN;
         }
     }
 
@@ -224,8 +246,8 @@ public class RsiHub
 
         for (int p = endIndex - LookbackPeriods + 1; p <= endIndex; p++)
         {
-            double pPrevVal = ProviderCache[p - 1].Value;
-            double pCurrVal = ProviderCache[p].Value;
+            double pPrevVal = ProviderAt(p - 1).Value;
+            double pCurrVal = ProviderAt(p).Value;
 
             if (!double.IsNaN(pCurrVal) && !double.IsNaN(pPrevVal))
             {

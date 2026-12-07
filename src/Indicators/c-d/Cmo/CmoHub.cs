@@ -18,6 +18,7 @@ public class CmoHub
         _changes = new Queue<double>(lookbackPeriods);
 
         ValidateCacheSize(lookbackPeriods + 1, Name);
+        KeepPruneBoundary(lookbackPeriods + 1);
 
         Reinitialize();
     }
@@ -32,8 +33,8 @@ public class CmoHub
         ArgumentNullException.ThrowIfNull(item);
         int i = indexHint ?? ProviderCache.IndexOf(item, true);
 
-        double cmo = i > 0
-            ? Cmo.Increment(_changes, LookbackPeriods, item.Value - ProviderCache[i - 1].Value)
+        double cmo = HasProviderAt(i - 1)
+            ? Cmo.Increment(_changes, LookbackPeriods, item.Value - ProviderAt(i - 1).Value)
             : double.NaN;
 
         return (new CmoResult(item.Timestamp, cmo.NaN2Null()), i);
@@ -44,9 +45,12 @@ public class CmoHub
     {
         _changes.Clear();
 
-        for (int p = Math.Max(1, restoreIndex + 1 - LookbackPeriods); p <= restoreIndex; p++)
+        for (int p = restoreIndex + 1 - LookbackPeriods; p <= restoreIndex; p++)
         {
-            _changes.Update(LookbackPeriods, ProviderCache[p].Value - ProviderCache[p - 1].Value);
+            if (HasProviderAt(p - 1))
+            {
+                _changes.Update(LookbackPeriods, ProviderAt(p).Value - ProviderAt(p - 1).Value);
+            }
         }
     }
 }

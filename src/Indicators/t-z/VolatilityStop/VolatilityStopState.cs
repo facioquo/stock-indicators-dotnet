@@ -81,6 +81,19 @@ internal sealed class VolatilityStopState
     }
 
     /// <summary>
+    /// Sets this state to a copy of <paramref name="other"/>, which has the same periods.
+    /// </summary>
+    /// <param name="other">State to copy.</param>
+    internal void CopyFrom(VolatilityStopState other)
+    {
+        _warmupCloses.Clear();
+        _warmupCloses.AddRange(other._warmupCloses);
+        _sic = other._sic;
+        _isLong = other._isLong;
+        FirstStopFound = other.FirstStopFound;
+    }
+
+    /// <summary>
     /// Returns the state to before the first period.
     /// </summary>
     internal void Reset()

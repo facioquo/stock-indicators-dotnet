@@ -19,6 +19,7 @@ public class MfiHub : ChainHub<IBar, MfiResult>, IMfi
         Name = $"MFI({lookbackPeriods})";
 
         ValidateCacheSize(lookbackPeriods + 1, Name);
+        KeepPruneBoundary(lookbackPeriods);
 
         Reinitialize();
     }
@@ -33,7 +34,7 @@ public class MfiHub : ChainHub<IBar, MfiResult>, IMfi
         ArgumentNullException.ThrowIfNull(item);
         int i = indexHint ?? ProviderCache.IndexOf(item, true);
 
-        double mfi = _state.Increment(i, item);
+        double mfi = _state.Increment(i + ProviderPrunedCount, item);
 
         MfiResult r = new(
             Timestamp: item.Timestamp,
@@ -47,9 +48,12 @@ public class MfiHub : ChainHub<IBar, MfiResult>, IMfi
     {
         _state.Reset();
 
-        for (int p = Math.Max(0, restoreIndex + 1 - LookbackPeriods); p <= restoreIndex; p++)
+        for (int p = restoreIndex + 1 - LookbackPeriods; p <= restoreIndex; p++)
         {
-            _state.Push(ProviderCache[p]);
+            if (HasProviderAt(p))
+            {
+                _state.Push(ProviderAt(p));
+            }
         }
     }
 }
