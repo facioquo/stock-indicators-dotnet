@@ -15,6 +15,7 @@ public class AroonHub
         Name = $"AROON({lookbackPeriods})";
 
         ValidateCacheSize(lookbackPeriods + 1, Name);
+        KeepPruneBoundary(lookbackPeriods);
 
         Reinitialize();
     }
@@ -33,7 +34,7 @@ public class AroonHub
         double? aroonUp = null;
         double? aroonDown = null;
 
-        if (i >= LookbackPeriods)
+        if (i + ProviderPrunedCount >= LookbackPeriods)
         {
             double lastHighPrice = double.MinValue;
             double lastLowPrice = double.MaxValue;
@@ -42,7 +43,7 @@ public class AroonHub
 
             for (int p = i - LookbackPeriods; p <= i; p++)
             {
-                IBar d = ProviderCache[p];
+                IBar d = ProviderAt(p);
                 double high = (double)d.High;
                 double low = (double)d.Low;
 

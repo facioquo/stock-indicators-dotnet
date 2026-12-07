@@ -18,6 +18,7 @@ public class SmaAnalysisHub
         Name = $"SMA-ANALYSIS({lookbackPeriods})";
 
         ValidateCacheSize(lookbackPeriods, Name);
+        KeepPruneBoundary(lookbackPeriods);
 
         Reinitialize();
     }
@@ -42,11 +43,11 @@ public class SmaAnalysisHub
         buffer.Clear();
 
         // the item at restoreIndex is kept, not replayed, so the refill includes it
-        int startIdx = Math.Max(0, restoreIndex + 1 - LookbackPeriods);
+        int startIdx = FirstProviderAt(restoreIndex + 1 - LookbackPeriods);
 
         for (int p = startIdx; p <= restoreIndex; p++)
         {
-            buffer.Update(LookbackPeriods, ProviderCache[p].Value);
+            buffer.Update(LookbackPeriods, ProviderAt(p).Value);
         }
     }
 }

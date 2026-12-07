@@ -7,6 +7,9 @@ public class RenkoHub
     : BarProvider<IBar, RenkoResult>, IRenko
 {
     private readonly RenkoState _state;
+
+    // state after the provider bars pruned so far; a rollback replays from it
+    private readonly RenkoState _boundary;
     private readonly List<RenkoResult> _bricks = [];
 
     internal RenkoHub(
@@ -19,6 +22,7 @@ public class RenkoHub
         EndType = endType;
         Name = $"RENKO({brickSize},{endType.ToString().ToUpperInvariant()})";
         _state = new RenkoState(brickSize, endType);
+        _boundary = new RenkoState(brickSize, endType);
 
         ValidateCacheSize(2, Name);
 
@@ -79,7 +83,7 @@ public class RenkoHub
     /// </remarks>
     protected override void RollbackState(int restoreIndex)
     {
-        _state.Reset();
+        _state.CopyFrom(_boundary);
 
         if (restoreIndex < 0)
         {
@@ -88,17 +92,30 @@ public class RenkoHub
 
         DateTime preserveTimestamp = ProviderCache[restoreIndex].Timestamp;
         RenkoResult? brick = Cache.LastOrDefault(c => c.Timestamp <= preserveTimestamp);
+        int brickIndex = brick is null ? -1 : ProviderCache.IndexOf(brick.Timestamp, false);
         int start = 0;
 
-        if (brick is not null)
+        // a brick from a pruned bar is already in the boundary state, with the bars after it
+        if (brickIndex >= 0)
         {
-            _state.Restore(brick);
-            start = ProviderCache.IndexOf(brick.Timestamp, false) + 1;
+            _state.Restore(brick!);
+            start = brickIndex + 1;
         }
 
         for (int p = start; p <= restoreIndex; p++)
         {
             _state.Increment(ProviderCache[p], _bricks);
+        }
+
+        _bricks.Clear();
+    }
+
+    /// <inheritdoc/>
+    private protected override void AdvanceBoundary(int providerCount)
+    {
+        for (int p = 0; p < providerCount; p++)
+        {
+            _boundary.Increment(ProviderCache[p], _bricks);
         }
 
         _bricks.Clear();

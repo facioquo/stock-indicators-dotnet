@@ -24,6 +24,7 @@ public class HmaHub
         Name = $"HMA({lookbackPeriods})";
 
         ValidateCacheSize(Hma.WarmupPeriod(lookbackPeriods, sqrtPeriods), Name);
+        KeepPruneBoundary(Math.Max(1, Hma.WarmupPeriod(lookbackPeriods, sqrtPeriods) - 1));
 
         Reinitialize();
     }
@@ -40,7 +41,7 @@ public class HmaHub
 
         double hma = double.NaN;
 
-        if (i >= LookbackPeriods + sqrtPeriods - 2)
+        if (i + ProviderPrunedCount >= LookbackPeriods + sqrtPeriods - 2)
         {
             // WMA(sqrt(n)) of the synthetic values 2 * WMA(n/2) - WMA(n)
             hma = 0d;
@@ -49,8 +50,8 @@ public class HmaHub
             for (int offset = 0; offset < sqrtPeriods; offset++)
             {
                 double synthValue
-                    = (Wma.Increment(ProviderCache, halfPeriods, start + offset) * 2d)
-                    - Wma.Increment(ProviderCache, LookbackPeriods, start + offset);
+                    = (Wma.Increment(ProviderHistory, halfPeriods, ProviderHistoryIndex(start + offset)) * 2d)
+                    - Wma.Increment(ProviderHistory, LookbackPeriods, ProviderHistoryIndex(start + offset));
 
                 hma += synthValue * (offset + 1) / divisorSqrt;
             }

@@ -44,6 +44,7 @@ public class RollingPivotsHub
         _state = new RollingPivotsState(windowPeriods, offsetPeriods, pointType);
 
         ValidateCacheSize(windowPeriods + offsetPeriods + 1, Name);
+        KeepPruneBoundary(windowPeriods + offsetPeriods);
 
         Reinitialize();
     }
@@ -70,7 +71,7 @@ public class RollingPivotsHub
         ArgumentNullException.ThrowIfNull(item);
         int i = indexHint ?? ProviderCache.IndexOf(item, true);
 
-        return (RollingPivots.ToResult(item.Timestamp, _state.Increment(i, item)), i);
+        return (RollingPivots.ToResult(item.Timestamp, _state.Increment(i + ProviderPrunedCount, item)), i);
     }
 
     /// <inheritdoc/>
@@ -81,9 +82,9 @@ public class RollingPivotsHub
     {
         _state.Reset();
 
-        for (int p = Math.Max(0, restoreIndex - OffsetPeriods - WindowPeriods + 1); p <= restoreIndex; p++)
+        for (int p = FirstProviderAt(restoreIndex - OffsetPeriods - WindowPeriods + 1); p <= restoreIndex; p++)
         {
-            _state.Advance(ProviderCache[p]);
+            _state.Advance(ProviderAt(p));
         }
     }
 }

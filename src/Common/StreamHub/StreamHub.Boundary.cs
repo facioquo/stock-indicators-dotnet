@@ -91,6 +91,16 @@ public abstract partial class StreamHub<TIn, TOut> : IPruneSource
         && (index >= 0 || -index <= (_prunedResults?.Count ?? 0));
 
     /// <summary>
+    /// Gets the earliest index at or after <paramref name="index"/> that
+    /// <see cref="ProviderAt"/> holds, so a window refill can start a lookback
+    /// back and reach into the kept prune boundary.
+    /// </summary>
+    /// <param name="index"><see cref="ProviderCache"/> index, negative into the boundary.</param>
+    /// <returns>The index, raised to the oldest item held.</returns>
+    private protected int FirstProviderAt(int index)
+        => Math.Max(index, -(_prunedInputs?.Count ?? 0));
+
+    /// <summary>
     /// Gets the kept pruned provider items followed by <see cref="ProviderCache"/>,
     /// as one list, so a helper that reads a window by index can reach across the
     /// cache head. Pass it <see cref="ProviderHistoryIndex"/> of a cache index.

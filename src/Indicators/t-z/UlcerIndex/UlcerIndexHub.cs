@@ -15,6 +15,7 @@ public class UlcerIndexHub
         Name = $"ULCER({lookbackPeriods})";
 
         ValidateCacheSize(lookbackPeriods, Name);
+        KeepPruneBoundary(Math.Max(1, lookbackPeriods - 1));
 
         Reinitialize();
     }
@@ -30,8 +31,8 @@ public class UlcerIndexHub
 
         UlcerIndexResult r = new(
             Timestamp: item.Timestamp,
-            UlcerIndex: i >= LookbackPeriods - 1
-                ? UlcerIndex.Increment(ProviderCache, i, LookbackPeriods).NaN2Null()
+            UlcerIndex: i + ProviderPrunedCount >= LookbackPeriods - 1
+                ? UlcerIndex.Increment(ProviderHistory, ProviderHistoryIndex(i), LookbackPeriods).NaN2Null()
                 : null);
 
         return (r, i);

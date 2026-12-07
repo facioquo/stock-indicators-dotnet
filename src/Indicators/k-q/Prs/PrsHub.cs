@@ -38,6 +38,12 @@ public class PrsHub
 
             // clamped, so the largest lookback fails the cache check rather than overflowing
             ValidateCacheSize(lookbackPeriods == int.MaxValue ? int.MaxValue : lookbackPeriods + 1, Name);
+
+            // the largest lookback keeps no boundary rather than allocate one that size
+            if (lookbackPeriods < int.MaxValue)
+            {
+                KeepPruneBoundary(lookbackPeriods);
+            }
         }
 
         // the pairing hub was built for this hub alone
@@ -60,9 +66,9 @@ public class PrsHub
 
         double? prsPercent = null;
 
-        if (LookbackPeriods > 0 && i >= LookbackPeriods)
+        if (LookbackPeriods > 0 && i + ProviderPrunedCount >= LookbackPeriods)
         {
-            PairedValue back = ProviderCache[i - LookbackPeriods];
+            PairedValue back = ProviderAt(i - LookbackPeriods);
             prsPercent = Prs.Percent(item.Value, item.Other, back.Value, back.Other);
         }
 

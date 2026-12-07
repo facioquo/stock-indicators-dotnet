@@ -15,6 +15,7 @@ public class RocHub
         Name = $"ROC({lookbackPeriods})";
 
         ValidateCacheSize(lookbackPeriods + 1, Name);
+        KeepPruneBoundary(lookbackPeriods);
 
         Reinitialize();
     }
@@ -33,7 +34,7 @@ public class RocHub
         RocResult r = Roc.Increment(
             item.Timestamp,
             item.Value,
-            i >= LookbackPeriods ? ProviderCache[i - LookbackPeriods].Value : double.NaN);
+            i + ProviderPrunedCount >= LookbackPeriods ? ProviderAt(i - LookbackPeriods).Value : double.NaN);
 
         return (r, i);
     }
