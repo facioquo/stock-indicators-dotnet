@@ -34,6 +34,10 @@ public class ObvHub : ChainHub<IBar, ObvResult>
 
         return (r, i);
     }
+
+    /// <inheritdoc/>
+    private protected override string SnapshotIdentity
+        => "OBV";
 }
 
 public static partial class Obv

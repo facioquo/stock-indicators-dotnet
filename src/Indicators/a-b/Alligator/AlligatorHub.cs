@@ -116,6 +116,10 @@ public class AlligatorHub
 
         return prior;
     }
+
+    /// <inheritdoc/>
+    private protected override string SnapshotIdentity
+        => string.Create(CultureInfo.InvariantCulture, $"ALLIGATOR({JawPeriods},{JawOffset},{TeethPeriods},{TeethOffset},{LipsPeriods},{LipsOffset})");
 }
 
 public static partial class Alligator

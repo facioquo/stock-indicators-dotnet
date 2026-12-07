@@ -67,6 +67,10 @@ public class ForceIndexHub
     private double RawForceIndex(int i)
         => (double)ProviderAt(i).Volume
          * ((double)ProviderAt(i).Close - (double)ProviderAt(i - 1).Close);
+
+    /// <inheritdoc/>
+    private protected override string SnapshotIdentity
+        => string.Create(CultureInfo.InvariantCulture, $"FORCE({LookbackPeriods})");
 }
 
 public static partial class ForceIndex

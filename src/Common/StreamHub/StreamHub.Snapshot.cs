@@ -90,7 +90,7 @@ public abstract partial class StreamHub<TIn, TOut> : IChainSnapshotNode
     /// Gets the version of this hub's snapshot record, which leads it.
     /// </summary>
     /// <remarks>
-    /// Bump it with any change to what <see cref="WriteBoundaryState"/> writes.
+    /// Bump it with any change to what <see cref="WriteBoundaryState"/> or <see cref="WritePrunedResultState"/> writes.
     /// </remarks>
     private protected virtual byte BoundaryStateVersion => 1;
 
@@ -113,6 +113,27 @@ public abstract partial class StreamHub<TIn, TOut> : IChainSnapshotNode
     /// <exception cref="InvalidDataException">A value is out of range.</exception>
     private protected virtual Action ReadBoundaryState(BinaryReader reader)
         => static () => { };
+
+    /// <summary>
+    /// Writes the members of a kept pruned result that its JSON leaves out, for a hub whose
+    /// <see cref="ToIndicator"/> reads them back through <see cref="ResultAt"/>.
+    /// The caller holds <see cref="CacheLock"/>.
+    /// </summary>
+    /// <param name="writer">Record writer.</param>
+    /// <param name="result">Kept pruned result.</param>
+    private protected virtual void WritePrunedResultState(BinaryWriter writer, TOut result)
+    {
+        // results carry nothing beyond their JSON by default
+    }
+
+    /// <summary>
+    /// Reads members written by <see cref="WritePrunedResultState"/>, changing nothing.
+    /// </summary>
+    /// <param name="reader">Record reader.</param>
+    /// <param name="result">Kept pruned result, as its JSON restores it.</param>
+    /// <returns>The result with those members.</returns>
+    /// <exception cref="InvalidDataException">A value is out of range.</exception>
+    private protected virtual TOut ReadPrunedResultState(BinaryReader reader, TOut result) => result;
 
     /// <summary>
     /// Writes items for a snapshot.
@@ -374,6 +395,11 @@ public abstract partial class StreamHub<TIn, TOut> : IChainSnapshotNode
             using (BinaryWriter writer = new(stream))
             {
                 WriteBoundaryState(writer);
+
+                foreach (TOut result in results)
+                {
+                    WritePrunedResultState(writer, result);
+                }
             }
 
             state = stream.ToArray();
@@ -395,8 +421,8 @@ public abstract partial class StreamHub<TIn, TOut> : IChainSnapshotNode
     {
         long prunedCount = 0;
         DateTime? prunedThrough = null;
-        byte[] inputJson = [];
-        byte[] resultJson = [];
+        TIn[] inputs = [];
+        TOut[] results = [];
         byte[] leadingJson = [];
         Action applyState = static () => { };
 
@@ -405,13 +431,18 @@ public abstract partial class StreamHub<TIn, TOut> : IChainSnapshotNode
             bool hasPrunedThrough = r.ReadBoolean();
             long stored = r.ReadInt64();
             prunedThrough = hasPrunedThrough ? SnapshotCodec.FromStored(stored) : null;
-            inputJson = ReadBlock(r);
-            resultJson = ReadBlock(r);
+            byte[] inputJson = ReadBlock(r);
+            byte[] resultJson = ReadBlock(r);
             leadingJson = ReadBlock(r);
+            (inputs, results) = ReadPruneBoundary(prunedCount, inputJson, resultJson);
             applyState = ReadBoundaryState(r);
+
+            for (int i = 0; i < results.Length; i++)
+            {
+                results[i] = ReadPrunedResultState(r, results[i]);
+            }
         });
 
-        (TIn[] inputs, TOut[] results) = ReadPruneBoundary(prunedCount, inputJson, resultJson);
         TOut[] leading = leadingJson.Length == 0 ? [] : ReadSnapshotResults(leadingJson);
 
         if (leading.Length > MaxCacheSize)

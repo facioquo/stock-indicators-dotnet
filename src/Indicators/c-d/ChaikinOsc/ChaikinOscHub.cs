@@ -67,6 +67,10 @@ public class ChaikinOscHub
 
         return (_state.Increment(item), i);
     }
+
+    /// <inheritdoc/>
+    private protected override string SnapshotIdentity
+        => string.Create(CultureInfo.InvariantCulture, $"CHAIKIN-OSC({FastPeriods},{SlowPeriods})");
 }
 
 public static partial class ChaikinOsc
