@@ -8,6 +8,9 @@ public class TsiHub
 {
     private readonly TsiState _state;
 
+    // state after the provider items pruned so far; a rollback replays from it
+    private readonly TsiState _boundary;
+
     internal TsiHub(
         IChainProvider<IReusable> provider,
         int lookbackPeriods,
@@ -20,6 +23,7 @@ public class TsiHub
         SignalPeriods = signalPeriods;
 
         _state = new TsiState(lookbackPeriods, smoothPeriods, signalPeriods);
+        _boundary = new TsiState(lookbackPeriods, smoothPeriods, signalPeriods);
 
         Name = $"TSI({lookbackPeriods},{smoothPeriods},{signalPeriods})";
 
@@ -47,7 +51,7 @@ public class TsiHub
         ArgumentNullException.ThrowIfNull(item);
         int i = indexHint ?? ProviderCache.IndexOf(item, true);
 
-        (double tsi, double signal) = _state.Increment(i, item.Value);
+        (double tsi, double signal) = _state.Increment(i + ProviderPrunedCount, item.Value);
 
         TsiResult r = new(
             Timestamp: item.Timestamp,
@@ -58,13 +62,22 @@ public class TsiHub
     }
 
     /// <inheritdoc/>
+    private protected override void AdvanceBoundary(int providerCount)
+    {
+        for (int p = 0; p < providerCount; p++)
+        {
+            _ = _boundary.Increment(p + ProviderPrunedCount, ProviderCache[p].Value);
+        }
+    }
+
+    /// <inheritdoc/>
     protected override void RollbackState(int restoreIndex)
     {
-        _state.Reset();
+        _state.CopyFrom(_boundary);
 
         for (int i = 0; i <= restoreIndex; i++)
         {
-            _ = _state.Increment(i, ProviderCache[i].Value);
+            _ = _state.Increment(i + ProviderPrunedCount, ProviderCache[i].Value);
         }
     }
 }

@@ -25,6 +25,7 @@ public class ChaikinOscHub
         Name = $"CHAIKIN_OSC({fastPeriods},{slowPeriods})";
 
         ValidateCacheSize(slowPeriods, Name);
+        KeepPruneBoundary(slowPeriods);
 
         Reinitialize();
     }
@@ -52,13 +53,16 @@ public class ChaikinOscHub
         // only the seed windows need more than the prior result
         _state.Reset();
 
-        int start = i > 0 && Cache[i - 1].SlowEma is null
-            ? Math.Max(0, i - SlowPeriods)
-            : Math.Max(0, i - 1);
+        int start = HasResultAt(i - 1) && ResultAt(i - 1).SlowEma is null
+            ? i - SlowPeriods
+            : i - 1;
 
         for (int p = start; p < i; p++)
         {
-            _state.Restore(Cache[p]);
+            if (HasResultAt(p))
+            {
+                _state.Restore(ResultAt(p));
+            }
         }
 
         return (_state.Increment(item), i);

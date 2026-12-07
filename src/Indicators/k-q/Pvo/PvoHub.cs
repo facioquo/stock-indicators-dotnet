@@ -8,6 +8,9 @@ public class PvoHub
 {
     private readonly PvoState _state;
 
+    // state after the provider items pruned so far; a rollback replays from it
+    private readonly PvoState _boundary;
+
     internal PvoHub(
         IChainProvider<IReusable> provider,
         int fastPeriods,
@@ -24,6 +27,7 @@ public class PvoHub
         SignalK = 2d / (signalPeriods + 1);
 
         _state = new PvoState(fastPeriods, slowPeriods, signalPeriods);
+        _boundary = new PvoState(fastPeriods, slowPeriods, signalPeriods);
 
         Name = $"PVO({fastPeriods},{slowPeriods},{signalPeriods})";
 
@@ -69,9 +73,18 @@ public class PvoHub
     }
 
     /// <inheritdoc/>
+    private protected override void AdvanceBoundary(int providerCount)
+    {
+        for (int p = 0; p < providerCount; p++)
+        {
+            _ = _boundary.Increment(ProviderCache[p].Value);
+        }
+    }
+
+    /// <inheritdoc/>
     protected override void RollbackState(int restoreIndex)
     {
-        _state.Reset();
+        _state.CopyFrom(_boundary);
 
         for (int i = 0; i <= restoreIndex; i++)
         {

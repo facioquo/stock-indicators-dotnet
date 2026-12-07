@@ -22,6 +22,7 @@ public class TrixHub
         // Validate cache size for warmup requirements
         // TRIX uses 3 chained EMAs; each requires lookbackPeriods for proper seeding.
         ValidateCacheSize(lookbackPeriods * 3, Name);
+        KeepPruneBoundary(Math.Max(1, lookbackPeriods - 1));
 
         Reinitialize();
     }
@@ -41,12 +42,12 @@ public class TrixHub
         double? ema3 = null;
         double? trix = null;
 
-        if (i >= LookbackPeriods - 1)
+        if (i + ProviderPrunedCount >= LookbackPeriods - 1)
         {
             // re/initialize as SMA after warmup or a NaN gap
             if (double.IsNaN(lastEma3))
             {
-                lastEma1 = lastEma2 = lastEma3 = Sma.Increment(ProviderCache, LookbackPeriods, i);
+                lastEma1 = lastEma2 = lastEma3 = Sma.Increment(ProviderHistory, LookbackPeriods, ProviderHistoryIndex(i));
             }
             else
             {
@@ -74,10 +75,10 @@ public class TrixHub
     /// <inheritdoc/>
     protected override void RollbackState(int restoreIndex)
     {
-        if (restoreIndex >= 0)
+        if (HasResultAt(restoreIndex))
         {
             // the seed row shows no Ema3, but all three EMAs equal the seed there
-            TrixResult prior = Cache[restoreIndex];
+            TrixResult prior = ResultAt(restoreIndex);
             lastEma1 = prior.Ema1;
             lastEma2 = prior.Ema2;
             lastEma3 = prior.Ema3 ?? prior.Ema2;

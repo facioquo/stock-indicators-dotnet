@@ -101,17 +101,21 @@ public class RollbackAfterPrune : TestBase
     }
 
     [TestMethod]
+    public void SmallCachePrune_HeadCorrection_MatchesOracleExactly() =>
+        // the EMA family keeps its prune boundary (#2154); StreamHub.PrunedCorrection
+        // tracks every hub, and the cases below move here as their families convert
+        CountMismatches(SmallCache, s => s.ToEmaHub(14).Results, r => r.Ema)
+            .Should().Be(0, "EMA keeps the state before its cache head");
+
+    [TestMethod]
     public void SmallCachePrune_HeadCorrection_DivergesFromOracle_KnownV31Limitation()
     {
         // KNOWN LIMITATION (SR003): with a pruning cache, a head correction
         // rebuilds the recursive/cumulative seed from truncated history and
         // diverges. Asserted as DIVERGENCE so this flips to a failure (signaling
         // success) when the v3.1 framework snapshot/restore fix lands.
-        // Representative across the affected categories: base-recursive (EMA),
-        // Wilder (ATR/ADX), cumulative (OBV), and a pure window indicator (SMA).
-        CountMismatches(SmallCache, s => s.ToEmaHub(14).Results, r => r.Ema)
-            .Should().BeGreaterThan(0, "EMA recursion re-seeds from truncated history after a prune (SR003)");
-
+        // Representative across the affected categories: Wilder (ATR/ADX),
+        // cumulative (OBV), and a pure window indicator (SMA).
         CountMismatches(SmallCache, s => s.ToAtrHub(14).Results, r => r.Atr)
             .Should().BeGreaterThan(0, "Wilder ATR re-seeds from truncated history after a prune (SR003)");
 

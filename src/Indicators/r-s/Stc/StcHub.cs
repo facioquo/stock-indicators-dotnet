@@ -38,6 +38,7 @@ public class StcHub
 
         int requiredWarmup = Math.Max(FastPeriods, SlowPeriods) + cyclePeriods + 1;
         ValidateCacheSize(requiredWarmup, Name);
+        KeepPruneBoundary(cyclePeriods + 2);
 
         Reinitialize();
     }
@@ -58,10 +59,10 @@ public class StcHub
         ArgumentNullException.ThrowIfNull(item);
         int i = indexHint ?? ProviderCache.IndexOf(item, true);
 
-        AddRawK(i, item.Macd.Null2NaN());
+        AddRawK(i + ProviderPrunedCount, item.Macd.Null2NaN());
 
         double? stc = null;
-        if (i >= SlowPeriods + CyclePeriods)
+        if (i + ProviderPrunedCount >= SlowPeriods + CyclePeriods)
         {
             double sum = 0;
             foreach (double rawKValue in _rawKBuffer)
@@ -89,16 +90,14 @@ public class StcHub
         _macdBuffer.Clear();
         _rawKBuffer.Clear();
 
-        if (restoreIndex < 0)
+        // replay enough periods to refill the MACD window behind the last three raw %K values,
+        // reaching into the kept prune boundary when the restore point is near the cache head
+        for (int p = restoreIndex - CyclePeriods - 2; p <= restoreIndex; p++)
         {
-            return;
-        }
-
-        // replay enough periods to refill the MACD window behind the last three raw %K values
-        int startIdx = Math.Max(0, restoreIndex - CyclePeriods - 2);
-        for (int p = startIdx; p <= restoreIndex; p++)
-        {
-            AddRawK(p, ProviderCache[p].Macd.Null2NaN());
+            if (HasProviderAt(p))
+            {
+                AddRawK(p + ProviderPrunedCount, ProviderAt(p).Macd.Null2NaN());
+            }
         }
     }
 
@@ -106,9 +105,9 @@ public class StcHub
     /// Adds the raw %K of a MACD value to the smoothing window. A NaN MACD
     /// in the cycle window gives NaN, as in the static series.
     /// </summary>
-    /// <param name="i">Index of the period in the provider cache.</param>
+    /// <param name="i">Position of the period in the timeline this hub has seen.</param>
     /// <param name="macd">MACD value for the period, or NaN.</param>
-    private void AddRawK(int i, double macd)
+    private void AddRawK(long i, double macd)
     {
         if (double.IsNaN(macd))
         {

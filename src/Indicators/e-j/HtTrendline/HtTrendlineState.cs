@@ -97,6 +97,18 @@ internal sealed class HtTrendlineState
     }
 
     /// <summary>
+    /// Drops all but the oldest <paramref name="count"/> steps.
+    /// </summary>
+    /// <param name="count">Number of steps to keep.</param>
+    internal void KeepFirst(int count)
+    {
+        if (count < _steps.Count)
+        {
+            _steps.RemoveRange(count, _steps.Count - count);
+        }
+    }
+
+    /// <summary>
     /// Drops all but the newest <paramref name="count"/> steps.
     /// </summary>
     /// <param name="count">Number of steps to keep.</param>

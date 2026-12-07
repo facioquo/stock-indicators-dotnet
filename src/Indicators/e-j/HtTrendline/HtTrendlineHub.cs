@@ -37,18 +37,18 @@ public class HtTrendlineHub
 
     /// <inheritdoc/>
     protected override void RollbackState(int restoreIndex)
-    {
-        _state.Reset();
 
-        for (int p = 0; p <= restoreIndex; p++)
-        {
-            _ = _state.Increment(ProviderCache[p].Hl2OrValue());
-        }
-    }
+        // each step depends only on the steps before it, so truncating restores the state;
+        // the state also holds the steps kept before the cache head
+        => _state.KeepFirst(_state.Count - Cache.Count + restoreIndex + 1);
+
+    // deepest step the state reads back: the 50-period dominant cycle window
+    private const int PrunedStepsKept = 50;
 
     /// <inheritdoc/>
     protected override void PruneState(DateTime toTimestamp)
-        => _state.KeepLast(Cache.Count);
+        // keep the steps a rollback to the head reads back through
+        => _state.KeepLast(Cache.Count + PrunedStepsKept);
 }
 
 public static partial class HtTrendline

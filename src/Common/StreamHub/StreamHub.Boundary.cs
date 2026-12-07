@@ -91,6 +91,23 @@ public abstract partial class StreamHub<TIn, TOut> : IPruneSource
         && (index >= 0 || -index <= (_prunedResults?.Count ?? 0));
 
     /// <summary>
+    /// Gets the kept pruned provider items followed by <see cref="ProviderCache"/>,
+    /// as one list, so a helper that reads a window by index can reach across the
+    /// cache head. Pass it <see cref="ProviderHistoryIndex"/> of a cache index.
+    /// </summary>
+    private protected IReadOnlyList<TIn> ProviderHistory
+        => _providerHistory ??= new ProviderHistoryView(this);
+
+    /// <summary>
+    /// Converts a <see cref="ProviderCache"/> index to its <see cref="ProviderHistory"/> index.
+    /// </summary>
+    /// <param name="index"><see cref="ProviderCache"/> index.</param>
+    /// <returns>The same item's index in <see cref="ProviderHistory"/>.</returns>
+    private protected int ProviderHistoryIndex(int index) => index + (_prunedInputs?.Count ?? 0);
+
+    private ProviderHistoryView? _providerHistory;
+
+    /// <summary>
     /// Folds provider items into state the hub keeps for the prune boundary,
     /// just before they leave <see cref="ProviderCache"/>.
     /// </summary>
@@ -190,6 +207,30 @@ public abstract partial class StreamHub<TIn, TOut> : IPruneSource
         {
             _pruningCount = 0;
         }
+    }
+
+    /// <summary>
+    /// Read-only view of the kept pruned provider items followed by the provider cache.
+    /// </summary>
+    /// <param name="hub">Hub whose boundary and provider cache the view reads.</param>
+    private sealed class ProviderHistoryView(StreamHub<TIn, TOut> hub) : IReadOnlyList<TIn>
+    {
+        private int Kept => hub._prunedInputs?.Count ?? 0;
+
+        public int Count => Kept + hub.ProviderCache.Count;
+
+        public TIn this[int index] => hub.ProviderAt(index - Kept);
+
+        public IEnumerator<TIn> GetEnumerator()
+        {
+            int count = Count;
+            for (int i = 0; i < count; i++)
+            {
+                yield return this[i];
+            }
+        }
+
+        System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
     }
 
     private static ArgumentOutOfRangeException NoBoundary(int index)
