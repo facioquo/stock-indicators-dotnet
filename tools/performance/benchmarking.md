@@ -95,7 +95,7 @@ Results land in `tools/performance/BenchmarkDotNet.Artifacts/results/`:
 
 `perf.sh evaluate` and `perf.sh spot` call `detect-regressions.sh`, which pairs each `*-report-full.json` in the results folder with the same-named file in `baselines/` and compares two measures per method: mean time and bytes allocated per operation. It compares only the suites present in the results, so a spot run compares just what it ran.
 
-Allocations measure size cost: a hub benchmark allocates its cache, its internal state, and its results, so a change that grows what a hub keeps shows up here even when its time does not move. Unlike time, allocations do not depend on CPU speed or pinning, so `--metric memory` compares results from any machine, CI included, against the committed baselines. A method whose baseline allocates nothing fails on any allocation.
+Allocations measure size cost: a hub benchmark allocates its cache, its internal state, and its results, so a change that grows what a hub keeps shows up here even when its time does not move. Unlike time, allocations do not depend on CPU speed or pinning, so `--metric memory` compares results from any machine, CI included, against the committed baselines. Allocation changes under 8 bytes per operation are ignored: they are rounding, since no object is that small. A method whose baseline allocates nothing fails on any larger allocation.
 
 To compare results you already have:
 
