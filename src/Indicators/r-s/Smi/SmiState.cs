@@ -100,6 +100,21 @@ internal sealed class SmiState
     }
 
     /// <summary>
+    /// Sets this state to a copy of <paramref name="other"/>, which has the same settings.
+    /// </summary>
+    /// <param name="other">State to copy.</param>
+    internal void CopyFrom(SmiState other)
+    {
+        _window.CopyFrom(other._window);
+
+        _lastSmEma1 = other._lastSmEma1;
+        _lastSmEma2 = other._lastSmEma2;
+        _lastHlEma1 = other._lastHlEma1;
+        _lastHlEma2 = other._lastHlEma2;
+        _lastSignal = other._lastSignal;
+    }
+
+    /// <summary>
     /// Returns the state to before the first period.
     /// </summary>
     internal void Reset()

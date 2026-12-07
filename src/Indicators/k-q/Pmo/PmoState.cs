@@ -77,6 +77,22 @@ internal sealed class PmoState
     }
 
     /// <summary>
+    /// Sets this state to a copy of <paramref name="other"/>, which has the same periods.
+    /// </summary>
+    /// <param name="other">State to copy.</param>
+    internal void CopyFrom(PmoState other)
+    {
+        _rocs.CopyFrom(other._rocs);
+        _rocEmas.CopyFrom(other._rocEmas);
+        _pmos.CopyFrom(other._pmos);
+
+        _prevPrice = other._prevPrice;
+        _prevRocEma = other._prevRocEma;
+        _prevPmo = other._prevPmo;
+        _prevSignal = other._prevSignal;
+    }
+
+    /// <summary>
     /// Returns the state to before the first period.
     /// </summary>
     internal void Reset()

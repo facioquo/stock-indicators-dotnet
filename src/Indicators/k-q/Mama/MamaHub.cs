@@ -50,11 +50,17 @@ public class MamaHub
     /// <inheritdoc/>
     /// <remarks>The state holds one step per provider value, so truncation restores it.</remarks>
     protected override void RollbackState(int restoreIndex)
-        => _state.KeepFirst(restoreIndex + 1);
+
+        // the state also holds the steps kept before the cache head
+        => _state.KeepFirst(_state.Count - Cache.Count + restoreIndex + 1);
+
+    // deepest step the state reads back from the current one
+    private const int PrunedStepsKept = 6;
 
     /// <inheritdoc/>
     protected override void PruneState(DateTime toTimestamp)
-        => _state.KeepLast(Cache.Count);
+        // keep the steps a rollback to the head reads back through
+        => _state.KeepLast(Cache.Count + PrunedStepsKept);
 }
 
 public static partial class Mama

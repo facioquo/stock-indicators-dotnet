@@ -6,6 +6,21 @@ namespace FacioQuo.Stock.Indicators;
 internal static class BufferListUtilities
 {
     /// <summary>
+    /// Replaces the contents of <paramref name="buffer"/> with those of <paramref name="source"/>, in order.
+    /// </summary>
+    /// <typeparam name="T">Type of elements stored in the buffer.</typeparam>
+    /// <param name="buffer">Buffer queue to overwrite.</param>
+    /// <param name="source">Buffer queue to copy.</param>
+    internal static void CopyFrom<T>(this Queue<T> buffer, Queue<T> source)
+    {
+        buffer.Clear();
+        foreach (T value in source)
+        {
+            buffer.Enqueue(value);
+        }
+    }
+
+    /// <summary>
     /// Updates a rolling buffer by removing the oldest value when at capacity and adding a new value.
     /// This utility maintains a fixed-size FIFO buffer for sliding window calculations.
     /// </summary>

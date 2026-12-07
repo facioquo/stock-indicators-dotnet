@@ -8,6 +8,9 @@ public sealed class SmiHub
 {
     private readonly SmiState _state;
 
+    // state after the provider items pruned so far; a rollback replays from it
+    private readonly SmiState _boundary;
+
     internal SmiHub(
         IStreamObservable<IBar> provider,
         int lookbackPeriods = 13,
@@ -29,6 +32,7 @@ public sealed class SmiHub
         Name = $"SMI({lookbackPeriods},{firstSmoothPeriods},{secondSmoothPeriods},{signalPeriods})";
 
         _state = new SmiState(lookbackPeriods, K1, K2, KS);
+        _boundary = new SmiState(lookbackPeriods, K1, K2, KS);
 
         ValidateCacheSize(lookbackPeriods, Name);
 
@@ -75,9 +79,18 @@ public sealed class SmiHub
     }
 
     /// <inheritdoc/>
+    private protected override void AdvanceBoundary(int providerCount)
+    {
+        for (int p = 0; p < providerCount; p++)
+        {
+            _ = _boundary.Increment((double)ProviderCache[p].High, (double)ProviderCache[p].Low, (double)ProviderCache[p].Close);
+        }
+    }
+
+    /// <inheritdoc/>
     protected override void RollbackState(int restoreIndex)
     {
-        _state.Reset();
+        _state.CopyFrom(_boundary);
 
         for (int p = 0; p <= restoreIndex; p++)
         {
