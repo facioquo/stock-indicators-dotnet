@@ -14,6 +14,7 @@ public class PrunedCorrection : TestBase
 {
     private const int CacheSize = 150;
     private const int Total = 400;
+    private const int LaterBars = 5;
 
     // name, hub factory, exact (true) or pending (false)
     public static IEnumerable<object[]> Hubs =>
@@ -139,19 +140,27 @@ public class PrunedCorrection : TestBase
         IReadOnlyList<ISeries> oracle = attach(oracleSource);
         oracleSource.Add(correctedBars);
 
-        bool same = subject.SequenceEqual(oracle);
+        bool sameAtCorrection = subject.SequenceEqual(oracle);
+
+        // stream on past the correction, so the next prunes run from the rolled-back state
+        List<Bar> later = Bars.Skip(Total).Take(LaterBars).ToList();
+        subjectSource.Add(later);
+        oracleSource.Add(later);
+
+        bool sameAfterLaterBars = subject.SequenceEqual(oracle);
 
         subjectSource.EndTransmission();
         oracleSource.EndTransmission();
 
         if (exact)
         {
-            same.Should().BeTrue($"{name} must rebuild a pruned correction exactly");
+            sameAtCorrection.Should().BeTrue($"{name} must rebuild a pruned correction exactly");
+            sameAfterLaterBars.Should().BeTrue($"{name} must keep streaming exactly after the rebuild");
         }
         else if (cacheOffset == 0)
         {
             // pending (#2154): flips to exact once the hub keeps its prune boundary
-            same.Should().BeFalse($"{name} is pending; mark it exact now that it matches");
+            sameAtCorrection.Should().BeFalse($"{name} is pending; mark it exact now that it matches");
         }
     }
 }
