@@ -45,7 +45,6 @@ public class BollingerBandsHub
         return (r, i);
     }
 
-
     /// <inheritdoc/>
     private protected override string SnapshotIdentity
         => string.Create(CultureInfo.InvariantCulture, $"BB({LookbackPeriods},{StandardDeviations})");
