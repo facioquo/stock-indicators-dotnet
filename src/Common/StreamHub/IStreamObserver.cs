@@ -48,10 +48,14 @@ public interface IStreamObserver<in T>
 
     /// <summary>
     /// Provides the observer with notification to prune data that
-    /// exceeds <see cref="IStreamObservable{T}.MaxCacheSize"/>."/>
+    /// exceeds <see cref="IStreamObservable{T}.MaxCacheSize"/>.
     /// </summary>
+    /// <remarks>
+    /// The provider sends this before it removes the items, so its cache
+    /// still holds them, through <paramref name="toTimestamp"/>, during the call.
+    /// </remarks>
     /// <param name="toTimestamp">
-    /// Ending point in timeline to prune.
+    /// Timestamp of the last item being pruned.
     /// </param>
     void OnPrune(DateTime toTimestamp);
 
