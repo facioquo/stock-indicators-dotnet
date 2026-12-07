@@ -18,10 +18,10 @@ Load [benchmark patterns](references/benchmark-patterns.md) before adding or edi
 bash tools/performance/perf.sh spot Ema
 bash tools/performance/perf.sh spot Adx Stream   # Series | Buffer | Stream | All (default)
 
-# Evaluate: full baseline suite, report regressions and improvements (~1 hour)
+# Evaluate: full baseline suite, report regressions and improvements (over an hour)
 bash tools/performance/perf.sh evaluate
 
-# Reset: full baseline suite, overwrite tools/performance/baselines/ (~1 hour)
+# Reset: full baseline suite, overwrite tools/performance/baselines/ (over an hour)
 bash tools/performance/perf.sh reset
 ```
 
@@ -31,7 +31,7 @@ bash tools/performance/perf.sh reset
 
 ## Baseline set
 
-The baseline set is the no-argument `dotnet run -c Release` list in `tools/performance/Program.cs`: `SeriesIndicators`, `BufferIndicators`, `StreamIndicators`, `StreamObserver`, `Utility`, `UtilityNullMath`, `UtilityStdDev`. `BASELINE_CLASSES` in `perf.sh` must list the same suites; change both together.
+The baseline set is the no-argument `dotnet run -c Release` list in `tools/performance/Program.cs`: `SeriesIndicators`, `BufferIndicators`, `StreamIndicators`, `StreamPrunedIndicators`, `StreamObserver`, `Utility`, `UtilityNullMath`, `UtilityStdDev`. `BASELINE_CLASSES` in `perf.sh` must list the same suites; change both together.
 
 `StyleComparison`, `StyleWallTime`, `StreamCrossover`, `StreamExternal`, and `ManualTestDirect` are diagnostics with no baseline. Run them with a raw filter.
 
@@ -68,7 +68,7 @@ gh workflow run test-performance-manual.yml -f indicator=EMA -f periods=500000 -
 
 ## Regression detection
 
-`detect-regressions.sh` pairs each `*-report-full.json` result with the same-named baseline and compares per method, so a spot run compares only what it ran. The default threshold is 10%. Run it alone on existing results with `bash tools/performance/detect-regressions.sh [--threshold 15]`. Exit codes: `0` no regression, `1` regression found, `2` usage or I/O error.
+`detect-regressions.sh` pairs each `*-report-full.json` result with the same-named baseline and compares mean time and bytes allocated per operation for each method, so a spot run compares only what it ran. The default thresholds are 10% for time and 5% for allocations; changes under 8 bytes are rounding and ignored, and any larger allocation in a method whose baseline allocates nothing is a regression. Allocations do not depend on CPU speed, so `--metric memory` checks a run from any machine against the baselines. Run it alone on existing results with `bash tools/performance/detect-regressions.sh [--threshold 15] [--memory-threshold 2] [--metric time|memory|all]`. Exit codes: `0` no regression, `1` regression found, `2` usage or I/O error.
 
 ## Targets
 

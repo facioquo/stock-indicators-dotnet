@@ -32,8 +32,11 @@ public class DefaultConfig : ManualConfig
         AddColumn(StatisticColumn.Error);
         AddColumn(StatisticColumn.StdDev);
 
-        // Add memory diagnostics with GC collection columns
+        // Measure allocations and GC collections per operation
         AddDiagnoser(new MemoryDiagnoser(new MemoryDiagnoserConfig(displayGenColumns: true)));
+
+        // Show the diagnoser's Gen0-2 and Allocated columns, which explicit columns otherwise hide
+        AddColumnProvider(DefaultColumnProviders.Metrics);
 
         // Sort results by method name
         WithOrderer(new DefaultOrderer(SummaryOrderPolicy.Method));
