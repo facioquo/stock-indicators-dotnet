@@ -21,38 +21,33 @@ public class StateSnapshotTests : TestBase
         IReadOnlyList<Bar> bars = Bars.Take(200).ToList();
 
         BarHub source = new();
-        EmaHub sourceEma = source.ToEmaHub(20);
-        RsiHub sourceRsi = source.ToRsiHub(14);
+        source.ToEmaHub(20);
+        source.ToRsiHub(14).ToSmaHub(5);
         source.Add(bars.Take(120).ToList());
 
-        string barStored = Persist(source.CaptureSnapshot());
-        string emaStored = Persist(sourceEma.CaptureSnapshot());
-        string rsiStored = Persist(sourceRsi.CaptureSnapshot());
+        // one snapshot from the bar hub holds the whole chain
+        string stored = Persist(source.CaptureSnapshot());
 
         BarHub barHub = new();
         EmaHub ema = barHub.ToEmaHub(20);
-        RsiHub rsi = barHub.ToRsiHub(14);
-
-        // restore from the root hub outward
-        barHub.RestoreSnapshot(Load(barStored));
-        ema.RestoreSnapshot(Load(emaStored));
-        rsi.RestoreSnapshot(Load(rsiStored));
+        SmaHub smaOfRsi = barHub.ToRsiHub(14).ToSmaHub(5);
+        barHub.RestoreSnapshot(Load(stored));
 
         barHub.Add(bars.Skip(120).ToList());
 
         ema.Results.IsExactly(bars.ToEma(20));
-        rsi.Results.IsExactly(bars.ToRsi(14));
+        smaOfRsi.Results.IsExactly(bars.ToRsi(14).ToSma(5));
     }
 
     [TestMethod]
     public void RestoreSnapshot_PersistedWithOtherFormatVersion_ThrowsInvalidDataException()
     {
         BarHub source = new();
-        EmaHub sourceEma = source.ToEmaHub(20);
+        source.ToEmaHub(20);
         source.Add(Bars.Take(60).ToList());
 
         // the format version is the byte after the four-byte magic
-        byte[] snapshot = sourceEma.CaptureSnapshot();
+        byte[] snapshot = source.CaptureSnapshot();
         snapshot[4]++;
         string stored = Persist(snapshot);
 
@@ -61,28 +56,30 @@ public class StateSnapshotTests : TestBase
         barHub.Add(Bars.Take(60).ToList());
         EmaResult[] before = [.. ema.Results];
 
-        Action restore = () => ema.RestoreSnapshot(Load(stored));
+        Action restore = () => barHub.RestoreSnapshot(Load(stored));
 
         restore.Should().ThrowExactly<InvalidDataException>();
         ema.Results.Should().Equal(before);
     }
 
     [TestMethod]
-    public void RestoreSnapshot_IntoDifferentlyChainedHub_ThrowsInvalidDataException()
+    public void RestoreSnapshot_IntoDifferentlyBuiltChain_ThrowsInvalidDataException()
     {
         BarHub source = new();
-        EmaHub sourceEma = source.ToEmaHub(20);
+        source.ToEmaHub(20);
         source.Add(Bars.Take(60).ToList());
-        string stored = Persist(sourceEma.CaptureSnapshot());
+        string stored = Persist(source.CaptureSnapshot());
 
         // EMA(20) of RSI(14) caches a result for every bar, as EMA(20) of the closes does
         BarHub barHub = new();
         EmaHub ema = barHub.ToRsiHub(14).ToEmaHub(20);
         barHub.Add(Bars.Take(60).ToList());
+        EmaResult[] before = [.. ema.Results];
 
-        Action restore = () => ema.RestoreSnapshot(Load(stored));
+        Action restore = () => barHub.RestoreSnapshot(Load(stored));
 
-        restore.Should().ThrowExactly<InvalidDataException>();
+        restore.Should().ThrowExactly<InvalidDataException>().WithMessage("*does not match the chain*");
+        ema.Results.Should().Equal(before);
     }
 
     [TestMethod]
@@ -101,16 +98,18 @@ public class StateSnapshotTests : TestBase
     }
 
     [TestMethod]
-    public void CaptureSnapshot_UnsupportedHub_ThrowsNotSupportedException()
+    public void CaptureSnapshot_ChainWithUnsupportedHub_ThrowsNotSupportedException()
     {
+        // a chain that could not be restored is never written
         BarHub barHub = new();
-        WmaHub wma = barHub.ToWmaHub(20);
+        barHub.ToEmaHub(20);
+        barHub.ToWmaHub(20);
         barHub.Add(Bars.Take(50).ToList());
 
-        wma.SupportsSnapshots.Should().BeFalse();
+        barHub.SupportsSnapshots.Should().BeFalse();
 
-        Action capture = () => wma.CaptureSnapshot();
+        Action capture = () => barHub.CaptureSnapshot();
 
-        capture.Should().ThrowExactly<NotSupportedException>();
+        capture.Should().ThrowExactly<NotSupportedException>().WithMessage("*WMA(20)*");
     }
 }

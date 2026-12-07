@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
 
@@ -12,6 +13,7 @@ public class StateSnapshot : TestBase
 {
     private const int Lookback = 14;
     private const int Split = 120;
+    private const string RsiLineage = "BARS/RSI(14)";
 
     private static (BarHub Bars, RsiHub Rsi) Chain(IEnumerable<Bar> bars, int lookback = Lookback, int? maxCacheSize = null)
     {
@@ -22,34 +24,27 @@ public class StateSnapshot : TestBase
     }
 
     /// <summary>
-    /// Builds a chain restored from snapshots of the first <paramref name="split"/> bars,
-    /// with no history replay through the indicator.
+    /// Builds a chain restored from a snapshot of the first <paramref name="split"/> bars.
     /// </summary>
     private static (BarHub Bars, RsiHub Rsi, RsiHub Source) StartFromSnapshot(
         IReadOnlyList<Bar> bars, int split = Split, int? maxCacheSize = null)
     {
         (BarHub source, RsiHub sourceRsi) = Chain(bars.Take(split), maxCacheSize: maxCacheSize);
-        byte[] barSnapshot = source.CaptureSnapshot();
-        byte[] rsiSnapshot = sourceRsi.CaptureSnapshot();
 
         BarHub barHub = new(maxCacheSize);
         RsiHub rsi = barHub.ToRsiHub(Lookback);
-
-        barHub.RestoreSnapshot(barSnapshot);
-        rsi.RestoreSnapshot(rsiSnapshot);
+        barHub.RestoreSnapshot(source.CaptureSnapshot());
 
         return (barHub, rsi, sourceRsi);
     }
 
-    private static Bar Revise(Bar bar)
-        => new(bar.Timestamp, bar.Open, bar.High + 1m, bar.Low, bar.Close + 0.5m, bar.Volume);
-
-    private static byte[] StateOf(RsiHub rsi) => rsi.CaptureSnapshot().Open().State;
+    private static Bar Revise(Bar bar, decimal by = 1m)
+        => new(bar.Timestamp, bar.Open, bar.High + by, bar.Low, bar.Close + (by / 2), bar.Volume);
 
     private static byte[] Utf8(string text) => Encoding.UTF8.GetBytes(text);
 
     [TestMethod]
-    public void Restore_ResumesBitExact_WithoutReplayingHistory()
+    public void Restore_ResumesBitExact()
     {
         IReadOnlyList<Bar> bars = Bars.Take(200).ToList();
 
@@ -64,33 +59,124 @@ public class StateSnapshot : TestBase
     }
 
     [TestMethod]
-    public void Capture_ThenMoreBars_SnapshotStillHoldsTheEarlierCache()
+    public void Capture_HoldsBarsAndOneRecordPerHub_NoResults()
     {
-        (BarHub barHub, RsiHub rsi) = Chain(Bars.Take(60));
-        byte[] barSnapshot = barHub.CaptureSnapshot();
-        byte[] rsiSnapshot = rsi.CaptureSnapshot();
+        // the bars and each hub's prune boundary are enough to rebuild every result
+        BarHub barHub = new();
+        RsiHub rsi = barHub.ToRsiHub(Lookback);
+        EmaHub ema = rsi.ToEmaHub(20);
+        AdxHub adx = barHub.ToAdxHub(Lookback);
+        barHub.Add(Bars.Take(60).ToList());
 
-        barHub.Add(Bars.Skip(60).Take(20).ToList());
+        ChainSnapshot snapshot = barHub.CaptureSnapshot().Open();
 
-        BarHub targetBars = new();
-        RsiHub target = targetBars.ToRsiHub(Lookback);
-        targetBars.RestoreSnapshot(barSnapshot);
-        target.RestoreSnapshot(rsiSnapshot);
+        snapshot.RootLineage.Should().Be("BARS");
+        snapshot.ResultShape.Should().Be(SnapshotJson<Bar>.Shape);
+        snapshot.Records.Select(static r => r.Lineage)
+            .Should().BeEquivalentTo([rsi.SnapshotLineage, adx.SnapshotLineage, ema.SnapshotLineage]);
+        ema.SnapshotLineage.Should().Be("BARS/RSI(14)/EMA(20)");
 
-        target.Cache.Should().HaveCount(60);
+        // an unpruned hub keeps nothing from before its cache
+        snapshot.RecordFor(RsiLineage).Should().BeEquivalentTo(new NodeRecord(1, 0, false, 0, [], [], [], new byte[16]),
+            static o => o.Excluding(static r => r.State));
     }
 
     [TestMethod]
-    public void Restore_WrongHubSettings_Throws()
+    public void Capture_ThenMoreBars_SnapshotStillHoldsTheEarlierCache()
     {
-        (_, RsiHub source) = Chain(Bars.Take(60), 14);
+        (BarHub barHub, _) = Chain(Bars.Take(60));
+        byte[] snapshot = barHub.CaptureSnapshot();
+
+        barHub.Add(Bars.Skip(60).Take(20).ToList());
+
+        (BarHub target, RsiHub rsi) = Chain([]);
+        target.RestoreSnapshot(snapshot);
+
+        target.Cache.Should().HaveCount(60);
+        rsi.Cache.Should().HaveCount(60);
+    }
+
+    [TestMethod]
+    public void Capture_FromASubscribedHub_Throws()
+    {
+        (_, RsiHub rsi) = Chain(Bars.Take(60));
+
+        rsi.SupportsSnapshots.Should().BeFalse();
+
+        Action capture = () => rsi.CaptureSnapshot();
+        Action restore = () => rsi.RestoreSnapshot([0]);
+
+        capture.Should().ThrowExactly<NotSupportedException>().WithMessage("*RSI(14)*root*");
+        restore.Should().ThrowExactly<NotSupportedException>().WithMessage("*RSI(14)*root*");
+    }
+
+    [TestMethod]
+    public void Capture_UnsupportedHubs_ThrowsNamingEachOne()
+    {
+        // a chain that could not be restored is never written
+        BarHub barHub = new();
+        barHub.ToRsiHub(Lookback);
+        barHub.ToWmaHub(10);
+        barHub.ToT3Hub(5, 0.74).ToEmaHub(5);
+        barHub.Add(Bars.Take(60).ToList());
+
+        barHub.SupportsSnapshots.Should().BeFalse();
+
+        Action capture = () => barHub.CaptureSnapshot();
+
+        capture.Should().ThrowExactly<NotSupportedException>()
+            .WithMessage("*WMA(10) (no snapshot support yet); T3*(no snapshot support yet), and any hubs chained after them*")
+            .Which.Message.Should().NotContain("EMA(5)", "a hub after an unsupported one is covered by naming that one");
+    }
+
+    [TestMethod]
+    public void Capture_TwoSeriesHub_ThrowsFromEitherRoot()
+    {
+        // a snapshot of one chain cannot restore a hub that also reads another
+        BarHub first = new();
+        BarHub second = new();
+        first.ToCorrelationHub(second, 20);
+        first.Add(Bars.Take(60).ToList());
+        second.Add(Bars.Take(60).ToList());
+
+        foreach (BarHub root in new[] { first, second })
+        {
+            root.SupportsSnapshots.Should().BeFalse();
+
+            Action capture = () => root.CaptureSnapshot();
+            capture.Should().ThrowExactly<NotSupportedException>().WithMessage("*two-series hub*");
+        }
+    }
+
+    [TestMethod]
+    public void Capture_ObserverThatIsNotAHub_IsLeftOut()
+    {
+        // an app's own observer holds no chain state
+        BarHub barHub = new();
+        barHub.ToRsiHub(Lookback);
+        using IDisposable subscription = barHub.Subscribe(new CountingObserver());
+        barHub.Add(Bars.Take(60).ToList());
+
+        barHub.SupportsSnapshots.Should().BeTrue();
+        barHub.CaptureSnapshot().Open().Records.Should().ContainSingle();
+    }
+
+    [TestMethod]
+    public void Restore_OtherHubSettings_ThrowsAndLeavesTheChainUntouched()
+    {
+        (BarHub source, _) = Chain(Bars.Take(60), 14);
         byte[] snapshot = source.CaptureSnapshot();
 
-        (_, RsiHub other) = Chain(Bars.Take(60), 10);
+        (BarHub other, RsiHub rsi) = Chain(Bars.Skip(10).Take(60), 10);
+        IBar[] barsBefore = [.. other.Cache];
+        RsiResult[] before = [.. rsi.Cache];
 
         Action restore = () => other.RestoreSnapshot(snapshot);
 
-        restore.Should().ThrowExactly<InvalidDataException>().WithMessage("*RSI(14)*RSI(10)*");
+        restore.Should().ThrowExactly<InvalidDataException>()
+            .WithMessage("*no record for BARS/RSI(10); no hub for BARS/RSI(14)*");
+        other.Cache.Should().Equal(barsBefore);
+        rsi.Cache.Should().Equal(before);
     }
 
     [TestMethod]
@@ -98,18 +184,80 @@ public class StateSnapshot : TestBase
     {
         // EMA(20) of the closes and EMA(20) of RSI(14) line up bar for bar, so only the lineage tells them apart
         BarHub sourceBars = new();
-        EmaHub source = sourceBars.ToEmaHub(20);
+        sourceBars.ToEmaHub(20);
         sourceBars.Add(Bars.Take(60).ToList());
 
         BarHub targetBars = new();
-        EmaHub target = targetBars.ToRsiHub(Lookback).ToEmaHub(20);
-        targetBars.Add(Bars.Take(60).ToList());
-        EmaResult[] before = [.. target.Cache];
+        targetBars.ToRsiHub(Lookback).ToEmaHub(20);
+
+        Action restore = () => targetBars.RestoreSnapshot(sourceBars.CaptureSnapshot());
+
+        restore.Should().ThrowExactly<InvalidDataException>()
+            .WithMessage("*no record for BARS/RSI(14), BARS/RSI(14)/EMA(20); no hub for BARS/EMA(20)*");
+        targetBars.Cache.Should().BeEmpty();
+    }
+
+    [TestMethod]
+    public void Restore_HubAddedSinceCapture_Throws_ThenSubscribingAfterRestoreWorks()
+    {
+        // a hub with no record would silently start over, so the restore refuses it
+        IReadOnlyList<Bar> bars = Bars.Take(100).ToList();
+        (BarHub source, _) = Chain(bars.Take(60));
+        byte[] snapshot = source.CaptureSnapshot();
+
+        (BarHub barHub, _) = Chain([]);
+        SmaHub added = barHub.ToSmaHub(10);
+
+        Action restore = () => barHub.RestoreSnapshot(snapshot);
+
+        restore.Should().ThrowExactly<InvalidDataException>()
+            .WithMessage("*no record for BARS/SMA(10)*subscribe new hubs afterward*");
+        added.Unsubscribe();
+
+        // restored first, then subscribed: an explicit step, and the new hub fills from the restored bars
+        barHub.RestoreSnapshot(snapshot);
+        SmaHub sma = barHub.ToSmaHub(10);
+        barHub.Add(bars.Skip(60).ToList());
+
+        sma.Results.IsExactly(bars.ToSma(10));
+    }
+
+    [TestMethod]
+    public void Restore_HubRemovedSinceCapture_Throws()
+    {
+        // a record with no hub means part of the saved chain would be dropped
+        BarHub source = new();
+        source.ToRsiHub(Lookback);
+        source.ToSmaHub(10);
+        source.Add(Bars.Take(60).ToList());
+
+        (BarHub target, RsiHub rsi) = Chain([]);
 
         Action restore = () => target.RestoreSnapshot(source.CaptureSnapshot());
 
-        restore.Should().ThrowExactly<InvalidDataException>().WithMessage("*for BARS/EMA(20), not BARS/RSI(14)/EMA(20)*");
-        target.Cache.Should().Equal(before);
+        restore.Should().ThrowExactly<InvalidDataException>().WithMessage("*no hub for BARS/SMA(10)*");
+        target.Cache.Should().BeEmpty();
+        rsi.Cache.Should().BeEmpty();
+    }
+
+    [TestMethod]
+    public void Restore_TwoIdenticalHubs_EachTakesARecord()
+    {
+        IReadOnlyList<Bar> bars = Bars.Take(200).ToList();
+        BarHub source = new(150);
+        source.ToRsiHub(Lookback);
+        source.ToRsiHub(Lookback);
+        source.Add(bars.Take(Split).ToList());
+
+        BarHub barHub = new(150);
+        RsiHub first = barHub.ToRsiHub(Lookback);
+        RsiHub second = barHub.ToRsiHub(Lookback);
+        barHub.RestoreSnapshot(source.CaptureSnapshot());
+        barHub.Add(bars.Skip(Split).ToList());
+
+        IReadOnlyList<RsiResult> expected = bars.ToRsi(Lookback).TakeLast(150).ToList();
+        first.Results.IsExactly(expected);
+        second.Results.IsExactly(expected);
     }
 
     [TestMethod]
@@ -118,7 +266,6 @@ public class StateSnapshot : TestBase
         // the display name formats the multiplier with the current culture; the identity does not
         IReadOnlyList<Bar> bars = Bars.Take(200).ToList();
         CultureInfo original = CultureInfo.CurrentCulture;
-        byte[] barSnapshot, snapshot;
 
         try
         {
@@ -128,17 +275,15 @@ public class StateSnapshot : TestBase
             sourceBars.Add(bars.Take(Split).ToList());
 
             source.Name.Should().Be("SUPERTREND(10,3,5)");
-            barSnapshot = sourceBars.CaptureSnapshot();
-            snapshot = source.CaptureSnapshot();
+            byte[] snapshot = sourceBars.CaptureSnapshot();
 
             CultureInfo.CurrentCulture = new CultureInfo("en-US");
             BarHub barHub = new();
             SuperTrendHub hub = barHub.ToSuperTrendHub(10, 3.5);
-            barHub.RestoreSnapshot(barSnapshot);
-            hub.RestoreSnapshot(snapshot);
+            barHub.RestoreSnapshot(snapshot);
             barHub.Add(bars.Skip(Split).ToList());
 
-            snapshot.Open().Lineage.Should().Be("BARS/SUPERTREND(10,3.5)");
+            snapshot.Open().Records.Single().Lineage.Should().Be("BARS/SUPERTREND(10,3.5)");
             hub.Results.IsExactly(bars.ToSuperTrend(10, 3.5));
         }
         finally
@@ -150,33 +295,33 @@ public class StateSnapshot : TestBase
     [TestMethod]
     public void Restore_OtherFormatVersion_Throws()
     {
-        (_, RsiHub rsi) = Chain(Bars.Take(60));
-        byte[] snapshot = (rsi.CaptureSnapshot().Open() with { FormatVersion = 99 }).Write();
+        (BarHub barHub, _) = Chain(Bars.Take(60));
+        byte[] snapshot = (barHub.CaptureSnapshot().Open() with { FormatVersion = 99 }).Write();
 
-        Action restore = () => rsi.RestoreSnapshot(snapshot);
+        Action restore = () => barHub.RestoreSnapshot(snapshot);
 
         restore.Should().ThrowExactly<InvalidDataException>().WithMessage("*format 99*");
     }
 
     [TestMethod]
-    public void Restore_OtherResultShape_Throws()
+    public void Restore_OtherRootOrItemShape_Throws()
     {
-        // a result type that gained, lost, renamed or retyped a member reads as another shape
-        (_, RsiHub rsi) = Chain(Bars.Take(60));
-        HubSnapshot snapshot = rsi.CaptureSnapshot().Open();
-        snapshot.ResultShape.Should().Be("RsiResult{Timestamp:DateTime,Rsi:Double?}");
+        (BarHub barHub, _) = Chain(Bars.Take(60));
+        ChainSnapshot snapshot = barHub.CaptureSnapshot().Open();
 
-        Action restore = () => rsi.RestoreSnapshot((snapshot with { ResultShape = "RsiResult{Timestamp:DateTime,Rsi:Double}" }).Write());
+        Action otherRoot = () => barHub.RestoreSnapshot((snapshot with { RootLineage = "QUOTES" }).Write());
+        Action otherShape = () => barHub.RestoreSnapshot((snapshot with { ResultShape = "Bar{Timestamp:DateTime}" }).Write());
 
-        restore.Should().ThrowExactly<InvalidDataException>().WithMessage("*shape*");
+        otherRoot.Should().ThrowExactly<InvalidDataException>().WithMessage("*for QUOTES, not BARS*");
+        otherShape.Should().ThrowExactly<InvalidDataException>().WithMessage("*shape*");
     }
 
     [TestMethod]
     public void Restore_MalformedEnvelope_Throws()
     {
         (BarHub barHub, RsiHub rsi) = Chain(Bars.Take(60));
-        byte[] snapshot = rsi.CaptureSnapshot();
-        HubSnapshot open = snapshot.Open();
+        byte[] snapshot = barHub.CaptureSnapshot();
+        ChainSnapshot open = snapshot.Open();
         RsiResult[] before = [.. rsi.Cache];
 
         // the body is every byte before the checksum; a changed body is sealed again,
@@ -186,15 +331,23 @@ public class StateSnapshot : TestBase
         byte[] otherMagic = [.. snapshot];
         otherMagic[0] = (byte)'X';
 
-        // the length prefix of the lineage claims more bytes than follow
+        // the length prefix of the root lineage claims more bytes than follow
         byte[] longBlock = [.. body];
         BitConverter.GetBytes(int.MaxValue).CopyTo(longBlock, 5);
 
         // the pruned flag follows the magic, the version and the two strings
-        int flagOffset = 5 + 4 + Encoding.UTF8.GetByteCount(open.Lineage) + 4 + Encoding.UTF8.GetByteCount(open.ResultShape);
+        int flagOffset = 5 + 4 + Encoding.UTF8.GetByteCount(open.RootLineage) + 4 + Encoding.UTF8.GetByteCount(open.ResultShape);
         body[flagOffset].Should().Be(0);
         byte[] badFlag = [.. body];
         badFlag[flagOffset] = 2;
+
+        // the record count follows the flag and the items block
+        int countOffset = flagOffset + 1 + 4 + open.Items.Length;
+        BitConverter.ToInt32(body, countOffset).Should().Be(1);
+        byte[] negativeCount = [.. body];
+        BitConverter.GetBytes(-1).CopyTo(negativeCount, countOffset);
+        byte[] extraCount = [.. body];
+        BitConverter.GetBytes(2).CopyTo(extraCount, countOffset);
 
         (string Case, byte[] Bytes, string Message)[] cases = [
             ("empty", [], "*not a stream hub snapshot*"),
@@ -202,15 +355,17 @@ public class StateSnapshot : TestBase
             ("shorter than a checksum", snapshot[..8], "*shorter*"),
             ("truncated", snapshot[..^1], "*checksum*"),
             ("trailing byte", [.. snapshot, 0], "*checksum*"),
-            ("truncated body", HubSnapshot.Seal(body.AsSpan(..^1)), "*shorter*"),
-            ("trailing body byte", HubSnapshot.Seal([.. body, 0]), "*longer*"),
-            ("oversized block", HubSnapshot.Seal(longBlock), "*shorter*"),
-            ("pruned flag", HubSnapshot.Seal(badFlag), "*flag*"),
+            ("truncated body", ChainSnapshot.Seal(body.AsSpan(..^1)), "*shorter*"),
+            ("trailing body byte", ChainSnapshot.Seal([.. body, 0]), "*longer*"),
+            ("oversized block", ChainSnapshot.Seal(longBlock), "*shorter*"),
+            ("pruned flag", ChainSnapshot.Seal(badFlag), "*flag*"),
+            ("negative record count", ChainSnapshot.Seal(negativeCount), "*negative*"),
+            ("record count past the end", ChainSnapshot.Seal(extraCount), "*shorter*"),
         ];
 
         foreach ((string label, byte[] bytes, string message) in cases)
         {
-            Action restore = () => rsi.RestoreSnapshot(bytes);
+            Action restore = () => barHub.RestoreSnapshot(bytes);
             restore.Should().ThrowExactly<InvalidDataException>(label).WithMessage(message, label);
             rsi.Cache.Should().Equal(before, label);
         }
@@ -220,37 +375,33 @@ public class StateSnapshot : TestBase
     }
 
     [TestMethod]
-    public void Restore_ChangedResultValueOrStateByte_ThrowsChecksumMismatch()
+    public void Restore_ChangedBarValueOrRecordByte_ThrowsChecksumMismatch()
     {
         // a changed value keeps every structural check passing, so only the checksum can refuse it
-        (BarHub barHub, RsiHub rsi) = Chain(Bars.Take(60));
-        byte[] snapshot = rsi.CaptureSnapshot();
-        HubSnapshot open = snapshot.Open();
+        (BarHub barHub, RsiHub rsi) = Chain(Bars.Take(200), maxCacheSize: 150);
+        byte[] snapshot = barHub.CaptureSnapshot();
+        ChainSnapshot open = snapshot.Open();
         RsiResult[] before = [.. rsi.Cache];
-        byte[] stateBefore = StateOf(rsi);
 
-        // the last digit of the newest RSI value, just before the closing "}]"
-        int resultsAt = snapshot.AsSpan().IndexOf(open.Results);
-        int digitAt = resultsAt + open.Results.Length - 3;
+        // the last digit of the newest bar's volume, just before the closing "}]"
+        int itemsAt = snapshot.AsSpan().IndexOf(open.Items);
+        int digitAt = itemsAt + open.Items.Length - 3;
         char.IsAsciiDigit((char)snapshot[digitAt]).Should().BeTrue();
-        byte[] changedResult = [.. snapshot];
-        changedResult[digitAt] = (byte)(snapshot[digitAt] == (byte)'9' ? '8' : snapshot[digitAt] + 1);
+        byte[] changedBar = [.. snapshot];
+        changedBar[digitAt] = (byte)(snapshot[digitAt] == (byte)'9' ? '8' : snapshot[digitAt] + 1);
 
-        // a middle byte of the average gain, the first double after the state version
-        int stateAt = snapshot.AsSpan().LastIndexOf(open.State);
-        byte[] changedState = [.. snapshot];
-        changedState[stateAt + 1 + 3] ^= 0x01;
+        // a middle byte of the boundary average gain, the last 16 bytes of the RSI record
+        byte[] record = open.Records.Single().Bytes;
+        int stateAt = snapshot.AsSpan().LastIndexOf(record) + record.Length - 16;
+        byte[] changedRecord = [.. snapshot];
+        changedRecord[stateAt + 3] ^= 0x01;
 
-        foreach ((string label, byte[] bytes) in new[] { ("result value", changedResult), ("state", changedState) })
+        foreach ((string label, byte[] bytes) in new[] { ("bar value", changedBar), ("record", changedRecord) })
         {
-            Action restore = () => rsi.RestoreSnapshot(bytes);
+            Action restore = () => barHub.RestoreSnapshot(bytes);
             restore.Should().ThrowExactly<InvalidDataException>(label).WithMessage("*checksum*", label);
             rsi.Cache.Should().Equal(before, label);
-            StateOf(rsi).Should().Equal(stateBefore, label);
         }
-
-        barHub.Add(Bars.Skip(60).Take(20).ToList());
-        rsi.Results.IsExactly(Bars.Take(80).ToList().ToRsi(Lookback));
     }
 
     [TestMethod]
@@ -265,15 +416,12 @@ public class StateSnapshot : TestBase
     }
 
     [TestMethod]
-    public void Restore_ResultsWithMissingOtherOrRepeatedMembers_Throws()
+    public void SnapshotJson_ItemsWithMissingOtherOrRepeatedMembers_Throws()
     {
-        (_, RsiHub rsi) = Chain(Bars.Take(60));
-        HubSnapshot snapshot = rsi.CaptureSnapshot().Open();
-        RsiResult[] before = [.. rsi.Cache];
-
-        // a result is stored as its timestamp ticks (with the kind in the top bits) and its members
+        // an item is stored as its timestamp ticks (with the kind in the top bits) and its members
         long ticks = SnapshotCodec.ToStored(Bars[0].Timestamp);
-        Encoding.UTF8.GetString(snapshot.Results).Should().StartWith($"[{{\"Timestamp\":{ticks},\"Rsi\":null}}");
+        Encoding.UTF8.GetString(SnapshotJson<RsiResult>.Write([new RsiResult(Bars[0].Timestamp, null)]))
+            .Should().Be($"[{{\"Timestamp\":{ticks},\"Rsi\":null}}]");
 
         (string Case, byte[] Json, string Message)[] cases = [
             ("missing member", Utf8($"[{{\"Timestamp\":{ticks}}}]"), "*missing a member*"),
@@ -293,29 +441,26 @@ public class StateSnapshot : TestBase
 
         foreach ((string label, byte[] json, string message) in cases)
         {
-            byte[] bad = (snapshot with { Results = json }).Write();
-
-            Action restore = () => rsi.RestoreSnapshot(bad);
-            restore.Should().ThrowExactly<InvalidDataException>(label).WithMessage(message, label);
-            rsi.Cache.Should().Equal(before, label);
+            Action read = () => SnapshotJson<RsiResult>.Read(json);
+            read.Should().ThrowExactly<InvalidDataException>(label).WithMessage(message, label);
         }
     }
 
     [TestMethod]
-    public void Restore_RootHubResultsOutOfOrder_Throws()
+    public void Restore_RootItemsOutOfOrder_Throws()
     {
         List<Bar> bars = [.. Bars.Take(60)];
         BarHub source = new();
         source.Add(bars);
-        HubSnapshot snapshot = source.CaptureSnapshot().Open();
+        ChainSnapshot snapshot = source.CaptureSnapshot().Open();
 
         Bar[] reversed = [.. Enumerable.Reverse(bars)];
         Bar[] repeated = [.. bars.Take(30), bars[29], .. bars.Skip(31)];
 
-        foreach ((string label, Bar[] results) in new[] { ("reversed", reversed), ("repeated", repeated) })
+        foreach ((string label, Bar[] items) in new[] { ("reversed", reversed), ("repeated", repeated) })
         {
             BarHub target = new();
-            byte[] bad = (snapshot with { Results = SnapshotJson<Bar>.Write(results) }).Write();
+            byte[] bad = (snapshot with { Items = SnapshotJson<Bar>.Write(items) }).Write();
 
             Action restore = () => target.RestoreSnapshot(bad);
             restore.Should().ThrowExactly<InvalidDataException>(label).WithMessage("*ascending*", label);
@@ -324,47 +469,7 @@ public class StateSnapshot : TestBase
     }
 
     [TestMethod]
-    public void Restore_ProviderNotRestored_Throws()
-    {
-        (_, RsiHub source) = Chain(Bars.Take(60));
-        byte[] snapshot = source.CaptureSnapshot();
-
-        BarHub barHub = new();
-        RsiHub rsi = barHub.ToRsiHub(Lookback);
-
-        Action restore = () => rsi.RestoreSnapshot(snapshot);
-
-        restore.Should().ThrowExactly<InvalidDataException>().WithMessage("*provider*");
-        rsi.Cache.Should().BeEmpty();
-    }
-
-    [TestMethod]
-    public void Capture_UnsupportedHub_Throws()
-    {
-        BarHub barHub = new();
-        WmaHub wma = barHub.ToWmaHub(10);
-
-        wma.SupportsSnapshots.Should().BeFalse();
-
-        Action capture = () => wma.CaptureSnapshot();
-
-        capture.Should().ThrowExactly<NotSupportedException>().WithMessage("*WMA(10)*");
-    }
-
-    [TestMethod]
-    public void Restore_UnsupportedHub_Throws()
-    {
-        (_, RsiHub rsi) = Chain(Bars.Take(60));
-        BarHub barHub = new();
-        WmaHub wma = barHub.ToWmaHub(10);
-
-        Action restore = () => wma.RestoreSnapshot(rsi.CaptureSnapshot());
-
-        restore.Should().ThrowExactly<NotSupportedException>().WithMessage("*WMA(10)*");
-    }
-
-    [TestMethod]
-    public void Restore_MoreResultsThanCacheHolds_Throws()
+    public void Restore_MoreItemsThanCacheHolds_Throws()
     {
         BarHub source = new();
         source.Add(Bars.Take(100).ToList());
@@ -378,7 +483,7 @@ public class StateSnapshot : TestBase
     }
 
     [TestMethod]
-    public void Restore_IntoUsedHub_DropsItsOldLastItem()
+    public void Restore_IntoUsedChain_DropsItsOldLastItem()
     {
         IReadOnlyList<Bar> bars = Bars.Take(200).ToList();
 
@@ -386,63 +491,13 @@ public class StateSnapshot : TestBase
         // equals the result the restored hub is about to produce
         (BarHub barHub, RsiHub rsi) = Chain(bars.Take(Split + 1));
 
-        (BarHub source, RsiHub sourceRsi) = Chain(bars.Take(Split));
+        (BarHub source, _) = Chain(bars.Take(Split));
         barHub.RestoreSnapshot(source.CaptureSnapshot());
-        rsi.RestoreSnapshot(sourceRsi.CaptureSnapshot());
 
         barHub.Add(bars[Split]);
 
         rsi.Results.Should().HaveCount(Split + 1, "the next bar must not be suppressed as a repeat");
         rsi.Results.IsExactly(bars.Take(Split + 1).ToList().ToRsi(Lookback));
-    }
-
-    [TestMethod]
-    public void Restore_SameCountOtherLastTimestamp_Throws()
-    {
-        List<Bar> bars = [.. Bars.Take(61)];
-        (_, RsiHub source) = Chain(bars.Take(60));
-        byte[] snapshot = source.CaptureSnapshot();
-
-        // same count, but the newest bar is a different day
-        (_, RsiHub target) = Chain(bars.Take(59).Append(bars[60]));
-
-        Action restore = () => target.RestoreSnapshot(snapshot);
-
-        restore.Should().ThrowExactly<InvalidDataException>().WithMessage("*line up*");
-    }
-
-    [TestMethod]
-    public void Restore_SameCountOtherFirstTimestamp_Throws()
-    {
-        List<Bar> bars = [.. Bars.Take(60)];
-        (_, RsiHub source) = Chain(bars);
-        byte[] snapshot = source.CaptureSnapshot();
-
-        Bar shifted = new(bars[0].Timestamp.AddHours(1), bars[0].Open, bars[0].High, bars[0].Low, bars[0].Close, bars[0].Volume);
-        (_, RsiHub target) = Chain(bars.Skip(1).Prepend(shifted));
-
-        Action restore = () => target.RestoreSnapshot(snapshot);
-
-        restore.Should().ThrowExactly<InvalidDataException>().WithMessage("*line up*");
-    }
-
-    [TestMethod]
-    public void Restore_SameEndsOtherMiddleTimestamp_Throws()
-    {
-        // same count, first and last bar: only a check of every timestamp sees the difference
-        List<Bar> bars = [.. Bars.Take(60)];
-        (_, RsiHub source) = Chain(bars);
-        byte[] snapshot = source.CaptureSnapshot();
-
-        List<Bar> other = [.. bars];
-        other[30] = bars[30] with { Timestamp = bars[30].Timestamp.AddHours(1) };
-        (_, RsiHub target) = Chain(other);
-        RsiResult[] before = [.. target.Cache];
-
-        Action restore = () => target.RestoreSnapshot(snapshot);
-
-        restore.Should().ThrowExactly<InvalidDataException>().WithMessage("*line up*");
-        target.Cache.Should().Equal(before);
     }
 
     [TestMethod]
@@ -460,6 +515,27 @@ public class StateSnapshot : TestBase
 
         // older than the restored head, and inside the pruned span
         target.Add(bars[10]);
+
+        reasons.Should().Equal(BarRejectionReason.PrunedHistory);
+    }
+
+    [TestMethod]
+    public void Restore_NeverPrunedSnapshot_DoesNotReopenAPrunedSpan()
+    {
+        List<Bar> bars = [.. Bars.Take(260)];
+        BarHub pruned = new(150);
+        pruned.Add(bars);
+
+        BarHub fresh = new(150);
+        fresh.Add(bars.Skip(200).Take(20).ToList());
+        byte[] neverPruned = fresh.CaptureSnapshot();
+        neverPruned.Open().PrunedThrough.Should().BeNull();
+
+        pruned.RestoreSnapshot(neverPruned);
+
+        List<BarRejectionReason> reasons = [];
+        pruned.BarRejected += (_, e) => reasons.Add(e.Reason);
+        pruned.Add(bars[10]);
 
         reasons.Should().Equal(BarRejectionReason.PrunedHistory);
     }
@@ -495,164 +571,70 @@ public class StateSnapshot : TestBase
     }
 
     [TestMethod]
-    public void Restore_FailedDecode_LeavesTheHubUntouched()
-    {
-        (BarHub barHub, RsiHub rsi) = Chain(Bars.Take(60));
-        RsiResult[] good = [.. rsi.Cache];
-        byte[] goodState = StateOf(rsi);
-
-        // other results (scaled closes change the differences), under a state that cannot decode
-        (_, RsiHub other) = Chain(Bars.Take(60).Select(static b => new Bar(
-            b.Timestamp, b.Open, b.High, b.Low, b.Close * b.Close / 100m, b.Volume)));
-        other.Cache.Should().NotEqual(good);
-        byte[] bad = (other.CaptureSnapshot().Open() with { State = [2] }).Write();
-
-        Action restore = () => rsi.RestoreSnapshot(bad);
-
-        restore.Should().ThrowExactly<InvalidDataException>();
-        rsi.Cache.Should().Equal(good);
-        StateOf(rsi).Should().Equal(goodState);
-
-        // and it still computes correctly afterwards
-        barHub.Add(Bars.Skip(60).Take(20).ToList());
-        rsi.Results.IsExactly(Bars.Take(80).ToList().ToRsi(Lookback));
-    }
-
-    [TestMethod]
-    public void Restore_OtherStateVersion_Throws()
-    {
-        (_, RsiHub rsi) = Chain(Bars.Take(60));
-        HubSnapshot snapshot = rsi.CaptureSnapshot().Open();
-        byte[] state = [.. snapshot.State];
-        state[0] = 7;
-
-        Action restore = () => rsi.RestoreSnapshot((snapshot with { State = state }).Write());
-
-        restore.Should().ThrowExactly<InvalidDataException>().WithMessage("*State version 7*");
-    }
-
-    [TestMethod]
-    public void Restore_TruncatedOrLongState_Throws()
-    {
-        (_, RsiHub rsi) = Chain(Bars.Take(60));
-        HubSnapshot snapshot = rsi.CaptureSnapshot().Open();
-
-        Action truncated = () => rsi.RestoreSnapshot((snapshot with { State = snapshot.State[..5] }).Write());
-        Action extended = () => rsi.RestoreSnapshot((snapshot with { State = [.. snapshot.State, 0] }).Write());
-
-        truncated.Should().ThrowExactly<InvalidDataException>().WithMessage("*shorter*");
-        extended.Should().ThrowExactly<InvalidDataException>().WithMessage("*longer*");
-    }
-
-    [TestMethod]
-    public void Restore_BadRingEntries_ThrowInvalidData()
-    {
-        (_, RsiHub rsi) = Chain(Bars.Take(60));
-        HubSnapshot snapshot = rsi.CaptureSnapshot().Open();
-        int capacity = new RollbackRing<int>().Capacity;
-
-        byte[] Edit(Action<BinaryWriter> tail)
-        {
-            // version, avgGain, avgLoss, then the ring
-            using MemoryStream stream = new();
-            using (BinaryWriter w = new(stream))
-            {
-                w.Write((byte)3);
-                w.Write(1.0);
-                w.Write(1.0);
-                tail(w);
-            }
-
-            return stream.ToArray();
-        }
-
-        void Entry(BinaryWriter w, long ticks)
-        {
-            w.Write(ticks);
-            w.Write(1.0);
-            w.Write(1.0);
-        }
-
-        (string Case, byte[] State, string Message)[] cases = [
-            ("negative count", Edit(static w => w.Write(-1)), "*count -1 is out of range*"),
-            ("count over capacity, complete payload", Edit(w => {
-                w.Write(capacity + 1);
-                for (int i = 0; i <= capacity; i++)
-                {
-                    Entry(w, DateTime.UnixEpoch.Ticks + i);
-                }
-            }), "*count*out of range*"),
-            ("ticks below range", Edit(w => {
-                w.Write(1);
-                Entry(w, -1L);
-            }), "*timestamp is out of range*"),
-            ("ticks above range", Edit(w => {
-                w.Write(1);
-                Entry(w, long.MaxValue);
-            }), "*timestamp is out of range*"),
-        ];
-
-        foreach ((string label, byte[] state, string message) in cases)
-        {
-            Action restore = () => rsi.RestoreSnapshot((snapshot with { State = state }).Write());
-            restore.Should().ThrowExactly<InvalidDataException>(label).WithMessage(message, label);
-        }
-    }
-
-    [TestMethod]
     public void Capture_AfterPrune_CarriesTheBoundary()
     {
-        (_, RsiHub rsi) = Chain(Bars.Take(200), maxCacheSize: 150);
-        HubSnapshot snapshot = rsi.CaptureSnapshot().Open();
+        (BarHub barHub, _) = Chain(Bars.Take(200), maxCacheSize: 150);
+        ChainSnapshot snapshot = barHub.CaptureSnapshot().Open();
+        NodeRecord record = snapshot.RecordFor(RsiLineage);
 
-        snapshot.ProviderPrunedCount.Should().Be(50);
-        snapshot.PrunedInputs.Should().NotBeEmpty();
-        snapshot.PrunedResults.Should().NotBeEmpty();
+        snapshot.PrunedThrough.Should().Be(Bars[49].Timestamp);
+        record.PrunedCount.Should().Be(50);
+        record.HasPrunedThrough.Should().BeTrue();
+        record.PrunedInputs.Should().NotBeEmpty();
+        record.PrunedResults.Should().NotBeEmpty();
+        record.Leading.Should().BeEmpty("RSI has one result per bar");
 
-        (_, RsiHub unpruned) = Chain(Bars.Take(100));
-        HubSnapshot unprunedSnapshot = unpruned.CaptureSnapshot().Open();
+        (BarHub unpruned, _) = Chain(Bars.Take(100));
+        NodeRecord unprunedRecord = unpruned.CaptureSnapshot().Open().RecordFor(RsiLineage);
 
-        unprunedSnapshot.ProviderPrunedCount.Should().Be(0);
-        unprunedSnapshot.PrunedInputs.Should().BeEmpty();
-        unprunedSnapshot.PrunedResults.Should().BeEmpty();
+        unprunedRecord.PrunedCount.Should().Be(0);
+        unprunedRecord.HasPrunedThrough.Should().BeFalse();
+        unprunedRecord.PrunedInputs.Should().BeEmpty();
+        unprunedRecord.PrunedResults.Should().BeEmpty();
     }
 
     [TestMethod]
-    public void Restore_BadPruneBoundary_ThrowsAndLeavesTheHubUntouched()
+    public void Restore_BadRecord_ThrowsAndLeavesTheChainUntouched()
     {
         List<Bar> bars = [.. Bars.Take(200)];
-        (BarHub source, RsiHub sourceRsi) = Chain(bars, maxCacheSize: 150);
-        HubSnapshot snapshot = sourceRsi.CaptureSnapshot().Open();
+        (BarHub source, _) = Chain(bars, maxCacheSize: 150);
+        ChainSnapshot snapshot = source.CaptureSnapshot().Open();
+        NodeRecord record = snapshot.RecordFor(RsiLineage);
 
         // a wider hub keeps more pruned items than RSI(14) holds
-        (_, RsiHub wider) = Chain(bars, lookback: 40, maxCacheSize: 150);
-        HubSnapshot widerSnapshot = wider.CaptureSnapshot().Open();
+        (BarHub wider, _) = Chain(bars, lookback: 40, maxCacheSize: 150);
+        NodeRecord widerRecord = wider.CaptureSnapshot().Open().RecordFor("BARS/RSI(40)");
 
-        // pruned items from a hub that pruned further sit inside this hub's caches
-        (_, RsiHub later) = Chain(Bars.Take(260), maxCacheSize: 150);
-        HubSnapshot laterSnapshot = later.CaptureSnapshot().Open();
+        // pruned items from a chain that pruned further reach into the restored bars
+        (BarHub later, _) = Chain(Bars.Take(260), maxCacheSize: 150);
+        NodeRecord laterRecord = later.CaptureSnapshot().Open().RecordFor(RsiLineage);
 
-        byte[] reversed = Utf8(ReverseJsonArray(snapshot.PrunedResults));
+        byte[] reversed = Utf8(ReverseJsonArray(record.PrunedResults));
 
-        (string Case, HubSnapshot Bad, string Message)[] cases = [
-            ("more inputs than kept", snapshot with { PrunedInputs = widerSnapshot.PrunedInputs }, "*keeps at most*"),
-            ("more results than kept", snapshot with { PrunedResults = widerSnapshot.PrunedResults }, "*keeps at most*"),
-            ("more inputs than pruned", snapshot with { ProviderPrunedCount = 1 }, "*keeps at most*"),
-            ("results out of order", snapshot with { PrunedResults = reversed }, "*ascending*"),
-            ("inputs inside the provider cache", snapshot with { PrunedInputs = laterSnapshot.PrunedInputs }, "*precede*"),
-            ("results inside the cache", snapshot with { PrunedResults = laterSnapshot.PrunedResults }, "*precede*"),
+        (string Case, byte[] Bad, string Message)[] cases = [
+            ("other version", (record with { Version = 2 }).Write(), "*version 2*"),
+            ("truncated", record.Write()[..^1], "*shorter*"),
+            ("longer", [.. record.Write(), 0], "*longer*"),
+            ("empty", [], "*empty*"),
+            ("negative pruned count", (record with { PrunedCount = -1 }).Write(), "*negative*"),
+            ("more inputs than kept", (record with { PrunedInputs = widerRecord.PrunedInputs }).Write(), "*keeps at most*"),
+            ("more results than kept", (record with { PrunedResults = widerRecord.PrunedResults }).Write(), "*keeps at most*"),
+            ("more inputs than pruned", (record with { PrunedCount = 1 }).Write(), "*keeps at most*"),
+            ("results out of order", (record with { PrunedResults = reversed }).Write(), "*ascending*"),
+            ("inputs inside the restored bars", (record with { PrunedInputs = laterRecord.PrunedInputs }).Write(), "*precede*"),
+            ("results inside the restored bars", (record with { PrunedResults = laterRecord.PrunedResults }).Write(), "*precede*"),
         ];
 
-        foreach ((string label, HubSnapshot bad, string message) in cases)
+        foreach ((string label, byte[] bad, string message) in cases)
         {
-            BarHub barHub = new(150);
-            RsiHub rsi = barHub.ToRsiHub(Lookback);
-            barHub.RestoreSnapshot(source.CaptureSnapshot());
+            (BarHub barHub, RsiHub rsi) = Chain(bars.Take(60), maxCacheSize: 150);
+            byte[] before = barHub.CaptureSnapshot();
 
-            Action restore = () => rsi.RestoreSnapshot(bad.Write());
+            Action restore = () => barHub.RestoreSnapshot(snapshot.WithRecord(RsiLineage, bad));
 
             restore.Should().ThrowExactly<InvalidDataException>(label).WithMessage(message, label);
-            rsi.Cache.Should().BeEmpty(label);
+            barHub.CaptureSnapshot().Should().Equal(before, label);
+            rsi.Cache.Should().HaveCount(60, label);
         }
 
         static string ReverseJsonArray(byte[] json)
@@ -664,23 +646,28 @@ public class StateSnapshot : TestBase
     }
 
     [TestMethod]
-    public void Envelope_NegativeProviderPrunedCount_Throws()
+    public void Capture_RsiRecord_FollowsTheDocumentedLayout()
     {
-        (_, RsiHub rsi) = Chain(Bars.Take(60));
-        HubSnapshot snapshot = rsi.CaptureSnapshot().Open() with { ProviderPrunedCount = -1 };
+        // version, pruned count, pruned boundary, three blocks, then the boundary averages
+        (BarHub barHub, _) = Chain(Bars.Take(200), maxCacheSize: 150);
+        byte[] record = barHub.CaptureSnapshot().Open().Records.Single().Bytes;
 
-        Action read = () => HubSnapshot.Read(snapshot.Write());
+        using MemoryStream stream = new(record);
+        using BinaryReader r = new(stream);
 
-        read.Should().ThrowExactly<InvalidDataException>().WithMessage("*negative*");
-    }
+        r.ReadByte().Should().Be(1);
+        r.ReadInt64().Should().Be(50);
+        r.ReadBoolean().Should().BeTrue();
+        SnapshotCodec.FromStored(r.ReadInt64()).Should().Be(Bars[49].Timestamp);
+        SnapshotJson<Bar>.Read(r.ReadBytes(r.ReadInt32())).Should().Equal(Bars.Skip(50 - Lookback).Take(Lookback));
+        SnapshotJson<RsiResult>.Read(r.ReadBytes(r.ReadInt32())).Should().NotBeEmpty();
+        r.ReadInt32().Should().Be(0);
 
-    [TestMethod]
-    public void Capture_RootHub_IsIdentifiedAsBars()
-    {
-        BarHub barHub = new();
-        barHub.Add(Bars.Take(10).ToList());
-
-        barHub.CaptureSnapshot().Open().Lineage.Should().Be("BARS");
+        double gain = r.ReadDouble();
+        double loss = r.ReadDouble();
+        stream.Position.Should().Be(stream.Length);
+        double.IsFinite(gain).Should().BeTrue();
+        double.IsFinite(loss).Should().BeTrue();
     }
 
     [TestMethod]
@@ -703,9 +690,9 @@ public class StateSnapshot : TestBase
     {
         // a local time is kept as its ticks, never converted through the current time zone
         DateTime prunedThrough = new(2024, 10, 27, 2, 30, 0, DateTimeKind.Local);
-        HubSnapshot snapshot = new(HubSnapshot.CurrentFormatVersion, "BARS", "Bar{}", prunedThrough, Utf8("[]"), [1], 0, [], []);
+        ChainSnapshot snapshot = new(ChainSnapshot.CurrentFormatVersion, "BARS", "Bar{}", prunedThrough, Utf8("[]"), []);
 
-        DateTime restored = HubSnapshot.Read(snapshot.Write()).PrunedThrough.Value;
+        DateTime restored = ChainSnapshot.Read(snapshot.Write()).PrunedThrough.Value;
 
         restored.Ticks.Should().Be(prunedThrough.Ticks);
         restored.Kind.Should().Be(DateTimeKind.Local);
@@ -722,52 +709,6 @@ public class StateSnapshot : TestBase
     }
 
     [TestMethod]
-    public void Restore_EmptyState_Throws()
-    {
-        (_, RsiHub rsi) = Chain(Bars.Take(60));
-        HubSnapshot snapshot = rsi.CaptureSnapshot().Open();
-
-        Action restore = () => rsi.RestoreSnapshot((snapshot with { State = [] }).Write());
-
-        restore.Should().ThrowExactly<InvalidDataException>().WithMessage("*empty*");
-    }
-
-    [TestMethod]
-    public void Restore_RootHubWithOtherStateVersion_Throws()
-    {
-        BarHub source = new();
-        source.Add(Bars.Take(10).ToList());
-        HubSnapshot snapshot = source.CaptureSnapshot().Open();
-        byte[] state = [.. snapshot.State];
-        state[0] = 9;
-
-        BarHub target = new();
-
-        Action restore = () => target.RestoreSnapshot((snapshot with { State = state }).Write());
-
-        restore.Should().ThrowExactly<InvalidDataException>().WithMessage("*State version 9*");
-        target.Cache.Should().BeEmpty();
-    }
-
-    [TestMethod]
-    public void Restore_AfterProviderRestore_UnsupportedSubscriberNeedsRebuild()
-    {
-        IReadOnlyList<Bar> bars = Bars.Take(100).ToList();
-        (BarHub source, _) = Chain(bars.Take(60));
-
-        BarHub barHub = new();
-        WmaHub wma = barHub.ToWmaHub(10);
-        barHub.RestoreSnapshot(source.CaptureSnapshot());
-
-        // the subscriber was not told; it rebuilds from the restored provider
-        wma.Cache.Should().BeEmpty();
-        wma.Rebuild();
-        barHub.Add(bars.Skip(60).ToList());
-
-        wma.Results.IsExactly(bars.ToWma(10));
-    }
-
-    [TestMethod]
     public void Restore_ThenRebuild_StillMatchesSeries()
     {
         IReadOnlyList<Bar> bars = Bars.Take(200).ToList();
@@ -780,125 +721,35 @@ public class StateSnapshot : TestBase
     }
 
     [TestMethod]
-    public void Capture_RsiState_IsVersionThree_AndOlderShapeIsRejected()
+    public void Capture_RootHub_IsIdentifiedAsBars()
     {
-        (_, RsiHub rsi) = Chain(Bars.Take(60));
-        HubSnapshot snapshot = rsi.CaptureSnapshot().Open();
-
-        snapshot.State[0].Should().Be(3);
-
-        // version 2 held the two averages and the ring, without the prune boundary averages
-        byte[] v2 = [2, .. BitConverter.GetBytes(1.0), .. BitConverter.GetBytes(1.0), .. BitConverter.GetBytes(0)];
-
-        Action restore = () => rsi.RestoreSnapshot((snapshot with { State = v2 }).Write());
-
-        restore.Should().ThrowExactly<InvalidDataException>().WithMessage("*State version 2*");
-    }
-
-    [TestMethod]
-    public void Restore_GoldenVersionThreeState_DecodesEachField()
-    {
-        // distinct values in every field, so a reordered layout reads different averages
-        List<Bar> bars = [.. Bars.Take(61)];
-        (BarHub source, RsiHub sourceRsi) = Chain(bars.Take(60));
-        HubSnapshot snapshot = sourceRsi.CaptureSnapshot().Open();
-
-        const double avgGain = 2.0, avgLoss = 0.5, ringGain = 3.0, ringLoss = 0.25, boundaryGain = 4.0, boundaryLoss = 0.125;
-        using MemoryStream stream = new();
-        using (BinaryWriter w = new(stream))
-        {
-            w.Write((byte)3);
-            w.Write(avgGain);
-            w.Write(avgLoss);
-            w.Write(1);
-            w.Write(bars[59].Timestamp.Ticks);
-            w.Write(ringGain);
-            w.Write(ringLoss);
-            w.Write(boundaryGain);
-            w.Write(boundaryLoss);
-        }
-
-        byte[] golden = stream.ToArray();
-
         BarHub barHub = new();
-        RsiHub rsi = barHub.ToRsiHub(Lookback);
-        barHub.RestoreSnapshot(source.CaptureSnapshot());
-        rsi.RestoreSnapshot((snapshot with { State = golden }).Write());
+        barHub.Add(Bars.Take(10).ToList());
 
-        StateOf(rsi).Should().Equal(golden);
-
-        // the next bar continues from the top-level averages
-        barHub.Add(bars[60]);
-        rsi.Results[^1].Rsi.Should().Be(NextRsi(avgGain, avgLoss, bars[59], bars[60]));
-
-        // correcting it rolls back to the ring entry
-        Bar revised = Revise(bars[60]);
-        barHub.Add(revised);
-        rsi.Results[^1].Rsi.Should().Be(NextRsi(ringGain, ringLoss, bars[59], revised));
-
-        static double NextRsi(double gain, double loss, Bar prior, Bar bar)
-        {
-            double change = (double)bar.Close - (double)prior.Close;
-            double g = ((gain * (Lookback - 1)) + Math.Max(change, 0)) / Lookback;
-            double l = ((loss * (Lookback - 1)) + Math.Max(-change, 0)) / Lookback;
-            return 100 - (100 / (1 + (g / l)));
-        }
+        barHub.CaptureSnapshot().Open().RootLineage.Should().Be("BARS");
     }
 
     [TestMethod]
-    public void Restore_IntoUsedHub_ReplacesRingEntriesNotJustOverwritesThem()
+    public void Restore_ChainedBarHub_ResumesBitExact()
     {
-        // a short snapshot ring leaves slots a restore must not inherit from the used hub
-        List<Bar> bars = [.. Bars.Take(60)];
-        (_, RsiHub source) = Chain(bars.Take(20));
-        byte[] sourceSnapshot = source.CaptureSnapshot();
+        IReadOnlyList<Bar> bars = Bars.Take(200).ToList();
 
-        // same timestamps, different prices, and more bars than the ring holds
-        (BarHub used, RsiHub usedRsi) = Chain(bars.Take(50).Select(static b => new Bar(
-            b.Timestamp, b.Open, b.High, b.Low, b.Close * b.Close / 100m, b.Volume)));
-        byte[] sourceBars = Chain(bars.Take(20)).Bars.CaptureSnapshot();
+        BarHub sourceRoot = new();
+        BarHub sourceChained = new(sourceRoot);
+        sourceChained.ToEmaHub(20);
+        sourceRoot.Add(bars.Take(Split).ToList());
 
-        used.RestoreSnapshot(sourceBars);
-        usedRsi.RestoreSnapshot(sourceSnapshot);
+        sourceChained.SnapshotLineage.Should().Be("BARS/BARS");
 
-        StateOf(usedRsi).Should().Equal(sourceSnapshot.Open().State);
-    }
-
-    [TestMethod]
-    public void Restore_NeverPrunedSnapshot_DoesNotReopenAPrunedSpan()
-    {
-        List<Bar> bars = [.. Bars.Take(260)];
-        BarHub pruned = new(150);
-        pruned.Add(bars);
-
-        BarHub fresh = new(150);
-        fresh.Add(bars.Skip(200).Take(20).ToList());
-        byte[] neverPruned = fresh.CaptureSnapshot();
-        neverPruned.Open().PrunedThrough.Should().BeNull();
-
-        pruned.RestoreSnapshot(neverPruned);
-
-        List<BarRejectionReason> reasons = [];
-        pruned.BarRejected += (_, e) => reasons.Add(e.Reason);
-        pruned.Add(bars[10]);
-
-        reasons.Should().Equal(BarRejectionReason.PrunedHistory);
-    }
-
-    [TestMethod]
-    public void Capture_ChainedBarHub_IsBoundToItsProvider()
-    {
         BarHub root = new();
         BarHub chained = new(root);
-        root.Add(Bars.Take(10).ToList());
+        EmaHub ema = chained.ToEmaHub(20);
+        root.RestoreSnapshot(sourceRoot.CaptureSnapshot());
 
-        chained.Name.Should().Be("BARS");
-        byte[] snapshot = chained.CaptureSnapshot();
-        snapshot.Open().Lineage.Should().Be("BARS/BARS");
+        root.Add(bars.Skip(Split).ToList());
 
-        // a root hub is not chained after anything, so it refuses the chained hub's snapshot
-        Action restore = () => new BarHub().RestoreSnapshot(snapshot);
-        restore.Should().ThrowExactly<InvalidDataException>().WithMessage("*for BARS/BARS, not BARS*");
+        chained.Results.Should().Equal(bars);
+        ema.Results.IsExactly(bars.ToEma(20));
     }
 
     [TestMethod]
@@ -917,81 +768,164 @@ public class StateSnapshot : TestBase
     }
 
     [TestMethod]
-    public void Capture_HubChainedAfterAnUnsupportedHub_IsNotSupported()
-    {
-        // T3's display name rounds its volume factor, so T3(5, 0.70) and T3(5, 0.74) share it;
-        // binding the EMA's snapshot to that name would restore it after the wrong T3
-        BarHub barHub = new();
-        EmaHub ema = barHub.ToT3Hub(5, 0.74).ToEmaHub(5);
-        barHub.Add(Bars.Take(60).ToList());
-
-        ema.SupportsSnapshots.Should().BeFalse();
-
-        Action capture = () => ema.CaptureSnapshot();
-        Action restore = () => ema.RestoreSnapshot([0]);
-
-        capture.Should().ThrowExactly<NotSupportedException>().WithMessage("*EMA(5)*chained after*");
-        restore.Should().ThrowExactly<NotSupportedException>().WithMessage("*EMA(5)*chained after*");
-    }
-
-    [TestMethod]
     public void SupportsSnapshots_BarHubSubclass_IsFalse()
     {
         // a subclass may keep state of its own, which a restore would silently drop
         StatefulBarHub subclass = new();
 
         subclass.SupportsSnapshots.Should().BeFalse();
-        subclass.ToEmaHub(5).SupportsSnapshots.Should().BeFalse();
-    }
-
-    [TestMethod]
-    public void Restore_ChainedBarHub_ResumesBitExact()
-    {
-        IReadOnlyList<Bar> bars = Bars.Take(200).ToList();
-
-        BarHub sourceRoot = new();
-        BarHub sourceChained = new(sourceRoot);
-        EmaHub sourceEma = sourceChained.ToEmaHub(20);
-        sourceRoot.Add(bars.Take(Split).ToList());
 
         BarHub root = new();
-        BarHub chained = new(root);
-        EmaHub ema = chained.ToEmaHub(20);
-        root.RestoreSnapshot(sourceRoot.CaptureSnapshot());
-        chained.RestoreSnapshot(sourceChained.CaptureSnapshot());
-        ema.RestoreSnapshot(sourceEma.CaptureSnapshot());
+        _ = new StatefulBarHub(root);
 
-        root.Add(bars.Skip(Split).ToList());
-
-        chained.Results.Should().Equal(bars);
-        ema.Results.IsExactly(bars.ToEma(20));
+        root.SupportsSnapshots.Should().BeFalse();
     }
 
     [TestMethod]
-    public void Restore_ChainedDerivedHubWithOtherStateVersion_Throws()
+    [DataRow(false)]
+    [DataRow(true)]
+    public void Restore_DeepChains_MatchAnUninterruptedChainThroughCorrections(bool pruned)
     {
-        BarHub barHub = new();
-        EmaHub ema = barHub.ToEmaHub(20);
-        barHub.Add(Bars.Take(60).ToList());
-        EmaResult[] before = [.. ema.Cache];
+        // several branches and depths off one bar hub, restored from real bytes, then corrected
+        // at the cache head, in the middle and at the newest bar
+        List<Bar> bars = [.. Bars.Take(400)];
+        const int split = 300;
+        int? maxCacheSize = pruned ? 150 : null;
 
-        HubSnapshot snapshot = ema.CaptureSnapshot().Open();
-        snapshot.State.Should().Equal(SnapshotCodec.DerivedStateVersion);
+        (BarHub uninterruptedBars, StreamHub<IReusable, EmaResult>[] uninterrupted) = Build();
+        uninterruptedBars.Add(bars.Take(split).ToList());
+        (BarHub restoredBars, StreamHub<IReusable, EmaResult>[] restored) = Build();
+        restoredBars.RestoreSnapshot(uninterruptedBars.CaptureSnapshot());
 
-        Action restore = () => ema.RestoreSnapshot((snapshot with { State = [9] }).Write());
+        AssertSame("after restore");
 
-        restore.Should().ThrowExactly<InvalidDataException>().WithMessage("*State version 9*");
-        ema.Cache.Should().Equal(before);
+        int head = uninterruptedBars.Cache.Count;
+        foreach ((string label, int index) in new[] { ("head", 0), ("middle", head / 2), ("newest", head - 1) })
+        {
+            Bar revised = Revise((Bar)restoredBars.Results[index], 2m);
+            uninterruptedBars.Add(revised);
+            restoredBars.Add(revised);
+            AssertSame(label);
+        }
+
+        uninterruptedBars.Add(bars.Skip(split).ToList());
+        restoredBars.Add(bars.Skip(split).ToList());
+
+        AssertSame("after more bars");
+        restoredBars.CaptureSnapshot().Should().Equal(uninterruptedBars.CaptureSnapshot());
+
+        (BarHub, StreamHub<IReusable, EmaResult>[]) Build()
+        {
+            BarHub barHub = new(maxCacheSize);
+            RsiHub rsi = barHub.ToRsiHub(Lookback);
+            barHub.ToParabolicSarHub();
+            barHub.ToKvoHub(34, 55, 13);
+            barHub.ToSuperTrendHub(10);
+            return (barHub, [
+                rsi.ToEmaHub(10),
+                rsi.ToSmaHub(5).ToEmaHub(5),
+                barHub.ToEmaHub(20).ToEmaHub(20),
+                barHub.ToAdxHub(Lookback).ToEmaHub(8)]);
+        }
+
+        void AssertSame(string because)
+        {
+            for (int i = 0; i < restored.Length; i++)
+            {
+                restored[i].Results.IsExactly(uninterrupted[i].Results, $"{because}, leaf {i}");
+            }
+        }
+    }
+
+    [TestMethod]
+    public void EveryHubWithAnIdentity_ThatAdvancesItsBoundary_WritesBoundaryState()
+    {
+        // state the boundary advances would be lost on restore unless the record carries it
+        const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
+        Type[] hubs = [.. typeof(BarHub).Assembly.GetTypes()
+            .Where(static t => !t.IsAbstract && IsStreamHub(t)
+                && Declares(t, "get_SnapshotIdentity") && Declares(t, "AdvanceBoundary"))];
+
+        hubs.Should().NotBeEmpty();
+
+        foreach (Type hub in hubs)
+        {
+            Declares(hub, "WriteBoundaryState").Should().BeTrue(hub.Name);
+            Declares(hub, "ReadBoundaryState").Should().BeTrue(hub.Name);
+        }
+
+        static bool Declares(Type type, string method)
+        {
+            for (Type t = type; t is not null && !(t.IsGenericType && t.GetGenericTypeDefinition() == typeof(StreamHub<,>)); t = t.BaseType)
+            {
+                if (t.GetMethods(flags).Any(m => m.Name == method))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        static bool IsStreamHub(Type type)
+        {
+            for (Type t = type.BaseType; t is not null; t = t.BaseType)
+            {
+                if (t.IsGenericType && t.GetGenericTypeDefinition() == typeof(StreamHub<,>))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
     }
 
     private sealed class StatefulBarHub : BarHub
     {
+        public StatefulBarHub()
+        {
+        }
+
+        public StatefulBarHub(IBarProvider<IBar> provider) : base(provider)
+        {
+        }
+
         public int Seen { get; private set; }
 
         public override void OnAdd(IBar item, bool notify, int? indexHint)
         {
             Seen++;
             base.OnAdd(item, notify, indexHint);
+        }
+    }
+
+    private sealed class CountingObserver : IStreamObserver<IBar>
+    {
+        public int Count { get; private set; }
+
+        public bool IsSubscribed => true;
+
+        public void Unsubscribe()
+        {
+        }
+
+        public void OnAdd(IBar item, bool notify, int? indexHint) => Count++;
+
+        public void OnRebuild(DateTime fromTimestamp)
+        {
+        }
+
+        public void OnPrune(DateTime toTimestamp)
+        {
+        }
+
+        public void OnError(Exception exception)
+        {
+        }
+
+        public void OnCompleted()
+        {
         }
     }
 

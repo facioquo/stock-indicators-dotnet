@@ -6,8 +6,6 @@ namespace FacioQuo.Stock.Indicators;
 public class AdxHub
     : ChainHub<IBar, AdxResult>, IAdx
 {
-    private const byte SnapshotStateVersion = 3;
-
     private readonly AdxState _state;
 
     // state after the provider items pruned so far; a rollback replays from it
@@ -97,41 +95,19 @@ public class AdxHub
     }
 
     /// <inheritdoc/>
-    private protected override SnapshotStateKind SnapshotState => SnapshotStateKind.Encoded;
-
-    /// <inheritdoc/>
     private protected override string SnapshotIdentity
         => string.Create(CultureInfo.InvariantCulture, $"ADX({LookbackPeriods})");
 
+    // the state at the prune boundary, which the rebuild after a restore replays from
     /// <inheritdoc/>
-    private protected override byte[] CaptureSnapshotState()
-        => SnapshotCodec.Write(SnapshotStateVersion, w => {
-            WriteState(w, _state.Capture());
-
-            // the rollback ring travels with the state, so corrections right after
-            // a restore take the same path they would have without one
-            SnapshotCodec.WriteRing(w, _rollback, WriteState);
-
-            // the state at the prune boundary, which a rollback to the cache head replays from
-            WriteState(w, _boundary.Capture());
-        });
+    private protected override void WriteBoundaryState(BinaryWriter writer)
+        => WriteState(writer, _boundary.Capture());
 
     /// <inheritdoc/>
-    private protected override void RestoreSnapshotState(ReadOnlySpan<byte> state)
+    private protected override Action ReadBoundaryState(BinaryReader reader)
     {
-        AdxState.Snapshot current = default;
-        AdxState.Snapshot boundary = default;
-        List<(DateTime Timestamp, AdxState.Snapshot State)> ring = [];
-
-        SnapshotCodec.Read(state, SnapshotStateVersion, r => {
-            current = ReadState(r);
-            ring = SnapshotCodec.ReadRing(r, _rollback.Capacity, ReadState);
-            boundary = ReadState(r);
-        });
-
-        _state.Restore(current);
-        _boundary.Restore(boundary);
-        SnapshotCodec.LoadRing(_rollback, ring);
+        AdxState.Snapshot boundary = ReadState(reader);
+        return () => _boundary.Restore(boundary);
     }
 
     private static void WriteState(BinaryWriter w, AdxState.Snapshot s)
