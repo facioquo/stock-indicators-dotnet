@@ -85,30 +85,29 @@ if (!barsMatch)
 
 Console.WriteLine($"json/Bar {barsJson.Length} {(barsMatch ? "ok" : "MISMATCH")}");
 
-// Snapshots write results through generated metadata, so the trimmed binary resumes a chain the same way:
-// bars and SMA derive their state on restore, RSI encodes its own
-BarHub capturedBars = new();
-SmaHub capturedSma = capturedBars.ToSmaHub(20);
-RsiHub capturedRsi = capturedBars.ToRsiHub(14);
+// Snapshots write bars and boundaries through generated metadata, so the trimmed binary resumes a chain the same way:
+// one snapshot from the bar hub holds the whole chain, which rebuilds on restore
+BarHub capturedBars = new(150);
+capturedBars.ToSmaHub(20);
+capturedBars.ToRsiHub(14);
 capturedBars.Add(bars.Take(300).ToList());
-byte[][] snapshots = [capturedBars.CaptureSnapshot(), capturedSma.CaptureSnapshot(), capturedRsi.CaptureSnapshot()];
+byte[] snapshot = capturedBars.CaptureSnapshot();
 
-BarHub resumedBars = new();
+BarHub resumedBars = new(150);
 SmaHub resumedSma = resumedBars.ToSmaHub(20);
 RsiHub resumedRsi = resumedBars.ToRsiHub(14);
-resumedBars.RestoreSnapshot(snapshots[0]);
-resumedSma.RestoreSnapshot(snapshots[1]);
-resumedRsi.RestoreSnapshot(snapshots[2]);
+resumedBars.RestoreSnapshot(snapshot);
 resumedBars.Add(bars.Skip(300).ToList());
 
-bool resumed = resumedSma.Results.SequenceEqual(bars.ToSma(20)) && resumedRsi.Results.SequenceEqual(bars.ToRsi(14));
+bool resumed = resumedSma.Results.SequenceEqual(bars.ToSma(20).TakeLast(150))
+    && resumedRsi.Results.SequenceEqual(bars.ToRsi(14).TakeLast(150));
 
 if (!resumed)
 {
     failures++;
 }
 
-Console.WriteLine($"snapshot {string.Join(' ', snapshots.Select(static s => s.Length))} {(resumed ? "ok" : "MISMATCH")}");
+Console.WriteLine($"snapshot {snapshot.Length} {(resumed ? "ok" : "MISMATCH")}");
 
 return failures;
 

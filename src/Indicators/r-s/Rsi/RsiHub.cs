@@ -18,8 +18,6 @@ public class RsiHub
     private double _boundaryGain = double.NaN;
     private double _boundaryLoss = double.NaN;
 
-    private const byte SnapshotStateVersion = 3;
-
     // recent state snapshots for O(1) near-tail rollback
     private readonly RollbackRing<(double AvgGain, double AvgLoss)> _rollback = new();
 
@@ -116,52 +114,27 @@ public class RsiHub
     }
 
     /// <inheritdoc/>
-    private protected override SnapshotStateKind SnapshotState => SnapshotStateKind.Encoded;
-
-    /// <inheritdoc/>
     private protected override string SnapshotIdentity
         => string.Create(CultureInfo.InvariantCulture, $"RSI({LookbackPeriods})");
 
+    // the averages at the prune boundary, which the rebuild after a restore replays from
     /// <inheritdoc/>
-    private protected override byte[] CaptureSnapshotState()
-        => SnapshotCodec.Write(SnapshotStateVersion, w => {
-            w.Write(_avgGain);
-            w.Write(_avgLoss);
-
-            // the rollback ring travels with the state, so corrections right after
-            // a restore take the same path they would have without one
-            SnapshotCodec.WriteRing(w, _rollback, static (rw, s) => {
-                rw.Write(s.AvgGain);
-                rw.Write(s.AvgLoss);
-            });
-
-            // the averages at the prune boundary, which a rollback to the cache head replays from
-            w.Write(_boundaryGain);
-            w.Write(_boundaryLoss);
-        });
-
-    /// <inheritdoc/>
-    private protected override void RestoreSnapshotState(ReadOnlySpan<byte> state)
+    private protected override void WriteBoundaryState(BinaryWriter writer)
     {
-        double avgGain = 0;
-        double avgLoss = 0;
-        double boundaryGain = 0;
-        double boundaryLoss = 0;
-        List<(DateTime Timestamp, (double AvgGain, double AvgLoss) State)> ring = [];
+        writer.Write(_boundaryGain);
+        writer.Write(_boundaryLoss);
+    }
 
-        SnapshotCodec.Read(state, SnapshotStateVersion, r => {
-            avgGain = r.ReadDouble();
-            avgLoss = r.ReadDouble();
-            ring = SnapshotCodec.ReadRing(r, _rollback.Capacity, static rr => (rr.ReadDouble(), rr.ReadDouble()));
-            boundaryGain = r.ReadDouble();
-            boundaryLoss = r.ReadDouble();
-        });
+    /// <inheritdoc/>
+    private protected override Action ReadBoundaryState(BinaryReader reader)
+    {
+        double boundaryGain = reader.ReadDouble();
+        double boundaryLoss = reader.ReadDouble();
 
-        _avgGain = avgGain;
-        _avgLoss = avgLoss;
-        _boundaryGain = boundaryGain;
-        _boundaryLoss = boundaryLoss;
-        SnapshotCodec.LoadRing(_rollback, ring);
+        return () => {
+            _boundaryGain = boundaryGain;
+            _boundaryLoss = boundaryLoss;
+        };
     }
 
     /// <summary>

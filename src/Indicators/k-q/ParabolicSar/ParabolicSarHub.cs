@@ -6,8 +6,6 @@ namespace FacioQuo.Stock.Indicators;
 public class ParabolicSarHub
     : ChainHub<IBar, ParabolicSarResult>, IParabolicSar
 {
-    private const byte SnapshotStateVersion = 2;
-
     private readonly ParabolicSarState _state;
 
     // state after the provider items pruned so far; a rollback replays from it
@@ -123,58 +121,32 @@ public class ParabolicSarHub
     }
 
     /// <inheritdoc/>
-    private protected override SnapshotStateKind SnapshotState => SnapshotStateKind.Encoded;
-
-    /// <inheritdoc/>
     private protected override string SnapshotIdentity
         => string.Create(CultureInfo.InvariantCulture, $"PSAR({AccelerationStep},{MaxAccelerationFactor},{InitialFactor})");
 
+    // the state and prior bars at the prune boundary, which the rebuild after a restore replays from
     /// <inheritdoc/>
-    private protected override byte[] CaptureSnapshotState()
-        => SnapshotCodec.Write(SnapshotStateVersion, w => {
-            WriteState(w, _state.Capture());
-            WritePriorBars(w, _state.PriorBars);
-
-            // the rollback ring travels with the state, so corrections right after
-            // a restore take the same path they would have without one
-            SnapshotCodec.WriteRing(w, _rollback, WriteState);
-
-            // the state at the prune boundary, which a rollback to the cache head replays from
-            WriteState(w, _boundary.Capture());
-            WritePriorBars(w, _boundary.PriorBars);
-        });
-
-    /// <inheritdoc/>
-    private protected override void RestoreSnapshotState(ReadOnlySpan<byte> state)
+    private protected override void WriteBoundaryState(BinaryWriter writer)
     {
-        ParabolicSarState.Snapshot current = default;
-        (double High, double Low)[] buffer = [];
-        List<(DateTime Timestamp, ParabolicSarState.Snapshot State)> ring = [];
-        ParabolicSarState.Snapshot boundary = default;
-        (double High, double Low)[] boundaryBuffer = [];
+        WriteState(writer, _boundary.Capture());
+        WritePriorBars(writer, _boundary.PriorBars);
+    }
 
-        SnapshotCodec.Read(state, SnapshotStateVersion, r => {
-            current = ReadState(r);
-            buffer = ReadPriorBars(r);
-            ring = SnapshotCodec.ReadRing(r, _rollback.Capacity, ReadState);
-            boundary = ReadState(r);
-            boundaryBuffer = ReadPriorBars(r);
-        });
+    /// <inheritdoc/>
+    private protected override Action ReadBoundaryState(BinaryReader reader)
+    {
+        ParabolicSarState.Snapshot boundary = ReadState(reader);
+        (double High, double Low)[] priorBars = ReadPriorBars(reader);
 
-        Load(_state, current, buffer);
-        Load(_boundary, boundary, boundaryBuffer);
-        SnapshotCodec.LoadRing(_rollback, ring);
-
-        static void Load(ParabolicSarState target, ParabolicSarState.Snapshot values, (double High, double Low)[] priorBars)
-        {
-            target.Reset();
-            target.Restore(values);
+        return () => {
+            _boundary.Reset();
+            _boundary.Restore(boundary);
 
             foreach ((double High, double Low) bar in priorBars)
             {
-                target.PriorBars.Enqueue(bar);
+                _boundary.PriorBars.Enqueue(bar);
             }
-        }
+        };
     }
 
     private static void WritePriorBars(BinaryWriter w, Queue<(double High, double Low)> priorBars)

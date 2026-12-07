@@ -19,7 +19,7 @@ namespace FacioQuo.Stock.Indicators;
 /// </para>
 /// </remarks>
 internal sealed class PairHub
-    : ChainHub<IReusable, PairedValue>
+    : ChainHub<IReusable, PairedValue>, ITwoSeriesLink
 {
     private readonly IChainProvider<IReusable> _other;
     private readonly OtherObserver _otherObserver;
@@ -204,7 +204,7 @@ internal sealed class PairHub
     /// Observes the other provider on behalf of a <see cref="PairHub"/>.
     /// </summary>
     /// <param name="hub">Hub that pairs the values.</param>
-    private sealed class OtherObserver(PairHub hub) : IStreamObserver<IReusable>
+    private sealed class OtherObserver(PairHub hub) : IStreamObserver<IReusable>, ITwoSeriesLink
     {
         /// <inheritdoc/>
         public bool IsSubscribed => hub._other.HasSubscriber(this);

@@ -105,16 +105,15 @@ Once the provider prunes, `ProviderCache[0]` is no longer the first bar the hub 
 
 ## State snapshots
 
-A hub supports `CaptureSnapshot()` and `RestoreSnapshot()` once it overrides `SnapshotState` and `SnapshotIdentity`; the contract is in `src/Common/AGENTS.md`. Its identity decides which snapshots it accepts, so get it complete:
+A chain snapshot holds the root's bars and each hub's prune boundary, and a restore rebuilds every hub from them; the contract is in `src/Common/AGENTS.md`. A hub joins once it overrides `SnapshotIdentity`, and its identity decides which record it takes, so get it complete:
 
 - the hub's kind and every constructor parameter, in the constructor's order;
 - formatted in the invariant culture, never through `Name`, which follows the current culture and can leave a parameter out;
-- an enum by its name, a `DateTime` as its ticks;
-- for a hub with a second provider (the `PairHub` family), that provider's lineage too.
+- an enum by its name, a `DateTime` as its ticks.
 
-The envelope carries the prune boundary the base keeps. A hub with its own boundary state, from `AdvanceBoundary` or kept step history, is `Encoded` and writes that state after its rollback ring (`RsiHub`, `ParabolicSarHub`).
+The record carries the prune boundary the base keeps. A hub with its own boundary state, from `AdvanceBoundary` or kept step history, also overrides `WriteBoundaryState` and `ReadBoundaryState` for that state alone (`RsiHub`, `ParabolicSarHub`). Its current state and rollback ring need nothing: the rebuild recreates them.
 
-Add the hub's class to `StateSnapshotCases` with one `Variants` factory for each constructor parameter; it fails when two variants share an identity. On each covered indicator page, add the stream bullet that the documentation skill gives.
+Add the hub's class to `StateSnapshotCases` with one `Variants` factory for each constructor parameter, and its `BoundaryMembers` in the order `WriteBoundaryState` writes them; it fails when two variants share an identity. On each covered indicator page, add the stream bullet that the documentation skill gives.
 
 ## Tests
 

@@ -10,16 +10,79 @@ namespace Observables;
 /// </summary>
 internal static class SnapshotBytes
 {
-    internal static HubSnapshot Open(this byte[] snapshot) => HubSnapshot.Read(snapshot);
+    internal static ChainSnapshot Open(this byte[] snapshot) => ChainSnapshot.Read(snapshot);
+
+    internal static NodeRecord RecordFor(this ChainSnapshot snapshot, string lineage)
+        => NodeRecord.Parse(snapshot.Records.Single(r => r.Lineage == lineage).Bytes);
+
+    internal static byte[] WithRecord(this ChainSnapshot snapshot, string lineage, byte[] record)
+        => (snapshot with {
+            Records = [.. snapshot.Records.Select(r => r.Lineage == lineage ? r with { Bytes = record } : r)]
+        }).Write();
 }
 
 /// <summary>
-/// Snapshot behaviour every snapshot-capable bar hub must keep. The snapshot contract itself
-/// is covered once, in <see cref="StateSnapshot"/>; this checks each hub's own state.
+/// One hub's record in a chain snapshot, as the library writes it: version, provider pruned count,
+/// pruned boundary flag and stored timestamp, the kept pruned inputs, kept pruned results and leading
+/// results as length-prefixed blocks, then the hub's own boundary state.
+/// </summary>
+internal sealed record NodeRecord(
+    byte Version,
+    long PrunedCount,
+    bool HasPrunedThrough,
+    long PrunedThrough,
+    byte[] PrunedInputs,
+    byte[] PrunedResults,
+    byte[] Leading,
+    byte[] State)
+{
+    internal static NodeRecord Parse(byte[] bytes)
+    {
+        using MemoryStream stream = new(bytes);
+        using BinaryReader r = new(stream);
+
+        byte version = r.ReadByte();
+        long prunedCount = r.ReadInt64();
+        bool hasPrunedThrough = r.ReadBoolean();
+        long prunedThrough = r.ReadInt64();
+        byte[] inputs = r.ReadBytes(r.ReadInt32());
+        byte[] results = r.ReadBytes(r.ReadInt32());
+        byte[] leading = r.ReadBytes(r.ReadInt32());
+        byte[] state = r.ReadBytes((int)(stream.Length - stream.Position));
+
+        return new(version, prunedCount, hasPrunedThrough, prunedThrough, inputs, results, leading, state);
+    }
+
+    internal byte[] Write()
+    {
+        using MemoryStream stream = new();
+        using (BinaryWriter w = new(stream))
+        {
+            w.Write(Version);
+            w.Write(PrunedCount);
+            w.Write(HasPrunedThrough);
+            w.Write(PrunedThrough);
+            w.Write(PrunedInputs.Length);
+            w.Write(PrunedInputs);
+            w.Write(PrunedResults.Length);
+            w.Write(PrunedResults);
+            w.Write(Leading.Length);
+            w.Write(Leading);
+            w.Write(State);
+        }
+
+        return stream.ToArray();
+    }
+}
+
+/// <summary>
+/// Snapshot behaviour every snapshot-capable hub must keep, each in a chain of its own under a bar hub.
+/// The snapshot contract itself is covered once, in <see cref="StateSnapshot"/>; this checks each hub's
+/// identity and its prune boundary.
 /// </summary>
 /// <remarks>
-/// The defaults describe a hub that derives its state on restore: its state is the version byte
-/// alone. A hub with its own encoding overrides <see cref="StateVersion"/> and <see cref="StateMembers"/>.
+/// The defaults describe a hub that keeps no state beyond its kept items. A hub that writes boundary
+/// state overrides <see cref="BoundaryMembers"/>.
 /// </remarks>
 /// <typeparam name="TIn">Hub input type.</typeparam>
 /// <typeparam name="TResult">Hub result type.</typeparam>
@@ -45,18 +108,18 @@ public abstract class StateSnapshotCases<TIn, TResult> : TestBase
     private protected abstract int[] WarmupSplits { get; }
 
     /// <summary>
-    /// Gets the hub's state version, the first byte of its encoded state.
+    /// Gets the hub's private boundary state members in their encoded order, which pins the byte layout.
     /// </summary>
-    private protected virtual byte StateVersion => 1;
+    private protected virtual string[] BoundaryMembers => [];
 
     /// <summary>
-    /// Gets the hub's private state members in their encoded order, which pins the byte layout.
+    /// Gets the member whose entry count the encoding writes right after the boundary members,
+    /// or <c>null</c> when the members end the encoding.
     /// </summary>
-    private protected virtual string[] StateMembers => [];
+    private protected virtual string CountMemberAfterState => null;
 
     /// <summary>
-    /// Gets a provider cache limit short enough that a replay from the pruned provider
-    /// reaches a different state than the restored rollback ring.
+    /// Gets a provider cache limit short enough that the bar hub prunes.
     /// </summary>
     private protected virtual int PrunedCacheSize => 150;
 
@@ -68,34 +131,39 @@ public abstract class StateSnapshotCases<TIn, TResult> : TestBase
         return (barHub, hub);
     }
 
-    private (BarHub Bars, StreamHub<TIn, TResult> Hub, HubSnapshot Snapshot) StartFromSnapshot(
+    private (BarHub Bars, StreamHub<TIn, TResult> Hub, byte[] Snapshot) StartFromSnapshot(
         IReadOnlyList<Bar> bars, int split = Split, int? maxCacheSize = null)
     {
-        (BarHub source, StreamHub<TIn, TResult> sourceHub) = Chain(bars.Take(split), maxCacheSize);
-        byte[] barSnapshot = source.CaptureSnapshot();
-        byte[] snapshot = sourceHub.CaptureSnapshot();
+        (BarHub source, _) = Chain(bars.Take(split), maxCacheSize);
+        byte[] snapshot = source.CaptureSnapshot();
 
         BarHub barHub = new(maxCacheSize);
         StreamHub<TIn, TResult> hub = Subscribe(barHub);
-        barHub.RestoreSnapshot(barSnapshot);
-        hub.RestoreSnapshot(snapshot);
+        barHub.RestoreSnapshot(snapshot);
 
-        return (barHub, hub, snapshot.Open());
+        return (barHub, hub, snapshot);
     }
 
-    private static byte[] StateOf(StreamHub<TIn, TResult> hub) => hub.CaptureSnapshot().Open().State;
+    private static NodeRecord RecordOf(BarHub barHub, StreamHub<TIn, TResult> hub)
+        => barHub.CaptureSnapshot().Open().RecordFor(hub.SnapshotLineage);
 
     private static Bar Revise(Bar bar, decimal by = 1m)
         => new(bar.Timestamp, bar.Open, bar.High + by, bar.Low, bar.Close + (by / 2), bar.Volume);
 
     [TestMethod]
-    public void SupportsSnapshots_IsTrue()
-        => Subscribe(new BarHub()).SupportsSnapshots.Should().BeTrue();
+    public void SupportsSnapshots_IsTrueOnTheRootOnly()
+    {
+        BarHub barHub = new();
+        StreamHub<TIn, TResult> hub = Subscribe(barHub);
+
+        barHub.SupportsSnapshots.Should().BeTrue();
+        hub.SupportsSnapshots.Should().BeFalse("a snapshot is taken from the chain's root");
+    }
 
     [TestMethod]
     public void SnapshotIdentity_EachParameterChanged_IsAnotherIdentity()
     {
-        // a parameter left out of the identity lets two differently configured hubs share a snapshot
+        // a parameter left out of the identity lets two differently configured hubs share a record
         StreamHub<TIn, TResult> hub = Subscribe(new BarHub());
 
         int parameters = hub.GetType()
@@ -131,9 +199,9 @@ public abstract class StateSnapshotCases<TIn, TResult> : TestBase
 
         foreach (int split in WarmupSplits)
         {
-            (BarHub barHub, StreamHub<TIn, TResult> hub, HubSnapshot snapshot) = StartFromSnapshot(bars, split);
+            (BarHub barHub, StreamHub<TIn, TResult> hub, byte[] snapshot) = StartFromSnapshot(bars, split);
 
-            StateOf(hub).Should().Equal(snapshot.State, "split {0} re-encodes unchanged", split);
+            barHub.CaptureSnapshot().Should().Equal(snapshot, "split {0} re-captures unchanged", split);
 
             barHub.Add(bars.Skip(split).ToList());
             hub.Results.IsExactly(Series(bars), "split {0}", split);
@@ -145,13 +213,14 @@ public abstract class StateSnapshotCases<TIn, TResult> : TestBase
     [DataRow(true)]
     public void Restore_ThenCorrectNewest_MatchesAnUninterruptedChain(bool pruned)
     {
-        // a pruned provider is where a replay from the provider differs from the restored ring
         int? maxCacheSize = pruned ? PrunedCacheSize : null;
         List<Bar> bars = [.. Bars.Take(300)];
         const int split = 220;
 
         (BarHub uninterruptedBars, StreamHub<TIn, TResult> uninterrupted) = Chain(bars.Take(split), maxCacheSize);
         (BarHub restoredBars, StreamHub<TIn, TResult> restored, _) = StartFromSnapshot(bars, split, maxCacheSize);
+
+        restored.Results.IsExactly(uninterrupted.Results);
 
         Bar revised = Revise(bars[split - 1]);
         uninterruptedBars.Add(revised);
@@ -165,16 +234,16 @@ public abstract class StateSnapshotCases<TIn, TResult> : TestBase
         restoredBars.Add(bars.Skip(split).ToList());
 
         restored.Results.IsExactly(uninterrupted.Results);
-        restoredBars.Cache.Should().Equal(uninterruptedBars.Cache);
-        StateOf(restored).Should().Equal(StateOf(uninterrupted));
+        restoredBars.CaptureSnapshot().Should().Equal(uninterruptedBars.CaptureSnapshot());
     }
 
     [TestMethod]
     [DataRow(0)]
     [DataRow(12)]
+    [DataRow(75)]
     public void Restore_AfterPrune_ThenCorrectInCache_MatchesAnUninterruptedChain(int cacheOffset)
     {
-        // a correction at the cache head replays from the prune boundary, which the snapshot carries
+        // a correction at or near the cache head replays from the prune boundary, which the snapshot carries
         List<Bar> bars = [.. Bars.Take(300)];
         const int split = 240;
         const int maxCacheSize = 150;
@@ -194,29 +263,22 @@ public abstract class StateSnapshotCases<TIn, TResult> : TestBase
         restoredBars.Add(bars.Skip(split).ToList());
 
         restored.Results.IsExactly(uninterrupted.Results);
-        restored.CaptureSnapshot().Should().Equal(uninterrupted.CaptureSnapshot());
+        restoredBars.CaptureSnapshot().Should().Equal(uninterruptedBars.CaptureSnapshot());
     }
 
     [TestMethod]
     public void Capture_AfterMidTailCorrection_RestoresAndContinues()
     {
-        // a correction behind the newest bar replays later bars, so the ring is no longer ascending
         List<Bar> bars = [.. Bars.Take(200)];
 
-        (BarHub source, StreamHub<TIn, TResult> sourceHub) = Chain(bars.Take(Split));
+        (BarHub source, _) = Chain(bars.Take(Split));
         bars[Split - 5] = Revise(bars[Split - 5]);
         source.Add(bars[Split - 5]);
-
-        byte[] snapshot = sourceHub.CaptureSnapshot();
 
         BarHub barHub = new();
         StreamHub<TIn, TResult> hub = Subscribe(barHub);
         barHub.RestoreSnapshot(source.CaptureSnapshot());
-        hub.RestoreSnapshot(snapshot);
 
-        StateOf(hub).Should().Equal(snapshot.Open().State);
-
-        // a newest-bar correction now resolves from the restored, non-ascending ring
         bars[Split - 1] = Revise(bars[Split - 1]);
         barHub.Add(bars[Split - 1]);
         barHub.Add(bars.Skip(Split).ToList());
@@ -257,18 +319,17 @@ public abstract class StateSnapshotCases<TIn, TResult> : TestBase
     }
 
     [TestMethod]
-    public void Restore_IntoUsedHub_ReplacesItsRollbackState()
+    public void Restore_IntoUsedChain_ReplacesItsState()
     {
-        // same timestamps, different prices: a stale rollback entry would restore the wrong state
+        // same timestamps, different prices: stale rollback state would show in later results
         List<Bar> bars = [.. Bars.Take(200)];
         List<Bar> other = bars.Take(Split)
             .Select(static b => new Bar(b.Timestamp, b.Open + 7m, b.High + 7m, b.Low + 7m, b.Close * 1.3m, b.Volume * 2))
             .ToList();
         (BarHub barHub, StreamHub<TIn, TResult> hub) = Chain(other);
 
-        (BarHub source, StreamHub<TIn, TResult> sourceHub) = Chain(bars.Take(Split));
+        (BarHub source, _) = Chain(bars.Take(Split));
         barHub.RestoreSnapshot(source.CaptureSnapshot());
-        hub.RestoreSnapshot(sourceHub.CaptureSnapshot());
 
         bars[Split - 1] = Revise(bars[Split - 1]);
         barHub.Add(bars[Split - 1]);
@@ -278,53 +339,50 @@ public abstract class StateSnapshotCases<TIn, TResult> : TestBase
     }
 
     [TestMethod]
-    public void Restore_TruncatedOrOtherVersionState_Throws()
+    public void Restore_TruncatedLongOrOtherVersionRecord_ThrowsAndLeavesTheChainUntouched()
     {
-        (_, StreamHub<TIn, TResult> source) = Chain(Bars.Take(Split));
-        HubSnapshot snapshot = source.CaptureSnapshot().Open();
-        byte[] state = snapshot.State;
+        (BarHub source, StreamHub<TIn, TResult> sourceHub) = Chain(Bars.Take(200), PrunedCacheSize);
+        ChainSnapshot snapshot = source.CaptureSnapshot().Open();
+        string lineage = sourceHub.SnapshotLineage;
+        byte[] record = snapshot.Records.Single(r => r.Lineage == lineage).Bytes;
 
-        byte[] otherVersion = [.. state];
+        byte[] otherVersion = [.. record];
         otherVersion[0]++;
 
-        // the target holds other prices, so a partly applied state would show
-        List<Bar> other = [.. Bars.Take(200)
+        // the target holds other prices, so a partly applied restore would show
+        List<Bar> other = [.. Bars.Take(260)
             .Select(static b => new Bar(b.Timestamp, b.Open + 7m, b.High + 7m, b.Low + 7m, b.Close * 1.3m, b.Volume * 2))];
 
-        foreach (byte[] bad in new[] { state[..^1], [.. state, 0], otherVersion })
+        foreach (byte[] bad in new[] { record[..^1], [.. record, 0], otherVersion })
         {
-            (BarHub targetBars, StreamHub<TIn, TResult> target) = Chain(other.Take(Split));
-            byte[] before = StateOf(target);
-            TResult[] cacheBefore = [.. target.Cache];
+            (BarHub targetBars, StreamHub<TIn, TResult> target) = Chain(other.Take(Split), PrunedCacheSize);
+            byte[] before = targetBars.CaptureSnapshot();
 
-            Action act = () => target.RestoreSnapshot((snapshot with { State = bad }).Write());
+            Action act = () => targetBars.RestoreSnapshot(snapshot.WithRecord(lineage, bad));
             act.Should().ThrowExactly<InvalidDataException>();
 
-            StateOf(target).Should().Equal(before);
-            target.Cache.Should().Equal(cacheBefore);
+            targetBars.CaptureSnapshot().Should().Equal(before);
 
             targetBars.Add(other.Skip(Split).ToList());
-            target.Results.IsExactly(Series(other));
+            target.Results.IsExactly(Series(other).TakeLast(target.Results.Count).ToList());
         }
     }
 
     [TestMethod]
-    public void Capture_State_FollowsTheDocumentedLayout()
+    public void Capture_BoundaryState_FollowsTheDocumentedLayout()
     {
-        (_, StreamHub<TIn, TResult> hub) = Chain(Bars.Take(Split));
+        (BarHub barHub, StreamHub<TIn, TResult> hub) = Chain(Bars.Take(Split));
 
-        // distinct doubles, and one capture per flag set alone, so swapping any two members shows
-        string[] flags = [.. StateMembers.Where(n => ReadMember(hub, n) is bool)];
+        // distinct values, and one capture per flag set alone, so swapping any two members shows
+        string[] flags = [.. BoundaryMembers.Where(n => ReadMember(hub, n) is bool)];
         foreach (string setFlag in flags.Length == 0 ? [string.Empty] : flags)
         {
             using MemoryStream stream = new();
             using (BinaryWriter w = new(stream))
             {
-                w.Write(StateVersion);
-
-                for (int i = 0; i < StateMembers.Length; i++)
+                for (int i = 0; i < BoundaryMembers.Length; i++)
                 {
-                    string name = StateMembers[i];
+                    string name = BoundaryMembers[i];
                     object value = ReadMember(hub, name) switch {
                         bool => name == setFlag,
                         int => 100 + i,
@@ -350,35 +408,24 @@ public abstract class StateSnapshotCases<TIn, TResult> : TestBase
             }
 
             byte[] expected = stream.ToArray();
-            byte[] state = StateOf(hub);
+            NodeRecord record = RecordOf(barHub, hub);
 
-            state[..expected.Length].Should().Equal(expected, "flag {0} set alone", setFlag);
+            record.Version.Should().Be(1);
+            record.State[..expected.Length].Should().Equal(expected, "flag {0} set alone", setFlag);
 
             if (CountMemberAfterState is null)
             {
                 // nothing follows the members, so none is missing from the list
-                state.Should().HaveCount(expected.Length);
+                record.State.Should().HaveCount(expected.Length);
             }
             else
             {
                 // the members end where the next count begins, so none is missing from the list
-                BitConverter.ToInt32(state, expected.Length).Should().Be(CountOf(ReadMember(hub, CountMemberAfterState)));
+                BitConverter.ToInt32(record.State, expected.Length)
+                    .Should().Be(((System.Collections.ICollection)ReadMember(hub, CountMemberAfterState)).Count);
             }
         }
     }
-
-    /// <summary>
-    /// Gets the member whose entry count the encoding writes right after the state members,
-    /// or <c>null</c> when the state members end the encoding, as for a hub that derives its state.
-    /// </summary>
-    private protected virtual string CountMemberAfterState => StateMembers.Length == 0 ? null : "_rollback";
-
-    private static int CountOf(object collection) => collection switch {
-        System.Collections.ICollection items => items.Count,
-        _ => ((System.Collections.IEnumerable)collection.GetType()
-            .GetMethod("Entries", BindingFlags.Instance | BindingFlags.NonPublic)
-            .Invoke(collection, null)).Cast<object>().Count()
-    };
 
     private const BindingFlags MemberFlags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
 
@@ -442,9 +489,7 @@ public class RsiStateSnapshot : StateSnapshotCases<IReusable, RsiResult>
     // empty hub, mid-warmup, the last bar before the seed, the seed
     private protected override int[] WarmupSplits => [0, 10, Lookback - 1, Lookback];
 
-    private protected override byte StateVersion => 3;
-
-    private protected override string[] StateMembers => ["_avgGain", "_avgLoss"];
+    private protected override string[] BoundaryMembers => ["_boundaryGain", "_boundaryLoss"];
 }
 
 [TestClass]
@@ -491,12 +536,10 @@ public class AdxStateSnapshot : StateSnapshotCases<IBar, AdxResult>
     private protected override Func<BarHub, StreamHub<IBar, AdxResult>>[] Variants
         => [static b => b.ToAdxHub(Lookback + 1)];
 
-    private protected override byte StateVersion => 3;
-
-    private protected override string[] StateMembers => [
-        "_state._periods", "_state._isFirstPeriod", "_state._prevHigh", "_state._prevLow", "_state._prevClose",
-        "_state._prevTrs", "_state._prevPdm", "_state._prevMdm", "_state._prevAdx",
-        "_state._sumTr", "_state._sumPdm", "_state._sumMdm", "_state._sumDx"];
+    private protected override string[] BoundaryMembers => [
+        "_boundary._periods", "_boundary._isFirstPeriod", "_boundary._prevHigh", "_boundary._prevLow", "_boundary._prevClose",
+        "_boundary._prevTrs", "_boundary._prevPdm", "_boundary._prevMdm", "_boundary._prevAdx",
+        "_boundary._sumTr", "_boundary._sumPdm", "_boundary._sumMdm", "_boundary._sumDx"];
 
     // first bar, smoothing seed, first ADX, first ADXR
     private protected override int[] WarmupSplits => [0, 1, Lookback, (2 * Lookback) - 1, (3 * Lookback) - 1];
@@ -518,11 +561,9 @@ public class KvoStateSnapshot : StateSnapshotCases<IBar, KvoResult>
         static b => b.ToKvoHub(Fast, Slow + 1, Signal),
         static b => b.ToKvoHub(Fast, Slow, Signal + 1)];
 
-    private protected override byte StateVersion => 3;
-
-    private protected override string[] StateMembers => [
-        "_state.PrevHlc", "_state.PrevTrend", "_state.PrevDm", "_state.PrevCm",
-        "_state.PrevVfFastEma", "_state.PrevVfSlowEma", "_state.SumVf", "_state.Periods"];
+    private protected override string[] BoundaryMembers => [
+        "_boundary.PrevHlc", "_boundary.PrevTrend", "_boundary.PrevDm", "_boundary.PrevCm",
+        "_boundary.PrevVfFastEma", "_boundary.PrevVfSlowEma", "_boundary.SumVf", "_boundary.Periods"];
 
     // empty hub, HLC basis, trend seed, first volume force, then just after the fast, slow and signal seeds
     private protected override int[] WarmupSplits => [0, 1, 2, 3, Fast + 2, Slow + 2, Slow + Signal + 1];
@@ -541,14 +582,12 @@ public class ParabolicSarStateSnapshot : StateSnapshotCases<IBar, ParabolicSarRe
         static b => b.ToParabolicSarHub(0.02, 0.3, 0.02),
         static b => b.ToParabolicSarHub(0.02, 0.2, 0.05)];
 
-    private protected override byte StateVersion => 2;
+    private protected override string[] BoundaryMembers => [
+        "_boundary._accelerationFactor", "_boundary._extremePoint", "_boundary._priorSar",
+        "_boundary._isRising", "_boundary._isInitialized", "_boundary._firstReversalFound"];
 
-    private protected override string[] StateMembers => [
-        "_state._accelerationFactor", "_state._extremePoint", "_state._priorSar",
-        "_state._isRising", "_state._isInitialized", "_state._firstReversalFound"];
-
-    // the prior-bar buffer count follows the members, ahead of the ring
-    private protected override string CountMemberAfterState => "_state.PriorBars";
+    // the prior-bar buffer count follows the members, then the prior bars
+    private protected override string CountMemberAfterState => "_boundary.PriorBars";
 
     // empty hub, first bar, two bars buffered, the buffer rolling, the last bar before the first
     // reversal (AF at its maximum in this data), then the first falling trend, which a lost
@@ -579,22 +618,23 @@ public class ParabolicSarStateSnapshot : StateSnapshotCases<IBar, ParabolicSarRe
     [DataRow(3)]
     public void Restore_PriorBarCountOutOfRange_Throws(int count)
     {
-        BarHub barHub = new();
+        // pruned far enough that the boundary holds two prior bars
+        BarHub barHub = new(PrunedCacheSize);
         ParabolicSarHub hub = barHub.ToParabolicSarHub();
         barHub.Add(Bars.Take(50).ToList());
-        HubSnapshot snapshot = hub.CaptureSnapshot().Open();
+        ChainSnapshot snapshot = barHub.CaptureSnapshot().Open();
+        NodeRecord record = snapshot.RecordFor(hub.SnapshotLineage);
 
-        // version, three doubles and three flags precede the prior-bar count
-        const int countOffset = 1 + (3 * sizeof(double)) + 3;
-        byte[] state = [.. snapshot.State];
+        // three doubles and three flags precede the prior-bar count
+        const int countOffset = (3 * sizeof(double)) + 3;
+        byte[] state = [.. record.State];
         BitConverter.ToInt32(state, countOffset).Should().Be(2);
         BitConverter.GetBytes(count).CopyTo(state, countOffset);
 
         // one more well-formed pair, so only the count bound can reject it
-        const int ringOffset = countOffset + sizeof(int) + (2 * 2 * sizeof(double));
-        byte[] bad = [.. state[..ringOffset], .. new byte[2 * sizeof(double)], .. state[ringOffset..]];
+        byte[] bad = [.. state, .. new byte[2 * sizeof(double)]];
 
-        Action act = () => hub.RestoreSnapshot((snapshot with { State = bad }).Write());
+        Action act = () => barHub.RestoreSnapshot(snapshot.WithRecord(hub.SnapshotLineage, (record with { State = bad }).Write()));
         act.Should().ThrowExactly<InvalidDataException>();
     }
 }
@@ -613,9 +653,8 @@ public class SuperTrendStateSnapshot : StateSnapshotCases<IBar, SuperTrendResult
         static b => b.ToSuperTrendHub(Lookback + 1, 3),
         static b => b.ToSuperTrendHub(Lookback, 3.5)];
 
-    private protected override byte StateVersion => 2;
-
-    private protected override string[] StateMembers => ["_state._isBullish", "_state._upperBand", "_state._lowerBand", "_state.PrevAtr"];
+    private protected override string[] BoundaryMembers
+        => ["_boundary._isBullish", "_boundary._upperBand", "_boundary._lowerBand", "_boundary.PrevAtr"];
 
     // warmup with no band yet, the ATR seed, the first smoothed ATR, the last bullish bar before the
     // first flip, then the first bearish trend, which a lost direction flag would continue as bullish

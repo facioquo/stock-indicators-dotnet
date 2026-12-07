@@ -103,10 +103,6 @@ public class BarHub
 
     // the cache is a bar hub's only state; a subclass may hold more, so it does not inherit support
     /// <inheritdoc/>
-    private protected override SnapshotStateKind SnapshotState
-        => GetType() == typeof(BarHub) ? SnapshotStateKind.Derived : SnapshotStateKind.Unsupported;
-
-    /// <inheritdoc/>
     private protected override string? SnapshotIdentity
         => GetType() == typeof(BarHub) ? "BARS" : null;
 

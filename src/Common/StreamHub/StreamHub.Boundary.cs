@@ -267,60 +267,75 @@ public abstract partial class StreamHub<TIn, TOut> : IPruneSource, ISnapshotItem
         => results.Length == 0 ? [] : WriteSnapshotResults(results);
 
     /// <summary>
-    /// Reads a snapshot's prune boundary, checking it fits this hub, without changing anything.
+    /// Reads a snapshot record's prune boundary, checking it fits this hub, without changing anything.
     /// </summary>
-    /// <param name="envelope">Decoded snapshot.</param>
-    /// <returns>The pruned count and the kept pruned provider items and results, oldest first.</returns>
-    /// <exception cref="InvalidDataException">The boundary holds more items than this hub keeps, or items out of order.</exception>
-    private (long PrunedCount, TIn[] Inputs, TOut[] Results) ReadPruneBoundary(HubSnapshot envelope)
+    /// <param name="prunedCount">Provider items pruned since the hub subscribed.</param>
+    /// <param name="inputJson">Kept pruned provider items, as the provider writes its results.</param>
+    /// <param name="resultJson">Kept pruned results.</param>
+    /// <returns>The kept pruned provider items and results, oldest first.</returns>
+    /// <exception cref="InvalidDataException">
+    /// The count is negative, or the boundary holds more items than this hub keeps, or items out of order.
+    /// </exception>
+    private (TIn[] Inputs, TOut[] Results) ReadPruneBoundary(long prunedCount, byte[] inputJson, byte[] resultJson)
     {
-        TIn[] inputs = envelope.PrunedInputs.Length == 0
-            ? []
-            : ProviderItemCodec.ReadSnapshotItems<TIn>(envelope.PrunedInputs);
+        if (prunedCount < 0)
+        {
+            throw new InvalidDataException($"{Name} record has a negative provider pruned count.");
+        }
 
-        TOut[] results = envelope.PrunedResults.Length == 0
+        TIn[] inputs = inputJson.Length == 0
             ? []
-            : ReadSnapshotResults(envelope.PrunedResults);
+            : ProviderItemCodec.ReadSnapshotItems<TIn>(inputJson);
 
-        if (inputs.Length > _boundaryDepth || inputs.Length > envelope.ProviderPrunedCount)
+        TOut[] results = resultJson.Length == 0
+            ? []
+            : ReadSnapshotResults(resultJson);
+
+        if (inputs.Length > _boundaryDepth || inputs.Length > prunedCount)
         {
             throw new InvalidDataException(
-                $"Snapshot keeps {inputs.Length} pruned provider items; {Name} keeps at most {_boundaryDepth}.");
+                $"{Name} record keeps {inputs.Length} pruned provider items; the hub keeps at most {_boundaryDepth}.");
         }
 
         if (results.Length > _boundaryDepth)
         {
             throw new InvalidDataException(
-                $"Snapshot keeps {results.Length} pruned results; {Name} keeps at most {_boundaryDepth}.");
+                $"{Name} record keeps {results.Length} pruned results; the hub keeps at most {_boundaryDepth}.");
         }
 
         ThrowIfNotAscending(inputs, "pruned provider items");
         ThrowIfNotAscending(results, "pruned results");
 
-        return (envelope.ProviderPrunedCount, inputs, results);
+        return (inputs, results);
     }
 
     /// <summary>
-    /// Fails unless a decoded boundary ends before the caches it sits in front of.
-    /// The caller holds <see cref="CacheLock"/>.
+    /// Fails unless a decoded boundary ends before what it sits in front of: the kept pruned results
+    /// before the leading results, and all of them before the root's first restored item.
     /// </summary>
     /// <param name="inputs">Kept pruned provider items, oldest first.</param>
     /// <param name="results">Kept pruned results, oldest first.</param>
-    /// <param name="cache">Results being restored.</param>
-    /// <exception cref="InvalidDataException">A kept item is not older than the cache it precedes.</exception>
-    private void ThrowIfBoundaryNotBefore(TIn[] inputs, TOut[] results, TOut[] cache)
+    /// <param name="leading">Results kept from before the provider's cache, oldest first.</param>
+    /// <param name="head">Timestamp of the root's first restored item, if any.</param>
+    /// <exception cref="InvalidDataException">A kept item is not older than what it precedes.</exception>
+    private void ThrowIfBoundaryNotBefore(TIn[] inputs, TOut[] results, TOut[] leading, DateTime? head)
     {
-        if (inputs.Length > 0 && ProviderCache.Count > 0
-            && inputs[^1].Timestamp >= ProviderCache[0].Timestamp)
+        if (results.Length > 0 && leading.Length > 0
+            && results[^1].Timestamp >= leading[0].Timestamp)
         {
-            throw new InvalidDataException(
-                $"{Name} pruned provider items do not precede its provider's cache; restore the provider first.");
+            throw new InvalidDataException($"{Name} pruned results do not precede its kept results.");
         }
 
-        if (results.Length > 0 && cache.Length > 0
-            && results[^1].Timestamp >= cache[0].Timestamp)
+        if (head is not DateTime first)
         {
-            throw new InvalidDataException($"{Name} pruned results do not precede its results.");
+            return;
+        }
+
+        if ((inputs.Length > 0 && inputs[^1].Timestamp >= first)
+            || (results.Length > 0 && results[^1].Timestamp >= first)
+            || (leading.Length > 0 && leading[^1].Timestamp >= first))
+        {
+            throw new InvalidDataException($"{Name} record holds history that does not precede the restored items.");
         }
     }
 
