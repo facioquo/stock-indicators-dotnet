@@ -12,6 +12,7 @@ public class AdlHub : ChainHub<IBar, AdlResult>
     {
         Name = "ADL";
         ValidateCacheSize(1, Name);
+        KeepPruneBoundary(1);
 
         Reinitialize();
     }
@@ -41,8 +42,8 @@ public class AdlHub : ChainHub<IBar, AdlResult>
     /// </summary>
     /// <inheritdoc/>
     protected override void RollbackState(int restoreIndex)
-        => _previousAdl = restoreIndex >= 0
-            ? Cache[restoreIndex].Adl
+        => _previousAdl = HasResultAt(restoreIndex)
+            ? ResultAt(restoreIndex).Adl
             : 0;
 
     /// <inheritdoc/>

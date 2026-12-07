@@ -10,6 +10,9 @@ public class ParabolicSarHub
 
     private readonly ParabolicSarState _state;
 
+    // state after the provider items pruned so far; a rollback replays from it
+    private readonly ParabolicSarState _boundary;
+
     // recent state snapshots for O(1) near-tail rollback
     private readonly RollbackRing<ParabolicSarState.Snapshot> _rollback = new();
 
@@ -33,9 +36,11 @@ public class ParabolicSarHub
         MaxAccelerationFactor = maxAccelerationFactor;
         InitialFactor = initialFactor;
         _state = new ParabolicSarState(accelerationStep, maxAccelerationFactor, initialFactor);
+        _boundary = new ParabolicSarState(accelerationStep, maxAccelerationFactor, initialFactor);
         Name = $"PSAR({accelerationStep},{maxAccelerationFactor},{initialFactor})";
 
         ValidateCacheSize(2, Name);
+        KeepPruneBoundary(1);
 
         Reinitialize();
     }
@@ -70,6 +75,7 @@ public class ParabolicSarHub
 
         if (restoreIndex < 0)
         {
+            CopyBoundary();
             return;
         }
 
@@ -79,20 +85,41 @@ public class ParabolicSarHub
         {
             _state.Restore(snapshot);
 
-            for (int p = Math.Max(0, restoreIndex - 1); p <= restoreIndex; p++)
+            for (int p = restoreIndex - 1; p <= restoreIndex; p++)
             {
-                IBar prior = ProviderCache[p];
-                _state.PriorBars.Enqueue(((double)prior.High, (double)prior.Low));
+                if (HasProviderAt(p))
+                {
+                    IBar prior = ProviderAt(p);
+                    _state.PriorBars.Enqueue(((double)prior.High, (double)prior.Low));
+                }
             }
 
             return;
         }
+
+        CopyBoundary();
 
         for (int p = 0; p <= restoreIndex; p++)
         {
             IBar bar = ProviderCache[p];
             _ = _state.Increment((double)bar.High, (double)bar.Low);
         }
+    }
+
+    /// <inheritdoc/>
+    private protected override void AdvanceBoundary(int providerCount)
+    {
+        for (int p = 0; p < providerCount; p++)
+        {
+            IBar bar = ProviderCache[p];
+            _ = _boundary.Increment((double)bar.High, (double)bar.Low);
+        }
+    }
+
+    private void CopyBoundary()
+    {
+        _state.Restore(_boundary.Capture());
+        _state.PriorBars.CopyFrom(_boundary.PriorBars);
     }
 
     /// <inheritdoc/>
