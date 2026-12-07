@@ -19,6 +19,7 @@ public class CmfHub : ChainHub<IBar, CmfResult>, ICmf
         Name = $"CMF({lookbackPeriods})";
 
         ValidateCacheSize(lookbackPeriods, Name);
+        KeepPruneBoundary(Math.Max(1, lookbackPeriods - 1));
 
         Reinitialize();
     }
@@ -39,9 +40,9 @@ public class CmfHub : ChainHub<IBar, CmfResult>, ICmf
         // refilled from the provider each time, so rollbacks need no state restore
         _state.Reset();
 
-        for (int p = Math.Max(0, i + 1 - LookbackPeriods); p < i; p++)
+        for (int p = FirstProviderAt(i + 1 - LookbackPeriods); p < i; p++)
         {
-            _ = _state.Push(ProviderCache[p]);
+            _ = _state.Push(ProviderAt(p));
         }
 
         return (_state.Increment(item), i);

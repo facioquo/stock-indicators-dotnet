@@ -18,6 +18,7 @@ public class StdDevHub
         Name = $"STDDEV({lookbackPeriods})";
 
         ValidateCacheSize(lookbackPeriods, Name);
+        KeepPruneBoundary(lookbackPeriods);
 
         Reinitialize();
     }
@@ -46,9 +47,9 @@ public class StdDevHub
     {
         _window.Clear();
 
-        for (int p = Math.Max(0, restoreIndex + 1 - LookbackPeriods); p <= restoreIndex; p++)
+        for (int p = FirstProviderAt(restoreIndex + 1 - LookbackPeriods); p <= restoreIndex; p++)
         {
-            _window.Update(LookbackPeriods, ProviderCache[p].Value);
+            _window.Update(LookbackPeriods, ProviderAt(p).Value);
         }
     }
 }

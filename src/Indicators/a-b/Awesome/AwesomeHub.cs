@@ -20,6 +20,7 @@ public class AwesomeHub
         _window = new Queue<double>(slowPeriods);
 
         ValidateCacheSize(slowPeriods, Name);
+        KeepPruneBoundary(slowPeriods);
 
         Reinitialize();
     }
@@ -48,9 +49,9 @@ public class AwesomeHub
     {
         _window.Clear();
 
-        for (int p = Math.Max(0, restoreIndex + 1 - SlowPeriods); p <= restoreIndex; p++)
+        for (int p = FirstProviderAt(restoreIndex + 1 - SlowPeriods); p <= restoreIndex; p++)
         {
-            _window.Update(SlowPeriods, ProviderCache[p].Hl2OrValue());
+            _window.Update(SlowPeriods, ProviderAt(p).Hl2OrValue());
         }
     }
 }

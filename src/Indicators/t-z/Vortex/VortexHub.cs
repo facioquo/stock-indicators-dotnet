@@ -19,6 +19,7 @@ public class VortexHub
         _state = new VortexState(lookbackPeriods);
 
         ValidateCacheSize(lookbackPeriods + 1, Name);
+        KeepPruneBoundary(lookbackPeriods + 1);
 
         Reinitialize();
     }
@@ -43,9 +44,9 @@ public class VortexHub
         _state.Reset();
 
         // the window holds the last LookbackPeriods movements, so it refills from the bar before them
-        for (int p = Math.Max(0, restoreIndex - LookbackPeriods); p <= restoreIndex; p++)
+        for (int p = FirstProviderAt(restoreIndex - LookbackPeriods); p <= restoreIndex; p++)
         {
-            IBar bar = ProviderCache[p];
+            IBar bar = ProviderAt(p);
             _ = _state.Increment((double)bar.High, (double)bar.Low, (double)bar.Close);
         }
     }

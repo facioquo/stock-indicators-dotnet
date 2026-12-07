@@ -23,6 +23,7 @@ public class DpoHub
         Name = $"DPO({lookbackPeriods})";
 
         ValidateCacheSize(lookbackPeriods, Name);
+        KeepPruneBoundary(Math.Max(1, lookbackPeriods - Offset - 1));
 
         Reinitialize();
     }
@@ -51,11 +52,11 @@ public class DpoHub
             int startIndex = Cache.Count;
 
             // a new value completes the DPO of earlier positions, so rebuild from the first still null;
-            // positions before the first DPO can't be recomputed once a pruned cache lacks their lookback
+            // positions before the first DPO never have one
             int maxCalculableIndex = i - Offset;
             if (notify && startIndex > 0 && maxCalculableIndex >= 0)
             {
-                for (int checkIndex = Math.Max(Math.Max(0, LookbackPeriods - Offset - 1), maxCalculableIndex - LookbackPeriods);
+                for (int checkIndex = Math.Max(FirstDpoIndex(), maxCalculableIndex - LookbackPeriods);
                     checkIndex <= Math.Min(maxCalculableIndex, startIndex - 1);
                     checkIndex++)
                 {
@@ -85,14 +86,18 @@ public class DpoHub
         IReusable target = ProviderCache[dpoIndex];
         int smaIndex = dpoIndex + Offset;
 
-        if (dpoIndex < LookbackPeriods - Offset - 1 || smaIndex >= ProviderCache.Count)
+        if (dpoIndex < FirstDpoIndex() || smaIndex >= ProviderCache.Count)
         {
             return new DpoResult(target.Timestamp);
         }
 
-        double? sma = Sma.Increment(ProviderCache, LookbackPeriods, smaIndex).NaN2Null();
+        double? sma = Sma.Increment(ProviderHistory, LookbackPeriods, ProviderHistoryIndex(smaIndex)).NaN2Null();
         return new DpoResult(target.Timestamp, (target.Value - sma).NaN2Null(), sma);
     }
+
+    // cache index of the first position with a DPO, counted in the hub's whole timeline
+    private int FirstDpoIndex()
+        => (int)Math.Max(0, LookbackPeriods - Offset - 1 - ProviderPrunedCount);
 
     /// <inheritdoc/>
     protected override (DpoResult result, int index)

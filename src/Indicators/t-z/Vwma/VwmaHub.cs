@@ -16,6 +16,7 @@ public class VwmaHub
 
         // Validate cache size for warmup requirements
         ValidateCacheSize(lookbackPeriods, Name);
+        KeepPruneBoundary(Math.Max(1, lookbackPeriods - 1));
 
         Reinitialize();
     }
@@ -39,14 +40,14 @@ public class VwmaHub
         // and maintains exact precision with Series implementation
         double? vwma = null;
 
-        if (index >= LookbackPeriods - 1)
+        if (index + ProviderPrunedCount >= LookbackPeriods - 1)
         {
             double priceVolumeSum = 0;
             double volumeSum = 0;
 
             for (int p = index - LookbackPeriods + 1; p <= index; p++)
             {
-                IBar bar = ProviderCache[p];
+                IBar bar = ProviderAt(p);
                 double price = (double)bar.Close;
                 double volume = (double)bar.Volume;
 

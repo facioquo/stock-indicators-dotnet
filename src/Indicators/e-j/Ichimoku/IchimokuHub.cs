@@ -49,6 +49,9 @@ public class IchimokuHub
         ValidateCacheSize(
             Ichimoku.WarmupPeriod(tenkanPeriods, kijunPeriods, senkouBPeriods, senkouOffset), Name);
 
+        // the lagged Senkou B window reaches furthest back, past the cache head
+        KeepPruneBoundary(Math.Max(Math.Max(tenkanPeriods, kijunPeriods), senkouOffset + senkouBPeriods));
+
         Reinitialize();
     }
 
@@ -132,9 +135,9 @@ public class IchimokuHub
         _kijunHighs.Add((double)item.High);
         _kijunLows.Add((double)item.Low);
 
-        if (i >= SenkouOffset)
+        if (i + ProviderPrunedCount >= SenkouOffset)
         {
-            IBar lagged = ProviderCache[i - SenkouOffset];
+            IBar lagged = ProviderAt(i - SenkouOffset);
             _senkouBHighs.Add((double)lagged.High);
             _senkouBLows.Add((double)lagged.Low);
         }
@@ -147,7 +150,7 @@ public class IchimokuHub
             2 * SenkouOffset,
             Math.Max(TenkanPeriods, KijunPeriods)) - 1;
 
-        if (i >= senkouStartPeriod)
+        if (i + ProviderPrunedCount >= senkouStartPeriod)
         {
             if (SenkouOffset == 0)
             {
@@ -155,7 +158,7 @@ public class IchimokuHub
             }
             else
             {
-                IchimokuResult skq = Cache[i - SenkouOffset];
+                IchimokuResult skq = ResultAt(i - SenkouOffset);
                 senkouSpanA = (skq.TenkanSen + skq.KijunSen) / 2d;
             }
         }
@@ -203,9 +206,9 @@ public class IchimokuHub
         highs.Clear();
         lows.Clear();
 
-        for (int p = Math.Max(0, last + 1 - highs.Capacity); p <= last; p++)
+        for (int p = FirstProviderAt(last + 1 - highs.Capacity); p <= last; p++)
         {
-            IBar bar = ProviderCache[p];
+            IBar bar = ProviderAt(p);
             highs.Add((double)bar.High);
             lows.Add((double)bar.Low);
         }

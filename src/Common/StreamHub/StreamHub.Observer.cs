@@ -164,7 +164,7 @@ public abstract partial class StreamHub<TIn, TOut> : IStreamObserver<TIn>, IRele
             else if (!ShouldPruneOnProviderPrune)
             {
                 // Call OnProviderPrune for hubs that don't prune their own cache
-                // but need to track upstream pruning (e.g., Slope tracking itemsProcessed)
+                // but need to track upstream pruning (Renko keeps its bricks)
                 OnProviderPrune(toTimestamp);
             }
         }
