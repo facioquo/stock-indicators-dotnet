@@ -36,6 +36,31 @@ internal sealed class VolatilityStopState
     /// <returns>The Volatility Stop result.</returns>
     internal VolatilityStopResult Increment(DateTime timestamp, double close, double prevAtr)
     {
+        bool isLong = _isLong;
+
+        if (!Advance(close, prevAtr, out double? sar, out bool isStop))
+        {
+            return new VolatilityStopResult(timestamp);
+        }
+
+        return new VolatilityStopResult(
+            Timestamp: timestamp,
+            Sar: sar,
+            IsStop: isStop,
+            UpperBand: isLong ? null : sar,
+            LowerBand: isLong ? sar : null);
+    }
+
+    /// <summary>
+    /// Advances the state by one period without building a result.
+    /// </summary>
+    /// <param name="close">Close price of the period.</param>
+    /// <param name="prevAtr">ATR of the prior period, or NaN.</param>
+    /// <param name="sar">Stop and reverse level of the period, or null.</param>
+    /// <param name="isStop">Whether the close crossed the stop and reversed the trend.</param>
+    /// <returns><see langword="false"/> while the warmup periods fill.</returns>
+    internal bool Advance(double close, double prevAtr, out double? sar, out bool isStop)
+    {
         if (_warmupCloses.Count < _lookbackPeriods)
         {
             _warmupCloses.Add(close);
@@ -51,21 +76,17 @@ internal sealed class VolatilityStopState
                 }
             }
 
-            return new VolatilityStopResult(timestamp);
+            sar = null;
+            isStop = false;
+            return false;
         }
 
         // stop and reverse threshold
         double arc = prevAtr * _multiplier;
-        double? sar = (_isLong ? _sic - arc : _sic + arc).NaN2Null();
+        sar = (_isLong ? _sic - arc : _sic + arc).NaN2Null();
+        isStop = (_isLong && close < sar) || (!_isLong && close > sar);
 
-        VolatilityStopResult r = new(
-            Timestamp: timestamp,
-            Sar: sar,
-            IsStop: (_isLong && close < sar) || (!_isLong && close > sar),
-            UpperBand: _isLong ? null : sar,
-            LowerBand: _isLong ? sar : null);
-
-        if (r.IsStop == true)
+        if (isStop)
         {
             FirstStopFound = true;
             _sic = close;
@@ -77,7 +98,7 @@ internal sealed class VolatilityStopState
             _sic = _isLong ? Math.Max(_sic, close) : Math.Min(_sic, close);
         }
 
-        return r;
+        return true;
     }
 
     /// <summary>
