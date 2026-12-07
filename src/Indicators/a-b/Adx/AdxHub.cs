@@ -10,6 +10,9 @@ public class AdxHub
 
     private readonly AdxState _state;
 
+    // state after the provider items pruned so far; a rollback replays from it
+    private readonly AdxState _boundary;
+
     // recent state snapshots for O(1) near-tail rollback
     private readonly RollbackRing<AdxState.Snapshot> _rollback = new();
 
@@ -21,9 +24,11 @@ public class AdxHub
         Adx.Validate(lookbackPeriods);
         LookbackPeriods = lookbackPeriods;
         _state = new AdxState(lookbackPeriods);
+        _boundary = new AdxState(lookbackPeriods);
         Name = $"ADX({LookbackPeriods})";
 
         ValidateCacheSize(lookbackPeriods * 2, Name);
+        KeepPruneBoundary(lookbackPeriods);
 
         Reinitialize();
     }
@@ -48,8 +53,8 @@ public class AdxHub
 
         _rollback.Add(item.Timestamp, _state.Capture());
 
-        double priorAdx = i >= LookbackPeriods
-            ? Cache[i - LookbackPeriods].Adx.Null2NaN()
+        double priorAdx = i + ProviderPrunedCount >= LookbackPeriods
+            ? ResultAt(i - LookbackPeriods).Adx.Null2NaN()
             : double.NaN;
 
         return (Adx.ToResult(item.Timestamp, step, priorAdx), i);
@@ -58,7 +63,7 @@ public class AdxHub
     /// <inheritdoc/>
     protected override void RollbackState(int restoreIndex)
     {
-        _state.Reset();
+        _state.Restore(_boundary.Capture());
 
         if (restoreIndex < 0)
         {
@@ -78,6 +83,16 @@ public class AdxHub
         {
             IBar bar = ProviderCache[i];
             _ = _state.Increment((double)bar.High, (double)bar.Low, (double)bar.Close);
+        }
+    }
+
+    /// <inheritdoc/>
+    private protected override void AdvanceBoundary(int providerCount)
+    {
+        for (int i = 0; i < providerCount; i++)
+        {
+            IBar bar = ProviderCache[i];
+            _ = _boundary.Increment((double)bar.High, (double)bar.Low, (double)bar.Close);
         }
     }
 

@@ -11,6 +11,10 @@ public class VolatilityStopHub
     // ATR of the last period
     private double _prevAtr = double.NaN;
 
+    // state and ATR after the provider items pruned so far; a rollback replays from them
+    private readonly VolatilityStopState _boundary;
+    private double _boundaryAtr = double.NaN;
+
     internal VolatilityStopHub(
         IBarProvider<IBar> provider,
         int lookbackPeriods,
@@ -21,9 +25,11 @@ public class VolatilityStopHub
         LookbackPeriods = lookbackPeriods;
         Multiplier = multiplier;
         _state = new VolatilityStopState(lookbackPeriods, multiplier);
+        _boundary = new VolatilityStopState(lookbackPeriods, multiplier);
         Name = $"VOLATILITY-STOP({lookbackPeriods},{multiplier})";
 
         ValidateCacheSize(lookbackPeriods + 1, Name);
+        KeepPruneBoundary(lookbackPeriods);
 
         Reinitialize();
     }
@@ -42,7 +48,7 @@ public class VolatilityStopHub
         int i = indexHint ?? ProviderCache.IndexOf(item, true);
 
         bool hadStop = _state.FirstStopFound;
-        VolatilityStopResult r = Increment(i);
+        VolatilityStopResult r = Increment(_state, ref _prevAtr, i);
 
         if (hadStop || !_state.FirstStopFound)
         {
@@ -60,14 +66,14 @@ public class VolatilityStopHub
     /// <inheritdoc/>
     protected override void RollbackState(int restoreIndex)
     {
-        _state.Reset();
-        _prevAtr = double.NaN;
+        _state.CopyFrom(_boundary);
+        _prevAtr = _boundaryAtr;
 
-        // the significant close and ATR are path dependent, so they replay from the start
+        // the significant close and ATR are path dependent, so they replay from the prune boundary
         VolatilityStopResult[] replayed = new VolatilityStopResult[restoreIndex + 1];
         for (int i = 0; i <= restoreIndex; i++)
         {
-            replayed[i] = Increment(i);
+            replayed[i] = Increment(_state, ref _prevAtr, i);
         }
 
         // rows cleared for a first stop that is now gone show their values again
@@ -80,18 +86,27 @@ public class VolatilityStopHub
         }
     }
 
+    /// <inheritdoc/>
+    private protected override void AdvanceBoundary(int providerCount)
+    {
+        for (int i = 0; i < providerCount; i++)
+        {
+            _ = Increment(_boundary, ref _boundaryAtr, i);
+        }
+    }
+
     // SAR uses the prior period's ATR, as the series does
-    private VolatilityStopResult Increment(int i)
+    private VolatilityStopResult Increment(VolatilityStopState state, ref double atr, int i)
     {
         IBar bar = ProviderCache[i];
-        double prevAtr = _prevAtr;
+        double prevAtr = atr;
 
-        if (i >= LookbackPeriods)
+        if (i + ProviderPrunedCount >= LookbackPeriods)
         {
-            _prevAtr = Atr.Increment(LookbackPeriods, ProviderCache, i, _prevAtr);
+            atr = Atr.Increment(LookbackPeriods, ProviderHistory, ProviderHistoryIndex(i), atr);
         }
 
-        return _state.Increment(bar.Timestamp, (double)bar.Close, prevAtr);
+        return state.Increment(bar.Timestamp, (double)bar.Close, prevAtr);
     }
 }
 

@@ -101,11 +101,20 @@ public class RollbackAfterPrune : TestBase
     }
 
     [TestMethod]
-    public void SmallCachePrune_HeadCorrection_MatchesOracleExactly() =>
-        // the EMA family keeps its prune boundary (#2154); StreamHub.PrunedCorrection
-        // tracks every hub, and the cases below move here as their families convert
+    public void SmallCachePrune_HeadCorrection_MatchesOracleExactly()
+    {
+        // the EMA and Wilder families keep their prune boundary (#2154);
+        // StreamHub.PrunedCorrection tracks every hub, and the cases below
+        // move here as their families convert
         CountMismatches(SmallCache, static s => s.ToEmaHub(14).Results, static r => r.Ema)
             .Should().Be(0, "EMA keeps the state before its cache head");
+
+        CountMismatches(SmallCache, static s => s.ToAtrHub(14).Results, static r => r.Atr)
+            .Should().Be(0, "Wilder ATR keeps the state before its cache head");
+
+        CountMismatches(SmallCache, static s => s.ToAdxHub(14).Results, static r => r.Adx)
+            .Should().Be(0, "Wilder ADX keeps the state before its cache head");
+    }
 
     [TestMethod]
     public void SmallCachePrune_HeadCorrection_DivergesFromOracle_KnownV31Limitation()
@@ -114,14 +123,8 @@ public class RollbackAfterPrune : TestBase
         // rebuilds the recursive/cumulative seed from truncated history and
         // diverges. Asserted as DIVERGENCE so this flips to a failure (signaling
         // success) when the v3.1 framework snapshot/restore fix lands.
-        // Representative across the affected categories: Wilder (ATR/ADX),
-        // cumulative (OBV), and a pure window indicator (SMA).
-        CountMismatches(SmallCache, static s => s.ToAtrHub(14).Results, static r => r.Atr)
-            .Should().BeGreaterThan(0, "Wilder ATR re-seeds from truncated history after a prune (SR003)");
-
-        CountMismatches(SmallCache, static s => s.ToAdxHub(14).Results, static r => r.Adx)
-            .Should().BeGreaterThan(0, "Wilder ADX re-seeds from truncated history after a prune (SR003)");
-
+        // Representative across the affected categories: cumulative (OBV)
+        // and a pure window indicator (SMA).
         CountMismatches(SmallCache, static s => s.ToObvHub().Results, static r => r.Obv)
             .Should().BeGreaterThan(0, "cumulative OBV restarts its running total from truncated history after a prune (SR003)");
 

@@ -7,12 +7,10 @@ public class ConnorsRsiHub
     : ChainHub<IReusable, ConnorsRsiResult>, IConnorsRsi
 {
     private readonly IReadOnlyList<IReusable> _barCache;  // Original bar provider's cache
-    private readonly List<double> streakBuffer;
-    private readonly Queue<double> gainBuffer;
-    private double streak;
-    private double prevValue;
-    private double streakAvgGain;
-    private double streakAvgLoss;
+    private readonly StreakState _state;
+
+    // state after the provider items pruned so far; a rollback replays from it
+    private readonly StreakState _boundary;
 
     // RSI of streak shows from this many periods past its lookback, as in the static series
     private const int RsiWarmupOffset = 2;
@@ -34,13 +32,8 @@ public class ConnorsRsiHub
 
         Name = $"CRSI({RsiPeriods},{streakPeriods},{rankPeriods})";
 
-        // Initialize state
-        streakBuffer = [];
-        gainBuffer = new Queue<double>(rankPeriods + 1);
-        streak = 0;
-        prevValue = double.NaN;
-        streakAvgGain = double.NaN;
-        streakAvgLoss = double.NaN;
+        _state = new StreakState(streakPeriods, rankPeriods);
+        _boundary = new StreakState(streakPeriods, rankPeriods);
 
         // Validate cache size for warmup requirements
         int requiredWarmup = (rsiPeriods * 2) + Math.Max(streakPeriods, rankPeriods);
@@ -58,6 +51,7 @@ public class ConnorsRsiHub
 
     /// <inheritdoc/>
     public int RankPeriods { get; }
+
     /// <inheritdoc/>
     protected override (ConnorsRsiResult result, int index)
         ToIndicator(IReusable item, int? indexHint)
@@ -65,79 +59,25 @@ public class ConnorsRsiHub
         ArgumentNullException.ThrowIfNull(item);
 
         int i = indexHint ?? ProviderCache.IndexOf(item, true);
+        long n = i + ProviderPrunedCount;
 
         // Get RSI from the item (RsiResult)
         double? rsi = (item as RsiResult)?.Rsi;
 
         // Get original bar value from the cached bar provider results
-        double currentValue = _barCache[i].Value;
-        double currentStreak;
+        (double currentStreak, double rsiValue, double gain) = _state.Increment(_barCache[i].Value, n);
 
-        if (i == 0)
-        {
-            prevValue = currentValue;
-            currentStreak = 0;
-            streakBuffer.Add(currentStreak);
-        }
-        else
-        {
-            // Calculate streak of up or down
-            if (double.IsNaN(currentValue) || double.IsNaN(prevValue))
-            {
-                streak = double.NaN;
-            }
-            else if (currentValue > prevValue)
-            {
-                if (streak >= 0)
-                {
-                    streak++;
-                }
-                else
-                {
-                    streak = 1;
-                }
-            }
-            else if (currentValue < prevValue)
-            {
-                if (streak <= 0)
-                {
-                    streak--;
-                }
-                else
-                {
-                    streak = -1;
-                }
-            }
-            else
-            {
-                streak = 0;
-            }
-
-            currentStreak = streak;
-            streakBuffer.Add(currentStreak);
-        }
-
-        double? rsiStreak = UpdateStreakRsi(i, currentStreak);
-
-        // Calculate gain for percent rank
-        double gain = double.IsNaN(currentValue) || double.IsNaN(prevValue) || prevValue <= 0
-            ? double.NaN
-            : (currentValue - prevValue) / prevValue;
-
-        gainBuffer.Enqueue(gain);
-        if (gainBuffer.Count > RankPeriods + 1)
-        {
-            gainBuffer.Dequeue();
-        }
+        // populate only after the static series warmup
+        double? rsiStreak = n >= StreakPeriods + RsiWarmupOffset ? rsiValue.NaN2Null() : null;
 
         // Calculate percent rank
         double? percentRank = null;
-        if (i >= RankPeriods && !double.IsNaN(gain))
+        if (n >= RankPeriods && !double.IsNaN(gain))
         {
             int qty = 0;
             bool isViableRank = true;
 
-            foreach (double g in gainBuffer)
+            foreach (double g in _state.Gains)
             {
                 if (double.IsNaN(g))
                 {
@@ -158,13 +98,10 @@ public class ConnorsRsiHub
         double? connorsRsi = null;
         int startPeriod = Math.Max(RsiPeriods, Math.Max(StreakPeriods, RankPeriods)) + RsiWarmupOffset;
 
-        if (i >= startPeriod - 1 && rsi.HasValue && rsiStreak.HasValue && percentRank.HasValue)
+        if (n >= startPeriod - 1 && rsi.HasValue && rsiStreak.HasValue && percentRank.HasValue)
         {
             connorsRsi = (rsi.Value + rsiStreak.Value + percentRank.Value) / 3;
         }
-
-        // Update previous value
-        prevValue = currentValue;
 
         // Candidate result
         ConnorsRsiResult r = new(
@@ -181,180 +118,170 @@ public class ConnorsRsiHub
     /// <inheritdoc/>
     protected override void RollbackState(int restoreIndex)
     {
-        // Reset state
-        streak = 0;
-        prevValue = double.NaN;
-        streakAvgGain = double.NaN;
-        streakAvgLoss = double.NaN;
-        gainBuffer.Clear();
-        streakBuffer.Clear();
-
-        if (restoreIndex < 0)
-        {
-            return;
-        }
+        _state.CopyFrom(_boundary);
 
         // Replay values to restore state
         for (int i = 0; i <= restoreIndex; i++)
         {
-            // Get original bar value from the cached bar provider results
-            double value = _barCache[i].Value;
+            _ = _state.Increment(_barCache[i].Value, i + ProviderPrunedCount);
+        }
+    }
 
-            // Restore streak
-            if (i == 0)
-            {
-                prevValue = value;
-                streak = 0;
-                streakBuffer.Add(0);
-                // Match ToIndicator: at i=0, prevValue is set to currentValue before
-                // the gain formula, so gain = (value - value)/value = 0.
-                gainBuffer.Enqueue(!double.IsNaN(value) && value > 0 ? 0.0 : double.NaN);
-            }
-            else
-            {
-                // Calculate streak
-                if (double.IsNaN(value) || double.IsNaN(prevValue))
-                {
-                    streak = double.NaN;
-                }
-                else if (value > prevValue)
-                {
-                    if (streak >= 0)
-                    {
-                        streak++;
-                    }
-                    else
-                    {
-                        streak = 1;
-                    }
-                }
-                else if (value < prevValue)
-                {
-                    if (streak <= 0)
-                    {
-                        streak--;
-                    }
-                    else
-                    {
-                        streak = -1;
-                    }
-                }
-                else
-                {
-                    streak = 0;
-                }
-
-                streakBuffer.Add(streak);
-
-                _ = UpdateStreakRsi(i, streak);
-
-                // Restore gain buffer
-                double gain = double.IsNaN(value) || double.IsNaN(prevValue) || prevValue <= 0
-                    ? double.NaN
-                    : (value - prevValue) / prevValue;
-
-                gainBuffer.Enqueue(gain);
-                if (gainBuffer.Count > RankPeriods + 1)
-                {
-                    gainBuffer.Dequeue();
-                }
-
-                prevValue = value;
-            }
+    /// <inheritdoc/>
+    private protected override void AdvanceBoundary(int providerCount)
+    {
+        for (int i = 0; i < providerCount; i++)
+        {
+            _ = _boundary.Increment(_barCache[i].Value, i + ProviderPrunedCount);
         }
     }
 
     /// <summary>
-    /// Advances the streak RSI averages (Wilder's smoothing) by one period.
-    /// A NaN streak leaves the averages NaN, and they re-initialize as an
-    /// SMA once the lookback window is clear, as RSI does.
+    /// Streak, its RSI, and the gain window, advanced one period at a time.
     /// </summary>
-    /// <param name="i">Index of the period.</param>
-    /// <param name="currentStreak">Streak value at <paramref name="i"/>.</param>
-    /// <returns>The streak RSI, or null while incalculable or in warmup.</returns>
-    private double? UpdateStreakRsi(int i, double currentStreak)
+    private sealed class StreakState
     {
-        if (i == 0)
+        private readonly int _streakPeriods;
+        private readonly int _rankPeriods;
+
+        // newest streaks, enough for the RSI of streak seed window
+        private readonly Queue<double> _streaks;
+
+        private double _streak;
+        private double _prevValue = double.NaN;
+        private double _avgGain = double.NaN;
+        private double _avgLoss = double.NaN;
+
+        internal StreakState(int streakPeriods, int rankPeriods)
         {
-            return null;
+            _streakPeriods = streakPeriods;
+            _rankPeriods = rankPeriods;
+            _streaks = new Queue<double>(streakPeriods + 1);
+            Gains = new Queue<double>(rankPeriods + 1);
         }
 
-        double prevStreak = streakBuffer[i - 1];
-        double gain = double.NaN;
-        double loss = double.NaN;
+        /// <summary>
+        /// Gets the gains of the newest periods, for the percent rank.
+        /// </summary>
+        internal Queue<double> Gains { get; }
 
-        if (!double.IsNaN(currentStreak) && !double.IsNaN(prevStreak))
+        /// <summary>
+        /// Advances the state by one period.
+        /// </summary>
+        /// <param name="value">Bar value of the period.</param>
+        /// <param name="n">Position of the period in the timeline.</param>
+        /// <returns>The streak, its RSI (NaN when not calculable), and the gain.</returns>
+        internal (double Streak, double RsiStreak, double Gain) Increment(double value, long n)
         {
-            gain = currentStreak > prevStreak ? currentStreak - prevStreak : 0;
-            loss = currentStreak < prevStreak ? prevStreak - currentStreak : 0;
-        }
-
-        double rsi = double.NaN;
-
-        // re/initialize as SMA of the window's gains and losses
-        if (i >= StreakPeriods && (double.IsNaN(streakAvgGain) || double.IsNaN(streakAvgLoss)))
-        {
-            double sumGain = 0;
-            double sumLoss = 0;
-
-            for (int p = i - StreakPeriods + 1; p <= i; p++)
+            if (n == 0)
             {
-                double s1 = streakBuffer[p - 1];
-                double s2 = streakBuffer[p];
+                _prevValue = value;
+                _streak = 0;
+            }
 
-                if (double.IsNaN(s1) || double.IsNaN(s2))
+            // Calculate streak of up or down
+            else if (double.IsNaN(value) || double.IsNaN(_prevValue))
+            {
+                _streak = double.NaN;
+            }
+            else if (value > _prevValue)
+            {
+                _streak = _streak >= 0 ? _streak + 1 : 1;
+            }
+            else if (value < _prevValue)
+            {
+                _streak = _streak <= 0 ? _streak - 1 : -1;
+            }
+            else
+            {
+                _streak = 0;
+            }
+
+            _streaks.Update(_streakPeriods + 1, _streak);
+
+            double rsi = n == 0 ? double.NaN : StreakRsi(n);
+
+            // Calculate gain for percent rank
+            double gain = double.IsNaN(value) || double.IsNaN(_prevValue) || _prevValue <= 0
+                ? double.NaN
+                : (value - _prevValue) / _prevValue;
+
+            Gains.Update(_rankPeriods + 1, gain);
+
+            _prevValue = value;
+            return (_streak, rsi, gain);
+        }
+
+        /// <summary>
+        /// Sets this state to a copy of <paramref name="other"/>, which has the same periods.
+        /// </summary>
+        /// <param name="other">State to copy.</param>
+        internal void CopyFrom(StreakState other)
+        {
+            _streaks.CopyFrom(other._streaks);
+            Gains.CopyFrom(other.Gains);
+            _streak = other._streak;
+            _prevValue = other._prevValue;
+            _avgGain = other._avgGain;
+            _avgLoss = other._avgLoss;
+        }
+
+        private double StreakRsi(long n)
+        {
+            double prevStreak = StreakBack(1);
+            double gain = double.NaN;
+            double loss = double.NaN;
+
+            if (!double.IsNaN(_streak) && !double.IsNaN(prevStreak))
+            {
+                gain = _streak > prevStreak ? _streak - prevStreak : 0;
+                loss = _streak < prevStreak ? prevStreak - _streak : 0;
+            }
+
+            // re/initialize as SMA of the window's gains and losses
+            if (n >= _streakPeriods && (double.IsNaN(_avgGain) || double.IsNaN(_avgLoss)))
+            {
+                double sumGain = 0;
+                double sumLoss = 0;
+
+                for (int back = _streakPeriods - 1; back >= 0; back--)
                 {
-                    sumGain = sumLoss = double.NaN;
-                    break;
+                    double s1 = StreakBack(back + 1);
+                    double s2 = StreakBack(back);
+
+                    if (double.IsNaN(s1) || double.IsNaN(s2))
+                    {
+                        sumGain = sumLoss = double.NaN;
+                        break;
+                    }
+
+                    sumGain += s2 > s1 ? s2 - s1 : 0;
+                    sumLoss += s2 < s1 ? s1 - s2 : 0;
                 }
 
-                sumGain += s2 > s1 ? s2 - s1 : 0;
-                sumLoss += s2 < s1 ? s1 - s2 : 0;
+                _avgGain = sumGain / _streakPeriods;
+                _avgLoss = sumLoss / _streakPeriods;
+
+                return double.IsNaN(_avgGain / _avgLoss) ? double.NaN : Rsi(_avgGain, _avgLoss);
             }
 
-            streakAvgGain = sumGain / StreakPeriods;
-            streakAvgLoss = sumLoss / StreakPeriods;
-
-            if (!double.IsNaN(streakAvgGain / streakAvgLoss))
+            // Wilder's smoothing
+            if (n > _streakPeriods)
             {
-                rsi = Rsi(streakAvgGain, streakAvgLoss);
+                _avgGain = ((_avgGain * (_streakPeriods - 1)) + gain) / _streakPeriods;
+                _avgLoss = ((_avgLoss * (_streakPeriods - 1)) + loss) / _streakPeriods;
+
+                return double.IsNaN(_avgLoss) ? double.NaN : Rsi(_avgGain, _avgLoss);
             }
+
+            return double.NaN;
+
+            static double Rsi(double avgGain, double avgLoss)
+                => avgLoss > 0 ? 100 - (100 / (1 + (avgGain / avgLoss))) : 100;
         }
 
-        // Wilder's smoothing
-        else if (i > StreakPeriods)
-        {
-            streakAvgGain = ((streakAvgGain * (StreakPeriods - 1)) + gain) / StreakPeriods;
-            streakAvgLoss = ((streakAvgLoss * (StreakPeriods - 1)) + loss) / StreakPeriods;
-
-            if (!double.IsNaN(streakAvgLoss))
-            {
-                rsi = Rsi(streakAvgGain, streakAvgLoss);
-            }
-        }
-
-        // populate only after the static series warmup
-        return i >= StreakPeriods + RsiWarmupOffset ? rsi.NaN2Null() : null;
-
-        static double Rsi(double avgGain, double avgLoss)
-            => avgLoss > 0 ? 100 - (100 / (1 + (avgGain / avgLoss))) : 100;
-    }
-
-    /// <inheritdoc/>
-    protected override void PruneState(DateTime toTimestamp)
-    {
-        // Keep streakBuffer aligned with Cache by ensuring same count.
-        // Use Cache.Count directly rather than relying on timestamps since
-        // streakBuffer doesn't store timestamps.
-        int targetSize = Cache.Count;
-        if (streakBuffer.Count > targetSize)
-        {
-            int excessCount = streakBuffer.Count - targetSize;
-            streakBuffer.RemoveRange(0, excessCount);
-        }
-
-        // gainBuffer is a sliding window, it doesn't need explicit pruning
-        // as it naturally maintains only the most recent RankPeriods+1 items
+        // streak counted back from the newest, where 0 is the newest
+        private double StreakBack(int back) => _streaks.ElementAt(_streaks.Count - 1 - back);
     }
 }
 

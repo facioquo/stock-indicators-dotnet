@@ -16,6 +16,7 @@ public sealed class StochRsiHub
     /// Rolling window for signal line calculation
     /// </summary>
     private readonly Queue<double> signalBuffer;
+    private readonly int _replayDepth;
 
     internal StochRsiHub(
         IChainProvider<IReusable> provider,
@@ -56,6 +57,11 @@ public sealed class StochRsiHub
         // Validate cache size for warmup requirements
         int requiredWarmup = StochRsi.WarmupPeriod(RsiPeriods, stochPeriods, signalPeriods, smoothPeriods);
         ValidateCacheSize(requiredWarmup, Name);
+
+        // the oscillator windows hold the newest RSI values, so a rollback
+        // replays only as many as they span
+        _replayDepth = stochPeriods + smoothPeriods + signalPeriods;
+        KeepPruneBoundary(_replayDepth);
 
         Reinitialize();
     }
@@ -99,14 +105,12 @@ public sealed class StochRsiHub
         kBuffer.Clear();
         signalBuffer.Clear();
 
-        if (restoreIndex < 0)
+        for (int i = restoreIndex + 1 - _replayDepth; i <= restoreIndex; i++)
         {
-            return;
-        }
-
-        for (int i = 0; i <= restoreIndex; i++)
-        {
-            _ = UpdateOscillatorState(ProviderCache[i].Value);
+            if (HasProviderAt(i))
+            {
+                _ = UpdateOscillatorState(ProviderAt(i).Value);
+            }
         }
     }
 
