@@ -125,6 +125,12 @@ public abstract class StateSnapshotCases<TIn, TResult> : TestBase
     private protected virtual string CountMemberAfterState => null;
 
     /// <summary>
+    /// Gets the number of bytes the encoding writes after the boundary members on an unpruned hub,
+    /// when they are not a counted window, such as a flag for a value the hub has not set.
+    /// </summary>
+    private protected virtual int BytesAfterMembers => 0;
+
+    /// <summary>
     /// Gets a provider cache limit short enough that the bar hub prunes.
     /// </summary>
     private protected virtual int PrunedCacheSize => 150;
@@ -393,6 +399,7 @@ public abstract class StateSnapshotCases<TIn, TResult> : TestBase
                         bool => name == setFlag,
                         int => 100 + i,
                         double => 0.5 + i,
+                        decimal => 0.5m + i,
                         var other => throw new InvalidOperationException($"{name} is a {other.GetType().Name}.")
                     };
 
@@ -405,6 +412,10 @@ public abstract class StateSnapshotCases<TIn, TResult> : TestBase
                     else if (value is int count)
                     {
                         w.Write(count);
+                    }
+                    else if (value is decimal amount)
+                    {
+                        w.Write(amount);
                     }
                     else
                     {
@@ -421,8 +432,8 @@ public abstract class StateSnapshotCases<TIn, TResult> : TestBase
 
             if (CountMemberAfterState is null)
             {
-                // nothing follows the members, so none is missing from the list
-                record.State.Should().HaveCount(expected.Length);
+                // nothing else follows the members, so none is missing from the list
+                record.State.Should().HaveCount(expected.Length + BytesAfterMembers);
             }
             else
             {

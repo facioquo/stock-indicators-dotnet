@@ -142,6 +142,60 @@ internal sealed class TsiState
     }
 
     /// <summary>
+    /// Writes this state for a snapshot record.
+    /// </summary>
+    /// <param name="writer">Record writer.</param>
+    internal void Write(BinaryWriter writer)
+    {
+        writer.Write(_prevValue);
+        writer.Write(_cs1);
+        writer.Write(_as1);
+        writer.Write(_cs2);
+        writer.Write(_as2);
+        writer.Write(_signal);
+        SnapshotCodec.WriteWindow(writer, _changes);
+        SnapshotCodec.WriteWindow(writer, _absChanges);
+        SnapshotCodec.WriteWindow(writer, _cs1s);
+        SnapshotCodec.WriteWindow(writer, _as1s);
+        SnapshotCodec.WriteWindow(writer, _priorTsis);
+    }
+
+    /// <summary>
+    /// Reads a state written by <see cref="Write"/>, changing nothing.
+    /// </summary>
+    /// <param name="reader">Record reader.</param>
+    /// <returns>Sets this state to the one read.</returns>
+    /// <exception cref="InvalidDataException">A window holds more values than this state keeps.</exception>
+    internal Action Read(BinaryReader reader)
+    {
+        double prevValue = reader.ReadDouble();
+        double cs1 = reader.ReadDouble();
+        double as1 = reader.ReadDouble();
+        double cs2 = reader.ReadDouble();
+        double as2 = reader.ReadDouble();
+        double signal = reader.ReadDouble();
+        double[] changes = SnapshotCodec.ReadWindow(reader, _lookbackPeriods);
+        double[] absChanges = SnapshotCodec.ReadWindow(reader, _lookbackPeriods);
+        double[] cs1s = SnapshotCodec.ReadWindow(reader, _smoothPeriods);
+        double[] as1s = SnapshotCodec.ReadWindow(reader, _smoothPeriods);
+        double[] priorTsis = SnapshotCodec.ReadWindow(reader, Math.Max(1, _signalPeriods - 1));
+
+        return () => {
+            _prevValue = prevValue;
+            _cs1 = cs1;
+            _as1 = as1;
+            _cs2 = cs2;
+            _as2 = as2;
+            _signal = signal;
+            SnapshotCodec.LoadWindow(_changes, changes);
+            SnapshotCodec.LoadWindow(_absChanges, absChanges);
+            SnapshotCodec.LoadWindow(_cs1s, cs1s);
+            SnapshotCodec.LoadWindow(_as1s, as1s);
+            SnapshotCodec.LoadWindow(_priorTsis, priorTsis);
+        };
+    }
+
+    /// <summary>
     /// Returns the state to before the first period.
     /// </summary>
     internal void Reset()

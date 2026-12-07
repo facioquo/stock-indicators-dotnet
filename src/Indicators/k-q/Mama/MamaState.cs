@@ -148,6 +148,66 @@ internal sealed class MamaState
     /// <summary>
     /// Returns the state to before the first period.
     /// </summary>
+    /// <summary>
+    /// Writes the oldest steps for a snapshot record.
+    /// </summary>
+    /// <param name="writer">Record writer.</param>
+    /// <param name="count">Steps to write, from the oldest.</param>
+    internal void WriteFirst(BinaryWriter writer, int count)
+        => SnapshotCodec.WriteWindow(writer, _steps.GetRange(0, count), static (w, step) => {
+            w.Write(step.Age);
+            w.Write(step.Pr);
+            w.Write(step.Sm);
+            w.Write(step.Dt);
+            w.Write(step.Pd);
+            w.Write(step.Q1);
+            w.Write(step.I1);
+            w.Write(step.Q2);
+            w.Write(step.I2);
+            w.Write(step.Re);
+            w.Write(step.Im);
+            w.Write(step.Ph);
+            w.Write(step.Mama);
+            w.Write(step.Fama);
+        });
+
+    /// <summary>
+    /// Reads steps written by <see cref="WriteFirst"/>, changing nothing.
+    /// </summary>
+    /// <param name="reader">Record reader.</param>
+    /// <param name="capacity">Most steps the record may hold.</param>
+    /// <returns>Replaces every step with the ones read.</returns>
+    /// <exception cref="InvalidDataException">The record holds more than <paramref name="capacity"/> steps, or an age out of range.</exception>
+    internal Action ReadFirst(BinaryReader reader, int capacity)
+    {
+        Step[] steps = SnapshotCodec.ReadWindow(reader, capacity, static r => new Step {
+            Age = r.ReadInt32(),
+            Pr = r.ReadDouble(),
+            Sm = r.ReadDouble(),
+            Dt = r.ReadDouble(),
+            Pd = r.ReadDouble(),
+            Q1 = r.ReadDouble(),
+            I1 = r.ReadDouble(),
+            Q2 = r.ReadDouble(),
+            I2 = r.ReadDouble(),
+            Re = r.ReadDouble(),
+            Im = r.ReadDouble(),
+            Ph = r.ReadDouble(),
+            Mama = r.ReadDouble(),
+            Fama = r.ReadDouble()
+        });
+
+        if (steps.Any(static s => s.Age is < 0 or > 6))
+        {
+            throw new InvalidDataException("MAMA step age is out of range.");
+        }
+
+        return () => {
+            _steps.Clear();
+            _steps.AddRange(steps);
+        };
+    }
+
     internal void Reset() => _steps.Clear();
 
     private static readonly Step Empty;

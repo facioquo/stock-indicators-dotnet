@@ -101,4 +101,83 @@ internal static class SnapshotCodec
             throw new InvalidDataException("State is longer than expected.");
         }
     }
+
+    /// <summary>
+    /// Writes a window's count, then its items, oldest first.
+    /// </summary>
+    /// <typeparam name="T">Item type.</typeparam>
+    /// <param name="writer">Record writer.</param>
+    /// <param name="window">Window to write.</param>
+    /// <param name="write">Writes one item.</param>
+    internal static void WriteWindow<T>(BinaryWriter writer, IReadOnlyCollection<T> window, Action<BinaryWriter, T> write)
+    {
+        writer.Write(window.Count);
+
+        foreach (T item in window)
+        {
+            write(writer, item);
+        }
+    }
+
+    /// <summary>
+    /// Reads a window written by <see cref="WriteWindow"/>.
+    /// </summary>
+    /// <typeparam name="T">Item type.</typeparam>
+    /// <param name="reader">Record reader.</param>
+    /// <param name="capacity">Most items the window holds.</param>
+    /// <param name="read">Reads one item.</param>
+    /// <returns>The items, oldest first.</returns>
+    /// <exception cref="InvalidDataException">The count is negative or above <paramref name="capacity"/>.</exception>
+    internal static T[] ReadWindow<T>(BinaryReader reader, int capacity, Func<BinaryReader, T> read)
+    {
+        int count = reader.ReadInt32();
+
+        if (count < 0 || count > capacity)
+        {
+            throw new InvalidDataException($"Window count {count} is out of range; the window holds at most {capacity}.");
+        }
+
+        T[] items = new T[count];
+
+        for (int i = 0; i < count; i++)
+        {
+            items[i] = read(reader);
+        }
+
+        return items;
+    }
+
+    /// <summary>
+    /// Writes a window of values, as <see cref="WriteWindow"/> does.
+    /// </summary>
+    /// <param name="writer">Record writer.</param>
+    /// <param name="window">Window to write.</param>
+    internal static void WriteWindow(BinaryWriter writer, IReadOnlyCollection<double> window)
+        => WriteWindow(writer, window, static (w, v) => w.Write(v));
+
+    /// <summary>
+    /// Reads a window of values written by <see cref="WriteWindow(BinaryWriter, IReadOnlyCollection{double})"/>.
+    /// </summary>
+    /// <param name="reader">Record reader.</param>
+    /// <param name="capacity">Most values the window holds.</param>
+    /// <returns>The values, oldest first.</returns>
+    /// <exception cref="InvalidDataException">The count is negative or above <paramref name="capacity"/>.</exception>
+    internal static double[] ReadWindow(BinaryReader reader, int capacity)
+        => ReadWindow(reader, capacity, static r => r.ReadDouble());
+
+    /// <summary>
+    /// Replaces a window's items.
+    /// </summary>
+    /// <typeparam name="T">Item type.</typeparam>
+    /// <param name="window">Window to fill.</param>
+    /// <param name="items">Items, oldest first.</param>
+    internal static void LoadWindow<T>(Queue<T> window, T[] items)
+    {
+        window.Clear();
+
+        foreach (T item in items)
+        {
+            window.Enqueue(item);
+        }
+    }
 }

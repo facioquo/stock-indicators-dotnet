@@ -123,6 +123,27 @@ public class AtrStopHub
             isFirst, (double)bar.High, (double)bar.Low, (double)bar.Close,
             (double)ProviderAt(i - 1).Close, atr);
     }
+
+    // the state at the prune boundary, which the rebuild after a restore replays from
+    /// <inheritdoc/>
+    private protected override void WriteBoundaryState(BinaryWriter writer)
+    {
+        (bool isBullish, double upperBand, double lowerBand) = _boundary.Capture();
+        writer.Write(isBullish);
+        writer.Write(upperBand);
+        writer.Write(lowerBand);
+    }
+
+    /// <inheritdoc/>
+    private protected override Action ReadBoundaryState(BinaryReader reader)
+    {
+        (bool, double, double) boundary = (reader.ReadBoolean(), reader.ReadDouble(), reader.ReadDouble());
+        return () => _boundary.Restore(boundary);
+    }
+
+    /// <inheritdoc/>
+    private protected override string SnapshotIdentity
+        => string.Create(CultureInfo.InvariantCulture, $"ATR-STOP({LookbackPeriods},{Multiplier},{EndType})");
 }
 
 public static partial class AtrStop

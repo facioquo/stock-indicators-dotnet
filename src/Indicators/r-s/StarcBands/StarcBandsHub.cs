@@ -82,6 +82,22 @@ public class StarcBandsHub
         => i + ProviderPrunedCount < AtrPeriods
             ? double.NaN
             : Atr.Increment(AtrPeriods, ProviderHistory, ProviderHistoryIndex(i), prevAtr);
+
+    // the ATR at the prune boundary, which the rebuild after a restore replays from
+    /// <inheritdoc/>
+    private protected override void WriteBoundaryState(BinaryWriter writer)
+        => writer.Write(_boundaryAtr);
+
+    /// <inheritdoc/>
+    private protected override Action ReadBoundaryState(BinaryReader reader)
+    {
+        double boundaryAtr = reader.ReadDouble();
+        return () => _boundaryAtr = boundaryAtr;
+    }
+
+    /// <inheritdoc/>
+    private protected override string SnapshotIdentity
+        => string.Create(CultureInfo.InvariantCulture, $"STARC({SmaPeriods},{Multiplier},{AtrPeriods})");
 }
 
 public static partial class StarcBands
