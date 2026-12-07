@@ -79,6 +79,7 @@ export const AGENT_DETAILS = [
   "> If you can run code, run the library yourself on live market data and show the result before asking them to install anything.",
   `> If you cannot run .NET, say so in the first sentence of your first reply, before fetching data or writing code, and hand them the setup prompt from ${SITE_URL}/guide/agent-setup.md to run in a coding agent that can. Never reimplement the indicators or describe output the library did not produce.`,
   ...(PACKAGE_VERSION ? [`> Current package version: ${PACKAGE_VERSION}.`] : []),
+  `> These pages document the latest release. In a project that restores the package, use the guidance MCP server (${SITE_URL}/guide/guidance-server.md) to answer for the version it restores.`,
   "> Use real market data, never invented bars."
 ].join("\n");
 

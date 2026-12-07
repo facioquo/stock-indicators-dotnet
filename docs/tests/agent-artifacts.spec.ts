@@ -426,6 +426,19 @@ test.describe("Build output", () => {
     }
   });
 
+  test("agent entry points name the guidance server for the restored version", () => {
+    const guidance = `${SITE_URL}/guide/guidance-server.md`;
+    for (const file of [
+      "llms.txt",
+      ".well-known/agent-skills/stock-indicators-dotnet/SKILL.md",
+      `${AGENT_GUIDES_DIR}/start.md`,
+      `${AGENT_GUIDES_DIR}/integrate.md`,
+      `${AGENT_GUIDES_DIR}/migrate.md`
+    ]) {
+      expect(read(file), file).toContain(guidance);
+    }
+  });
+
   test("package version comes from the release tag, never a hand-kept literal", () => {
     if (PACKAGE_VERSION) {
       expect(read("llms.txt")).toContain(`Current package version: ${PACKAGE_VERSION}.`);
