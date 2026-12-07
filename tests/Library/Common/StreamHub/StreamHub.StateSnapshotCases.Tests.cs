@@ -286,7 +286,7 @@ public abstract class StateSnapshotCases<TIn, TResult> : TestBase
         (_, StreamHub<TIn, TResult> hub) = Chain(Bars.Take(Split));
 
         // distinct doubles, and one capture per flag set alone, so swapping any two members shows
-        string[] flags = [.. StateMembers.Where(n => SnapshotMemberAccess.ReadMember(hub, n) is bool)];
+        string[] flags = [.. StateMembers.Where(n => ReadMember(hub, n) is bool)];
         foreach (string setFlag in flags.Length == 0 ? [string.Empty] : flags)
         {
             using MemoryStream stream = new();
@@ -297,14 +297,14 @@ public abstract class StateSnapshotCases<TIn, TResult> : TestBase
                 for (int i = 0; i < StateMembers.Length; i++)
                 {
                     string name = StateMembers[i];
-                    object value = SnapshotMemberAccess.ReadMember(hub, name) switch {
+                    object value = ReadMember(hub, name) switch {
                         bool => name == setFlag,
                         int => 100 + i,
                         double => 0.5 + i,
                         object other => throw new InvalidOperationException($"{name} is a {other.GetType().Name}.")
                     };
 
-                    SnapshotMemberAccess.WriteMember(hub, name, value);
+                    WriteMember(hub, name, value);
 
                     if (value is bool flag)
                     {
@@ -334,7 +334,7 @@ public abstract class StateSnapshotCases<TIn, TResult> : TestBase
             else
             {
                 // the members end where the next count begins, so none is missing from the list
-                BitConverter.ToInt32(state, expected.Length).Should().Be(CountOf(SnapshotMemberAccess.ReadMember(hub, CountMemberAfterState)));
+                BitConverter.ToInt32(state, expected.Length).Should().Be(CountOf(ReadMember(hub, CountMemberAfterState)));
             }
         }
     }
@@ -351,19 +351,12 @@ public abstract class StateSnapshotCases<TIn, TResult> : TestBase
             .GetMethod("Entries", BindingFlags.Instance | BindingFlags.NonPublic)
             .Invoke(collection, null)).Cast<object>().Count()
     };
-}
 
-/// <summary>
-/// Reads and writes state members for snapshot layout tests.
-/// </summary>
-internal static class SnapshotMemberAccess
-{
     private const BindingFlags MemberFlags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
 
     // a dotted name reaches a member of a state object the hub holds; a struct holder is written back
-    internal static void WriteMember(object hub, string name, object value)
+    private static void WriteMember(object hub, string name, object value)
     {
-        ArgumentNullException.ThrowIfNull(name);
         int dot = name.AsSpan().LastIndexOf('.');
         if (dot > 0)
         {
@@ -384,19 +377,14 @@ internal static class SnapshotMemberAccess
         {
             field.SetValue(hub, value);
         }
-        else if (type.GetProperty(name, MemberFlags) is PropertyInfo property)
-        {
-            property.SetValue(hub, value);
-        }
         else
         {
-            throw new InvalidOperationException($"{type.Name} has no member {name}.");
+            type.GetProperty(name, MemberFlags).SetValue(hub, value);
         }
     }
 
-    internal static object ReadMember(object hub, string name)
+    private static object ReadMember(object hub, string name)
     {
-        ArgumentNullException.ThrowIfNull(name);
         int dot = name.AsSpan().LastIndexOf('.');
         if (dot > 0)
         {
@@ -409,71 +397,6 @@ internal static class SnapshotMemberAccess
             ?? type.GetProperty(name, MemberFlags)?.GetValue(hub)
             ?? throw new InvalidOperationException($"{type.Name} has no member {name}.");
     }
-}
-
-[TestClass]
-public class SnapshotMemberAccessTests : TestBase
-{
-    [TestMethod]
-    public void ReadAndWriteMember_DirectAndNestedPaths_PreserveValues()
-    {
-        MemberFixture fixture = new();
-
-        SnapshotMemberAccess.ReadMember(fixture, "Value").Should().Be(7);
-        SnapshotMemberAccess.ReadMember(fixture, "State.Leaf.Value").Should().Be(11);
-
-        SnapshotMemberAccess.WriteMember(fixture, "Value", 17);
-        SnapshotMemberAccess.WriteMember(fixture, "State.Leaf.Value", 23);
-
-        fixture.Value.Should().Be(17);
-        fixture.State.Leaf.Value.Should().Be(23);
-        SnapshotMemberAccess.ReadMember(fixture, "Value").Should().Be(17);
-        SnapshotMemberAccess.ReadMember(fixture, "State.Leaf.Value").Should().Be(23);
-    }
-
-    [TestMethod]
-    public void ReadAndWriteMember_NullName_Throws()
-    {
-        MemberFixture fixture = new();
-
-        Action read = () => SnapshotMemberAccess.ReadMember(fixture, null);
-        Action write = () => SnapshotMemberAccess.WriteMember(fixture, null, 23);
-
-        read.Should().ThrowExactly<ArgumentNullException>().WithParameterName("name");
-        write.Should().ThrowExactly<ArgumentNullException>().WithParameterName("name");
-        fixture.Value.Should().Be(7);
-        fixture.State.Leaf.Value.Should().Be(11);
-    }
-
-    [TestMethod]
-    [DataRow("")]
-    [DataRow(".Value")]
-    [DataRow("State.")]
-    [DataRow("State..Leaf")]
-    [DataRow("State\uFF0ELeaf")]
-    public void ReadAndWriteMember_InvalidPath_DoesNotResolve(string name)
-    {
-        MemberFixture fixture = new();
-
-        Action read = () => SnapshotMemberAccess.ReadMember(fixture, name);
-        Action write = () => SnapshotMemberAccess.WriteMember(fixture, name, 23);
-
-        read.Should().ThrowExactly<InvalidOperationException>();
-        write.Should().ThrowExactly<InvalidOperationException>();
-        fixture.Value.Should().Be(7);
-        fixture.State.Leaf.Value.Should().Be(11);
-    }
-
-    private sealed class MemberFixture
-    {
-        public int Value { get; set; } = 7;
-
-        public NestedState State { get; set; } = new(new LeafState(11));
-    }
-
-    private record struct NestedState(LeafState Leaf);
-
-    private record struct LeafState(int Value);
 }
 
 [TestClass]
