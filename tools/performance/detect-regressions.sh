@@ -3,7 +3,9 @@
 # Performance regression detection for Stock Indicators benchmarks.
 #
 # Compares current BenchmarkDotNet results against committed baselines and
-# reports regressions and improvements per benchmark method.
+# reports regressions and improvements per benchmark method, in mean time and
+# in bytes allocated per operation. Allocations do not depend on CPU speed, so
+# --metric memory compares results from any machine against the baselines.
 #
 # Directory mode (default): pairs every "*-report-full.json" in the results
 # directory with the same-named file in the baselines directory and compares
@@ -21,7 +23,8 @@
 #
 # Examples:
 #   ./detect-regressions.sh
-#   ./detect-regressions.sh --threshold 15
+#   ./detect-regressions.sh --threshold 15 --memory-threshold 2
+#   ./detect-regressions.sh --metric memory
 #   ./detect-regressions.sh \
 #     --baseline-file baselines/Performance.StreamIndicators-report-full.json \
 #     --current-file  BenchmarkDotNet.Artifacts/results/Performance.StreamIndicators-report-full.json
@@ -35,9 +38,11 @@ CURRENT_FILE=""
 BASELINE_DIR="$SCRIPT_DIR/baselines"
 CURRENT_DIR="$SCRIPT_DIR/BenchmarkDotNet.Artifacts/results"
 THRESHOLD=10
+MEMORY_THRESHOLD=5
+METRIC=all
 
 usage() {
-  sed -n '2,26p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+  sed -n '2,30p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
 }
 
 while [[ $# -gt 0 ]]; do
@@ -47,10 +52,17 @@ while [[ $# -gt 0 ]]; do
     --baseline-dir)  BASELINE_DIR="$2";  shift 2 ;;
     --current-dir)   CURRENT_DIR="$2";   shift 2 ;;
     --threshold)     THRESHOLD="$2";     shift 2 ;;
+    --memory-threshold) MEMORY_THRESHOLD="$2"; shift 2 ;;
+    --metric)        METRIC="$2";        shift 2 ;;
     -h|--help)       usage; exit 0 ;;
     *) echo "Unknown argument: $1" >&2; usage; exit 2 ;;
   esac
 done
+
+case "$METRIC" in
+  all|time|memory) ;;
+  *) echo "Error: --metric must be all, time, or memory (got '$METRIC')." >&2; exit 2 ;;
+esac
 
 if ! command -v jq >/dev/null 2>&1; then
   echo "Error: jq is required but not found on PATH." >&2
@@ -60,23 +72,36 @@ fi
 
 echo "Performance Regression Detection"
 echo "================================="
-echo "Threshold: ${THRESHOLD}%"
+[[ "$METRIC" != memory ]] && echo "Time threshold: ${THRESHOLD}%"
+[[ "$METRIC" != time ]] && echo "Allocation threshold: ${MEMORY_THRESHOLD}%"
 echo
 
-# Emit one compact JSON object per significant change: {name, base, cur, pct}
+# Emit one compact JSON object per significant change: {metric, name, base, cur, pct}.
+# An allocation in a method whose baseline allocates nothing has no percentage
+# (pct null) and always counts as a regression.
 compare_pair() {
   local base="$1" cur="$2"
   jq -c -n \
     --slurpfile b "$base" \
     --slurpfile c "$cur" \
-    --argjson t "$THRESHOLD" '
-      ($b[0].Benchmarks | map({key:(.Type+"."+.Method), value:.Statistics.Mean}) | from_entries) as $m
+    --arg metric "$METRIC" \
+    --argjson t "$THRESHOLD" \
+    --argjson mt "$MEMORY_THRESHOLD" '
+      def key: .Type + "." + .Method;
+      ($b[0].Benchmarks | map({key: key, value: .}) | from_entries) as $m
       | $c[0].Benchmarks[]
-      | (.Type+"."+.Method) as $k
-      | select($m[$k] != null and $m[$k] > 0)
-      | (((.Statistics.Mean - $m[$k]) / $m[$k]) * 100) as $pct
-      | select(($pct | fabs) > $t)
-      | {name:$k, base:$m[$k], cur:.Statistics.Mean, pct:$pct}
+      | key as $k
+      | select($m[$k] != null)
+      | ( (select($metric != "memory")
+           | {metric: "time", base: $m[$k].Statistics.Mean, cur: .Statistics.Mean, t: $t}
+           | select(.base != null and .base > 0 and .cur != null)),
+          (select($metric != "time")
+           | {metric: "memory", base: $m[$k].Memory.BytesAllocatedPerOperation,
+              cur: .Memory.BytesAllocatedPerOperation, t: $mt}
+           | select(.base != null and .cur != null and .cur != .base)) )
+      | . + {name: $k, pct: (if .base > 0 then ((.cur - .base) / .base) * 100 else null end)}
+      | select(.pct == null or (.pct | fabs) > .t)
+      | del(.t)
     '
 }
 
@@ -124,28 +149,36 @@ echo
 # Round to 2 decimals inside jq so we never feed floats to printf.
 r2() { echo "($1*100|round)/100"; }
 
+# A change is a regression when the method got slower or allocates more.
+SELECT_MODE='select(if $mode == "reg" then (.pct == null or .pct > 0) else (.pct != null and .pct < 0) end)'
+
 print_table() {
-  # $1 = "reg" (slower, pct>0) or "imp" (faster, pct<0)
-  local mode="$1"
-  {
-    printf 'Benchmark\tBaseline (ns)\tCurrent (ns)\tChange (%%)\n'
-    printf '%s' "$changes" | jq -rs --arg mode "$mode" '
-      map(select(if $mode == "reg" then .pct > 0 else .pct < 0 end))
-      | sort_by(if $mode == "reg" then -.pct else .pct end)
+  # $1 = "reg" | "imp", $2 = "time" | "memory"
+  local mode="$1" metric="$2" unit="ns"
+  [[ "$metric" == memory ]] && unit="B/op"
+  local rows
+  rows="$(printf '%s' "$changes" | jq -rs --arg mode "$mode" --arg metric "$metric" '
+      map(select(.metric == $metric) | '"$SELECT_MODE"')
+      | sort_by(if .pct == null then -1e308 elif $mode == "reg" then -.pct else .pct end)
       | .[]
       | [ .name,
           (('"$(r2 .base)"')|tostring),
           (('"$(r2 .cur)"')|tostring),
-          (('"$(r2 .pct)"')|tostring) ]
-      | @tsv'
+          (if .pct == null then "new" else (('"$(r2 .pct)"')|tostring) end) ]
+      | @tsv')"
+  [[ -n "$rows" ]] || return 0
+  if [[ "$metric" == memory ]]; then echo "Allocated per operation:"; else echo "Mean time:"; fi
+  {
+    printf 'Benchmark\tBaseline (%s)\tCurrent (%s)\tChange (%%)\n' "$unit" "$unit"
+    printf '%s\n' "$rows"
   } | column -t -s $'\t'
+  echo
 }
 
 count_changes() {
   # $1 = "reg" | "imp"
   [[ -z "$changes" ]] && { echo 0; return; }
-  printf '%s' "$changes" | jq -rs --arg mode "$1" \
-    '[.[] | select(if $mode == "reg" then .pct > 0 else .pct < 0 end)] | length'
+  printf '%s' "$changes" | jq -rs --arg mode "$1" '[.[] | '"$SELECT_MODE"'] | length'
 }
 
 reg_count=$(count_changes reg)
@@ -154,8 +187,8 @@ imp_count=$(count_changes imp)
 if [[ "$reg_count" -gt 0 ]]; then
   echo "[!] Performance regressions detected ($reg_count)"
   echo "============================================"
-  print_table reg
-  echo
+  print_table reg time
+  print_table reg memory
 else
   echo "[OK] No performance regressions detected."
   echo
@@ -164,8 +197,8 @@ fi
 if [[ "$imp_count" -gt 0 ]]; then
   echo "[+] Performance improvements detected ($imp_count)"
   echo "============================================"
-  print_table imp
-  echo
+  print_table imp time
+  print_table imp memory
 fi
 
 if [[ "$reg_count" -gt 0 ]]; then

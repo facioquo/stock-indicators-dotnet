@@ -3,7 +3,7 @@
 How to run indicator performance benchmarks, refresh their baselines, and check for regressions with [BenchmarkDotNet](https://benchmarkdotnet.org/) in `tools/performance`. For baseline file conventions, see the [baselines README](baselines/README.md).
 
 > [!NOTE]
-> This guide covers timing baselines only. Regression baselines of indicator output values come from the [baseline generator](../baselining/README.md).
+> This guide covers speed and allocation baselines only. Regression baselines of indicator output values come from the [baseline generator](../baselining/README.md).
 
 ## Workflows
 
@@ -22,7 +22,7 @@ bash tools/performance/perf.sh reset
 bash tools/performance/perf.sh reset --prune          # also delete baseline files no longer in the set
 ```
 
-`reset` and `evaluate` run the full suite, about an hour; `spot` runs one indicator.
+`reset` and `evaluate` run the full suite, over an hour; `spot` runs one indicator.
 
 These commands take no tuning options (`--job`, `--warmupCount`, thresholds). Each suite pins its BenchmarkDotNet job in code, so runs stay comparable with the committed baselines only on the same machine with the same CPU pinning. Add options only for exploratory runs.
 
@@ -41,6 +41,7 @@ The baseline set is what `dotnet run -c Release` runs with no arguments, and wha
 | `SeriesIndicators` | `Perf.Series.cs` | every indicator, Series style |
 | `BufferIndicators` | `Perf.Buffer.cs` | every indicator, BufferList style |
 | `StreamIndicators` | `Perf.Stream.cs` | every indicator, StreamHub style |
+| `StreamPrunedIndicators` | `Perf.StreamPruned.cs` | every indicator, StreamHub style, streaming each bar into a provider capped below the bar count, so every bar past the cap prunes |
 | `StreamObserver` | `Perf.StreamObserver.cs` | per-tick StreamHub delivery: provider alone, an `OnAdd`-only observer, and EMA/SMA/RSI/MACD hubs |
 | `Utility` | `Perf.Utility.cs` | shared conversion and utility hot paths |
 | `UtilityNullMath` | `Perf.Utility.NullMath.cs` | null-math helpers |
@@ -92,16 +93,21 @@ Results land in `tools/performance/BenchmarkDotNet.Artifacts/results/`:
 
 ## Regression detection
 
-`perf.sh evaluate` and `perf.sh spot` call `detect-regressions.sh`, which pairs each `*-report-full.json` in the results folder with the same-named file in `baselines/` and compares mean time per method. It compares only the suites present in the results, so a spot run compares just what it ran.
+`perf.sh evaluate` and `perf.sh spot` call `detect-regressions.sh`, which pairs each `*-report-full.json` in the results folder with the same-named file in `baselines/` and compares two measures per method: mean time and bytes allocated per operation. It compares only the suites present in the results, so a spot run compares just what it ran.
+
+Allocations measure size cost: a hub benchmark allocates its cache, its internal state, and its results, so a change that grows what a hub keeps shows up here even when its time does not move. Unlike time, allocations do not depend on CPU speed or pinning, so `--metric memory` compares results from any machine, CI included, against the committed baselines. A method whose baseline allocates nothing fails on any allocation.
 
 To compare results you already have:
 
 ```bash
-# pair all current results with baselines (default threshold 10%)
+# pair all current results with baselines
 bash tools/performance/detect-regressions.sh
 
-# custom threshold, in percent
-bash tools/performance/detect-regressions.sh --threshold 15
+# custom thresholds, in percent (defaults: 10% time, 5% allocations)
+bash tools/performance/detect-regressions.sh --threshold 15 --memory-threshold 2
+
+# allocations only, for results from another machine
+bash tools/performance/detect-regressions.sh --metric memory
 
 # one explicit pair; file paths resolve from the current directory
 bash tools/performance/detect-regressions.sh \
@@ -120,7 +126,7 @@ Exit codes: `0` no regressions, `1` regressions found, `2` usage or I/O error.
 
 ## CI workflows
 
-Both run on manual dispatch and are informational. Baselines come from a developer machine and CI runners differ, so neither compares against the baselines, and no merge gates on CI timings. Each run publishes its tables to the job summary and keeps the raw results as an artifact for three days.
+Both run on manual dispatch and are informational. Baselines come from a developer machine and CI runners differ, so no run compares time against the baselines, and no merge gates on CI results. A `baseline` run compares allocations against the baselines, since they do not depend on the machine. Each run publishes its tables to the job summary and keeps the raw results as an artifact for three days.
 
 - [`test-performance.yml`](../../.github/workflows/test-performance.yml) — pick a `suite`: `baseline` (the full baseline set), `style-comparison`, `style-wall-time`, or `stream-crossover`.
 - [`test-performance-manual.yml`](../../.github/workflows/test-performance-manual.yml) — `ManualTestDirect` for one indicator, with inputs for the styles, bar count (`periods`), and `cap`. Its indicator list mirrors the keywords in `Perf.ManualTestDirect.cs`; add a keyword to both. RENKO-ATR, STDEV-CHANNELS, and ZIGZAG have only a Series style, so their Buffer and StreamHub rows report NA.

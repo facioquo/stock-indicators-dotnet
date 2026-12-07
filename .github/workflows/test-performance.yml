@@ -24,7 +24,7 @@ permissions:
 jobs:
   analyze:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 150
 
     steps:
       - name: Checkout source
@@ -99,6 +99,7 @@ jobs:
             "Performance.SeriesIndicators"
             "Performance.BufferIndicators"
             "Performance.StreamIndicators"
+            "Performance.StreamPrunedIndicators"
             "Performance.StreamObserver"
             "Performance.Utility"
             "Performance.UtilityNullMath"
@@ -136,3 +137,23 @@ jobs:
           if [ "$FOUND_REPORTS" = "false" ]; then
             echo "⚠️ No benchmark reports were generated." >> "$GITHUB_STEP_SUMMARY"
           fi
+
+      - name: Compare allocations with baselines
+        if: inputs.suite == 'baseline'
+        working-directory: tools/performance
+        run: |
+          # Allocations don't depend on the runner, unlike time, so only they are compared
+          set +e
+          REPORT="$(bash detect-regressions.sh --metric memory)"
+          STATUS=$?
+          set -e
+          echo "$REPORT"
+          {
+            echo "## Allocations compared with baselines"
+            echo ""
+            echo '```text'
+            echo "$REPORT"
+            echo '```'
+            echo ""
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit "$STATUS"
