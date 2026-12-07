@@ -377,7 +377,7 @@ public static partial class ConnorsRsi
         int rankPeriods = 100)
     {
         // validate before the inner hub subscribes, so a bad argument cannot strand it
-        ConnorsRsi.Validate(rsiPeriods, streakPeriods, rankPeriods);
+        Validate(rsiPeriods, streakPeriods, rankPeriods);
         return new(chainProvider, rsiPeriods, streakPeriods, rankPeriods);
     }
 }

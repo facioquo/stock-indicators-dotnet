@@ -64,17 +64,17 @@ public class SameTimestampCorrection : TestBase
 
     [TestMethod]
     public void Sma_SubWarmupCorrection_MatchesFreshStream()
-        => AssertSubWarmupCorrectionMatchesFresh(source => source.ToSmaHub(20).Results);
+        => AssertSubWarmupCorrectionMatchesFresh(static source => source.ToSmaHub(20).Results);
 
     [TestMethod]
     public void Atr_SubWarmupCorrection_MatchesFreshStream()
-        => AssertSubWarmupCorrectionMatchesFresh(source => source.ToAtrHub(14).Results);
+        => AssertSubWarmupCorrectionMatchesFresh(static source => source.ToAtrHub(14).Results);
 
     [TestMethod]
     public void AtrStop_SubWarmupCorrection_MatchesFreshStream()
-        => AssertSubWarmupCorrectionMatchesFresh(source => source.ToAtrStopHub().Results);
+        => AssertSubWarmupCorrectionMatchesFresh(static source => source.ToAtrStopHub().Results);
 
     [TestMethod]
     public void Stoch_SubWarmupCorrection_MatchesFreshStream()
-        => AssertSubWarmupCorrectionMatchesFresh(source => source.ToStochHub(14, 3, 3).Results);
+        => AssertSubWarmupCorrectionMatchesFresh(static source => source.ToStochHub(14, 3, 3).Results);
 }

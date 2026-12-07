@@ -57,7 +57,7 @@ internal sealed record ProjectResolution(
     IReadOnlyList<TargetResolution> Targets)
 {
     /// <summary>The distinct versions this project resolves across its target frameworks.</summary>
-    public IReadOnlyList<string> Versions { get; } = [.. Targets.Select(t => t.Version).Distinct(StringComparer.OrdinalIgnoreCase)];
+    public IReadOnlyList<string> Versions { get; } = [.. Targets.Select(static t => t.Version).Distinct(StringComparer.OrdinalIgnoreCase)];
 }
 
 /// <summary>The library versions the projects under one path resolve.</summary>
@@ -68,7 +68,7 @@ internal sealed record LibraryVersionReport(
     IReadOnlyList<ProjectResolution> Projects)
 {
     /// <summary>The distinct versions resolved across every project.</summary>
-    public IReadOnlyList<string> Versions { get; } = [.. Projects.SelectMany(p => p.Versions).Distinct(StringComparer.OrdinalIgnoreCase)];
+    public IReadOnlyList<string> Versions { get; } = [.. Projects.SelectMany(static p => p.Versions).Distinct(StringComparer.OrdinalIgnoreCase)];
 
     /// <summary>
     /// The one version every resolving project agrees on, or <see langword="null"/> when none

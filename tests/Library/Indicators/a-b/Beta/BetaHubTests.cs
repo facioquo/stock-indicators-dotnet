@@ -257,9 +257,9 @@ public class BetaHubTests : StreamHubTestBase, ITestChainObserver, ITestChainPro
     {
         BarHub barHub = new();
 
-        FluentActions.Invoking(() => ((IChainProvider<IReusable>)null!).ToBetaHub(barHub, LookbackPeriods, Type))
+        FluentActions.Invoking(() => ((IChainProvider<IReusable>)null).ToBetaHub(barHub, LookbackPeriods, Type))
             .Should().ThrowExactly<ArgumentNullException>().WithParameterName("sourceEval");
-        FluentActions.Invoking(() => barHub.ToBetaHub(null!, LookbackPeriods, Type))
+        FluentActions.Invoking(() => barHub.ToBetaHub(null, LookbackPeriods, Type))
             .Should().ThrowExactly<ArgumentNullException>().WithParameterName("sourceMrkt");
 
         // a rejected lookback leaves both providers unsubscribed

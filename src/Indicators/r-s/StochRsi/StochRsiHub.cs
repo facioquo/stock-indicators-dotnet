@@ -219,7 +219,7 @@ public static partial class StochRsi
         int smoothPeriods = 1)
     {
         // validate before the inner hub subscribes, so a bad argument cannot strand it
-        StochRsi.Validate(rsiPeriods, stochPeriods, signalPeriods, smoothPeriods);
+        Validate(rsiPeriods, stochPeriods, signalPeriods, smoothPeriods);
         return new(chainProvider, rsiPeriods, stochPeriods, signalPeriods, smoothPeriods);
     }
 

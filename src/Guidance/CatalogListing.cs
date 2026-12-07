@@ -57,7 +57,7 @@ internal sealed record CatalogListing(
 
     private static List<string> Options(JsonElement parameter) =>
         parameter.TryGetProperty("enumOptions", out JsonElement options) && options.ValueKind == JsonValueKind.Object
-            ? [.. options.EnumerateObject().Select(o => $"{o.Name} = {String(o.Value)}")]
+            ? [.. options.EnumerateObject().Select(static o => $"{o.Name} = {String(o.Value)}")]
             : [];
 
     private static string? String(JsonElement element, string name) =>
@@ -68,6 +68,7 @@ internal sealed record CatalogListing(
         JsonValueKind.Number => value.GetDouble().ToString(CultureInfo.InvariantCulture),
         JsonValueKind.True => "true",
         JsonValueKind.False => "false",
+        JsonValueKind.Undefined or JsonValueKind.Object or JsonValueKind.Array or JsonValueKind.Null => null,
         _ => null,
     };
 }

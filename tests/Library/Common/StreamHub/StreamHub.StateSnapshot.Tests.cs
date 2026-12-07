@@ -630,7 +630,7 @@ public class StateSnapshot : TestBase
         DateTime prunedThrough = new(2024, 10, 27, 2, 30, 0, DateTimeKind.Local);
         HubSnapshot snapshot = new(HubSnapshot.CurrentFormatVersion, "BARS", "Bar{}", prunedThrough, Utf8("[]"), [1]);
 
-        DateTime restored = HubSnapshot.Read(snapshot.Write()).PrunedThrough!.Value;
+        DateTime restored = HubSnapshot.Read(snapshot.Write()).PrunedThrough.Value;
 
         restored.Ticks.Should().Be(prunedThrough.Ticks);
         restored.Kind.Should().Be(DateTimeKind.Local);

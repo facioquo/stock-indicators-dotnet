@@ -301,7 +301,7 @@ public abstract class StateSnapshotCases<TIn, TResult> : TestBase
                         bool => name == setFlag,
                         int => 100 + i,
                         double => 0.5 + i,
-                        object other => throw new InvalidOperationException($"{name} is a {other.GetType().Name}.")
+                        var other => throw new InvalidOperationException($"{name} is a {other.GetType().Name}.")
                     };
 
                     WriteMember(hub, name, value);

@@ -55,7 +55,7 @@ public class HubCollection : Collection<IStreamObservable<ISeries>>
     /// <summary>
     /// Gets the collection of result sets produced by each hub in the sequence.
     /// </summary>
-    public IEnumerable<IReadOnlyList<ISeries>> Results => this.Select(hub => hub.Results);
+    public IEnumerable<IReadOnlyList<ISeries>> Results => this.Select(static hub => hub.Results);
 
     /// <summary>
     /// Gets the last value from each hub's results.
@@ -66,7 +66,7 @@ public class HubCollection : Collection<IStreamObservable<ISeries>>
     /// or <see cref="double.NaN"/> for hubs with non-reusable results or empty result sets.
     /// </returns>
     public IEnumerable<double> LastValues => this
-        .Select(hub
+        .Select(static hub
             => hub.Results is IReadOnlyList<IReusable> reusableResults
             && reusableResults.Count > 0
                 ? reusableResults[^1].Value

@@ -148,9 +148,9 @@ public class StochRsiHubTests : StreamHubTestBase, ITestChainObserver, ITestChai
                 "Provider",
                 System.Reflection.BindingFlags.NonPublic
                 | System.Reflection.BindingFlags.Instance
-                | System.Reflection.BindingFlags.FlattenHierarchy)!;
+                | System.Reflection.BindingFlags.FlattenHierarchy);
 
-        object provider = property.GetValue(observer)!;
+        object provider = property.GetValue(observer);
         provider.Should().BeOfType<RsiHub>();
 
         observer.Unsubscribe();

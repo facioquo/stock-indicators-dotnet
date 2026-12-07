@@ -224,11 +224,11 @@ public class PrsHubTests : StreamHubTestBase, ITestChainObserver, ITestChainProv
     {
         BarHub barHub = new();
 
-        FluentActions.Invoking(() => ((IChainProvider<IReusable>)null!).ToPrsHub(barHub, LookbackPeriods))
+        FluentActions.Invoking(() => ((IChainProvider<IReusable>)null).ToPrsHub(barHub, LookbackPeriods))
             .Should().ThrowExactly<ArgumentNullException>().WithParameterName("sourceEval");
-        FluentActions.Invoking(() => barHub.ToPrsHub(null!, LookbackPeriods))
+        FluentActions.Invoking(() => barHub.ToPrsHub(null, LookbackPeriods))
             .Should().ThrowExactly<ArgumentNullException>().WithParameterName("sourceBase");
-        FluentActions.Invoking(() => barHub.ToPrsHub(null!))
+        FluentActions.Invoking(() => barHub.ToPrsHub(null))
             .Should().ThrowExactly<ArgumentNullException>().WithParameterName("sourceBase");
 
         // a rejected lookback leaves both providers unsubscribed

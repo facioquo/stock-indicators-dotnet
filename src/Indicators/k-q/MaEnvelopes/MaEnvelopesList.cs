@@ -1,8 +1,4 @@
-using System.Globalization;
-
 namespace FacioQuo.Stock.Indicators;
-
-#pragma warning disable IDE0072 // Missing cases in switch statement
 
 /// <summary>
 /// Moving Average Envelopes from incremental reusable values.
@@ -45,12 +41,8 @@ public class MaEnvelopesList : BufferList<MaEnvelopeResult>, IIncrementFromChain
             MaType.TEMA => Centerline(new TemaList(lookbackPeriods)),
             MaType.WMA => Centerline(new WmaList(lookbackPeriods)),
 
-            _ => throw new ArgumentOutOfRangeException(
-                    nameof(movingAverageType), movingAverageType,
-                    string.Format(
-                        CultureInfo.InvariantCulture,
-                        "Moving Average Envelopes does not support {0}.",
-                        Enum.GetName(movingAverageType)))
+            MaType.KAMA or MaType.MAMA => throw MaEnvelopes.Unsupported(movingAverageType),
+            _ => throw MaEnvelopes.Unsupported(movingAverageType)
         };
 
         Name = $"MAENVELOPES({lookbackPeriods}, {percentOffset}, {movingAverageType})";
