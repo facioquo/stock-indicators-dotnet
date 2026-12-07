@@ -11,7 +11,7 @@ The base class computes `restoreIndex` as the last `ProviderCache` index before 
 | Window buffer (`CircularDoubleBuffer`, `Queue<double>`) | Yes | `DonchianHub`, `SmaHub` |
 | Smoothed average (Wilder, EMA kept in a field) | Yes | `TsiHub`, `RsiHub` |
 | Previous-value scalar (`_prevClose`) | Yes | `ChandelierHub` |
-| Counter or position tracker | Yes, plus `PruneState` | `EpmaHub` |
+| Absolute position | No: add `ProviderPrunedCount` to the cache index | `EpmaHub`, `SlopeHub` |
 | Only reads prior items and results through `ProviderAt` and `ResultAt` | No | `EmaHub`, `GatorHub` |
 
 Prefer reading `ResultAt(i - 1)` inside `ToIndicator` over storing a copy of the previous result; it removes the need for an override, and it reads the kept boundary after a prune.
@@ -108,7 +108,7 @@ _prevClose = restoreIndex >= 0
 
 ## Pattern: position trackers and pruning
 
-`ProviderCache` indexes shift when the cache front is pruned. A hub that tracks absolute positions sets its counters from `restoreIndex` in `RollbackState` (`itemsAdded = restoreIndex + 1`) and accumulates the pruned offset in `PruneState(DateTime)`. `RollbackState` must not reset the pruning offset; `EpmaHub` is the reference.
+`ProviderCache` indexes shift when the cache front is pruned. A hub that needs an item's absolute position takes it as `i + ProviderPrunedCount`, which the base class keeps, rather than counting pruned items itself (`EpmaHub`, `SlopeHub`).
 
 ## Compound hubs
 

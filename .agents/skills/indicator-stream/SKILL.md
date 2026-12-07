@@ -121,7 +121,7 @@ Add the hub's class to `StateSnapshotCases` with one `Variants` factory for each
 ## Hub-specific completion items
 
 - `src/Indicators/{range}/{Name}/{Name}Hub.cs` holds the hub class and its `To{Name}Hub` extension.
-- Every stateful field is restored by `RollbackState` and, if it tracks absolute positions, adjusted by `PruneState`.
+- Every stateful field is restored by `RollbackState`, and absolute positions come from `i + ProviderPrunedCount`.
 - A correction at the head of a pruned cache rebuilds exactly, per [Prune boundary](#prune-boundary).
 - `tests/Library/Indicators/{range}/{Name}/{Name}HubTests.cs` passes, including late-arrival, removal, and pruning parity.
 - `tools/performance/Perf.Stream.cs` has a benchmark for the hub.
