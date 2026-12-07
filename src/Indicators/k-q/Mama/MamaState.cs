@@ -146,9 +146,6 @@ internal sealed class MamaState
     }
 
     /// <summary>
-    /// Returns the state to before the first period.
-    /// </summary>
-    /// <summary>
     /// Writes the oldest steps for a snapshot record.
     /// </summary>
     /// <param name="writer">Record writer.</param>
@@ -208,6 +205,9 @@ internal sealed class MamaState
         };
     }
 
+    /// <summary>
+    /// Returns the state to before the first period.
+    /// </summary>
     internal void Reset() => _steps.Clear();
 
     private static readonly Step Empty;
