@@ -195,6 +195,20 @@ public class TradeTickHub
         base.Rebuild(fromTimestamp);
     }
 
+    // the cache is a tick hub's only state; a subclass may hold more, so it does not inherit support
+    private protected override string? SnapshotIdentity
+        => GetType() == typeof(TradeTickHub) ? "TICKS" : null;
+
+    // ticks are written as the built-in TradeTick, so a custom ITradeTick type comes back as a TradeTick with its values
+    private protected override string SnapshotResultShape => SnapshotJson<TradeTick>.Shape;
+
+    private protected override byte[] WriteSnapshotResults(ITradeTick[] results)
+        => SnapshotJson<TradeTick>.Write(Array.ConvertAll(results, static t => t as TradeTick
+            ?? new TradeTick(t.Timestamp, t.Price, t.Volume, t.ExecutionId)));
+
+    private protected override ITradeTick[] ReadSnapshotResults(ReadOnlySpan<byte> json)
+        => [.. SnapshotJson<TradeTick>.Read(json)];
+
     /// <summary>
     /// Removes the cached tick whose timestamp matches the supplied tick,
     /// cascading the resulting rebuild to every dependent hub. This is a

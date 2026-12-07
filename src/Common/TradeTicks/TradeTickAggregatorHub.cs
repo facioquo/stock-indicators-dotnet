@@ -277,8 +277,10 @@ public class TradeTickAggregatorHub
                         Close: gapPrice,
                         Volume: 0m);
 
-                    // Add gap bar directly to cache
-                    AppendCache(gapBar, notify);
+                    if (!IsPruned(nextExpectedBarTimestamp))
+                    {
+                        AppendCache(gapBar, notify);
+                    }
 
                     // Update current bar to the gap bar
                     _currentBar = gapBar;
@@ -300,8 +302,14 @@ public class TradeTickAggregatorHub
                 _currentBar = CreateOrUpdateBar(null, barTimestamp, item);
                 _currentBarTimestamp = barTimestamp;
 
-                // Add the new bar directly to cache
-                AppendCache(_currentBar, notify);
+                if (!IsPruned(barTimestamp))
+                {
+                    AppendCache(_currentBar, notify);
+                }
+            }
+            else if (IsPruned(barTimestamp))
+            {
+                _currentBar = CreateOrUpdateBar(_currentBar, barTimestamp, item);
             }
             else // isCurrentBar
             {
@@ -323,6 +331,10 @@ public class TradeTickAggregatorHub
             }
         }
     }
+
+    // a bar the cache pruned stays pruned: its replay from the ticks that remain would be partial
+    private bool IsPruned(DateTime barTimestamp)
+        => PrunedThrough is DateTime prunedThrough && barTimestamp <= prunedThrough;
 
     /// <summary>
     /// Creates a new bar or updates an existing bar with tick data.
@@ -559,8 +571,18 @@ public class TradeTickAggregatorHub
 
         if (restoreIndex < 0)
         {
-            _processedExecutionIds.Clear();
             _gapRuns.Clear();
+
+            // the replay starts at the provider's cache head, so only the ticks it holds are processed again
+            if (ProviderCache.Count == 0)
+            {
+                _processedExecutionIds.Clear();
+            }
+            else
+            {
+                RemoveExecutionIdsFrom(ProviderCache[0].Timestamp);
+            }
+
             return;
         }
 
@@ -576,5 +598,66 @@ public class TradeTickAggregatorHub
         {
             _processedExecutionIds.Remove(key);
         }
+    }
+
+    private void RemoveExecutionIdsFrom(DateTime timestamp)
+    {
+        foreach (KeyValuePair<string, DateTime> entry in _processedExecutionIds)
+        {
+            if (entry.Value >= timestamp)
+            {
+                _processedExecutionIds.Remove(entry.Key);
+            }
+        }
+    }
+
+    /// <inheritdoc/>
+    private protected override string SnapshotIdentity
+        => string.Create(CultureInfo.InvariantCulture, $"TICK-AGG({AggregationPeriod.Ticks},{GapFillMode})");
+
+    /// <inheritdoc/>
+    private protected override string SnapshotResultShape => SnapshotJson<Bar>.Shape;
+
+    /// <inheritdoc/>
+    private protected override byte[] WriteSnapshotResults(IBar[] results)
+        => SnapshotJson<Bar>.Write(Array.ConvertAll(results, static b => b as Bar
+            ?? new Bar(b.Timestamp, b.Open, b.High, b.Low, b.Close, b.Volume)));
+
+    /// <inheritdoc/>
+    private protected override IBar[] ReadSnapshotResults(ReadOnlySpan<byte> json)
+        => [.. SnapshotJson<Bar>.Read(json)];
+
+    /// <inheritdoc/>
+    /// <remarks>
+    /// The execution IDs of ticks before the provider's cache head, which still reject their
+    /// duplicates; the rebuild after a restore processes the rest again.
+    /// </remarks>
+    private protected override void WriteBoundaryState(BinaryWriter writer)
+    {
+        DateTime head = ProviderCache.Count > 0 ? ProviderCache[0].Timestamp : DateTime.MaxValue;
+        List<KeyValuePair<string, DateTime>> kept = [.. _processedExecutionIds.Where(e => e.Value < head)];
+
+        SnapshotCodec.WriteWindow(writer, kept, static (w, e) => {
+            w.Write(e.Key);
+            w.Write(SnapshotCodec.ToStored(e.Value));
+        });
+    }
+
+    /// <inheritdoc/>
+    private protected override Action ReadBoundaryState(BinaryReader reader)
+    {
+        KeyValuePair<string, DateTime>[] kept = SnapshotCodec.ReadWindow(
+            reader,
+            maxExecutionIdCacheSize,
+            static r => new KeyValuePair<string, DateTime>(r.ReadString(), SnapshotCodec.FromStored(r.ReadInt64())));
+
+        return () => {
+            _processedExecutionIds.Clear();
+
+            foreach ((string id, DateTime timestamp) in kept)
+            {
+                _processedExecutionIds[id] = timestamp;
+            }
+        };
     }
 }

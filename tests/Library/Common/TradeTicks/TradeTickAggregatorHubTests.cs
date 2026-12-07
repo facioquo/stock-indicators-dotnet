@@ -1295,4 +1295,26 @@ public class TradeTickAggregatorHubTests : StreamHubTestBase, ITestBarObserver, 
         fresh.Unsubscribe();
         freshProvider.EndTransmission();
     }
+
+    [TestMethod]
+    public void RepeatedExecution_OlderThanCacheHead_AfterCorrectionAtHead_IsSkipped()
+    {
+        // a correction at the cache head replays only the cached ticks, so it keeps the executions before them
+        DateTime open = DateTime.Parse("2023-11-09 10:00", invariantCulture);
+        TradeTickHub provider = new(5);
+        TradeTickAggregatorHub aggregator = provider.ToTradeTickAggregatorHub(BarInterval.OneMinute);
+
+        for (int i = 0; i < 10; i++)
+        {
+            provider.Add(new TradeTick(open.AddMinutes(i), 100m + i, 10m, $"x{i}"));
+        }
+
+        TradeTick head = (TradeTick)provider.Cache[0];
+        provider.Add(head with { Price = head.Price + 1m });
+        IBar newest = aggregator.Results[^1];
+
+        provider.Add(new TradeTick(open.AddMinutes(9).AddSeconds(30), 500m, 10m, "x0"));
+
+        aggregator.Results[^1].Should().Be(newest);
+    }
 }

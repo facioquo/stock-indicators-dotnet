@@ -22,11 +22,11 @@ Persisting state pays off when the history is expensive to fetch again, or when 
 
 ## Check support
 
-A snapshot covers a whole chain, so you capture and restore it from the chain's root `BarHub`. Check `SupportsSnapshots` on that hub when you build the chain, not when you stop. It returns `false` when any hub in the chain cannot be restored:
+A snapshot covers a whole chain, so you capture and restore it from the chain's root: a `BarHub`, or a `TradeTickHub` for a chain that aggregates trade ticks. Check `SupportsSnapshots` on that hub when you build the chain, not when you stop. It returns `false` when any hub in the chain cannot be restored:
 
 - a hub whose indicator does not support snapshots yet, or a hub chained after one;
 - a two-series hub, such as correlation, that reads this chain and another;
-- a subclass of `BarHub`.
+- a subclass of `BarHub` or `TradeTickHub`.
 
 On such a chain, `CaptureSnapshot()` throws `NotSupportedException` naming each hub that stands in the way, so a snapshot that could not be restored is never written. An indicator page notes in its stream section when its hub supports persisting state. Observers of your own that are not hubs hold no chain state and are left out.
 

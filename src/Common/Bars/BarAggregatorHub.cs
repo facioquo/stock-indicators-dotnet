@@ -262,9 +262,11 @@ public class BarAggregatorHub
                         Close: gapPrice,
                         Volume: 0m);
 
-                    // Add gap bar using base class logic
-                    (IBar gapResult, _) = ToIndicator(gapBar, null);
-                    AppendCache(gapResult, notify);
+                    if (!IsPruned(nextExpectedBarTimestamp))
+                    {
+                        (IBar gapResult, _) = ToIndicator(gapBar, null);
+                        AppendCache(gapResult, notify);
+                    }
 
                     // Update current bar to the gap bar
                     _currentBar = gapBar;
@@ -286,9 +288,15 @@ public class BarAggregatorHub
                 _currentBar = CreateOrUpdateBar(null, barTimestamp, item);
                 _currentBarTimestamp = barTimestamp;
 
-                // Use base class to add the new bar
-                (IBar result, _) = ToIndicator(_currentBar, indexHint);
-                AppendCache(result, notify);
+                if (!IsPruned(barTimestamp))
+                {
+                    (IBar result, _) = ToIndicator(_currentBar, indexHint);
+                    AppendCache(result, notify);
+                }
+            }
+            else if (IsPruned(barTimestamp))
+            {
+                _currentBar = CreateOrUpdateBar(_currentBar, barTimestamp, item);
             }
             else // isCurrentBar
             {
@@ -310,6 +318,10 @@ public class BarAggregatorHub
             }
         }
     }
+
+    // a bar the cache pruned stays pruned: its replay from the inputs that remain would be partial
+    private bool IsPruned(DateTime barTimestamp)
+        => PrunedThrough is DateTime prunedThrough && barTimestamp <= prunedThrough;
 
     /// <summary>
     /// Creates a new bar or updates an existing bar with bar data.
@@ -511,6 +523,22 @@ public class BarAggregatorHub
         IBar item = ProviderCache[index];
         return item.Open;
     }
+
+    /// <inheritdoc/>
+    private protected override string SnapshotIdentity
+        => string.Create(CultureInfo.InvariantCulture, $"BAR-AGG({AggregationPeriod.Ticks},{GapFillMode})");
+
+    /// <inheritdoc/>
+    private protected override string SnapshotResultShape => SnapshotJson<Bar>.Shape;
+
+    /// <inheritdoc/>
+    private protected override byte[] WriteSnapshotResults(IBar[] results)
+        => SnapshotJson<Bar>.Write(Array.ConvertAll(results, static b => b as Bar
+            ?? new Bar(b.Timestamp, b.Open, b.High, b.Low, b.Close, b.Volume)));
+
+    /// <inheritdoc/>
+    private protected override IBar[] ReadSnapshotResults(ReadOnlySpan<byte> json)
+        => [.. SnapshotJson<Bar>.Read(json)];
 
     private readonly record struct GapRun(DateTime First, DateTime Last, decimal EndAnchor);
 
