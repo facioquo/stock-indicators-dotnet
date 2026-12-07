@@ -136,6 +136,10 @@ public class SlopeHub
             Cache[p] = Cache[p] with { Line = line };
         }
     }
+
+    /// <inheritdoc/>
+    private protected override string SnapshotIdentity
+        => string.Create(CultureInfo.InvariantCulture, $"SLOPE({LookbackPeriods})");
 }
 
 public static partial class Slope

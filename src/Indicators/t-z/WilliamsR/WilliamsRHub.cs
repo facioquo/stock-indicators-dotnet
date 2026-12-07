@@ -56,6 +56,10 @@ public class WilliamsRHub
             _ = _state.Increment((double)bar.High, (double)bar.Low, (double)bar.Close);
         }
     }
+
+    /// <inheritdoc/>
+    private protected override string SnapshotIdentity
+        => string.Create(CultureInfo.InvariantCulture, $"WILLR({LookbackPeriods})");
 }
 
 public static partial class WilliamsR

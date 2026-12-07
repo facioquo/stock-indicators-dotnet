@@ -177,6 +177,10 @@ public class PivotsHub
 
         return Math.Max(0, j);
     }
+
+    /// <inheritdoc/>
+    private protected override string SnapshotIdentity
+        => string.Create(CultureInfo.InvariantCulture, $"PIVOTS({LeftSpan},{RightSpan},{MaxTrendPeriods},{EndType})");
 }
 
 public static partial class Pivots

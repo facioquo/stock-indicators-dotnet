@@ -50,6 +50,10 @@ public class SmaAnalysisHub
             buffer.Update(LookbackPeriods, ProviderAt(p).Value);
         }
     }
+
+    /// <inheritdoc/>
+    private protected override string SnapshotIdentity
+        => string.Create(CultureInfo.InvariantCulture, $"SMA-ANALYSIS({LookbackPeriods})");
 }
 
 /// <summary>

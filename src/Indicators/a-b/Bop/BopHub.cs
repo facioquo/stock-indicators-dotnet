@@ -51,6 +51,10 @@ public class BopHub
 
         return (r, i);
     }
+
+    /// <inheritdoc/>
+    private protected override string SnapshotIdentity
+        => string.Create(CultureInfo.InvariantCulture, $"BOP({SmoothPeriods})");
 }
 
 public static partial class Bop

@@ -33,6 +33,10 @@ public class DojiHub
         int i = indexHint ?? ProviderCache.IndexOf(item, true);
         return (Doji.Increment(item, _maxPriceChangeFraction), i);
     }
+
+    /// <inheritdoc/>
+    private protected override string SnapshotIdentity
+        => string.Create(CultureInfo.InvariantCulture, $"DOJI({MaxPriceChangePercent})");
 }
 
 public static partial class Doji

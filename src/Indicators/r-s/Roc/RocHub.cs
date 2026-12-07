@@ -38,6 +38,10 @@ public class RocHub
 
         return (r, i);
     }
+
+    /// <inheritdoc/>
+    private protected override string SnapshotIdentity
+        => string.Create(CultureInfo.InvariantCulture, $"ROC({LookbackPeriods})");
 }
 
 public static partial class Roc

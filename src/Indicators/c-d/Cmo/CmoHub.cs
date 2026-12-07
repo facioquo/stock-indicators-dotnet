@@ -53,6 +53,10 @@ public class CmoHub
             }
         }
     }
+
+    /// <inheritdoc/>
+    private protected override string SnapshotIdentity
+        => string.Create(CultureInfo.InvariantCulture, $"CMO({LookbackPeriods})");
 }
 
 public static partial class Cmo
