@@ -91,7 +91,7 @@ public class VolatilityStopHub
     {
         for (int i = 0; i < providerCount; i++)
         {
-            _ = Increment(_boundary, ref _boundaryAtr, i);
+            _ = _boundary.Advance((double)ProviderCache[i].Close, NextAtr(ref _boundaryAtr, i), out _, out _);
         }
     }
 
@@ -99,6 +99,12 @@ public class VolatilityStopHub
     private VolatilityStopResult Increment(VolatilityStopState state, ref double atr, int i)
     {
         IBar bar = ProviderCache[i];
+        return state.Increment(bar.Timestamp, (double)bar.Close, NextAtr(ref atr, i));
+    }
+
+    // advances the ATR to period i and returns the prior period's
+    private double NextAtr(ref double atr, int i)
+    {
         double prevAtr = atr;
 
         if (i + ProviderPrunedCount >= LookbackPeriods)
@@ -106,7 +112,7 @@ public class VolatilityStopHub
             atr = Atr.Increment(LookbackPeriods, ProviderHistory, ProviderHistoryIndex(i), atr);
         }
 
-        return state.Increment(bar.Timestamp, (double)bar.Close, prevAtr);
+        return prevAtr;
     }
 }
 

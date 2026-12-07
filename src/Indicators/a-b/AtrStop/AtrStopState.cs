@@ -23,15 +23,48 @@ internal sealed class AtrStopState
     /// Advances the bands and direction by one period, from <c>lookbackPeriods</c> on.
     /// </summary>
     /// <param name="isFirst">Whether this is the first period evaluated, which sets the direction.</param>
-    /// <param name="bar">Current bar.</param>
+    /// <param name="timestamp">Timestamp of the current bar.</param>
+    /// <param name="high">High of the current bar.</param>
+    /// <param name="low">Low of the current bar.</param>
+    /// <param name="close">Close of the current bar.</param>
     /// <param name="prevClose">Close of the prior period.</param>
     /// <param name="atr">ATR of the period.</param>
     /// <returns>The ATR Trailing Stop result.</returns>
-    internal AtrStopResult Increment(bool isFirst, BarD bar, double prevClose, double atr)
+    internal AtrStopResult Increment(
+        bool isFirst, DateTime timestamp, double high, double low, double close, double prevClose, double atr)
+    {
+        Advance(isFirst, high, low, close, prevClose, atr);
+
+        // the lower band (long / sell-to-stop), else the upper band (short / buy-to-stop)
+        return _isBullish
+            ? new AtrStopResult(
+                Timestamp: timestamp,
+                AtrStop: _lowerBand,
+                BuyStop: null,
+                SellStop: _lowerBand,
+                Atr: atr)
+            : new AtrStopResult(
+                Timestamp: timestamp,
+                AtrStop: _upperBand,
+                BuyStop: _upperBand,
+                SellStop: null,
+                Atr: atr);
+    }
+
+    /// <summary>
+    /// Advances the bands and direction by one period without building a result.
+    /// </summary>
+    /// <param name="isFirst">Whether this is the first period evaluated, which sets the direction.</param>
+    /// <param name="high">High of the current bar.</param>
+    /// <param name="low">Low of the current bar.</param>
+    /// <param name="close">Close of the current bar.</param>
+    /// <param name="prevClose">Close of the prior period.</param>
+    /// <param name="atr">ATR of the period.</param>
+    internal void Advance(bool isFirst, double high, double low, double close, double prevClose, double atr)
     {
         if (isFirst)
         {
-            _isBullish = bar.Close >= prevClose;
+            _isBullish = close >= prevClose;
         }
 
         double upperEval;
@@ -39,13 +72,13 @@ internal sealed class AtrStopState
 
         if (_endType == EndType.Close)
         {
-            upperEval = bar.Close + (_multiplier * atr);
-            lowerEval = bar.Close - (_multiplier * atr);
+            upperEval = close + (_multiplier * atr);
+            lowerEval = close - (_multiplier * atr);
         }
         else
         {
-            upperEval = bar.High + (_multiplier * atr);
-            lowerEval = bar.Low - (_multiplier * atr);
+            upperEval = high + (_multiplier * atr);
+            lowerEval = low - (_multiplier * atr);
         }
 
         // upper band can only go down, or reverse
@@ -60,28 +93,8 @@ internal sealed class AtrStopState
             _lowerBand = lowerEval;
         }
 
-        // the upper band (short / buy-to-stop)
-        if (bar.Close <= (_isBullish ? _lowerBand : _upperBand))
-        {
-            _isBullish = false;
-
-            return new AtrStopResult(
-                Timestamp: bar.Timestamp,
-                AtrStop: _upperBand,
-                BuyStop: _upperBand,
-                SellStop: null,
-                Atr: atr);
-        }
-
-        // the lower band (long / sell-to-stop)
-        _isBullish = true;
-
-        return new AtrStopResult(
-            Timestamp: bar.Timestamp,
-            AtrStop: _lowerBand,
-            BuyStop: null,
-            SellStop: _lowerBand,
-            Atr: atr);
+        // a close at or through the active band reverses to short
+        _isBullish = !(close <= (_isBullish ? _lowerBand : _upperBand));
     }
 
     internal (bool IsBullish, double UpperBand, double LowerBand) Capture()

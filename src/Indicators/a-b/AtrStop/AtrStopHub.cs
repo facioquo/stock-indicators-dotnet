@@ -87,7 +87,7 @@ public class AtrStopHub
         // a result shows only the band of its trend, so replay both bands from the boundary
         for (int p = FirstCalculable(); p <= restoreIndex; p++)
         {
-            _ = Increment(_state, p, IsFirst(p), Cache[p].Atr.Null2NaN());
+            Advance(_state, p, IsFirst(p), Cache[p].Atr.Null2NaN());
         }
     }
 
@@ -96,7 +96,7 @@ public class AtrStopHub
     {
         for (int p = FirstCalculable(); p < providerCount; p++)
         {
-            _ = Increment(_boundary, p, IsFirst(p), Cache[p].Atr.Null2NaN());
+            Advance(_boundary, p, IsFirst(p), Cache[p].Atr.Null2NaN());
         }
     }
 
@@ -108,7 +108,21 @@ public class AtrStopHub
         => !HasResultAt(i - 1) || ResultAt(i - 1).Atr is null;
 
     private AtrStopResult Increment(AtrStopState state, int i, bool isFirst, double atr)
-        => state.Increment(isFirst, ProviderAt(i).ToBarD(), (double)ProviderAt(i - 1).Close, atr);
+    {
+        IBar bar = ProviderAt(i);
+        return state.Increment(
+            isFirst, bar.Timestamp, (double)bar.High, (double)bar.Low, (double)bar.Close,
+            (double)ProviderAt(i - 1).Close, atr);
+    }
+
+    // replays build no result, so they allocate nothing per bar
+    private void Advance(AtrStopState state, int i, bool isFirst, double atr)
+    {
+        IBar bar = ProviderAt(i);
+        state.Advance(
+            isFirst, (double)bar.High, (double)bar.Low, (double)bar.Close,
+            (double)ProviderAt(i - 1).Close, atr);
+    }
 }
 
 public static partial class AtrStop

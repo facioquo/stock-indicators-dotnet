@@ -65,13 +65,15 @@ public class AtrStopList : BufferList<AtrStopResult>, IIncrementFromBar, IAtrSto
         ArgumentNullException.ThrowIfNull(bar);
 
         _atrList.Add(bar);
-        BarD q = bar.ToBarD();
+        double close = (double)bar.Close;
 
         AddInternal(TotalCount < LookbackPeriods
-            ? new AtrStopResult(q.Timestamp)
-            : _state.Increment(TotalCount == LookbackPeriods, q, _prevClose, _atrList[^1].Atr.Null2NaN()));
+            ? new AtrStopResult(bar.Timestamp)
+            : _state.Increment(
+                TotalCount == LookbackPeriods, bar.Timestamp, (double)bar.High, (double)bar.Low, close,
+                _prevClose, _atrList[^1].Atr.Null2NaN()));
 
-        _prevClose = q.Close;
+        _prevClose = close;
     }
 
     /// <summary>

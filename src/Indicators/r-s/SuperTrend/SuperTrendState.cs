@@ -25,20 +25,43 @@ internal sealed class SuperTrendState
     /// <summary>
     /// Advances the bands and direction by one period, from <c>lookbackPeriods</c> on.
     /// </summary>
-    /// <param name="bar">Current bar.</param>
+    /// <param name="timestamp">Timestamp of the current bar.</param>
+    /// <param name="high">High of the current bar.</param>
+    /// <param name="low">Low of the current bar.</param>
+    /// <param name="close">Close of the current bar.</param>
     /// <param name="prevClose">Close of the prior period.</param>
     /// <param name="atr">ATR of the period.</param>
     /// <returns>The SuperTrend result.</returns>
-    internal SuperTrendResult Increment(BarD bar, double prevClose, double atr)
+    internal SuperTrendResult Increment(
+        DateTime timestamp, double high, double low, double close, double prevClose, double atr)
+    {
+        Advance(high, low, close, prevClose, atr);
+
+        decimal? band = DeMath.ToDecimal((_isBullish ? _lowerBand : _upperBand).NaN2Null());
+
+        return _isBullish
+            ? new(timestamp, SuperTrend: band, UpperBand: null, LowerBand: band)
+            : new(timestamp, SuperTrend: band, UpperBand: band, LowerBand: null);
+    }
+
+    /// <summary>
+    /// Advances the bands and direction by one period without building a result.
+    /// </summary>
+    /// <param name="high">High of the current bar.</param>
+    /// <param name="low">Low of the current bar.</param>
+    /// <param name="close">Close of the current bar.</param>
+    /// <param name="prevClose">Close of the prior period.</param>
+    /// <param name="atr">ATR of the period.</param>
+    internal void Advance(double high, double low, double close, double prevClose, double atr)
     {
         bool isFirst = double.IsNaN(PrevAtr);
         PrevAtr = atr;
 
-        double mid = (bar.High + bar.Low) / 2;
+        double mid = (high + low) / 2;
 
         if (isFirst)
         {
-            _isBullish = bar.Close >= mid;
+            _isBullish = close >= mid;
         }
 
         double upperEval = mid + (_multiplier * atr);
@@ -57,13 +80,7 @@ internal sealed class SuperTrendState
         }
 
         // written as a negation so a NaN band reads as bullish, as in the series
-        _isBullish = !(bar.Close <= (_isBullish ? _lowerBand : _upperBand));
-
-        decimal? band = DeMath.ToDecimal((_isBullish ? _lowerBand : _upperBand).NaN2Null());
-
-        return _isBullish
-            ? new(bar.Timestamp, SuperTrend: band, UpperBand: null, LowerBand: band)
-            : new(bar.Timestamp, SuperTrend: band, UpperBand: band, LowerBand: null);
+        _isBullish = !(close <= (_isBullish ? _lowerBand : _upperBand));
     }
 
     internal (bool IsBullish, double UpperBand, double LowerBand, double PrevAtr) Capture()

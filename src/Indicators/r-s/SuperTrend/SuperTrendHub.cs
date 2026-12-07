@@ -81,7 +81,7 @@ public class SuperTrendHub
 
         for (int i = FirstCalculable(); i <= restoreIndex; i++)
         {
-            _ = Increment(_state, i);
+            Advance(_state, i);
         }
     }
 
@@ -90,7 +90,7 @@ public class SuperTrendHub
     {
         for (int i = FirstCalculable(); i < providerCount; i++)
         {
-            _ = Increment(_boundary, i);
+            Advance(_boundary, i);
         }
     }
 
@@ -99,10 +99,28 @@ public class SuperTrendHub
         => (int)Math.Max(0, LookbackPeriods - ProviderPrunedCount);
 
     private SuperTrendResult Increment(SuperTrendState state, int i)
-        => state.Increment(
-            ProviderAt(i).ToBarD(),
+    {
+        IBar bar = ProviderAt(i);
+        return state.Increment(
+            bar.Timestamp,
+            (double)bar.High,
+            (double)bar.Low,
+            (double)bar.Close,
             (double)ProviderAt(i - 1).Close,
             Atr.Increment(LookbackPeriods, ProviderHistory, ProviderHistoryIndex(i), state.PrevAtr));
+    }
+
+    // replays build no result, so they allocate nothing per bar
+    private void Advance(SuperTrendState state, int i)
+    {
+        IBar bar = ProviderAt(i);
+        state.Advance(
+            (double)bar.High,
+            (double)bar.Low,
+            (double)bar.Close,
+            (double)ProviderAt(i - 1).Close,
+            Atr.Increment(LookbackPeriods, ProviderHistory, ProviderHistoryIndex(i), state.PrevAtr));
+    }
 
     /// <inheritdoc/>
     private protected override SnapshotStateKind SnapshotState => SnapshotStateKind.Encoded;
