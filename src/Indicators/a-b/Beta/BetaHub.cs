@@ -36,6 +36,12 @@ public class BetaHub
         // clamped, so an oversized lookback is rejected rather than allocated or overflowed
         ValidateCacheSize(lookbackPeriods == int.MaxValue ? int.MaxValue : lookbackPeriods + 1, Name);
 
+        // the largest lookback keeps no boundary rather than allocate one that size
+        if (lookbackPeriods < int.MaxValue)
+        {
+            KeepPruneBoundary(lookbackPeriods);
+        }
+
         _evalWindow = new double[lookbackPeriods];
         _mrktWindow = new double[lookbackPeriods];
 
@@ -59,11 +65,11 @@ public class BetaHub
 
         int i = indexHint ?? ProviderCache.IndexOf(item, true);
 
-        PairedValue? prev = i > 0 ? ProviderCache[i - 1] : null;
+        PairedValue? prev = HasProviderAt(i - 1) ? ProviderAt(i - 1) : null;
         double returnsEval = Beta.Return(item.Value, prev?.Value ?? 0);
         double returnsMrkt = Beta.Return(item.Other, prev?.Other ?? 0);
 
-        if (i < LookbackPeriods)
+        if (i + ProviderPrunedCount < LookbackPeriods)
         {
             return (new BetaResult(
                 Timestamp: item.Timestamp,
@@ -74,8 +80,8 @@ public class BetaHub
         int z = 0;
         for (int p = i + 1 - LookbackPeriods; p <= i; p++)
         {
-            PairedValue current = ProviderCache[p];
-            PairedValue before = ProviderCache[p - 1];
+            PairedValue current = ProviderAt(p);
+            PairedValue before = ProviderAt(p - 1);
             _evalWindow[z] = Beta.Return(current.Value, before.Value);
             _mrktWindow[z] = Beta.Return(current.Other, before.Other);
             z++;

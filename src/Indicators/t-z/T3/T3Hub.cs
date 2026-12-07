@@ -24,6 +24,7 @@ public class T3Hub
         // T3 requires 6 chained EMAs, each needing (N-1) periods to converge plus 100 extra.
         int requiredWarmup = (6 * (lookbackPeriods - 1)) + 100;
         ValidateCacheSize(requiredWarmup, Name);
+        KeepPruneBoundary(1);
 
         Reinitialize();
     }
@@ -62,7 +63,7 @@ public class T3Hub
 
     /// <inheritdoc/>
     protected override void RollbackState(int restoreIndex)
-        => prior = restoreIndex >= 0 && restoreIndex < Cache.Count ? Cache[restoreIndex] : null;
+        => prior = HasResultAt(restoreIndex) ? ResultAt(restoreIndex) : null;
 }
 
 public static partial class T3

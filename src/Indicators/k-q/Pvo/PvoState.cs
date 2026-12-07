@@ -89,6 +89,21 @@ internal sealed class PvoState
     }
 
     /// <summary>
+    /// Sets this state to a copy of <paramref name="other"/>, which has the same periods.
+    /// </summary>
+    /// <param name="other">State to copy.</param>
+    internal void CopyFrom(PvoState other)
+    {
+        _fastValues.CopyFrom(other._fastValues);
+        _slowValues.CopyFrom(other._slowValues);
+        _priorPvos.CopyFrom(other._priorPvos);
+
+        _fastEma = other._fastEma;
+        _slowEma = other._slowEma;
+        _signal = other._signal;
+    }
+
+    /// <summary>
     /// Returns the state to before the first period.
     /// </summary>
     internal void Reset()

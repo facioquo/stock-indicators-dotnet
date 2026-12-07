@@ -17,6 +17,7 @@ public class EmaHub
 
         // Validate cache size for warmup requirements
         ValidateCacheSize(lookbackPeriods, Name);
+        KeepPruneBoundary(Math.Max(1, lookbackPeriods - 1));
 
         Reinitialize();
     }
@@ -35,14 +36,14 @@ public class EmaHub
 
         int i = indexHint ?? ProviderCache.IndexOf(item, true);
 
-        double ema = i >= LookbackPeriods - 1
-            ? i > 0 && Cache[i - 1].Ema is not null
+        double ema = i + ProviderPrunedCount >= LookbackPeriods - 1
+            ? HasResultAt(i - 1) && ResultAt(i - 1).Ema is not null
 
                 // normal
-                ? Ema.Increment(K, Cache[i - 1].Value, item.Value)
+                ? Ema.Increment(K, ResultAt(i - 1).Value, item.Value)
 
                 // re/initialize as SMA
-                : Sma.Increment(ProviderCache, LookbackPeriods, i)
+                : Sma.Increment(ProviderHistory, LookbackPeriods, ProviderHistoryIndex(i))
 
             // warmup periods are never calculable
             : double.NaN;

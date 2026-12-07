@@ -35,6 +35,9 @@ public class KvoHub
 
     private KvoState _state;
 
+    // state after the provider items pruned so far; a rollback replays from it
+    private KvoState _boundary;
+
     // recent state snapshots for O(1) near-tail rollback
     private readonly RollbackRing<KvoState> _rollback = new();
 
@@ -59,6 +62,7 @@ public class KvoHub
         Name = $"KVO({fastPeriods},{slowPeriods},{signalPeriods})";
 
         ValidateCacheSize(slowPeriods + signalPeriods + 1, Name);
+        KeepPruneBoundary(signalPeriods);
 
         Reinitialize();
     }
@@ -71,6 +75,15 @@ public class KvoHub
 
     /// <inheritdoc/>
     public int SignalPeriods { get; }
+
+    /// <inheritdoc/>
+    private protected override void AdvanceBoundary(int providerCount)
+    {
+        for (int p = 0; p < providerCount; p++)
+        {
+            _boundary = _boundary.Increment(ProviderCache[p], FastPeriods, SlowPeriods, _kFast, _kSlow);
+        }
+    }
 
     /// <inheritdoc/>
     protected override (KvoResult result, int index)
@@ -93,7 +106,7 @@ public class KvoHub
 
             if (n > SlowPeriods + SignalPeriods)
             {
-                double prevSignal = Cache[i - 1].Signal ?? 0;
+                double prevSignal = ResultAt(i - 1).Signal ?? 0;
                 sig = (kvo * _kSignal) + (prevSignal * (1 - _kSignal));
             }
             else if (n == SlowPeriods + SignalPeriods)
@@ -102,7 +115,7 @@ public class KvoHub
                 double sum = kvo ?? 0;
                 for (int p = i - SignalPeriods + 1; p < i; p++)
                 {
-                    sum += Cache[p].Oscillator ?? 0;
+                    sum += ResultAt(p).Oscillator ?? 0;
                 }
 
                 sig = sum / SignalPeriods;
@@ -123,7 +136,7 @@ public class KvoHub
     /// <param name="restoreIndex">Last ProviderCache index to preserve, or -1 to reset.</param>
     protected override void RollbackState(int restoreIndex)
     {
-        _state = default;
+        _state = _boundary;
 
         if (restoreIndex < 0)
         {

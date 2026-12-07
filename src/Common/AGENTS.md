@@ -58,6 +58,18 @@ The base computes `restoreIndex` as the last `ProviderCache` index to keep (`Ind
 - An override may read `ProviderCache[0..restoreIndex]` to rebuild state; it never re-emits or mutates the result cache.
 - Every hub with state beyond the cache overrides it.
 
+## Prune boundary
+
+A rollback that reaches the head of a pruned cache needs the history just before it, so a prune lets every hub record what it discards before it is gone (`StreamHub/StreamHub.Boundary.cs`). The members' XML docs state the API; these are the invariants a change must keep:
+
+- A prune notifies observers **before** it removes anything. `PruneCache` and `OnPrune` record this hub's boundary, notify observers, and only then remove their own items, so each hub sees its provider's departing items still in `ProviderCache` during its own `OnPrune`. `PruneState` runs after the hub's own items are removed.
+- The provider says how many items it removes (`IPruneSource.PruningCount`), so `ProviderPrunedCount` counts only items that actually left. A hub that keeps its cache when its own provider prunes, such as Renko, reports none. Only a provider that is not a stream hub is counted by timestamp.
+- The boundary covers only what was pruned after the hub subscribed. A hub that subscribes to an already pruned provider starts its timeline at the provider's head.
+- A snapshot does not carry the boundary, so a restored hub starts without one.
+- Corrections to bars already pruned stay out of contract: `BarHub` refuses them (`PrunedHistory`).
+
+How a hub uses the boundary is in the indicator-stream skill.
+
 ## State snapshots
 
 `StreamHub/StreamHub.Snapshot.cs` captures and restores a hub's results and state, and `StreamHub/HubSnapshot.cs` owns the byte format. A hub opts in with two overrides.

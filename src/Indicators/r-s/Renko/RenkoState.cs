@@ -73,6 +73,18 @@ internal sealed class RenkoState
     }
 
     /// <summary>
+    /// Sets this state to a copy of <paramref name="other"/>, which has the same settings.
+    /// </summary>
+    /// <param name="other">State to copy.</param>
+    internal void CopyFrom(RenkoState other)
+    {
+        _lastBrick = other._lastBrick;
+        _h = other._h;
+        _l = other._l;
+        _sumV = other._sumV;
+    }
+
+    /// <summary>
     /// Restarts from a brick already built, as of the bar that completed it.
     /// </summary>
     /// <param name="lastBrick">Last brick built.</param>

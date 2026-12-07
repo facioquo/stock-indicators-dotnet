@@ -8,6 +8,9 @@ public class PmoHub
 {
     private readonly PmoState _state;
 
+    // state after the provider items pruned so far; a rollback replays from it
+    private readonly PmoState _boundary;
+
     internal PmoHub(
         IChainProvider<IReusable> provider,
         int timePeriods,
@@ -20,6 +23,7 @@ public class PmoHub
         SignalPeriods = signalPeriods;
 
         _state = new PmoState(timePeriods, smoothPeriods, signalPeriods);
+        _boundary = new PmoState(timePeriods, smoothPeriods, signalPeriods);
 
         Name = $"PMO({timePeriods},{smoothPeriods},{signalPeriods})";
 
@@ -56,9 +60,18 @@ public class PmoHub
     }
 
     /// <inheritdoc/>
+    private protected override void AdvanceBoundary(int providerCount)
+    {
+        for (int p = 0; p < providerCount; p++)
+        {
+            _ = _boundary.Increment(ProviderCache[p].Value);
+        }
+    }
+
+    /// <inheritdoc/>
     protected override void RollbackState(int restoreIndex)
     {
-        _state.Reset();
+        _state.CopyFrom(_boundary);
 
         for (int i = 0; i <= restoreIndex; i++)
         {

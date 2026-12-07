@@ -18,6 +18,7 @@ public class BollingerBandsHub
 
         // Validate cache size for warmup requirements
         ValidateCacheSize(lookbackPeriods, Name);
+        KeepPruneBoundary(Math.Max(1, lookbackPeriods - 1));
 
         Reinitialize();
     }
@@ -36,10 +37,10 @@ public class BollingerBandsHub
 
         // candidate result using Increment method like SMA
         BollingerBandsResult r = BollingerBands.Increment(
-            ProviderCache,
+            ProviderHistory,
             LookbackPeriods,
             StandardDeviations,
-            i);
+            ProviderHistoryIndex(i));
 
         return (r, i);
     }

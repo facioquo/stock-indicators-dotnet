@@ -20,6 +20,7 @@ public class TemaHub
         Name = $"TEMA({lookbackPeriods})";
 
         ValidateCacheSize(lookbackPeriods * 3, Name);
+        KeepPruneBoundary(Math.Max(1, lookbackPeriods - 1));
 
         Reinitialize();
     }
@@ -38,12 +39,12 @@ public class TemaHub
 
         double tema = double.NaN;
 
-        if (i >= LookbackPeriods - 1)
+        if (i + ProviderPrunedCount >= LookbackPeriods - 1)
         {
             // re/initialize as SMA after warmup or a NaN gap
             if (double.IsNaN(lastEma3))
             {
-                lastEma1 = lastEma2 = lastEma3 = Sma.Increment(ProviderCache, LookbackPeriods, i);
+                lastEma1 = lastEma2 = lastEma3 = Sma.Increment(ProviderHistory, LookbackPeriods, ProviderHistoryIndex(i));
             }
             else
             {
@@ -69,9 +70,9 @@ public class TemaHub
     /// <inheritdoc/>
     protected override void RollbackState(int restoreIndex)
     {
-        if (restoreIndex >= 0)
+        if (HasResultAt(restoreIndex))
         {
-            TemaResult prior = Cache[restoreIndex];
+            TemaResult prior = ResultAt(restoreIndex);
             lastEma1 = prior.Ema1;
             lastEma2 = prior.Ema2;
             lastEma3 = prior.Ema3;

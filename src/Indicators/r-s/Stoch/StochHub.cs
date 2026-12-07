@@ -50,6 +50,7 @@ public class StochHub
         Name = $"STOCH({lookbackPeriods},{signalPeriods},{smoothPeriods})";
 
         ValidateCacheSize(Math.Max(Math.Max(lookbackPeriods, signalPeriods), smoothPeriods), Name);
+        KeepPruneBoundary(lookbackPeriods + smoothPeriods + signalPeriods);
 
         Reinitialize();
     }
@@ -98,11 +99,6 @@ public class StochHub
     {
         _state.Reset();
 
-        if (restoreIndex < 0)
-        {
-            return;
-        }
-
         if (TryRestoreFromRing(restoreIndex))
         {
             return;
@@ -110,14 +106,14 @@ public class StochHub
 
         // deeper than the ring: replay the windows that feed the signal; SMMA
         // carries only the prior oscillator and signal, which the kept results hold
-        int start = Math.Max(0, restoreIndex + 1 - (LookbackPeriods + SmoothPeriods + SignalPeriods));
-        _state.Reset(start);
+        int start = FirstProviderAt(restoreIndex + 1 - (LookbackPeriods + SmoothPeriods + SignalPeriods));
+        _state.Reset((int)(start + ProviderPrunedCount));
 
         for (int p = start; p <= restoreIndex; p++)
         {
             SetPrior(p - 1);
 
-            IBar bar = ProviderCache[p];
+            IBar bar = ProviderAt(p);
             _ = _state.Increment((double)bar.High, (double)bar.Low, (double)bar.Close);
         }
     }
@@ -163,9 +159,9 @@ public class StochHub
 
     private void SetPrior(int index)
     {
-        if (index >= 0)
+        if (HasResultAt(index))
         {
-            StochResult prior = Cache[index];
+            StochResult prior = ResultAt(index);
             _state.SetPrior(prior.Oscillator.Null2NaN(), prior.Signal.Null2NaN());
         }
     }

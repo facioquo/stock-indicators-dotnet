@@ -25,6 +25,7 @@ public class KeltnerHub
 
         // ATR requires a prior close for TR, so atrPeriods needs +1
         ValidateCacheSize(Math.Max(emaPeriods, atrPeriods + 1), Name);
+        KeepPruneBoundary(Math.Max(emaPeriods, atrPeriods + 1));
 
         Reinitialize();
     }
@@ -48,32 +49,33 @@ public class KeltnerHub
         ArgumentNullException.ThrowIfNull(item);
         int i = indexHint ?? ProviderCache.IndexOf(item, true);
 
-        if (i < _lookbackPeriods - 1)
+        if (i + ProviderPrunedCount < _lookbackPeriods - 1)
         {
             return (new KeltnerResult(item.Timestamp), i);
         }
 
-        // warmup rows are blank, so the first calculated row replays each kernel from its seed
-        KeltnerResult prior = Cache[i - 1];
+        // warmup rows are blank, so the first calculated row replays each kernel from its seed;
+        // the kept prune boundary still reaches the first bar whenever that row is in the cache
+        KeltnerResult prior = ResultAt(i - 1);
 
         double ema = prior.Centerline is double prevEma
             ? Ema.Increment(EmaK, prevEma, (double)item.Close)
-            : ReplayEma(i);
+            : ReplayEma(ProviderHistoryIndex(i));
 
         double atr = prior.Atr is double prevAtr
-            ? Atr.Increment(AtrPeriods, (double)item.High, (double)item.Low, (double)ProviderCache[i - 1].Close, prevAtr)
-            : ReplayAtr(i);
+            ? Atr.Increment(AtrPeriods, (double)item.High, (double)item.Low, (double)ProviderAt(i - 1).Close, prevAtr)
+            : ReplayAtr(ProviderHistoryIndex(i));
 
         return (Keltner.ToResult(item.Timestamp, ema.NaN2Null(), atr.NaN2Null(), Multiplier), i);
     }
 
     private double ReplayEma(int i)
     {
-        double ema = Sma.Increment(ProviderCache, EmaPeriods, EmaPeriods - 1);
+        double ema = Sma.Increment(ProviderHistory, EmaPeriods, EmaPeriods - 1);
 
         for (int p = EmaPeriods; p <= i; p++)
         {
-            ema = Ema.Increment(EmaK, ema, (double)ProviderCache[p].Close);
+            ema = Ema.Increment(EmaK, ema, (double)ProviderHistory[p].Close);
         }
 
         return ema;
@@ -85,7 +87,7 @@ public class KeltnerHub
 
         for (int p = AtrPeriods; p <= i; p++)
         {
-            atr = Atr.Increment(AtrPeriods, ProviderCache, p, atr);
+            atr = Atr.Increment(AtrPeriods, ProviderHistory, p, atr);
         }
 
         return atr;
