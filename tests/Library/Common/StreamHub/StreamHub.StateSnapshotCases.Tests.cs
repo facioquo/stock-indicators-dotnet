@@ -170,6 +170,34 @@ public abstract class StateSnapshotCases<TIn, TResult> : TestBase
     }
 
     [TestMethod]
+    [DataRow(0)]
+    [DataRow(12)]
+    public void Restore_AfterPrune_ThenCorrectInCache_MatchesAnUninterruptedChain(int cacheOffset)
+    {
+        // a correction at the cache head replays from the prune boundary, which the snapshot carries
+        List<Bar> bars = [.. Bars.Take(300)];
+        const int split = 240;
+        const int maxCacheSize = 150;
+
+        (BarHub uninterruptedBars, StreamHub<TIn, TResult> uninterrupted) = Chain(bars.Take(split), maxCacheSize);
+        (BarHub restoredBars, StreamHub<TIn, TResult> restored, _) = StartFromSnapshot(bars, split, maxCacheSize);
+
+        restored.Results.IsExactly(uninterrupted.Results);
+
+        Bar revised = Revise((Bar)restoredBars.Results[cacheOffset]);
+        uninterruptedBars.Add(revised);
+        restoredBars.Add(revised);
+
+        restored.Results.IsExactly(uninterrupted.Results);
+
+        uninterruptedBars.Add(bars.Skip(split).ToList());
+        restoredBars.Add(bars.Skip(split).ToList());
+
+        restored.Results.IsExactly(uninterrupted.Results);
+        restored.CaptureSnapshot().Should().Equal(uninterrupted.CaptureSnapshot());
+    }
+
+    [TestMethod]
     public void Capture_AfterMidTailCorrection_RestoresAndContinues()
     {
         // a correction behind the newest bar replays later bars, so the ring is no longer ascending
@@ -414,7 +442,7 @@ public class RsiStateSnapshot : StateSnapshotCases<IReusable, RsiResult>
     // empty hub, mid-warmup, the last bar before the seed, the seed
     private protected override int[] WarmupSplits => [0, 10, Lookback - 1, Lookback];
 
-    private protected override byte StateVersion => 2;
+    private protected override byte StateVersion => 3;
 
     private protected override string[] StateMembers => ["_avgGain", "_avgLoss"];
 }
@@ -463,7 +491,7 @@ public class AdxStateSnapshot : StateSnapshotCases<IBar, AdxResult>
     private protected override Func<BarHub, StreamHub<IBar, AdxResult>>[] Variants
         => [static b => b.ToAdxHub(Lookback + 1)];
 
-    private protected override byte StateVersion => 2;
+    private protected override byte StateVersion => 3;
 
     private protected override string[] StateMembers => [
         "_state._periods", "_state._isFirstPeriod", "_state._prevHigh", "_state._prevLow", "_state._prevClose",
@@ -490,7 +518,7 @@ public class KvoStateSnapshot : StateSnapshotCases<IBar, KvoResult>
         static b => b.ToKvoHub(Fast, Slow + 1, Signal),
         static b => b.ToKvoHub(Fast, Slow, Signal + 1)];
 
-    private protected override byte StateVersion => 2;
+    private protected override byte StateVersion => 3;
 
     private protected override string[] StateMembers => [
         "_state.PrevHlc", "_state.PrevTrend", "_state.PrevDm", "_state.PrevCm",
@@ -513,7 +541,7 @@ public class ParabolicSarStateSnapshot : StateSnapshotCases<IBar, ParabolicSarRe
         static b => b.ToParabolicSarHub(0.02, 0.3, 0.02),
         static b => b.ToParabolicSarHub(0.02, 0.2, 0.05)];
 
-    private protected override byte StateVersion => 1;
+    private protected override byte StateVersion => 2;
 
     private protected override string[] StateMembers => [
         "_state._accelerationFactor", "_state._extremePoint", "_state._priorSar",
@@ -585,7 +613,7 @@ public class SuperTrendStateSnapshot : StateSnapshotCases<IBar, SuperTrendResult
         static b => b.ToSuperTrendHub(Lookback + 1, 3),
         static b => b.ToSuperTrendHub(Lookback, 3.5)];
 
-    private protected override byte StateVersion => 1;
+    private protected override byte StateVersion => 2;
 
     private protected override string[] StateMembers => ["_state._isBullish", "_state._upperBand", "_state._lowerBand", "_state.PrevAtr"];
 

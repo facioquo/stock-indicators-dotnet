@@ -65,7 +65,7 @@ A rollback that reaches the head of a pruned cache needs the history just before
 - A prune notifies observers **before** it removes anything. `PruneCache` and `OnPrune` record this hub's boundary, notify observers, and only then remove their own items, so each hub sees its provider's departing items still in `ProviderCache` during its own `OnPrune`. `PruneState` runs after the hub's own items are removed.
 - The provider says how many items it removes (`IPruneSource.PruningCount`), so `ProviderPrunedCount` counts only items that actually left. A hub that keeps its cache when its own provider prunes, such as Renko, reports none. Only a provider that is not a stream hub is counted by timestamp.
 - The boundary covers only what was pruned after the hub subscribed. A hub that subscribes to an already pruned provider starts its timeline at the provider's head.
-- A snapshot does not carry the boundary, so a restored hub starts without one.
+- A snapshot carries the boundary: `ProviderPrunedCount` and the kept pruned items and results in the envelope, and any `AdvanceBoundary` state or kept step history in the hub's encoded state.
 - Corrections to bars already pruned stay out of contract: `BarHub` refuses them (`PrunedHistory`).
 
 How a hub uses the boundary is in the indicator-stream skill.
@@ -74,7 +74,7 @@ How a hub uses the boundary is in the indicator-stream skill.
 
 `StreamHub/StreamHub.Snapshot.cs` captures and restores a hub's results and state, and `StreamHub/HubSnapshot.cs` owns the byte format. A hub opts in with two overrides.
 
-- `SnapshotState` says how its state is carried. `Derived` is for a hub whose `RollbackState` rebuilds every state field from the caches: after a restore the base calls `RollbackState(Cache.Count - 1)`. `Encoded` is for a hub that cannot, such as one with a rollback ring. It also overrides `CaptureSnapshotState` and `RestoreSnapshotState`, writes a leading state version through `SnapshotCodec`, and decodes all of its state before changing anything.
+- `SnapshotState` says how its state is carried. `Derived` is for a hub whose `RollbackState` rebuilds every state field from the caches and the prune boundary the envelope carries: after a restore the base calls `RollbackState(Cache.Count - 1)`. A hub that overrides `AdvanceBoundary` or keeps step history past the cache head cannot be `Derived`. `Encoded` is for a hub that cannot, such as one with a rollback ring. It also overrides `CaptureSnapshotState` and `RestoreSnapshotState`, writes a leading state version through `SnapshotCodec`, and decodes all of its state before changing anything.
 - `SnapshotIdentity` names the hub's kind and **every constructor parameter**, so two hubs configured differently never share a snapshot. Format it in the invariant culture (`string.Create(CultureInfo.InvariantCulture, ...)`), write an enum by its name and a `DateTime` as its ticks. A hub with a second provider (the `PairHub` family) also adds that provider's lineage. `Name` is not an identity: it follows the current culture and can leave a parameter out.
 - A restore expects one result per provider item, at the same timestamp. A hub with another timeline (Renko, the aggregators) overrides `ThrowIfNotAlignedWithProvider`, and cannot be `Derived`, since the rebuild relies on that alignment.
 - A change to the envelope layout bumps `HubSnapshot.CurrentFormatVersion`, and a change to an encoded hub's state bumps its state version. A restore rejects every other version and never converts an older snapshot.

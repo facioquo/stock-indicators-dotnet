@@ -2,7 +2,7 @@ namespace FacioQuo.Stock.Indicators;
 
 // STREAM HUB (PRUNE BOUNDARY)
 
-public abstract partial class StreamHub<TIn, TOut> : IPruneSource
+public abstract partial class StreamHub<TIn, TOut> : IPruneSource, ISnapshotItemCodec
 {
     private BoundaryRing<TIn>? _prunedInputs;
     private BoundaryRing<TOut>? _prunedResults;
@@ -243,6 +243,141 @@ public abstract partial class StreamHub<TIn, TOut> : IPruneSource
         System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
     }
 
+    /// <summary>
+    /// Copies the prune boundary for a snapshot. The caller holds <see cref="CacheLock"/>.
+    /// </summary>
+    /// <returns>The pruned count and the kept pruned provider items and results, oldest first.</returns>
+    private (long PrunedCount, TIn[] Inputs, TOut[] Results) CopyPruneBoundary()
+        => (ProviderPrunedCount, _prunedInputs?.ToArray() ?? [], _prunedResults?.ToArray() ?? []);
+
+    /// <summary>
+    /// Writes the kept pruned provider items as the provider writes its own results.
+    /// </summary>
+    /// <param name="inputs">Kept pruned provider items, oldest first.</param>
+    /// <returns>UTF-8 JSON, or no bytes when none are kept.</returns>
+    private byte[] WritePrunedInputs(TIn[] inputs)
+        => inputs.Length == 0 ? [] : ProviderItemCodec.WriteSnapshotItems(inputs);
+
+    /// <summary>
+    /// Writes the kept pruned results.
+    /// </summary>
+    /// <param name="results">Kept pruned results, oldest first.</param>
+    /// <returns>UTF-8 JSON, or no bytes when none are kept.</returns>
+    private byte[] WritePrunedResults(TOut[] results)
+        => results.Length == 0 ? [] : WriteSnapshotResults(results);
+
+    /// <summary>
+    /// Reads a snapshot's prune boundary, checking it fits this hub, without changing anything.
+    /// </summary>
+    /// <param name="envelope">Decoded snapshot.</param>
+    /// <returns>The pruned count and the kept pruned provider items and results, oldest first.</returns>
+    /// <exception cref="InvalidDataException">The boundary holds more items than this hub keeps, or items out of order.</exception>
+    private (long PrunedCount, TIn[] Inputs, TOut[] Results) ReadPruneBoundary(HubSnapshot envelope)
+    {
+        TIn[] inputs = envelope.PrunedInputs.Length == 0
+            ? []
+            : ProviderItemCodec.ReadSnapshotItems<TIn>(envelope.PrunedInputs);
+
+        TOut[] results = envelope.PrunedResults.Length == 0
+            ? []
+            : ReadSnapshotResults(envelope.PrunedResults);
+
+        if (inputs.Length > _boundaryDepth || inputs.Length > envelope.ProviderPrunedCount)
+        {
+            throw new InvalidDataException(
+                $"Snapshot keeps {inputs.Length} pruned provider items; {Name} keeps at most {_boundaryDepth}.");
+        }
+
+        if (results.Length > _boundaryDepth)
+        {
+            throw new InvalidDataException(
+                $"Snapshot keeps {results.Length} pruned results; {Name} keeps at most {_boundaryDepth}.");
+        }
+
+        ThrowIfNotAscending(inputs, "pruned provider items");
+        ThrowIfNotAscending(results, "pruned results");
+
+        return (envelope.ProviderPrunedCount, inputs, results);
+    }
+
+    /// <summary>
+    /// Fails unless a decoded boundary ends before the caches it sits in front of.
+    /// The caller holds <see cref="CacheLock"/>.
+    /// </summary>
+    /// <param name="inputs">Kept pruned provider items, oldest first.</param>
+    /// <param name="results">Kept pruned results, oldest first.</param>
+    /// <param name="cache">Results being restored.</param>
+    /// <exception cref="InvalidDataException">A kept item is not older than the cache it precedes.</exception>
+    private void ThrowIfBoundaryNotBefore(TIn[] inputs, TOut[] results, TOut[] cache)
+    {
+        if (inputs.Length > 0 && ProviderCache.Count > 0
+            && inputs[^1].Timestamp >= ProviderCache[0].Timestamp)
+        {
+            throw new InvalidDataException(
+                $"{Name} pruned provider items do not precede its provider's cache; restore the provider first.");
+        }
+
+        if (results.Length > 0 && cache.Length > 0
+            && results[^1].Timestamp >= cache[0].Timestamp)
+        {
+            throw new InvalidDataException($"{Name} pruned results do not precede its results.");
+        }
+    }
+
+    /// <summary>
+    /// Replaces the prune boundary with a decoded one. The caller holds <see cref="CacheLock"/>.
+    /// </summary>
+    /// <param name="prunedCount">Provider items pruned since the hub subscribed.</param>
+    /// <param name="inputs">Kept pruned provider items, oldest first.</param>
+    /// <param name="results">Kept pruned results, oldest first.</param>
+    private void LoadPruneBoundary(long prunedCount, TIn[] inputs, TOut[] results)
+    {
+        ProviderPrunedCount = prunedCount;
+        _prunedInputs = Fill(inputs);
+        _prunedResults = Fill(results);
+
+        BoundaryRing<T>? Fill<T>(T[] items)
+        {
+            if (items.Length == 0)
+            {
+                return null;
+            }
+
+            BoundaryRing<T> ring = new(_boundaryDepth);
+
+            foreach (T item in items)
+            {
+                ring.Add(item);
+            }
+
+            return ring;
+        }
+    }
+
+    private ISnapshotItemCodec ProviderItemCodec
+        => Provider as ISnapshotItemCodec
+        ?? throw new NotSupportedException($"{Name} has a provider that cannot write its items to a snapshot.");
+
+    /// <inheritdoc/>
+    byte[] ISnapshotItemCodec.WriteSnapshotItems<T>(T[] items)
+        => WriteSnapshotResults(Array.ConvertAll(items, static item => (TOut)(object)item!));
+
+    /// <inheritdoc/>
+    T[] ISnapshotItemCodec.ReadSnapshotItems<T>(ReadOnlySpan<byte> json)
+        => Array.ConvertAll(ReadSnapshotResults(json), static result => (T)(object)result);
+
+    private static void ThrowIfNotAscending<T>(T[] items, string what)
+        where T : ISeries
+    {
+        for (int i = 1; i < items.Length; i++)
+        {
+            if (items[i].Timestamp <= items[i - 1].Timestamp)
+            {
+                throw new InvalidDataException($"Snapshot {what} are not in ascending time order at position {i}.");
+            }
+        }
+    }
+
     private static ArgumentOutOfRangeException NoBoundary(int index)
         => new(nameof(index), index, "No pruned items are kept before the cache head.");
 }
@@ -256,4 +391,28 @@ internal interface IPruneSource
     /// Gets the number of cache items the prune being notified removes, or 0 outside a prune.
     /// </summary>
     int PruningCount { get; }
+}
+
+/// <summary>
+/// A hub that writes items of its result type for a snapshot, so a hub chained after it
+/// can carry the provider items it keeps past a prune.
+/// </summary>
+internal interface ISnapshotItemCodec
+{
+    /// <summary>
+    /// Writes items this hub produced, as it writes its own results.
+    /// </summary>
+    /// <typeparam name="T">The subscriber's input type, which this hub's results implement.</typeparam>
+    /// <param name="items">Items from this hub's cache, oldest first.</param>
+    /// <returns>UTF-8 JSON.</returns>
+    byte[] WriteSnapshotItems<T>(T[] items);
+
+    /// <summary>
+    /// Reads items written by <see cref="WriteSnapshotItems"/>.
+    /// </summary>
+    /// <typeparam name="T">The subscriber's input type, which this hub's results implement.</typeparam>
+    /// <param name="json">UTF-8 JSON.</param>
+    /// <returns>The items.</returns>
+    /// <exception cref="InvalidDataException">The JSON is not complete results with no other members.</exception>
+    T[] ReadSnapshotItems<T>(ReadOnlySpan<byte> json);
 }

@@ -10,9 +10,11 @@ namespace FacioQuo.Stock.Indicators;
 /// <remarks>
 /// <para>
 /// Layout, little-endian: the ASCII magic <c>FQHS</c>, the format version byte, the hub lineage,
-/// the result shape, the pruned boundary, the results as UTF-8 JSON, the hub's own state, then a
+/// the result shape, the pruned boundary, the results as UTF-8 JSON, the hub's own state, the
+/// provider pruned count, the kept pruned provider items and results as UTF-8 JSON, then a
 /// SHA-256 checksum of every byte before it. A string or byte block is an <see cref="int"/> length
 /// followed by its bytes; the pruned boundary is a presence byte followed by a stored timestamp.
+/// An empty block stands for no kept pruned items.
 /// </para>
 /// <para>
 /// The checksum refuses a snapshot whose bytes changed in storage. Without it, a changed value inside
@@ -29,18 +31,24 @@ namespace FacioQuo.Stock.Indicators;
 /// <param name="PrunedThrough">Newest timestamp the hub has pruned, which later input may not predate.</param>
 /// <param name="Results">The result cache, as a UTF-8 JSON array.</param>
 /// <param name="State">The hub's internal state, in the hub's own versioned encoding.</param>
+/// <param name="ProviderPrunedCount">Provider items pruned below the provider's cache since the hub subscribed.</param>
+/// <param name="PrunedInputs">The kept pruned provider items, oldest first, as the provider writes its results.</param>
+/// <param name="PrunedResults">The kept pruned results, oldest first, as a UTF-8 JSON array.</param>
 internal sealed record HubSnapshot(
     byte FormatVersion,
     string Lineage,
     string ResultShape,
     DateTime? PrunedThrough,
     byte[] Results,
-    byte[] State)
+    byte[] State,
+    long ProviderPrunedCount,
+    byte[] PrunedInputs,
+    byte[] PrunedResults)
 {
     /// <summary>
     /// Current layout version.
     /// </summary>
-    internal const byte CurrentFormatVersion = 1;
+    internal const byte CurrentFormatVersion = 2;
 
     private const int ChecksumLength = SHA256.HashSizeInBytes;
 
@@ -70,6 +78,9 @@ internal sealed record HubSnapshot(
 
             WriteBlock(writer, Results);
             WriteBlock(writer, State);
+            writer.Write(ProviderPrunedCount);
+            WriteBlock(writer, PrunedInputs);
+            WriteBlock(writer, PrunedResults);
         }
 
         return Seal(stream.GetBuffer().AsSpan(0, (int)stream.Length));
@@ -141,13 +152,24 @@ internal sealed record HubSnapshot(
 
         byte[] results = reader.TakeBlock().ToArray();
         byte[] state = reader.TakeBlock().ToArray();
+        long providerPrunedCount = BinaryPrimitives.ReadInt64LittleEndian(reader.Take(sizeof(long)));
+
+        if (providerPrunedCount < 0)
+        {
+            throw new InvalidDataException("Snapshot provider pruned count is negative.");
+        }
+
+        byte[] prunedInputs = reader.TakeBlock().ToArray();
+        byte[] prunedResults = reader.TakeBlock().ToArray();
 
         if (!reader.IsAtEnd)
         {
             throw new InvalidDataException("Snapshot is longer than its layout.");
         }
 
-        return new HubSnapshot(version, lineage, resultShape, prunedThrough, results, state);
+        return new HubSnapshot(
+            version, lineage, resultShape, prunedThrough, results, state,
+            providerPrunedCount, prunedInputs, prunedResults);
     }
 
     private static void WriteBlock(BinaryWriter writer, byte[] block)

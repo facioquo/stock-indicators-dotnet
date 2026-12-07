@@ -557,7 +557,7 @@ public class StateSnapshot : TestBase
             using MemoryStream stream = new();
             using (BinaryWriter w = new(stream))
             {
-                w.Write((byte)2);
+                w.Write((byte)3);
                 w.Write(1.0);
                 w.Write(1.0);
                 tail(w);
@@ -600,6 +600,81 @@ public class StateSnapshot : TestBase
     }
 
     [TestMethod]
+    public void Capture_AfterPrune_CarriesTheBoundary()
+    {
+        (_, RsiHub rsi) = Chain(Bars.Take(200), maxCacheSize: 150);
+        HubSnapshot snapshot = rsi.CaptureSnapshot().Open();
+
+        snapshot.ProviderPrunedCount.Should().Be(50);
+        snapshot.PrunedInputs.Should().NotBeEmpty();
+        snapshot.PrunedResults.Should().NotBeEmpty();
+
+        (_, RsiHub unpruned) = Chain(Bars.Take(100));
+        HubSnapshot unprunedSnapshot = unpruned.CaptureSnapshot().Open();
+
+        unprunedSnapshot.ProviderPrunedCount.Should().Be(0);
+        unprunedSnapshot.PrunedInputs.Should().BeEmpty();
+        unprunedSnapshot.PrunedResults.Should().BeEmpty();
+    }
+
+    [TestMethod]
+    public void Restore_BadPruneBoundary_ThrowsAndLeavesTheHubUntouched()
+    {
+        List<Bar> bars = [.. Bars.Take(200)];
+        (BarHub source, RsiHub sourceRsi) = Chain(bars, maxCacheSize: 150);
+        HubSnapshot snapshot = sourceRsi.CaptureSnapshot().Open();
+
+        // a wider hub keeps more pruned items than RSI(14) holds
+        (_, RsiHub wider) = Chain(bars, lookback: 40, maxCacheSize: 150);
+        HubSnapshot widerSnapshot = wider.CaptureSnapshot().Open();
+
+        // pruned items from a hub that pruned further sit inside this hub's caches
+        (_, RsiHub later) = Chain(Bars.Take(260), maxCacheSize: 150);
+        HubSnapshot laterSnapshot = later.CaptureSnapshot().Open();
+
+        byte[] reversed = Utf8(ReverseJsonArray(snapshot.PrunedResults));
+
+        (string Case, HubSnapshot Bad, string Message)[] cases = [
+            ("more inputs than kept", snapshot with { PrunedInputs = widerSnapshot.PrunedInputs }, "*keeps at most*"),
+            ("more results than kept", snapshot with { PrunedResults = widerSnapshot.PrunedResults }, "*keeps at most*"),
+            ("more inputs than pruned", snapshot with { ProviderPrunedCount = 1 }, "*keeps at most*"),
+            ("results out of order", snapshot with { PrunedResults = reversed }, "*ascending*"),
+            ("inputs inside the provider cache", snapshot with { PrunedInputs = laterSnapshot.PrunedInputs }, "*precede*"),
+            ("results inside the cache", snapshot with { PrunedResults = laterSnapshot.PrunedResults }, "*precede*"),
+        ];
+
+        foreach ((string label, HubSnapshot bad, string message) in cases)
+        {
+            BarHub barHub = new(150);
+            RsiHub rsi = barHub.ToRsiHub(Lookback);
+            barHub.RestoreSnapshot(source.CaptureSnapshot());
+
+            Action restore = () => rsi.RestoreSnapshot(bad.Write());
+
+            restore.Should().ThrowExactly<InvalidDataException>(label).WithMessage(message, label);
+            rsi.Cache.Should().BeEmpty(label);
+        }
+
+        static string ReverseJsonArray(byte[] json)
+        {
+            string[] items = [.. System.Text.Json.JsonDocument.Parse(json).RootElement
+                .EnumerateArray().Select(static e => e.GetRawText()).Reverse()];
+            return $"[{string.Join(",", items)}]";
+        }
+    }
+
+    [TestMethod]
+    public void Envelope_NegativeProviderPrunedCount_Throws()
+    {
+        (_, RsiHub rsi) = Chain(Bars.Take(60));
+        HubSnapshot snapshot = rsi.CaptureSnapshot().Open() with { ProviderPrunedCount = -1 };
+
+        Action read = () => HubSnapshot.Read(snapshot.Write());
+
+        read.Should().ThrowExactly<InvalidDataException>().WithMessage("*negative*");
+    }
+
+    [TestMethod]
     public void Capture_RootHub_IsIdentifiedAsBars()
     {
         BarHub barHub = new();
@@ -628,7 +703,7 @@ public class StateSnapshot : TestBase
     {
         // a local time is kept as its ticks, never converted through the current time zone
         DateTime prunedThrough = new(2024, 10, 27, 2, 30, 0, DateTimeKind.Local);
-        HubSnapshot snapshot = new(HubSnapshot.CurrentFormatVersion, "BARS", "Bar{}", prunedThrough, Utf8("[]"), [1]);
+        HubSnapshot snapshot = new(HubSnapshot.CurrentFormatVersion, "BARS", "Bar{}", prunedThrough, Utf8("[]"), [1], 0, [], []);
 
         DateTime restored = HubSnapshot.Read(snapshot.Write()).PrunedThrough.Value;
 
@@ -705,40 +780,42 @@ public class StateSnapshot : TestBase
     }
 
     [TestMethod]
-    public void Capture_RsiState_IsVersionTwo_AndOlderShapeIsRejected()
+    public void Capture_RsiState_IsVersionThree_AndOlderShapeIsRejected()
     {
         (_, RsiHub rsi) = Chain(Bars.Take(60));
         HubSnapshot snapshot = rsi.CaptureSnapshot().Open();
 
-        snapshot.State[0].Should().Be(2);
+        snapshot.State[0].Should().Be(3);
 
-        // version 1 held only the two averages
-        byte[] v1 = [1, .. BitConverter.GetBytes(1.0), .. BitConverter.GetBytes(1.0)];
+        // version 2 held the two averages and the ring, without the prune boundary averages
+        byte[] v2 = [2, .. BitConverter.GetBytes(1.0), .. BitConverter.GetBytes(1.0), .. BitConverter.GetBytes(0)];
 
-        Action restore = () => rsi.RestoreSnapshot((snapshot with { State = v1 }).Write());
+        Action restore = () => rsi.RestoreSnapshot((snapshot with { State = v2 }).Write());
 
-        restore.Should().ThrowExactly<InvalidDataException>().WithMessage("*State version 1*");
+        restore.Should().ThrowExactly<InvalidDataException>().WithMessage("*State version 2*");
     }
 
     [TestMethod]
-    public void Restore_GoldenVersionTwoState_DecodesEachField()
+    public void Restore_GoldenVersionThreeState_DecodesEachField()
     {
         // distinct values in every field, so a reordered layout reads different averages
         List<Bar> bars = [.. Bars.Take(61)];
         (BarHub source, RsiHub sourceRsi) = Chain(bars.Take(60));
         HubSnapshot snapshot = sourceRsi.CaptureSnapshot().Open();
 
-        const double avgGain = 2.0, avgLoss = 0.5, ringGain = 3.0, ringLoss = 0.25;
+        const double avgGain = 2.0, avgLoss = 0.5, ringGain = 3.0, ringLoss = 0.25, boundaryGain = 4.0, boundaryLoss = 0.125;
         using MemoryStream stream = new();
         using (BinaryWriter w = new(stream))
         {
-            w.Write((byte)2);
+            w.Write((byte)3);
             w.Write(avgGain);
             w.Write(avgLoss);
             w.Write(1);
             w.Write(bars[59].Timestamp.Ticks);
             w.Write(ringGain);
             w.Write(ringLoss);
+            w.Write(boundaryGain);
+            w.Write(boundaryLoss);
         }
 
         byte[] golden = stream.ToArray();

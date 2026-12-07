@@ -41,7 +41,7 @@ public class KvoHub
     // recent state snapshots for O(1) near-tail rollback
     private readonly RollbackRing<KvoState> _rollback = new();
 
-    private const byte SnapshotStateVersion = 2;
+    private const byte SnapshotStateVersion = 3;
 
     internal KvoHub(
         IBarProvider<IBar> provider,
@@ -175,20 +175,26 @@ public class KvoHub
             // the rollback ring travels with the state, so corrections right after
             // a restore take the same path they would have without one
             SnapshotCodec.WriteRing(w, _rollback, WriteState);
+
+            // the state at the prune boundary, which a rollback to the cache head replays from
+            WriteState(w, _boundary);
         });
 
     /// <inheritdoc/>
     private protected override void RestoreSnapshotState(ReadOnlySpan<byte> state)
     {
         KvoState current = default;
+        KvoState boundary = default;
         List<(DateTime Timestamp, KvoState State)> ring = [];
 
         SnapshotCodec.Read(state, SnapshotStateVersion, r => {
             current = ReadState(r);
             ring = SnapshotCodec.ReadRing(r, _rollback.Capacity, ReadState);
+            boundary = ReadState(r);
         });
 
         _state = current;
+        _boundary = boundary;
         SnapshotCodec.LoadRing(_rollback, ring);
     }
 

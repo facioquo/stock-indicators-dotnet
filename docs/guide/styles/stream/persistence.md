@@ -5,7 +5,7 @@ description: Capture a stream hub's state, persist it, and resume streaming afte
 
 # Persist and restore state
 
-A restarted process normally rebuilds each hub by adding the full bar history again. A snapshot holds what a hub needs to resume instead: its results, its internal state, how far it has pruned, and what it was computed from. Capture snapshots before you stop, restore them into new hubs, and keep adding live bars. The results match a chain that never stopped. For the basics, start with [Stream hubs](/guide/styles/stream).
+A restarted process normally rebuilds each hub by adding the full bar history again. A snapshot holds what a hub needs to resume instead: its results, its internal state, how far it has pruned and the history it kept from before its cache, and what it was computed from. Capture snapshots before you stop, restore them into new hubs, and keep adding live bars. The results match a chain that never stopped. For the basics, start with [Stream hubs](/guide/styles/stream).
 
 Persisting state pays off when the history is expensive to fetch again, or when the provider cache has pruned it. When the bars are still in memory, you can add them again instead.
 

@@ -18,7 +18,7 @@ public class RsiHub
     private double _boundaryGain = double.NaN;
     private double _boundaryLoss = double.NaN;
 
-    private const byte SnapshotStateVersion = 2;
+    private const byte SnapshotStateVersion = 3;
 
     // recent state snapshots for O(1) near-tail rollback
     private readonly RollbackRing<(double AvgGain, double AvgLoss)> _rollback = new();
@@ -134,6 +134,10 @@ public class RsiHub
                 rw.Write(s.AvgGain);
                 rw.Write(s.AvgLoss);
             });
+
+            // the averages at the prune boundary, which a rollback to the cache head replays from
+            w.Write(_boundaryGain);
+            w.Write(_boundaryLoss);
         });
 
     /// <inheritdoc/>
@@ -141,16 +145,22 @@ public class RsiHub
     {
         double avgGain = 0;
         double avgLoss = 0;
+        double boundaryGain = 0;
+        double boundaryLoss = 0;
         List<(DateTime Timestamp, (double AvgGain, double AvgLoss) State)> ring = [];
 
         SnapshotCodec.Read(state, SnapshotStateVersion, r => {
             avgGain = r.ReadDouble();
             avgLoss = r.ReadDouble();
             ring = SnapshotCodec.ReadRing(r, _rollback.Capacity, static rr => (rr.ReadDouble(), rr.ReadDouble()));
+            boundaryGain = r.ReadDouble();
+            boundaryLoss = r.ReadDouble();
         });
 
         _avgGain = avgGain;
         _avgLoss = avgLoss;
+        _boundaryGain = boundaryGain;
+        _boundaryLoss = boundaryLoss;
         SnapshotCodec.LoadRing(_rollback, ring);
     }
 
