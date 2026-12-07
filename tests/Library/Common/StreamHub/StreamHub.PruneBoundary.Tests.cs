@@ -50,6 +50,30 @@ public class PruneBoundary : TestBase
     }
 
     [TestMethod]
+    public void ProviderPrunedCount_ProviderKeepsItsCache_CountsOnlyRemovedItems()
+    {
+        // Renko keeps its bricks when its bar provider prunes, so a hub after
+        // it counts only the bricks Renko removes itself
+        IReadOnlyList<Bar> bars = Bars.Take(Total * 2).ToList();
+
+        BarHub source = new(maxCacheSize: SmallCache);
+        RenkoHub renko = source.ToRenkoHub(1m);
+        RunningSumHub hub = new(renko);
+        source.Add(bars);
+
+        BarHub unpruned = new();
+        RenkoHub allBricks = unpruned.ToRenkoHub(1m);
+        unpruned.Add(bars);
+
+        long removed = allBricks.Results.Count - renko.Results.Count;
+        removed.Should().BePositive("the test needs Renko to prune its own bricks");
+        hub.PrunedCount.Should().Be(removed);
+
+        source.EndTransmission();
+        unpruned.EndTransmission();
+    }
+
+    [TestMethod]
     public void ProviderAt_BeforeAnyPrune_HasNoBoundary()
     {
         BarHub source = new(maxCacheSize: SmallCache);
