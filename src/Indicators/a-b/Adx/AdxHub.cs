@@ -6,7 +6,7 @@ namespace FacioQuo.Stock.Indicators;
 public class AdxHub
     : ChainHub<IBar, AdxResult>, IAdx
 {
-    private const byte SnapshotStateVersion = 2;
+    private const byte SnapshotStateVersion = 3;
 
     private readonly AdxState _state;
 
@@ -111,20 +111,26 @@ public class AdxHub
             // the rollback ring travels with the state, so corrections right after
             // a restore take the same path they would have without one
             SnapshotCodec.WriteRing(w, _rollback, WriteState);
+
+            // the state at the prune boundary, which a rollback to the cache head replays from
+            WriteState(w, _boundary.Capture());
         });
 
     /// <inheritdoc/>
     private protected override void RestoreSnapshotState(ReadOnlySpan<byte> state)
     {
         AdxState.Snapshot current = default;
+        AdxState.Snapshot boundary = default;
         List<(DateTime Timestamp, AdxState.Snapshot State)> ring = [];
 
         SnapshotCodec.Read(state, SnapshotStateVersion, r => {
             current = ReadState(r);
             ring = SnapshotCodec.ReadRing(r, _rollback.Capacity, ReadState);
+            boundary = ReadState(r);
         });
 
         _state.Restore(current);
+        _boundary.Restore(boundary);
         SnapshotCodec.LoadRing(_rollback, ring);
     }
 

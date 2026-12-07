@@ -112,6 +112,8 @@ A hub supports `CaptureSnapshot()` and `RestoreSnapshot()` once it overrides `Sn
 - an enum by its name, a `DateTime` as its ticks;
 - for a hub with a second provider (the `PairHub` family), that provider's lineage too.
 
+The envelope carries the prune boundary the base keeps. A hub with its own boundary state, from `AdvanceBoundary` or kept step history, is `Encoded` and writes that state after its rollback ring (`RsiHub`, `ParabolicSarHub`).
+
 Add the hub's class to `StateSnapshotCases` with one `Variants` factory for each constructor parameter; it fails when two variants share an identity. On each covered indicator page, add the stream bullet that the documentation skill gives.
 
 ## Tests

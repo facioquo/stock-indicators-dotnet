@@ -6,7 +6,7 @@ namespace FacioQuo.Stock.Indicators;
 public class ParabolicSarHub
     : ChainHub<IBar, ParabolicSarResult>, IParabolicSar
 {
-    private const byte SnapshotStateVersion = 1;
+    private const byte SnapshotStateVersion = 2;
 
     private readonly ParabolicSarState _state;
 
@@ -133,18 +133,15 @@ public class ParabolicSarHub
     private protected override byte[] CaptureSnapshotState()
         => SnapshotCodec.Write(SnapshotStateVersion, w => {
             WriteState(w, _state.Capture());
-
-            w.Write(_state.PriorBars.Count);
-
-            foreach ((double high, double low) in _state.PriorBars)
-            {
-                w.Write(high);
-                w.Write(low);
-            }
+            WritePriorBars(w, _state.PriorBars);
 
             // the rollback ring travels with the state, so corrections right after
             // a restore take the same path they would have without one
             SnapshotCodec.WriteRing(w, _rollback, WriteState);
+
+            // the state at the prune boundary, which a rollback to the cache head replays from
+            WriteState(w, _boundary.Capture());
+            WritePriorBars(w, _boundary.PriorBars);
         });
 
     /// <inheritdoc/>
@@ -153,36 +150,61 @@ public class ParabolicSarHub
         ParabolicSarState.Snapshot current = default;
         (double High, double Low)[] buffer = [];
         List<(DateTime Timestamp, ParabolicSarState.Snapshot State)> ring = [];
+        ParabolicSarState.Snapshot boundary = default;
+        (double High, double Low)[] boundaryBuffer = [];
 
         SnapshotCodec.Read(state, SnapshotStateVersion, r => {
             current = ReadState(r);
-
-            int count = r.ReadInt32();
-
-            if (count is < 0 or > 2)
-            {
-                throw new InvalidDataException($"Prior-bar count {count} is out of range.");
-            }
-
-            buffer = new (double High, double Low)[count];
-
-            for (int i = 0; i < count; i++)
-            {
-                buffer[i] = (r.ReadDouble(), r.ReadDouble());
-            }
-
+            buffer = ReadPriorBars(r);
             ring = SnapshotCodec.ReadRing(r, _rollback.Capacity, ReadState);
+            boundary = ReadState(r);
+            boundaryBuffer = ReadPriorBars(r);
         });
 
-        _state.Reset();
-        _state.Restore(current);
+        Load(_state, current, buffer);
+        Load(_boundary, boundary, boundaryBuffer);
+        SnapshotCodec.LoadRing(_rollback, ring);
 
-        foreach ((double High, double Low) bar in buffer)
+        static void Load(ParabolicSarState target, ParabolicSarState.Snapshot values, (double High, double Low)[] priorBars)
         {
-            _state.PriorBars.Enqueue(bar);
+            target.Reset();
+            target.Restore(values);
+
+            foreach ((double High, double Low) bar in priorBars)
+            {
+                target.PriorBars.Enqueue(bar);
+            }
+        }
+    }
+
+    private static void WritePriorBars(BinaryWriter w, Queue<(double High, double Low)> priorBars)
+    {
+        w.Write(priorBars.Count);
+
+        foreach ((double high, double low) in priorBars)
+        {
+            w.Write(high);
+            w.Write(low);
+        }
+    }
+
+    private static (double High, double Low)[] ReadPriorBars(BinaryReader r)
+    {
+        int count = r.ReadInt32();
+
+        if (count is < 0 or > 2)
+        {
+            throw new InvalidDataException($"Prior-bar count {count} is out of range.");
         }
 
-        SnapshotCodec.LoadRing(_rollback, ring);
+        (double High, double Low)[] priorBars = new (double High, double Low)[count];
+
+        for (int i = 0; i < count; i++)
+        {
+            priorBars[i] = (r.ReadDouble(), r.ReadDouble());
+        }
+
+        return priorBars;
     }
 
     private static void WriteState(BinaryWriter w, ParabolicSarState.Snapshot s)

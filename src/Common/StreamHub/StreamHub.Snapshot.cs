@@ -177,6 +177,7 @@ public abstract partial class StreamHub<TIn, TOut> : ISnapshotLineage
         TOut[] results;
         byte[] state;
         DateTime? prunedThrough;
+        (long PrunedCount, TIn[] Inputs, TOut[] Results) boundary;
 
         lock (CacheLock)
         {
@@ -185,6 +186,7 @@ public abstract partial class StreamHub<TIn, TOut> : ISnapshotLineage
                 : CaptureSnapshotState();
             results = Cache.ToArray();
             prunedThrough = PrunedThrough;
+            boundary = CopyPruneBoundary();
         }
 
         // encoded outside the lock: the copied results do not change, and writing them is the slow part
@@ -194,7 +196,10 @@ public abstract partial class StreamHub<TIn, TOut> : ISnapshotLineage
             SnapshotResultShape,
             prunedThrough,
             WriteSnapshotResults(results),
-            state).Write();
+            state,
+            boundary.PrunedCount,
+            WritePrunedInputs(boundary.Inputs),
+            WritePrunedResults(boundary.Results)).Write();
     }
 
     /// <summary>
@@ -207,6 +212,8 @@ public abstract partial class StreamHub<TIn, TOut> : ISnapshotLineage
     /// old cache, and needs <c>Rebuild()</c> after its provider is restored.
     /// A hub keeps the later of its own and the snapshot's pruned boundary, so restore into
     /// a fresh hub: a used hub that pruned further refuses bars the snapshot's hub accepted.
+    /// The snapshot also carries the history the hub kept from before its cache, so a
+    /// correction at the head of a pruned cache rebuilds as it would have without a restart.
     /// A rejected snapshot leaves the hub as it was.
     /// </remarks>
     /// <param name="snapshot">Bytes from <see cref="CaptureSnapshot"/>.</param>
@@ -214,7 +221,8 @@ public abstract partial class StreamHub<TIn, TOut> : ISnapshotLineage
     /// The bytes are not a snapshot this library version reads; the snapshot is from a hub with
     /// other settings, chained after other hubs, or with results of another shape; it holds more
     /// results than the cache holds, or results out of order or not lined up with the provider's
-    /// inputs; or its state has a version or length the hub cannot read.
+    /// inputs; it keeps more pruned history than the hub keeps, or history that does not precede
+    /// the caches; or its state has a version or length the hub cannot read.
     /// </exception>
     /// <exception cref="NotSupportedException">
     /// The hub, or a hub it is chained after, does not support snapshots; see <see cref="SupportsSnapshots"/>.
@@ -239,6 +247,7 @@ public abstract partial class StreamHub<TIn, TOut> : ISnapshotLineage
         }
 
         TOut[] results = ReadSnapshotResults(envelope.Results);
+        (long prunedCount, TIn[] prunedInputs, TOut[] prunedResults) = ReadPruneBoundary(envelope);
 
         if (results.Length > MaxCacheSize)
         {
@@ -255,12 +264,14 @@ public abstract partial class StreamHub<TIn, TOut> : ISnapshotLineage
         {
             if (IsRootHub)
             {
-                ThrowIfNotAscending(results);
+                ThrowIfNotAscending(results, "results");
             }
             else
             {
                 ThrowIfNotAlignedWithProvider(results);
             }
+
+            ThrowIfBoundaryNotBefore(prunedInputs, prunedResults, results);
 
             if (kind == SnapshotStateKind.Encoded)
             {
@@ -275,6 +286,8 @@ public abstract partial class StreamHub<TIn, TOut> : ISnapshotLineage
             }
 
             LastItem = Cache.Count > 0 ? Cache[^1] : default;
+            LoadPruneBoundary(prunedCount, prunedInputs, prunedResults);
+
             // pruning is irreversible, so a restore can only widen the refused span
             if (envelope.PrunedThrough is DateTime prunedThrough)
             {
@@ -301,19 +314,6 @@ public abstract partial class StreamHub<TIn, TOut> : ISnapshotLineage
 
         return SnapshotLineage ?? throw new NotSupportedException(
             $"{Name} is chained after a hub that does not support state snapshots.");
-    }
-
-    // a root hub's cache is the timeline that every lookup searches as ascending
-    private static void ThrowIfNotAscending(TOut[] results)
-    {
-        for (int i = 1; i < results.Length; i++)
-        {
-            if (results[i].Timestamp <= results[i - 1].Timestamp)
-            {
-                throw new InvalidDataException(
-                    $"Snapshot results are not in ascending time order at position {i}.");
-            }
-        }
     }
 
     /// <summary>

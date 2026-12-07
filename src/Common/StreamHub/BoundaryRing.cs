@@ -61,4 +61,20 @@ internal sealed class BoundaryRing<T>
 
         return _items[(_next - back + _items.Length) % _items.Length];
     }
+
+    /// <summary>
+    /// Copies the retained items, oldest first.
+    /// </summary>
+    /// <returns>The retained items.</returns>
+    internal T[] ToArray()
+    {
+        T[] items = new T[Count];
+
+        for (int i = 0; i < items.Length; i++)
+        {
+            items[i] = FromEnd(Count - i);
+        }
+
+        return items;
+    }
 }
