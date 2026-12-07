@@ -95,9 +95,6 @@ internal sealed class RenkoState
     }
 
     /// <summary>
-    /// Returns the state to before the first bar.
-    /// </summary>
-    /// <summary>
     /// Writes this state for a snapshot record.
     /// </summary>
     /// <param name="writer">Record writer.</param>
@@ -151,6 +148,9 @@ internal sealed class RenkoState
         };
     }
 
+    /// <summary>
+    /// Returns the state to before the first bar.
+    /// </summary>
     internal void Reset()
     {
         _lastBrick = null;
