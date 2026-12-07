@@ -13,12 +13,6 @@ public class SlopeHub
 {
     private readonly Queue<double> buffer;
 
-    // Track how many items have been removed from the beginning (like BufferList)
-    private int globalIndexOffset;
-
-    // Track cache size to detect pruning
-    private int lastCacheSize;
-
     /// <summary>
     /// Initializes a new instance of the <see cref="SlopeHub"/> class.
     /// </summary>
@@ -36,6 +30,7 @@ public class SlopeHub
         buffer = new Queue<double>(lookbackPeriods);
 
         ValidateCacheSize(lookbackPeriods, Name);
+        KeepPruneBoundary(Math.Max(1, lookbackPeriods - 1));
 
         Reinitialize();
     }
@@ -46,8 +41,6 @@ public class SlopeHub
     public override void OnAdd(IReusable item, bool notify, int? indexHint)
     {
         base.OnAdd(item, notify, indexHint);
-
-        lastCacheSize = Cache.Count;
 
         // the line repaints over the window once the result is cached
         int currentIndex = Cache.Count - 1;
@@ -67,13 +60,13 @@ public class SlopeHub
 
         buffer.Update(LookbackPeriods, item.Value);
 
-        if (i < LookbackPeriods - 1)
+        if (i + ProviderPrunedCount < LookbackPeriods - 1)
         {
             return (new SlopeResult(item.Timestamp), i);
         }
 
         (double slope, double intercept, double stdDev, double rSquared)
-            = Slope.Increment(buffer, LookbackPeriods, globalIndexOffset + i);
+            = Slope.Increment(buffer, LookbackPeriods, ProviderPrunedCount + i);
 
         // the line is set in OnAdd, once this result is cached
         SlopeResult r = new(
@@ -111,27 +104,13 @@ public class SlopeHub
     {
         buffer.Clear();
 
-        for (int p = Math.Max(0, restoreIndex - LookbackPeriods + 1); p <= restoreIndex; p++)
+        for (int p = restoreIndex - LookbackPeriods + 1; p <= restoreIndex; p++)
         {
-            buffer.Enqueue(ProviderCache[p].Value);
+            if (HasProviderAt(p))
+            {
+                buffer.Enqueue(ProviderAt(p).Value);
+            }
         }
-    }
-
-    /// <summary>
-    /// Called when items are pruned from the cache.
-    /// Update globalIndexOffset to track removed items (like BufferList).
-    /// </summary>
-    /// <param name="toTimestamp">Timestamp of last item being removed.</param>
-    protected override void PruneState(DateTime toTimestamp)
-    {
-        // runs after the cache front is removed
-        int removedCount = lastCacheSize - Cache.Count;
-        if (removedCount > 0)
-        {
-            globalIndexOffset += removedCount;
-        }
-
-        lastCacheSize = Cache.Count;
     }
 
     /// <summary>
@@ -152,7 +131,7 @@ public class SlopeHub
 
         for (int p = startIndex; p <= currentIndex; p++)
         {
-            int globalIndex = globalIndexOffset + p;
+            long globalIndex = ProviderPrunedCount + p;
             decimal? line = DeMath.ToDecimal(((last.Slope * (globalIndex + 1)) + last.Intercept).NaN2Null());
             Cache[p] = Cache[p] with { Line = line };
         }
