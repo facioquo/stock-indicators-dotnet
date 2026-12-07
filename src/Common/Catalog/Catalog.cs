@@ -2,9 +2,6 @@ using System.Diagnostics.CodeAnalysis;
 using System.Text;
 using System.Text.Json;
 
-#pragma warning disable IDE0060 // Remove unused parameter - signature required by JsonConverter base class
-#pragma warning disable S1172   // Unused method parameters should be removed - signature required by JsonConverter base class
-
 namespace FacioQuo.Stock.Indicators;
 
 /// <summary>
