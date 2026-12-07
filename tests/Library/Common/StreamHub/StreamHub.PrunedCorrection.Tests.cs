@@ -99,13 +99,19 @@ public class PrunedCorrection : TestBase
     [DynamicData(nameof(Hubs))]
     public void HeadCorrection_MatchesInOrderHub(
         string name, Func<BarHub, IReadOnlyList<ISeries>> attach, bool exact)
-        => AssertCorrection(name, attach, exact, cacheOffset: 0);
+    {
+        ArgumentNullException.ThrowIfNull(attach);
+        AssertCorrection(name, attach, exact, cacheOffset: 0);
+    }
 
     [TestMethod]
     [DynamicData(nameof(Hubs))]
     public void MidCacheCorrection_MatchesInOrderHub(
         string name, Func<BarHub, IReadOnlyList<ISeries>> attach, bool exact)
-        => AssertCorrection(name, attach, exact, cacheOffset: 12);
+    {
+        ArgumentNullException.ThrowIfNull(attach);
+        AssertCorrection(name, attach, exact, cacheOffset: 12);
+    }
 
     private static void AssertCorrection(
         string name, Func<BarHub, IReadOnlyList<ISeries>> attach, bool exact, int cacheOffset)
