@@ -2,11 +2,19 @@ namespace FacioQuo.Stock.Indicators;
 
 // STREAM HUB (PRUNE BOUNDARY)
 
-public abstract partial class StreamHub<TIn, TOut>
+public abstract partial class StreamHub<TIn, TOut> : IPruneSource
 {
     private BoundaryRing<TIn>? _prunedInputs;
     private BoundaryRing<TOut>? _prunedResults;
     private int _boundaryDepth;
+
+    /// <inheritdoc/>
+    int IPruneSource.PruningCount => _pruningCount;
+
+    /// <summary>
+    /// Number of cache items the prune being notified is about to remove; 0 outside a prune.
+    /// </summary>
+    private int _pruningCount;
 
     /// <summary>
     /// Gets the number of provider items pruned below <c>ProviderCache[0]</c>
@@ -138,12 +146,22 @@ public abstract partial class StreamHub<TIn, TOut>
     }
 
     /// <summary>
-    /// Counts the provider items at or before <paramref name="toTimestamp"/>.
+    /// Counts the provider items the prune being notified removes.
     /// </summary>
+    /// <remarks>
+    /// A provider that is a stream hub says how many it removes, which is none
+    /// for a hub that keeps its cache when its own provider prunes (Renko).
+    /// Any other provider is taken to remove every item through the timestamp.
+    /// </remarks>
     /// <param name="toTimestamp">Timestamp of the last item being pruned.</param>
     /// <returns>Number of leading provider items the prune removes.</returns>
     private int CountProviderPruned(DateTime toTimestamp)
     {
+        if (Provider is IPruneSource source)
+        {
+            return source.PruningCount;
+        }
+
         // a prune takes a few items off the front, so a forward scan is shortest
         int count = 0;
         while (count < ProviderCache.Count && ProviderCache[count].Timestamp <= toTimestamp)
@@ -154,6 +172,37 @@ public abstract partial class StreamHub<TIn, TOut>
         return count;
     }
 
+    /// <summary>
+    /// Notifies observers of a prune that will remove <paramref name="count"/>
+    /// items from this hub's cache, while the cache still holds them.
+    /// </summary>
+    /// <param name="toTimestamp">Timestamp of the last item being pruned.</param>
+    /// <param name="count">Items the prune removes from this hub's cache.</param>
+    private void NotifyObserversOnPrune(DateTime toTimestamp, int count)
+    {
+        _pruningCount = count;
+
+        try
+        {
+            NotifyObserversOnPrune(toTimestamp);
+        }
+        finally
+        {
+            _pruningCount = 0;
+        }
+    }
+
     private static ArgumentOutOfRangeException NoBoundary(int index)
         => new(nameof(index), index, "No pruned items are kept before the cache head.");
+}
+
+/// <summary>
+/// A provider that says how many cache items its current prune removes.
+/// </summary>
+internal interface IPruneSource
+{
+    /// <summary>
+    /// Gets the number of cache items the prune being notified removes, or 0 outside a prune.
+    /// </summary>
+    int PruningCount { get; }
 }

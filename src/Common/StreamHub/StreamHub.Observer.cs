@@ -149,7 +149,7 @@ public abstract partial class StreamHub<TIn, TOut> : IStreamObserver<TIn>, IRele
             CapturePruneBoundary(CountProviderPruned(toTimestamp), removedCount);
 
             // notify observers (inside lock to ensure cache consistency)
-            NotifyObserversOnPrune(toTimestamp);
+            NotifyObserversOnPrune(toTimestamp, removedCount);
 
             if (removedCount > 0)
             {

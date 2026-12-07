@@ -681,7 +681,7 @@ public abstract partial class StreamHub<TIn, TOut> : IStreamHub<TIn, TOut>
 
         // observers record their prune boundary while this cache still holds it
         CapturePruneBoundary(0, count);
-        NotifyObserversOnPrune(toTimestamp);
+        NotifyObserversOnPrune(toTimestamp, count);
 
         // remove all items in one operation
         Cache.RemoveRange(0, count);
