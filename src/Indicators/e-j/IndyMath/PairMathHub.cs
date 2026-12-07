@@ -47,6 +47,10 @@ public class PairMathHub
             item.Timestamp,
             PairKernel.Apply(Operation, item.Value, item.Other).NaN2Null()), i);
     }
+
+    /// <inheritdoc/>
+    private protected override string SnapshotIdentity
+        => string.Create(CultureInfo.InvariantCulture, $"PAIR-MATH({Operation})");
 }
 
 public static partial class IndyMath

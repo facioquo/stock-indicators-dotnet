@@ -90,6 +90,10 @@ public class BetaHub
         return (Beta.Increment(
             item.Timestamp, _mrktWindow, _evalWindow, Type, returnsEval, returnsMrkt), i);
     }
+
+    /// <inheritdoc/>
+    private protected override string SnapshotIdentity
+        => string.Create(CultureInfo.InvariantCulture, $"BETA({LookbackPeriods},{Type})");
 }
 
 public static partial class Beta

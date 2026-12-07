@@ -22,8 +22,7 @@ public class SnapshotCoverage : TestBase
     // hubs that cannot be captured yet; a supported hub listed here fails
     private static readonly HashSet<string> Unsupported = [
         "DEMA", "TEMA", "TRIX", "T3", "KAMA", "Dynamic", "HtTrendline", "SMMA",
-        "WMA", "HMA", "ALMA", "VWMA",
-        "PairMath", "Beta", "Correlation", "PRS"];
+        "WMA", "HMA", "ALMA", "VWMA"];
 
     [TestMethod]
     [DynamicData(nameof(PrunedCorrection.Hubs), typeof(PrunedCorrection))]

@@ -69,6 +69,7 @@ namespace FacioQuo.Stock.Indicators;
 [JsonSerializable(typeof(IReadOnlyList<MathResult>))]
 [JsonSerializable(typeof(IReadOnlyList<MfiResult>))]
 [JsonSerializable(typeof(IReadOnlyList<ObvResult>))]
+[JsonSerializable(typeof(IReadOnlyList<PairedValue>))]
 [JsonSerializable(typeof(IReadOnlyList<ParabolicSarResult>))]
 [JsonSerializable(typeof(IReadOnlyList<PivotPointsResult>))]
 [JsonSerializable(typeof(IReadOnlyList<PivotsResult>))]

@@ -12,6 +12,11 @@ internal interface ISnapshotLineage
     /// or <c>null</c> when this hub or one before it has no snapshot identity.
     /// </summary>
     string? SnapshotLineage { get; }
+
+    /// <summary>
+    /// Gets the root hub this one is chained after, or <c>null</c> when a provider before it is not a hub.
+    /// </summary>
+    object? SnapshotRoot { get; }
 }
 
 /// <summary>
@@ -47,10 +52,19 @@ internal interface IChainSnapshotNode : ISnapshotLineage
 }
 
 /// <summary>
-/// Marks the pairing behind a two-series hub, on either of its inputs. A chain that feeds one
-/// cannot be captured yet: a snapshot of one chain cannot restore a hub that also reads another.
+/// Marks the pairing behind a two-series hub, on either of its inputs. A chain captures one only
+/// when both inputs descend from its root: a snapshot of one chain cannot restore a hub that also
+/// reads another.
 /// </summary>
-internal interface ITwoSeriesLink;
+internal interface ITwoSeriesLink
+{
+    /// <summary>
+    /// Gets a value indicating whether both inputs descend from a root hub.
+    /// </summary>
+    /// <param name="root">The root hub.</param>
+    /// <returns><c>true</c> when both inputs descend from <paramref name="root"/>.</returns>
+    bool IsWithin(object root);
+}
 
 /// <summary>
 /// Names shared by the snapshot members.
@@ -155,6 +169,15 @@ public abstract partial class StreamHub<TIn, TOut> : IChainSnapshotNode
     /// <inheritdoc/>
     string? ISnapshotLineage.SnapshotLineage => SnapshotLineage;
 
+    /// <inheritdoc/>
+    object? ISnapshotLineage.SnapshotRoot => SnapshotRoot;
+
+    /// <summary>
+    /// Gets the root hub this one is chained after, or <c>null</c> when a provider before it is not a hub.
+    /// </summary>
+    internal object? SnapshotRoot
+        => IsRootHub ? this : (Provider as ISnapshotLineage)?.SnapshotRoot;
+
     /// <summary>
     /// Gets the identities from the root hub to this one, which a snapshot record is bound to,
     /// or <c>null</c> when this hub or one before it has no snapshot identity.
@@ -186,7 +209,7 @@ public abstract partial class StreamHub<TIn, TOut> : IChainSnapshotNode
     /// <remarks>
     /// A snapshot holds a whole chain and is taken from its root hub, so this is <c>true</c> only for
     /// a root hub whose every subscribed hub, however deep, supports snapshots, and whose chain feeds
-    /// no two-series hub. Check it before you rely on a chain being
+    /// no two-series hub that also reads another chain. Check it before you rely on a chain being
     /// saved: <see cref="CaptureSnapshot"/> refuses, naming each hub that stands in the way, rather
     /// than write a snapshot that could not be restored.
     /// </remarks>
@@ -220,7 +243,7 @@ public abstract partial class StreamHub<TIn, TOut> : IChainSnapshotNode
     /// <returns>The snapshot, which does not change as the chain keeps running.</returns>
     /// <exception cref="NotSupportedException">
     /// This hub is not a root hub, a hub in the chain does not support snapshots, or the chain feeds
-    /// a two-series hub; the message names every such hub.
+    /// a two-series hub that also reads another chain; the message names every such hub.
     /// See <see cref="SupportsSnapshots"/>.
     /// </exception>
     [Experimental(SnapshotApi.DiagnosticId, UrlFormat = SnapshotApi.DiagnosticUrl)]
@@ -275,7 +298,7 @@ public abstract partial class StreamHub<TIn, TOut> : IChainSnapshotNode
     /// </exception>
     /// <exception cref="NotSupportedException">
     /// This hub is not a root hub, a hub in the chain does not support snapshots, or the chain feeds
-    /// a two-series hub; see <see cref="SupportsSnapshots"/>.
+    /// a two-series hub that also reads another chain; see <see cref="SupportsSnapshots"/>.
     /// </exception>
     [Experimental(SnapshotApi.DiagnosticId, UrlFormat = SnapshotApi.DiagnosticUrl)]
     public void RestoreSnapshot(ReadOnlySpan<byte> snapshot)
@@ -532,8 +555,8 @@ public abstract partial class StreamHub<TIn, TOut> : IChainSnapshotNode
 
                 switch (subscriber)
                 {
-                    case ITwoSeriesLink:
-                        AddOnce(unsupported, "a two-series hub (no snapshot support yet)");
+                    case ITwoSeriesLink link when !link.IsWithin(this):
+                        AddOnce(unsupported, "a two-series hub that also reads another chain");
                         break;
 
                     case IChainSnapshotNode node:

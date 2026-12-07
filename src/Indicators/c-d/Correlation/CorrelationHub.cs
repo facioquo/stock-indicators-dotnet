@@ -69,6 +69,10 @@ public class CorrelationHub
 
         return (Correlation.PeriodCorrelation(item.Timestamp, _dataA, _dataB), i);
     }
+
+    /// <inheritdoc/>
+    private protected override string SnapshotIdentity
+        => string.Create(CultureInfo.InvariantCulture, $"CORR({LookbackPeriods})");
 }
 
 public static partial class Correlation
