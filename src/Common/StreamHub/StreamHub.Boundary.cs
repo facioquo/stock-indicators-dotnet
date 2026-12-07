@@ -156,7 +156,7 @@ public abstract partial class StreamHub<TIn, TOut> : IPruneSource
         if (providerCount > 0)
         {
             _prunedInputs ??= new BoundaryRing<TIn>(_boundaryDepth);
-            for (int i = Math.Max(0, providerCount - _boundaryDepth); i < providerCount; i++)
+            for (int i = 0; i < providerCount; i++)
             {
                 _prunedInputs.Add(ProviderCache[i]);
             }
@@ -165,7 +165,7 @@ public abstract partial class StreamHub<TIn, TOut> : IPruneSource
         if (resultCount > 0)
         {
             _prunedResults ??= new BoundaryRing<TOut>(_boundaryDepth);
-            for (int i = Math.Max(0, resultCount - _boundaryDepth); i < resultCount; i++)
+            for (int i = 0; i < resultCount; i++)
             {
                 _prunedResults.Add(Cache[i]);
             }

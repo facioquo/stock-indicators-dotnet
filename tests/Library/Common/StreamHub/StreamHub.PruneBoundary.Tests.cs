@@ -110,6 +110,34 @@ public class PruneBoundary : TestBase
         source.EndTransmission();
     }
 
+    [TestMethod]
+    public void BoundaryRing_MoreItemsThanCapacity_KeepsTheNewest()
+    {
+        BoundaryRing<int> ring = new(3);
+
+        for (int i = 1; i <= 7; i++)
+        {
+            ring.Add(i);
+        }
+
+        ring.Count.Should().Be(3);
+        ring.FromEnd(1).Should().Be(7);
+        ring.FromEnd(2).Should().Be(6);
+        ring.FromEnd(3).Should().Be(5);
+    }
+
+    [TestMethod]
+    public void BoundaryRing_FromEndOutOfRange_Throws()
+    {
+        BoundaryRing<int> ring = new(3);
+        ring.Add(1);
+        ring.Add(2);
+
+        ring.Invoking(static r => r.FromEnd(0)).Should().Throw<ArgumentOutOfRangeException>();
+        ring.Invoking(static r => r.FromEnd(3)).Should().Throw<ArgumentOutOfRangeException>();
+        ring.FromEnd(2).Should().Be(1);
+    }
+
     private static void AssertHeadCorrectionMatchesOracle(
         Func<BarHub, StreamHub<IReusable, ProbeResult>> attach)
         => AssertCorrectionMatchesOracle(attach, cacheOffset: 0);
