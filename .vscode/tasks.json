@@ -329,7 +329,7 @@
       "label": "Lint: .NET format",
       "detail": "Verify code formatting and style with 'dotnet format'",
       "type": "shell",
-      "command": "dotnet format --verify-no-changes --severity info --no-restore",
+      "command": "dotnet format --verify-no-changes --severity hidden --no-restore",
       "group": "test",
       "problemMatcher": "$msCompile"
     },
@@ -337,7 +337,7 @@
       "label": "Lint: .NET format (fix)",
       "detail": "Fix code formatting and style with 'dotnet format'",
       "type": "shell",
-      "command": "dotnet format --severity info --no-restore",
+      "command": "dotnet format --severity hidden --no-restore",
       "group": "test",
       "problemMatcher": "$msCompile"
     },

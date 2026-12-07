@@ -68,7 +68,7 @@ public class StdDevCatalogTests : TestBase
 
         IndicatorResult stddevResult = listing.Results.SingleOrDefault(static r => r.DataName == "StdDev");
         stddevResult.Should().NotBeNull();
-        stddevResult!.DisplayName.Should().Be("Standard Deviation");
+        stddevResult.DisplayName.Should().Be("Standard Deviation");
         stddevResult.IsReusable.Should().Be(true);
         IndicatorResult meanResult = listing.Results.SingleOrDefault(static r => r.DataName == "Mean");
         meanResult.Should().NotBeNull();
@@ -105,7 +105,7 @@ public class StdDevCatalogTests : TestBase
 
         IndicatorResult stddevResult = listing.Results.SingleOrDefault(static r => r.DataName == "StdDev");
         stddevResult.Should().NotBeNull();
-        stddevResult!.DisplayName.Should().Be("Standard Deviation");
+        stddevResult.DisplayName.Should().Be("Standard Deviation");
         stddevResult.IsReusable.Should().Be(true);
         IndicatorResult meanResult = listing.Results.SingleOrDefault(static r => r.DataName == "Mean");
         meanResult.Should().NotBeNull();

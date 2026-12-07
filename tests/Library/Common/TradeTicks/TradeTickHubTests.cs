@@ -322,7 +322,7 @@ public class TradeTickHubTests : StreamHubTestBase, ITestTradeTickObserver
         }
 
         // Verify content validity for final results
-        afterSecondAdd.Should().AllSatisfy(t => {
+        afterSecondAdd.Should().AllSatisfy(static t => {
             t.Timestamp.Should().NotBe(default);
             t.Price.Should().BeGreaterThan(0);
             t.Volume.Should().BeGreaterThan(0);
@@ -385,8 +385,8 @@ public class TradeTickHubTests : StreamHubTestBase, ITestTradeTickObserver
     /// </summary>
     private class TestTradeTickObserver : IStreamObserver<ITradeTick>
     {
-        public Action<ITradeTick, bool, int?> OnAddAction { get; set; } = (_, _, _) => { };
-        public Action<DateTime> OnRebuildAction { get; set; } = _ => { };
+        public Action<ITradeTick, bool, int?> OnAddAction { get; set; } = static (_, _, _) => { };
+        public Action<DateTime> OnRebuildAction { get; set; } = static _ => { };
         public bool IsSubscribed { get; private set; } = true;
 
         public void OnAdd(ITradeTick item, bool notify, int? indexHint)

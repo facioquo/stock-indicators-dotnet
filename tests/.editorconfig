@@ -7,6 +7,9 @@ dotnet_diagnostic.CA1303.severity = none   # Do not pass literals as localized p
 dotnet_diagnostic.CA1707.severity = none   # Identifiers should not contain underscores
 dotnet_diagnostic.CS1591.severity = none   # Missing XML comment for publicly visible type or member
 
+# other test-only situations
+dotnet_diagnostic.JSON002.severity = none   # Probable JSON string detected (test fixtures)
+
 # Roslynator suppressions for test code
 dotnet_diagnostic.RCS1129.severity = none  # Remove redundant field initialization
 dotnet_diagnostic.RCS1140.severity = none  # Add exception to documentation comment

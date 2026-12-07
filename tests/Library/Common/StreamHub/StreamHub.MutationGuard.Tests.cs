@@ -219,7 +219,7 @@ public class MutationGuard : TestBase
         BarHub barHub = new();
         barHub.Add(Bars.Take(10));
 
-        Assert.ThrowsExactly<ArgumentNullException>(() => barHub.Remove(null!));
+        Assert.ThrowsExactly<ArgumentNullException>(() => barHub.Remove(null));
 
         barHub.EndTransmission();
     }

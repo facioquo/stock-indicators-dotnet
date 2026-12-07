@@ -235,7 +235,7 @@ public class RollingMinHubTests : StreamHubTestBase, ITestChainObserver, ITestCh
 
     [TestMethod]
     public void Exceptions_NullProvider_ThrowsArgumentNullException()
-        => FluentActions.Invoking(() => NewHub(null!))
+        => FluentActions.Invoking(static () => NewHub(null))
             .Should().ThrowExactly<ArgumentNullException>().WithParameterName("chainProvider");
 
     [TestMethod]

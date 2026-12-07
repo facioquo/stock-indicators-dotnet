@@ -348,7 +348,7 @@ public class BarHubTests : StreamHubTestBase, ITestBarObserver, ITestChainProvid
         // bars [40..69]: ten precede the head, twenty restate what is cached
         hub.Results.Should().HaveCount(30, "the ten leading bars must survive the batch");
         hub.Cache[0].Timestamp.Should().Be(Bars[40].Timestamp);
-        hub.Cache.Select(b => b.Timestamp).Should().BeInAscendingOrder();
+        hub.Cache.Select(static b => b.Timestamp).Should().BeInAscendingOrder();
 
         hub.EndTransmission();
     }

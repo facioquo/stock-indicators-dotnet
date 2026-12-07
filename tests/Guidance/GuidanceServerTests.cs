@@ -32,7 +32,7 @@ public sealed class GuidanceServerTests : IDisposable
 
         List<JsonNode> messages = [];
 
-        while (!messages.Exists(m => (int?)m["id"] == 2))
+        while (!messages.Exists(static m => (int?)m["id"] == 2))
         {
             string line = await server.StandardOutput.ReadLineAsync(cancel).AsTask().WaitAsync(Patience, cancel).ConfigureAwait(false)
                 ?? throw new InvalidOperationException("The server closed stdout before answering.");
@@ -45,12 +45,12 @@ public sealed class GuidanceServerTests : IDisposable
         string rest = await server.StandardOutput.ReadToEndAsync(cancel).ConfigureAwait(false);
 
         Assert.AreEqual(0, server.ExitCode);
-        foreach (string? version in messages.Select(m => (string?)m["jsonrpc"]).Concat(rest.Split('\n', StringSplitOptions.RemoveEmptyEntries).Select(line => (string?)JsonNode.Parse(line)?["jsonrpc"])))
+        foreach (string? version in messages.Select(static m => (string?)m["jsonrpc"]).Concat(rest.Split('\n', StringSplitOptions.RemoveEmptyEntries).Select(static line => (string?)JsonNode.Parse(line)?["jsonrpc"])))
         {
             Assert.AreEqual("2.0", version);
         }
 
-        Assert.Contains("resolves FacioQuo.Stock.Indicators 3.1.0", (string?)messages.Single(m => (int?)m["id"] == 2)["result"]?["content"]?[0]?["text"] ?? string.Empty, StringComparison.Ordinal);
+        Assert.Contains("resolves FacioQuo.Stock.Indicators 3.1.0", (string?)messages.Single(static m => (int?)m["id"] == 2)["result"]?["content"]?[0]?["text"] ?? string.Empty, StringComparison.Ordinal);
         string log = await stderr.ConfigureAwait(false);
         Assert.Contains("method 'initialize' request handler called", log, StringComparison.Ordinal);
         Assert.Contains(VersionHandoff.ReadyLine, log, StringComparison.Ordinal);
@@ -69,7 +69,7 @@ public sealed class GuidanceServerTests : IDisposable
         await using ConfiguredAsyncDisposable disposeClient = client.ConfigureAwait(false);
 
         IList<McpClientTool> tools = await client.ListToolsAsync(cancellationToken: cancel).ConfigureAwait(false);
-        JsonArray actual = [.. tools.OrderBy(t => t.Name, StringComparer.Ordinal).Select(t => JsonSerializer.SerializeToNode(t.ProtocolTool, ModelContextProtocol.McpJsonUtilities.DefaultOptions))];
+        JsonArray actual = [.. tools.OrderBy(static t => t.Name, StringComparer.Ordinal).Select(static t => JsonSerializer.SerializeToNode(t.ProtocolTool, ModelContextProtocol.McpJsonUtilities.DefaultOptions))];
         string actualText = actual.ToJsonString(new JsonSerializerOptions { WriteIndented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping }).ReplaceLineEndings("\n") + "\n";
         string blessed = Path.Combine(AppContext.BaseDirectory, "Contract", "tools.json");
 
@@ -148,7 +148,7 @@ public sealed class GuidanceServerTests : IDisposable
     public void Dispose() => _workspace.Dispose();
 
     private static string Executable => Path.GetFullPath(Path.Combine(
-        typeof(GuidanceServerTests).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>().Single(a => a.Key == "GuidanceServerFolder").Value!,
+        typeof(GuidanceServerTests).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>().Single(static a => a.Key == "GuidanceServerFolder").Value!,
         OperatingSystem.IsWindows() ? "stock-indicators-guidance.exe" : "stock-indicators-guidance"));
 
     private Process Start() => Process.Start(new ProcessStartInfo(Executable) {
@@ -171,7 +171,7 @@ public sealed class GuidanceServerTests : IDisposable
         await using ConfiguredAsyncDisposable disposeClient = client.ConfigureAwait(false);
 
         ModelContextProtocol.Protocol.CallToolResult result = await client.CallToolAsync(tool, arguments, cancellationToken: cancel).ConfigureAwait(false);
-        return string.Join('\n', result.Content.OfType<ModelContextProtocol.Protocol.TextContentBlock>().Select(b => b.Text));
+        return string.Join('\n', result.Content.OfType<ModelContextProtocol.Protocol.TextContentBlock>().Select(static b => b.Text));
     }
 
     private static async Task Send(Process server, string message)

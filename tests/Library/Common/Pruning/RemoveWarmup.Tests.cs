@@ -41,5 +41,5 @@ public class RemoveWarmup : TestBase
     [TestMethod]
     public void NullResults_Throws()
         => Assert.ThrowsExactly<ArgumentNullException>(
-            static () => ((IReadOnlyList<SmaResult>)null!).RemoveWarmupPeriods());
+            static () => ((IReadOnlyList<SmaResult>)null).RemoveWarmupPeriods());
 }

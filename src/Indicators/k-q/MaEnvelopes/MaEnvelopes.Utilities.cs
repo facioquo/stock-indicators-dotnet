@@ -10,6 +10,20 @@ public static partial class MaEnvelopes
     internal const double AlmaSigma = 6;
 
     /// <summary>
+    /// Creates the exception for a moving average type that has no centerline implementation here.
+    /// </summary>
+    /// <param name="movingAverageType">The unsupported type.</param>
+    /// <returns>The exception to throw.</returns>
+    internal static ArgumentOutOfRangeException Unsupported(MaType movingAverageType)
+        => new(
+            nameof(movingAverageType),
+            movingAverageType,
+            string.Format(
+                CultureInfo.InvariantCulture,
+                "Moving Average Envelopes does not support {0}.",
+                Enum.GetName(movingAverageType)));
+
+    /// <summary>
     /// Offsets a moving average value into envelopes.
     /// </summary>
     /// <param name="timestamp">Timestamp of the period.</param>

@@ -107,9 +107,9 @@ public abstract class IndyMathBufferListTestBase<TList> : BufferListTestBase, IT
     {
         TList sut = NewList();
 
-        FluentActions.Invoking(() => Chain(sut).Add((IReusable)null!))
+        FluentActions.Invoking(() => Chain(sut).Add((IReusable)null))
             .Should().ThrowExactly<ArgumentNullException>();
-        FluentActions.Invoking(() => Chain(sut).Add((IReadOnlyList<IReusable>)null!))
+        FluentActions.Invoking(() => Chain(sut).Add((IReadOnlyList<IReusable>)null))
             .Should().ThrowExactly<ArgumentNullException>();
     }
 

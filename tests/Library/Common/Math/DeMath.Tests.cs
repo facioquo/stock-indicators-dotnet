@@ -77,11 +77,11 @@ public class DeMaths : TestBase
     [TestMethod]
     public void ToDecimal_NullOrOutOfRange_ReturnsNullOrThrows()
     {
-        DeMath.ToDecimal((double?)null).Should().BeNull();
+        DeMath.ToDecimal(null).Should().BeNull();
 
-        FluentActions.Invoking(() => DeMath.ToDecimal(double.NaN))
+        FluentActions.Invoking(static () => DeMath.ToDecimal(double.NaN))
             .Should().Throw<OverflowException>();
-        FluentActions.Invoking(() => DeMath.ToDecimal(1e30))
+        FluentActions.Invoking(static () => DeMath.ToDecimal(1e30))
             .Should().Throw<OverflowException>();
     }
 
