@@ -187,7 +187,7 @@ export function installWebMcpTools(): void {
       name: "search_documentation",
       title: "Search Stock Indicators documentation",
       description:
-        "Search the Stock Indicators for .NET documentation and return up to ten relevant pages. This operation does not change site or user data.",
+        "Search the Stock Indicators for .NET documentation, which covers the latest release, and return up to ten relevant pages. This operation does not change site or user data.",
       inputSchema: {
         type: "object",
         properties: {

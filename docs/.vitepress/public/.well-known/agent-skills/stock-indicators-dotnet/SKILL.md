@@ -18,6 +18,8 @@ metadata:
 
 ## Read the documentation before writing code
 
+The website documents the latest release. In a project that already restores the package, prefer the [guidance MCP server](https://dotnet.stockindicators.dev/guide/guidance-server.md) when it is connected: it answers for the version the project restores. Otherwise:
+
 1. Fetch the index at <https://dotnet.stockindicators.dev/llms.txt>.
 2. Fetch the page for the indicator you need; every page has a Markdown version at the same URL plus `.md` (for example `https://dotnet.stockindicators.dev/indicators/sma.md`).
 3. Follow each page's parameter constraints, warmup requirements, and result type exactly. Load <https://dotnet.stockindicators.dev/llms-full.txt>, the complete reference in one large file, only for broad analysis that needs most of the documentation.

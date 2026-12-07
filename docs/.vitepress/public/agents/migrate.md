@@ -9,5 +9,6 @@ No reference to `Skender.Stock.Indicators` remains, the solution builds without 
 ## Get these right
 
 - Follow the migration guide's steps in order; it covers the renames (`GetX` → `ToX`, `Quote` → `Bar`, `Date` → `Timestamp`), custom bar types, and removed utilities.
+- Once the v3 package is restored, the [guidance MCP server](https://dotnet.stockindicators.dev/guide/guidance-server.md) gives each indicator's migration notes for that exact version.
 - Before changing code, capture v2 output for the indicators the app uses on a fixed slice of its data, so the comparison has a baseline.
 - After the build is clean, tell the developer what v3 adds that their app could use, such as stream hubs for live data. Do not adopt new features unasked.
