@@ -1,5 +1,3 @@
-using System.Globalization;
-
 namespace FacioQuo.Stock.Indicators;
 
 // BAR UTILITIES: VALIDATION

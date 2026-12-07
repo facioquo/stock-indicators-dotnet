@@ -123,13 +123,13 @@ public class CorrelationBufferListTests : TestBase
     {
         FluentActions.Invoking(static () => new CorrelationList(0))
             .Should().ThrowExactly<ArgumentOutOfRangeException>().WithParameterName("lookbackPeriods");
-        FluentActions.Invoking(static () => SourceA.ToCorrelationList(null!, LookbackPeriods))
+        FluentActions.Invoking(static () => SourceA.ToCorrelationList(null, LookbackPeriods))
             .Should().ThrowExactly<ArgumentNullException>().WithParameterName("sourceB");
-        FluentActions.Invoking(static () => ((IReadOnlyList<IReusable>)null!).ToCorrelationList(SourceB, LookbackPeriods))
+        FluentActions.Invoking(static () => ((IReadOnlyList<IReusable>)null).ToCorrelationList(SourceB, LookbackPeriods))
             .Should().ThrowExactly<ArgumentNullException>().WithParameterName("sourceA");
 
         // a null source is reported before an invalid lookback, as the Series method does
-        FluentActions.Invoking(static () => ((IReadOnlyList<IReusable>)null!).ToCorrelationList(SourceB, 0))
+        FluentActions.Invoking(static () => ((IReadOnlyList<IReusable>)null).ToCorrelationList(SourceB, 0))
             .Should().ThrowExactly<ArgumentNullException>().WithParameterName("sourceA");
     }
 }

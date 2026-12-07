@@ -132,13 +132,13 @@ public class PrsBufferListTests : TestBase
     {
         FluentActions.Invoking(static () => new PrsList(0))
             .Should().ThrowExactly<ArgumentOutOfRangeException>().WithParameterName("lookbackPeriods");
-        FluentActions.Invoking(static () => Eval.ToPrsList(null!, LookbackPeriods))
+        FluentActions.Invoking(static () => Eval.ToPrsList(null, LookbackPeriods))
             .Should().ThrowExactly<ArgumentNullException>().WithParameterName("sourceBase");
-        FluentActions.Invoking(static () => ((IReadOnlyList<IReusable>)null!).ToPrsList(Base))
+        FluentActions.Invoking(static () => ((IReadOnlyList<IReusable>)null).ToPrsList(Base))
             .Should().ThrowExactly<ArgumentNullException>().WithParameterName("sourceEval");
 
         // a null source is reported before an invalid lookback, as the Series method does
-        FluentActions.Invoking(static () => ((IReadOnlyList<IReusable>)null!).ToPrsList(Base, 0))
+        FluentActions.Invoking(static () => ((IReadOnlyList<IReusable>)null).ToPrsList(Base, 0))
             .Should().ThrowExactly<ArgumentNullException>().WithParameterName("sourceEval");
     }
 }

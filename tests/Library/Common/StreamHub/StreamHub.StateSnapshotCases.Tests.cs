@@ -301,7 +301,7 @@ public abstract class StateSnapshotCases<TIn, TResult> : TestBase
                         bool => name == setFlag,
                         int => 100 + i,
                         double => 0.5 + i,
-                        object other => throw new InvalidOperationException($"{name} is a {other.GetType().Name}.")
+                        var other => throw new InvalidOperationException($"{name} is a {other.GetType().Name}.")
                     };
 
                     WriteMember(hub, name, value);
@@ -357,7 +357,7 @@ public abstract class StateSnapshotCases<TIn, TResult> : TestBase
     // a dotted name reaches a member of a state object the hub holds; a struct holder is written back
     private static void WriteMember(object hub, string name, object value)
     {
-        int dot = name.LastIndexOf('.', StringComparison.Ordinal);
+        int dot = name.AsSpan().LastIndexOf('.');
         if (dot > 0)
         {
             string holder = name[..dot];
@@ -385,7 +385,7 @@ public abstract class StateSnapshotCases<TIn, TResult> : TestBase
 
     private static object ReadMember(object hub, string name)
     {
-        int dot = name.LastIndexOf('.', StringComparison.Ordinal);
+        int dot = name.AsSpan().LastIndexOf('.');
         if (dot > 0)
         {
             return ReadMember(ReadMember(hub, name[..dot]), name[(dot + 1)..]);

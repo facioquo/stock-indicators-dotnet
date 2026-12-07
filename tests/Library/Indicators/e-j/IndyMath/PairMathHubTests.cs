@@ -330,7 +330,7 @@ public class PairMathHubTests : StreamHubTestBase, ITestChainObserver, ITestChai
         other.Add(withGap);
 
         observer.Results.Should().HaveCount(barsCount - 1);
-        observer.Results.Should().NotContain(x => x.Timestamp == Bars[skip].Timestamp);
+        observer.Results.Should().NotContain(static x => x.Timestamp == Bars[skip].Timestamp);
         observer.Results.IsExactly(withGap.Plus(withGap));
 
         // the late value is paired through the usual rebuild
@@ -360,9 +360,9 @@ public class PairMathHubTests : StreamHubTestBase, ITestChainObserver, ITestChai
     {
         BarHub barHub = new();
 
-        FluentActions.Invoking(() => NewHub(null!, barHub))
+        FluentActions.Invoking(() => NewHub(null, barHub))
             .Should().ThrowExactly<ArgumentNullException>().WithParameterName("basisSource");
-        FluentActions.Invoking(() => NewHub(barHub, null!))
+        FluentActions.Invoking(() => NewHub(barHub, null))
             .Should().ThrowExactly<ArgumentNullException>().WithParameterName("otherSource");
     }
 

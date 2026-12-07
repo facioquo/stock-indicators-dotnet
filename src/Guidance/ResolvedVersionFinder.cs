@@ -79,14 +79,14 @@ internal static partial class ResolvedVersionFinder
     private static IEnumerable<string> SlnxProjectPaths(string solution) =>
         XDocument.Load(solution)
             .Descendants("Project")
-            .Select(p => (string?)p.Attribute("Path"))
+            .Select(static p => (string?)p.Attribute("Path"))
             .OfType<string>();
 
     private static IEnumerable<string> SlnProjectPaths(string solution) =>
         File.ReadLines(solution)
-            .Select(line => SlnProjectLine().Match(line))
-            .Where(m => m.Success)
-            .Select(m => m.Groups["path"].Value);
+            .Select(static line => SlnProjectLine().Match(line))
+            .Where(static m => m.Success)
+            .Select(static m => m.Groups["path"].Value);
 
     // Solution paths use backslashes on every platform. Solution folders share the Project line but have no extension.
     // A listed project missing from disk is kept, so the report names it instead of silently covering less.
@@ -103,7 +103,7 @@ internal static partial class ResolvedVersionFinder
         IEnumerable<string> here = Directory.EnumerateFiles(folder, "*", Walk).Where(IsProjectFile);
 
         IEnumerable<string> below = Directory.EnumerateDirectories(folder, "*", Walk)
-            .Where(d => !SkippedFolders.Contains(Path.GetFileName(d)) && !Path.GetFileName(d).StartsWith('.'))
+            .Where(static d => !SkippedFolders.Contains(Path.GetFileName(d)) && !Path.GetFileName(d).StartsWith('.'))
             .SelectMany(EnumerateProjects);
 
         return here.Concat(below);
@@ -287,7 +287,7 @@ internal static partial class ResolvedVersionFinder
 
     private static bool DeclaresLibrary(JsonElement assets) =>
         TryGetFrameworks(assets, out JsonElement frameworks)
-        && frameworks.EnumerateObject().Any(f => DeclaredLibrary(f.Value) is not null);
+        && frameworks.EnumerateObject().Any(static f => DeclaredLibrary(f.Value) is not null);
 
     private static bool TryGetFrameworks(JsonElement assets, out JsonElement frameworks)
     {

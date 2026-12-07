@@ -93,8 +93,8 @@ public class RollbackAfterPrune : TestBase
         // engine itself is correct — only pruning breaks it.
         int mismatches = CountMismatches(
             cacheSize: 100_000,
-            attach: source => source.ToAtrHub(14).Results,
-            selector: r => r.Atr);
+            attach: static source => source.ToAtrHub(14).Results,
+            selector: static r => r.Atr);
 
         mismatches.Should().Be(0,
             "with the full history retained, a head correction re-seeds from the true warmup");
@@ -109,23 +109,23 @@ public class RollbackAfterPrune : TestBase
         // success) when the v3.1 framework snapshot/restore fix lands.
         // Representative across the affected categories: base-recursive (EMA),
         // Wilder (ATR/ADX), cumulative (OBV), and a pure window indicator (SMA).
-        CountMismatches(SmallCache, s => s.ToEmaHub(14).Results, r => r.Ema)
+        CountMismatches(SmallCache, static s => s.ToEmaHub(14).Results, static r => r.Ema)
             .Should().BeGreaterThan(0, "EMA recursion re-seeds from truncated history after a prune (SR003)");
 
-        CountMismatches(SmallCache, s => s.ToAtrHub(14).Results, r => r.Atr)
+        CountMismatches(SmallCache, static s => s.ToAtrHub(14).Results, static r => r.Atr)
             .Should().BeGreaterThan(0, "Wilder ATR re-seeds from truncated history after a prune (SR003)");
 
-        CountMismatches(SmallCache, s => s.ToAdxHub(14).Results, r => r.Adx)
+        CountMismatches(SmallCache, static s => s.ToAdxHub(14).Results, static r => r.Adx)
             .Should().BeGreaterThan(0, "Wilder ADX re-seeds from truncated history after a prune (SR003)");
 
-        CountMismatches(SmallCache, s => s.ToObvHub().Results, r => r.Obv)
+        CountMismatches(SmallCache, static s => s.ToObvHub().Results, static r => r.Obv)
             .Should().BeGreaterThan(0, "cumulative OBV restarts its running total from truncated history after a prune (SR003)");
 
         // Pure window indicator: SMA does not drift in value, but its leading
         // results turn null after a post-prune rebuild (the retained cache no
         // longer spans a full lookback) — so it diverges too, contrary to any
         // "window indicators are unaffected" intuition.
-        CountMismatches(SmallCache, s => s.ToSmaHub(14).Results, r => r.Sma)
+        CountMismatches(SmallCache, static s => s.ToSmaHub(14).Results, static r => r.Sma)
             .Should().BeGreaterThan(0, "SMA loses its leading results to null after a post-prune rebuild (SR003)");
     }
 }

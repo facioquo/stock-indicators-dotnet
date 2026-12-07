@@ -88,7 +88,7 @@ public class TestingGuide
 
         foreach (Bar bar in bars) { barHub.Add(bar); }   // replay the feed
 
-        alerts.Should().OnlyContain(r => r.Rsi <= 30);
+        alerts.Should().OnlyContain(static r => r.Rsi <= 30);
 
         barHub.EndTransmission();
     }

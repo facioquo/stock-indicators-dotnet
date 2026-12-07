@@ -1,7 +1,5 @@
 namespace FacioQuo.Stock.Indicators;
 
-#pragma warning disable IDE0072 // Missing cases in switch statement
-
 /// <summary>
 /// pivot points from a series of bars indicator.
 /// </summary>
@@ -77,14 +75,26 @@ public static partial class PivotPoints
             BarInterval.Day => d.Day,
             BarInterval.OneHour => d.Hour,
 
-            _ => throw new ArgumentOutOfRangeException(
-                nameof(windowSize), windowSize,
-                string.Format(
-                    invariantCulture,
-                    "Pivot Points does not support BarInterval of {0}. "
-                    + "See documentation for valid options.",
-                    Enum.GetName(windowSize)))
+            BarInterval.FourHours
+                or BarInterval.TwoHours
+                or BarInterval.ThirtyMinutes
+                or BarInterval.FifteenMinutes
+                or BarInterval.FiveMinutes
+                or BarInterval.ThreeMinutes
+                or BarInterval.TwoMinutes
+                or BarInterval.OneMinute => throw UnsupportedInterval(windowSize),
+
+            _ => throw UnsupportedInterval(windowSize)
         };
+
+    private static ArgumentOutOfRangeException UnsupportedInterval(BarInterval windowSize)
+        => new(
+            nameof(windowSize), windowSize,
+            string.Format(
+                invariantCulture,
+                "Pivot Points does not support BarInterval of {0}. "
+                + "See documentation for valid options.",
+                Enum.GetName(windowSize)));
 
     /// <summary>
     /// Gets the standard pivot point based on the high, low, and close prices.
