@@ -150,7 +150,7 @@ public static partial class Stc
         int slowPeriods = 50)
     {
         // validate before the inner hub subscribes, so a bad argument cannot strand it
-        Stc.Validate(cyclePeriods, fastPeriods, slowPeriods);
+        Validate(cyclePeriods, fastPeriods, slowPeriods);
         return new(chainProvider, cyclePeriods, fastPeriods, slowPeriods);
     }
 

@@ -25,7 +25,7 @@ internal sealed record LibraryPackage(
     {
         string fullFolder = Path.GetFullPath(folder);
         string nuspec = Directory.Exists(fullFolder)
-            ? Directory.EnumerateFiles(fullFolder, "*.nuspec").FirstOrDefault(f =>
+            ? Directory.EnumerateFiles(fullFolder, "*.nuspec").FirstOrDefault(static f =>
                 Path.GetFileNameWithoutExtension(f).Equals(ResolvedVersionFinder.PackageId, StringComparison.OrdinalIgnoreCase)) ?? string.Empty
             : string.Empty;
 
@@ -34,17 +34,17 @@ internal sealed record LibraryPackage(
             throw new FileNotFoundException($"No {ResolvedVersionFinder.PackageId} package is restored at '{fullFolder}'.", fullFolder);
         }
 
-        XElement metadata = ReadNuspec(nuspec).Root?.Elements().FirstOrDefault(e => e.Name.LocalName == "metadata")
+        XElement metadata = ReadNuspec(nuspec).Root?.Elements().FirstOrDefault(static e => e.Name.LocalName == "metadata")
             ?? throw new InvalidDataException($"'{nuspec}' has no metadata element.");
-        string version = metadata.Elements().FirstOrDefault(e => e.Name.LocalName == "version")?.Value.Trim() is { Length: > 0 } v
+        string version = metadata.Elements().FirstOrDefault(static e => e.Name.LocalName == "version")?.Value.Trim() is { Length: > 0 } v
             ? v
             : throw new InvalidDataException($"'{nuspec}' has no version element.");
-        XElement? repository = metadata.Elements().FirstOrDefault(e => e.Name.LocalName == "repository");
+        XElement? repository = metadata.Elements().FirstOrDefault(static e => e.Name.LocalName == "repository");
 
         string libFolder = Path.Combine(fullFolder, "lib");
         List<string> frameworks = Directory.Exists(libFolder)
             ? [.. Directory.EnumerateDirectories(libFolder)
-                .Where(d => File.Exists(Path.Combine(d, $"{AssemblyName}.dll")))
+                .Where(static d => File.Exists(Path.Combine(d, $"{AssemblyName}.dll")))
                 .Select(Path.GetFileName)
                 .OfType<string>()
                 .OrderBy(FrameworkVersion)]

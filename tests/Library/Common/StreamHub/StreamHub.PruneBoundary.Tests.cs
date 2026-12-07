@@ -14,26 +14,26 @@ public class PruneBoundary : TestBase
 
     [TestMethod]
     public void ResultAt_HeadCorrectionAfterPrune_MatchesOracle()
-        => AssertHeadCorrectionMatchesOracle(source => new RunningSumHub(source));
+        => AssertHeadCorrectionMatchesOracle(static source => new RunningSumHub(source));
 
     [TestMethod]
     public void ProviderAt_HeadCorrectionAfterPrune_MatchesOracle()
-        => AssertHeadCorrectionMatchesOracle(source => new WindowSumHub(source, 5));
+        => AssertHeadCorrectionMatchesOracle(static source => new WindowSumHub(source, 5));
 
     [TestMethod]
     public void AdvanceBoundary_HeadCorrectionAfterPrune_MatchesOracle()
-        => AssertHeadCorrectionMatchesOracle(source => new StatefulSumHub(source));
+        => AssertHeadCorrectionMatchesOracle(static source => new StatefulSumHub(source));
 
     [TestMethod]
     public void AdvanceBoundary_MidCacheCorrectionAfterPrune_MatchesOracle()
-        => AssertCorrectionMatchesOracle(source => new StatefulSumHub(source), cacheOffset: 12);
+        => AssertCorrectionMatchesOracle(static source => new StatefulSumHub(source), cacheOffset: 12);
 
     [TestMethod]
     public void ChainedHubs_HeadCorrectionAfterPrune_MatchesOracle()
 
         // the downstream hub records its boundary from the upstream hub's
         // results, so the upstream must still hold them when it notifies
-        => AssertHeadCorrectionMatchesOracle(source => new RunningSumHub(new RunningSumHub(source)));
+        => AssertHeadCorrectionMatchesOracle(static source => new RunningSumHub(new RunningSumHub(source)));
 
     [TestMethod]
     public void ProviderPrunedCount_CountsPrunedProviderItems()

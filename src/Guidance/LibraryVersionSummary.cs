@@ -11,13 +11,13 @@ internal static class LibraryVersionSummary
         }
 
         List<string> lines = [];
-        List<ProjectResolution> resolved = [.. report.Projects.Where(p => p.State == RestoreState.Resolved)];
+        List<ProjectResolution> resolved = [.. report.Projects.Where(static p => p.State == RestoreState.Resolved)];
 
         if (report.Version is { } version)
         {
             lines.Add(resolved.Count == 1
                 ? $"{resolved[0].ProjectPath} resolves {ResolvedVersionFinder.PackageId} {version}{Requested(resolved[0])}."
-                : $"Every project that uses {ResolvedVersionFinder.PackageId} resolves {version}: {string.Join(", ", resolved.Select(p => p.ProjectPath))}.");
+                : $"Every project that uses {ResolvedVersionFinder.PackageId} resolves {version}: {string.Join(", ", resolved.Select(static p => p.ProjectPath))}.");
         }
         else if (report.Versions.Count > 1)
         {
@@ -25,22 +25,22 @@ internal static class LibraryVersionSummary
             lines.AddRange(resolved.SelectMany(PerVersionLines));
         }
 
-        foreach (ProjectResolution project in report.Projects.Where(p => p.State == RestoreState.NotRestored))
+        foreach (ProjectResolution project in report.Projects.Where(static p => p.State == RestoreState.NotRestored))
         {
             lines.Add($"{project.ProjectPath} has no resolved version in obj/project.assets.json: run `dotnet restore \"{project.ProjectFile}\"` and check that it succeeds. A project that keeps its restore output outside obj/ can't be read.");
         }
 
-        foreach (ProjectResolution project in report.Projects.Where(p => p.State == RestoreState.Missing))
+        foreach (ProjectResolution project in report.Projects.Where(static p => p.State == RestoreState.Missing))
         {
             lines.Add($"{project.ProjectPath} is listed in the solution but not found at {project.ProjectFile}: fix or remove the entry, or check the path's letter case.");
         }
 
-        foreach (ProjectResolution project in report.Projects.Where(p => p.State == RestoreState.OutsideWorkspace))
+        foreach (ProjectResolution project in report.Projects.Where(static p => p.State == RestoreState.OutsideWorkspace))
         {
             lines.Add($"{project.ProjectPath} is listed in the solution but sits outside the workspace, so it isn't read: start the server in a folder that holds it.");
         }
 
-        foreach (ProjectResolution project in report.Projects.Where(p => p.State == RestoreState.NotReferenced))
+        foreach (ProjectResolution project in report.Projects.Where(static p => p.State == RestoreState.NotReferenced))
         {
             lines.Add($"{project.ProjectPath} does not use {ResolvedVersionFinder.PackageId}: to add it, run `dotnet add \"{project.ProjectFile}\" package {ResolvedVersionFinder.PackageId}`.");
         }

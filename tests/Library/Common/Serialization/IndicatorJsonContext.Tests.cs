@@ -74,7 +74,7 @@ public class IndicatorJsonContextTests : TestBase
 
         string json = JsonSerializer.Serialize(expected, IndicatorJsonContext.Default.IReadOnlyListMacdResult);
         IReadOnlyList<MacdResult> actual
-            = JsonSerializer.Deserialize(json, IndicatorJsonContext.Default.IReadOnlyListMacdResult)!;
+            = JsonSerializer.Deserialize(json, IndicatorJsonContext.Default.IReadOnlyListMacdResult);
 
         actual.Should().Equal(expected);
     }

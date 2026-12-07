@@ -9,12 +9,12 @@ public class OwnedProviderRelease : TestBase
 {
     public static IEnumerable<object[]> HubsWithOwnedProvider =>
     [
-        ["StochRsi", (Func<BarHub, object>)(b => b.ToStochRsiHub())],
-        ["ConnorsRsi", (Func<BarHub, object>)(b => b.ToConnorsRsiHub())],
-        ["Epma", (Func<BarHub, object>)(b => b.ToEpmaHub(10))],
-        ["Gator", (Func<BarHub, object>)(b => b.ToGatorHub())],
-        ["Stc", (Func<BarHub, object>)(b => b.ToStcHub())],
-        ["Pvo", (Func<BarHub, object>)(b => b.ToPvoHub())],
+        ["StochRsi", (Func<BarHub, object>)(static b => b.ToStochRsiHub())],
+        ["ConnorsRsi", (Func<BarHub, object>)(static b => b.ToConnorsRsiHub())],
+        ["Epma", (Func<BarHub, object>)(static b => b.ToEpmaHub(10))],
+        ["Gator", (Func<BarHub, object>)(static b => b.ToGatorHub())],
+        ["Stc", (Func<BarHub, object>)(static b => b.ToStcHub())],
+        ["Pvo", (Func<BarHub, object>)(static b => b.ToPvoHub())],
     ];
 
     [TestMethod]
@@ -46,11 +46,11 @@ public class OwnedProviderRelease : TestBase
 
     public static IEnumerable<object[]> InvalidArguments =>
     [
-        ["StochRsi", (Action<BarHub>)(b => b.ToStochRsiHub(14, 0))],
-        ["ConnorsRsi", (Action<BarHub>)(b => b.ToConnorsRsiHub(3, 2, 1))],
-        ["Epma", (Action<BarHub>)(b => b.ToEpmaHub(0))],  // control: SlopeHub validates before it subscribes
-        ["Stc", (Action<BarHub>)(b => b.ToStcHub(-1))],
-        ["Pvo", (Action<BarHub>)(b => b.ToPvoHub(0))],
+        ["StochRsi", (Action<BarHub>)(static b => b.ToStochRsiHub(14, 0))],
+        ["ConnorsRsi", (Action<BarHub>)(static b => b.ToConnorsRsiHub(3, 2, 1))],
+        ["Epma", (Action<BarHub>)(static b => b.ToEpmaHub(0))],  // control: SlopeHub validates before it subscribes
+        ["Stc", (Action<BarHub>)(static b => b.ToStcHub(-1))],
+        ["Pvo", (Action<BarHub>)(static b => b.ToPvoHub(0))],
     ];
 
     [TestMethod]
