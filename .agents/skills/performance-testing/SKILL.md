@@ -68,7 +68,7 @@ gh workflow run test-performance-manual.yml -f indicator=EMA -f periods=500000 -
 
 ## Regression detection
 
-`detect-regressions.sh` pairs each `*-report-full.json` result with the same-named baseline and compares mean time and bytes allocated per operation for each method, so a spot run compares only what it ran. The default thresholds are 10% for time and 5% for allocations; any allocation in a method whose baseline allocates nothing is a regression. Allocations do not depend on CPU speed, so `--metric memory` checks a run from any machine against the baselines. Run it alone on existing results with `bash tools/performance/detect-regressions.sh [--threshold 15] [--memory-threshold 2] [--metric time|memory|all]`. Exit codes: `0` no regression, `1` regression found, `2` usage or I/O error.
+`detect-regressions.sh` pairs each `*-report-full.json` result with the same-named baseline and compares mean time and bytes allocated per operation for each method, so a spot run compares only what it ran. The default thresholds are 10% for time and 5% for allocations; changes under 8 bytes are rounding and ignored, and any larger allocation in a method whose baseline allocates nothing is a regression. Allocations do not depend on CPU speed, so `--metric memory` checks a run from any machine against the baselines. Run it alone on existing results with `bash tools/performance/detect-regressions.sh [--threshold 15] [--memory-threshold 2] [--metric time|memory|all]`. Exit codes: `0` no regression, `1` regression found, `2` usage or I/O error.
 
 ## Targets
 

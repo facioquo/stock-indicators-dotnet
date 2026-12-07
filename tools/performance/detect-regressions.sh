@@ -77,8 +77,9 @@ echo "================================="
 echo
 
 # Emit one compact JSON object per significant change: {metric, name, base, cur, pct}.
-# An allocation in a method whose baseline allocates nothing has no percentage
-# (pct null) and always counts as a regression.
+# Allocation changes under 8 bytes are rounding from averaging over operations, since no
+# object is that small. An allocation in a method whose baseline allocates nothing has no
+# percentage (pct null) and always counts as a regression.
 compare_pair() {
   local base="$1" cur="$2"
   jq -c -n \
@@ -98,7 +99,7 @@ compare_pair() {
           (select($metric != "time")
            | {metric: "memory", base: $m[$k].Memory.BytesAllocatedPerOperation,
               cur: .Memory.BytesAllocatedPerOperation, t: $mt}
-           | select(.base != null and .cur != null and .cur != .base)) )
+           | select(.base != null and .cur != null and ((.cur - .base) | fabs) >= 8)) )
       | . + {name: $k, pct: (if .base > 0 then ((.cur - .base) / .base) * 100 else null end)}
       | select(.pct == null or (.pct | fabs) > .t)
       | del(.t)
