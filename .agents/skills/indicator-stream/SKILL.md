@@ -92,6 +92,14 @@ When the hub and the list use the same `{Name}State` class (`TsiHub`), each hold
 
 A hub whose `ToIndicator` reads only `ProviderCache` and `Cache` (like `EmaHub`) needs no override.
 
+## Prune boundary
+
+Once the provider prunes, `ProviderCache[0]` is no longer the first bar the hub saw. A rollback to the head must still rebuild the results a hub fed every bar in order would hold. The framework keeps what the hub needs (invariants in `src/Common/AGENTS.md`); the hub reads it:
+
+- Read prior items with `ProviderAt(i - k)` and `ResultAt(i - k)` instead of indexing the caches, and call `KeepPruneBoundary(depth)` in the constructor with the deepest `k` that `ToIndicator` reads. A negative index reads the kept pruned items; `HasProviderAt` and `HasResultAt` say whether one is held.
+- Test warmup against `i + ProviderPrunedCount`, the position in the hub's whole timeline, not against the cache index `i`.
+- A `RollbackState` that replays from `ProviderCache[0]` starts from a copy of its state that `AdvanceBoundary(providerCount)` advanced through each departing `ProviderCache[0..providerCount - 1]`, not from its initial state. `restoreIndex` -1 then means that copy.
+
 ## State snapshots
 
 A hub supports `CaptureSnapshot()` and `RestoreSnapshot()` once it overrides `SnapshotState` and `SnapshotIdentity`; the contract is in `src/Common/AGENTS.md`. Its identity decides which snapshots it accepts, so get it complete:
@@ -111,6 +119,7 @@ Add the hub's class to `StateSnapshotCases` with one `Variants` factory for each
 
 - `src/Indicators/{range}/{Name}/{Name}Hub.cs` holds the hub class and its `To{Name}Hub` extension.
 - Every stateful field is restored by `RollbackState` and, if it tracks absolute positions, adjusted by `PruneState`.
+- A correction at the head of a pruned cache rebuilds exactly, per [Prune boundary](#prune-boundary).
 - `tests/Library/Indicators/{range}/{Name}/{Name}HubTests.cs` passes, including late-arrival, removal, and pruning parity.
 - `tools/performance/Perf.Stream.cs` has a benchmark for the hub.
 
