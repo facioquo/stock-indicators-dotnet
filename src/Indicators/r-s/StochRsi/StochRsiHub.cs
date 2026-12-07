@@ -200,6 +200,10 @@ public sealed class StochRsiHub
             ? 0d
             : 100d * (rsiValue - lowRsi) / (highRsi - lowRsi);
     }
+
+    /// <inheritdoc/>
+    private protected override string SnapshotIdentity
+        => string.Create(CultureInfo.InvariantCulture, $"STOCH-RSI({RsiPeriods},{StochPeriods},{SignalPeriods},{SmoothPeriods})");
 }
 
 public static partial class StochRsi

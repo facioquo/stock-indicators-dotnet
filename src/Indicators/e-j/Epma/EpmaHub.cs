@@ -42,6 +42,10 @@ public class EpmaHub
 
         return (r, i);
     }
+
+    /// <inheritdoc/>
+    private protected override string SnapshotIdentity
+        => string.Create(CultureInfo.InvariantCulture, $"EPMA({LookbackPeriods})");
 }
 
 public static partial class Epma
