@@ -282,6 +282,38 @@ public class StringOutFormats : TestBase
     }
 
     [TestMethod]
+    public void ToStringOut_TimeOnlyMember_KeepsSecondsAndFraction()
+    {
+        TimeProbe[] source = [new(new TimeOnly(9, 30, 15, 250)), new(new TimeOnly(9, 30))];
+
+        source.ToStringOut(OutType.Csv).Should().Be(
+            "Timestamp,At" + NL
+            + "2024-01-02T00:00:00,09:30:15.2500000" + NL
+            + "2024-01-02T00:00:00,09:30:00" + NL);
+
+        source.ToStringOut(OutType.Json).Should().Be(
+            """[{"Timestamp":"2024-01-02T00:00:00","At":"09:30:15.2500000"},{"Timestamp":"2024-01-02T00:00:00","At":"09:30:00"}]""");
+    }
+
+    [TestMethod]
+    public void ToStringOut_WideAndHalfNumbers_WritesJsonNumbers()
+    {
+        NumberProbe[] source = [new((Half)1.5f), new(Half.NaN)];
+
+        const string big = "170141183460469231731687303715884105727";
+        const string unsigned = "340282366920938463463374607431768211455";
+
+        source.ToStringOut(OutType.Csv).Should().Be(
+            "Timestamp,Big,Unsigned,Small" + NL
+            + $"2024-01-02T00:00:00,{big},{unsigned},1.5" + NL
+            + $"2024-01-02T00:00:00,{big},{unsigned}," + NL);
+
+        source.ToStringOut(OutType.Json).Should().Be(
+            $$"""[{"Timestamp":"2024-01-02T00:00:00","Big":{{big}},"Unsigned":{{unsigned}},"Small":1.5},"""
+            + $$"""{"Timestamp":"2024-01-02T00:00:00","Big":{{big}},"Unsigned":{{unsigned}},"Small":null}]""");
+    }
+
+    [TestMethod]
     public void ToStringOut_CsvEdgeValues_QuotesOnlyWhenNeeded()
     {
         DateTime local = new(2024, 1, 2, 9, 30, 0, 125, DateTimeKind.Local);
@@ -360,6 +392,24 @@ public class StringOutFormats : TestBase
         public DateTime Timestamp { get; } = new(2024, 1, 2);
 
         public Guid Id { get; } = new("00000000-0000-0000-0000-000000000001");
+    }
+
+    private sealed class TimeProbe(TimeOnly at) : ISeries
+    {
+        public DateTime Timestamp { get; } = new(2024, 1, 2);
+
+        public TimeOnly At { get; } = at;
+    }
+
+    private sealed class NumberProbe(Half small) : ISeries
+    {
+        public DateTime Timestamp { get; } = new(2024, 1, 2);
+
+        public Int128 Big { get; } = Int128.MaxValue;
+
+        public UInt128 Unsigned { get; } = UInt128.MaxValue;
+
+        public Half Small { get; } = small;
     }
 
     private sealed record EdgeProbe(string Label, DateTime When) : ISeries

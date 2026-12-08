@@ -120,7 +120,7 @@ Built-in indicators preserve the chronological order of the input bars, so their
 
 ## Write as CSV or JSON
 
-`results.ToStringOut(outType)` writes bars or results as text in the `OutType` format you choose: `OutType.Csv`, `OutType.Json`, or `OutType.FixedWidth` for the default console table. CSV and JSON keep every value at full precision, so use them to save or hand off results.
+`results.ToStringOut(outType)` writes bars or results as text in the `OutType` format you choose: `OutType.Csv`, `OutType.Json`, or `OutType.FixedWidth` for the default console table. CSV and JSON keep numbers, dates, and times at full precision, so use them to save or hand off results.
 
 ```csharp
 IReadOnlyList<EmaResult> results = bars.ToEma(20);
@@ -140,13 +140,14 @@ Both formats write `Timestamp` first, then the properties the console table show
 | Rule | CSV | JSON |
 | ---- | --- | ---- |
 | Layout | Header row, then one line per result | Compact array of objects |
-| Numbers and dates | Invariant culture, ISO 8601 dates | As System.Text.Json writes them by default |
+| Numbers, dates, and times | Invariant culture, ISO 8601 dates | As System.Text.Json writes them by default |
 | `null`, `NaN`, infinity | Empty field | `null` |
 | Enums | Name, such as `BullSignal` | Number, such as `100` |
 | Special characters | A field with a comma, double quote, or line break is wrapped in double quotes, with inner double quotes doubled | Escaped as System.Text.Json escapes them |
 | Nested library objects, such as `Candle` | The object's JSON text | A nested object |
+| Other formattable types, such as `Guid` | Default invariant format | The same text, as a string |
 
-The JSON output reads back with [`IndicatorJsonContext`](#serialize-to-json). A custom result with a property type neither format can write, such as a list, throws `NotSupportedException`.
+The JSON output reads back with [`IndicatorJsonContext`](#serialize-to-json), without the omitted `[Obsolete]` members. A custom result throws `NotSupportedException` when it meets a value of a type neither format can write, such as a list.
 
 ## Serialize to JSON
 

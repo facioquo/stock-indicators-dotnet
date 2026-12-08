@@ -36,25 +36,28 @@ public static partial class StringOutExtensions
     /// </para>
     /// <para>
     /// CSV writes a header row of names, then one row per element, each line ending with
-    /// <see cref="Environment.NewLine"/>. Values use the invariant culture at full precision, with
-    /// ISO 8601 dates and enum names. A null, NaN, or infinite value is an empty field. Fields are quoted
+    /// <see cref="Environment.NewLine"/>. Numbers, dates, and times use the invariant culture at full precision,
+    /// with ISO 8601 dates and enum names. A null, NaN, or infinite value is an empty field. Fields are quoted
     /// as RFC 4180 describes: a field holding a comma, double quote, or line break is wrapped in double
     /// quotes, with each inner double quote doubled.
     /// </para>
     /// <para>
-    /// JSON writes a compact array of objects with values formatted as <see cref="JsonSerializer"/> writes
-    /// them by default, including enums as numbers, so <see cref="IndicatorJsonContext"/> reads it back.
-    /// A NaN or infinite number is written as <c>null</c>, which System.Text.Json would otherwise refuse to write.
+    /// JSON writes a compact array of objects. Numbers, dates, times, and enums are formatted as
+    /// <see cref="JsonSerializer"/> writes them by default, so <see cref="IndicatorJsonContext"/> reads the
+    /// output back, without the omitted obsolete members. A NaN or infinite number is written as <c>null</c>,
+    /// which System.Text.Json would otherwise refuse to write.
     /// </para>
     /// <para>
     /// A property holding a type with <see cref="IndicatorJsonContext"/> metadata, such as
     /// <see cref="CandleResult.Candle"/>, is a nested object in JSON and that object's JSON text in CSV.
-    /// Any other <see cref="IFormattable"/> type is written with the invariant culture, as a string in JSON.
+    /// Any other <see cref="IFormattable"/> type, such as <see cref="Guid"/>, is written with its default
+    /// invariant format, as a string in JSON.
     /// </para>
     /// </remarks>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="source"/> is <c>null</c>.</exception>
     /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="outType"/> is not a defined value.</exception>
-    /// <exception cref="NotSupportedException">Thrown when a CSV or JSON value has a type with no defined format.</exception>
+    /// <exception cref="NotSupportedException">Thrown when a CSV or JSON property holds a non-null value of a type
+    /// neither format can write, such as a list.</exception>
     public static string ToStringOut<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] T>(
         this IEnumerable<T> source,
         OutType outType)
@@ -121,10 +124,12 @@ public static partial class StringOutExtensions
             null => string.Empty,
             double d => double.IsFinite(d) ? d.ToString(invariantCulture) : string.Empty,
             float f => float.IsFinite(f) ? f.ToString(invariantCulture) : string.Empty,
+            Half h => Half.IsFinite(h) ? h.ToString(invariantCulture) : string.Empty,
             DateTime dt => dt.ToString(IsoDateTime, invariantCulture),
             DateTimeOffset dto => dto.ToString(IsoDateTimeOffset, invariantCulture),
             DateOnly d => d.ToString("yyyy'-'MM'-'dd", invariantCulture),
             TimeSpan ts => ts.ToString("c", invariantCulture),
+            TimeOnly t => t.ToTimeSpan().ToString("c", invariantCulture),
             string s => s,
             bool b => b.ToString(invariantCulture),
             char c => c.ToString(),
@@ -170,6 +175,7 @@ public static partial class StringOutExtensions
             case null:
             case double d when !double.IsFinite(d):
             case float f when !float.IsFinite(f):
+            case Half h when !Half.IsFinite(h):
                 writer.WriteNullValue();
                 break;
             case double d:
@@ -186,6 +192,10 @@ public static partial class StringOutExtensions
                 break;
             case uint or ulong or ushort or byte:
                 writer.WriteNumberValue(Convert.ToUInt64(value, invariantCulture));
+                break;
+            case Int128 or UInt128 or Half:
+                // numbers Utf8JsonWriter has no overload for, written as System.Text.Json writes them
+                writer.WriteRawValue(((IFormattable)value).ToString(null, invariantCulture));
                 break;
             case bool b:
                 writer.WriteBooleanValue(b);
@@ -207,6 +217,9 @@ public static partial class StringOutExtensions
                 break;
             case TimeSpan ts:
                 writer.WriteStringValue(ts.ToString("c", invariantCulture));
+                break;
+            case TimeOnly t:
+                writer.WriteStringValue(t.ToTimeSpan().ToString("c", invariantCulture));
                 break;
             case Enum e:
                 // System.Text.Json writes enums as their number by default
