@@ -98,22 +98,22 @@ public class VwmaSeriesTests : StaticSeriesTestBase
     {
         (double first, double second) = candlePart switch {
             CandlePart.Open => (40d / 3d, 27.5),
-            CandlePart.High => (52d / 3d, 31.5),
+            CandlePart.High => (61d / 3d, 34.5),
             CandlePart.Low => (34d / 3d, 25.5),
             CandlePart.Close => (46d / 3d, 29.5),
-            CandlePart.HL2 => (43d / 3d, 28.5),
-            CandlePart.HLC3 => (44d / 3d, 173d / 6d),
+            CandlePart.HL2 => (95d / 6d, 30d),
+            CandlePart.HLC3 => (47d / 3d, 179d / 6d),
             CandlePart.OC2 => (43d / 3d, 28.5),
-            CandlePart.OHL3 => (14d, 169d / 6d),
-            CandlePart.OHLC4 => (43d / 3d, 28.5),
+            CandlePart.OHL3 => (15d, 175d / 6d),
+            CandlePart.OHLC4 => (181d / 12d, 29.25),
             _ => throw new ArgumentOutOfRangeException(nameof(candlePart))
         };
 
         DateTime day = new(2026, 1, 1);
         IReadOnlyList<Bar> bars = [
-            new(day, 10m, 14m, 8m, 12m, 2m),
-            new(day.AddDays(1), 20m, 24m, 18m, 22m, 1m),
-            new(day.AddDays(2), 30m, 34m, 28m, 32m, 3m)
+            new(day, 10m, 17m, 8m, 12m, 2m),
+            new(day.AddDays(1), 20m, 27m, 18m, 22m, 1m),
+            new(day.AddDays(2), 30m, 37m, 28m, 32m, 3m)
         ];
 
         IReadOnlyList<VwmaResult> actual = bars.ToVwma(2, candlePart);

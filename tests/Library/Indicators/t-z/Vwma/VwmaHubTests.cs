@@ -238,6 +238,21 @@ public class VwmaHubTests : StreamHubTestBase, ITestBarObserver, ITestChainProvi
         observer.Unsubscribe();
         hub.EndTransmission();
     }
+
+    [TestMethod]
+    public void ToVwmaHub_ExplicitClose_MatchesDefaultExactly()
+    {
+        BarHub hub = new();
+        hub.Add(Bars);
+        VwmaHub observer = hub.ToVwmaHub(14, CandlePart.Close);
+
+        observer.Name.Should().Be("VWMA(14)");
+        observer.Results.IsExactly(Bars.ToVwma(14));
+
+        observer.Unsubscribe();
+        hub.EndTransmission();
+    }
+
     [TestMethod]
     public void VolumeAsPrice_Throws()
         => FluentActions.Invoking(() => new BarHub().ToVwmaHub(14, CandlePart.Volume))

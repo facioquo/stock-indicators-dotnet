@@ -187,7 +187,7 @@ internal class CatalogListingBuilder
         Dictionary<int, string> enumOptions = [];
         foreach (T enumValue in Enum.GetValues<T>())
         {
-            if (enumValue.Equals(excluded))
+            if (excluded is T omitted && EqualityComparer<T>.Default.Equals(enumValue, omitted))
             {
                 continue;
             }

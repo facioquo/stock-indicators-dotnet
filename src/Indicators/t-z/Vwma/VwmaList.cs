@@ -20,8 +20,8 @@ public class VwmaList : BufferList<VwmaResult>, IIncrementFromBar, IVwma
     /// Initializes a VWMA buffer using the selected component of each bar.
     /// </summary>
     /// <param name="lookbackPeriods">Quantity of periods in lookback window.</param>
-    /// <param name="candlePart">Bar component to weight by volume.</param>
-    public VwmaList(int lookbackPeriods, CandlePart candlePart)
+    /// <param name="candlePart">Bar component to weight by volume. Default is Close.</param>
+    public VwmaList(int lookbackPeriods, CandlePart candlePart = CandlePart.Close)
     {
         Vwma.Validate(lookbackPeriods, candlePart);
         LookbackPeriods = lookbackPeriods;
@@ -57,7 +57,7 @@ public class VwmaList : BufferList<VwmaResult>, IIncrementFromBar, IVwma
     /// <inheritdoc />
     public int LookbackPeriods { get; init; }
 
-    /// <summary>Gets the price component weighted by volume.</summary>
+    /// <inheritdoc />
     public CandlePart CandlePart { get; }
 
     /// <inheritdoc />
@@ -128,7 +128,7 @@ public static partial class Vwma
     public static VwmaList ToVwmaList(
         this IReadOnlyList<IBar> bars,
         int lookbackPeriods)
-        => new(lookbackPeriods) { bars };
+        => bars.ToVwmaList(lookbackPeriods, CandlePart.Close);
 
     /// <summary>
     /// Creates a VWMA buffer using the selected component of each bar.
@@ -139,6 +139,6 @@ public static partial class Vwma
     public static VwmaList ToVwmaList(
         this IReadOnlyList<IBar> bars,
         int lookbackPeriods,
-        CandlePart candlePart)
+        CandlePart candlePart = CandlePart.Close)
         => new(lookbackPeriods, candlePart) { bars };
 }

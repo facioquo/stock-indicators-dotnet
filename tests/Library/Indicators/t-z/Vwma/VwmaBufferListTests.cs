@@ -115,6 +115,11 @@ public class VwmaBufferListTests : BufferListTestBase, ITestBarBufferList
         list.Add(day.AddDays(1), 20, 1);
         list[1].Vwma.Should().BeApproximately(40d / 3d, 0.000000000001);
     }
+
+    [TestMethod]
+    public void ToVwmaList_ExplicitClose_MatchesDefaultExactly()
+        => Bars.ToVwmaList(14, CandlePart.Close).IsExactly(Bars.ToVwma(14));
+
     [TestMethod]
     public void SelectedPart_NameIncludesNonDefaultPrice()
         => new VwmaList(14, CandlePart.HL2).Name.Should().Be("VWMA(14,HL2)");

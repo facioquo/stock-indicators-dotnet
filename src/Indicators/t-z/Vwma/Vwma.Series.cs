@@ -15,7 +15,7 @@ public static partial class Vwma
     public static IReadOnlyList<VwmaResult> ToVwma(
         this IReadOnlyList<IBar> bars,
         int lookbackPeriods)
-        => bars.CalcVwma(lookbackPeriods, CandlePart.Close);
+        => bars.ToVwma(lookbackPeriods, CandlePart.Close);
 
     /// <summary>
     /// Calculates VWMA using the selected component of each bar.
@@ -27,7 +27,7 @@ public static partial class Vwma
     public static IReadOnlyList<VwmaResult> ToVwma(
         this IReadOnlyList<IBar> bars,
         int lookbackPeriods,
-        CandlePart candlePart)
+        CandlePart candlePart = CandlePart.Close)
         => bars.CalcVwma(lookbackPeriods, candlePart);
 
     /// <summary>
@@ -49,6 +49,16 @@ public static partial class Vwma
         int length = bars.Count;
         List<VwmaResult> results = [with(length)];
 
+        // Convert each bar once, not once per lookback window.
+        double[] prices = new double[length];
+        double[] volumes = new double[length];
+        for (int i = 0; i < length; i++)
+        {
+            IBar bar = bars[i];
+            prices[i] = bar.ToBarPartValue(candlePart);
+            volumes[i] = (double)bar.Volume;
+        }
+
         // roll through source values
         for (int i = 0; i < length; i++)
         {
@@ -62,9 +72,8 @@ public static partial class Vwma
                 double sumVl = 0;
                 for (int p = i + 1 - lookbackPeriods; p <= i; p++)
                 {
-                    IBar d = bars[p];
-                    double c = d.ToBarPartValue(candlePart);
-                    double v = (double)d.Volume;
+                    double c = prices[p];
+                    double v = volumes[p];
 
                     sumCl += c * v;
                     sumVl += v;

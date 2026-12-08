@@ -27,7 +27,7 @@ public class VwmaHub
     /// <inheritdoc/>
     public int LookbackPeriods { get; init; }
 
-    /// <summary>Gets the price component weighted by volume.</summary>
+    /// <inheritdoc />
     public CandlePart CandlePart { get; }
 
 
@@ -85,10 +85,7 @@ public static partial class Vwma
     public static VwmaHub ToVwmaHub(
         this IBarProvider<IBar> barProvider,
         int lookbackPeriods)
-    {
-        ArgumentNullException.ThrowIfNull(barProvider);
-        return new(barProvider, lookbackPeriods, CandlePart.Close);
-    }
+        => barProvider.ToVwmaHub(lookbackPeriods, CandlePart.Close);
 
     /// <summary>
     /// Converts the provider to a VWMA hub using the selected bar component.
@@ -100,7 +97,7 @@ public static partial class Vwma
     public static VwmaHub ToVwmaHub(
         this IBarProvider<IBar> barProvider,
         int lookbackPeriods,
-        CandlePart candlePart)
+        CandlePart candlePart = CandlePart.Close)
     {
         ArgumentNullException.ThrowIfNull(barProvider);
         return new(barProvider, lookbackPeriods, candlePart);

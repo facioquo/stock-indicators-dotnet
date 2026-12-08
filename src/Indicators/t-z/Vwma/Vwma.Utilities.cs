@@ -12,7 +12,8 @@ public static partial class Vwma
     /// <param name="lookbackPeriods">Quantity of periods in lookback window.</param>
     /// <param name="candlePart">Price component to weight by volume.</param>
     /// <exception cref="ArgumentOutOfRangeException">
-    /// Thrown when the lookback periods are less than or equal to 0.
+    /// Thrown when the lookback periods are less than or equal to 0, or when
+    /// <paramref name="candlePart"/> is <see cref="CandlePart.Volume"/> or undefined.
     /// </exception>
     internal static void Validate(
         int lookbackPeriods, CandlePart candlePart)
