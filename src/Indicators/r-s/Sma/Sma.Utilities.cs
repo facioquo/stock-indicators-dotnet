@@ -84,6 +84,31 @@ public static partial class Sma
             : double.NaN;
 
     /// <summary>
+    /// Calculates the simple moving average over a rolling buffer.
+    /// Returns <see cref="double.NaN"/> until the buffer has filled to
+    /// <paramref name="lookbackPeriods"/> values (the warmup window), so all
+    /// SMA styles share one consistent fresh-sum calculation.
+    /// </summary>
+    /// <param name="buffer">Rolling buffer of the most recent values.</param>
+    /// <param name="lookbackPeriods">Size of the lookback window.</param>
+    /// <returns>Simple moving average, or NaN during warmup.</returns>
+    internal static double Average(this RollingWindow<double> buffer, int lookbackPeriods)
+    {
+        if (buffer.Count != lookbackPeriods)
+        {
+            return double.NaN;
+        }
+
+        double sum = 0;
+        foreach (double value in buffer)
+        {
+            sum += value;
+        }
+
+        return sum / lookbackPeriods;
+    }
+
+    /// <summary>
     /// Validates the lookback periods parameter.
     /// </summary>
     /// <param name="lookbackPeriods">Number of lookback periods to validate.</param>

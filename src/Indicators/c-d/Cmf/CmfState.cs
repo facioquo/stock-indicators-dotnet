@@ -6,7 +6,7 @@ namespace FacioQuo.Stock.Indicators;
 internal sealed class CmfState
 {
     private readonly int _lookbackPeriods;
-    private readonly Queue<(double Volume, double Mfv)> _window;
+    private readonly RollingWindow<(double Volume, double Mfv)> _window;
 
     internal CmfState(int lookbackPeriods)
     {
@@ -64,7 +64,7 @@ internal sealed class CmfState
             (double)bar.High, (double)bar.Low, (double)bar.Close);
         double mfv = mfm * volume;
 
-        _window.Update(_lookbackPeriods, (volume, mfv));
+        _window.Add((volume, mfv));
         return (mfm, mfv);
     }
 

@@ -12,7 +12,7 @@ internal sealed class SmiState
     private readonly double _k2;
     private readonly double _kS;
 
-    private readonly Queue<(double High, double Low)> _window;
+    private readonly RollingWindow<(double High, double Low)> _window;
 
     private double _lastSmEma1;
     private double _lastSmEma2;
@@ -41,7 +41,7 @@ internal sealed class SmiState
     /// <returns>SMI and signal, each NaN while incalculable.</returns>
     internal (double smi, double signal) Increment(double high, double low, double close)
     {
-        _window.Update(_lookbackPeriods, (high, low));
+        _window.Add((high, low));
 
         if (_window.Count < _lookbackPeriods)
         {

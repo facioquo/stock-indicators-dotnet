@@ -11,9 +11,9 @@ internal sealed class StochState
     private readonly int _smoothPeriods;
     private readonly MaType _movingAverageType;
 
-    private readonly Queue<(double High, double Low, double Close)> _bars;
-    private readonly Queue<double> _rawKs;
-    private readonly Queue<double> _smoothKs;
+    private readonly RollingWindow<(double High, double Low, double Close)> _bars;
+    private readonly RollingWindow<double> _rawKs;
+    private readonly RollingWindow<double> _smoothKs;
 
     private double _prevSmoothK;
     private double _prevSignal;
@@ -58,7 +58,7 @@ internal sealed class StochState
         // the period count, not a cache index, gates each warmup, since a pruned cache stops growing
         int i = Periods++;
 
-        _bars.Update(_lookbackPeriods, (high, low, close));
+        _bars.Add((high, low, close));
 
         double rawK = _bars.Count == _lookbackPeriods
             ? CalculateRawK(close)
@@ -74,7 +74,7 @@ internal sealed class StochState
         else
         {
             // buffer every value, NaN included, so a window holding a NaN yields NaN
-            _rawKs.Update(_smoothPeriods, rawK);
+            _rawKs.Add(rawK);
             smoothK = i >= _smoothPeriods
                 ? Smooth(_rawKs, _smoothPeriods, rawK, ref _prevSmoothK)
                 : double.NaN;
@@ -87,7 +87,7 @@ internal sealed class StochState
         }
         else
         {
-            _smoothKs.Update(_signalPeriods, smoothK);
+            _smoothKs.Add(smoothK);
             signal = i >= _signalPeriods
                 ? Smooth(_smoothKs, _signalPeriods, smoothK, ref _prevSignal)
                 : double.NaN;
@@ -121,16 +121,16 @@ internal sealed class StochState
     /// <param name="oscillator">Smoothed oscillator (%K) of the period.</param>
     internal void Restore(int periods, double high, double low, double close, double rawK, double oscillator)
     {
-        _bars.Update(_lookbackPeriods, (high, low, close));
+        _bars.Add((high, low, close));
 
         if (_smoothPeriods > 1)
         {
-            _rawKs.Update(_smoothPeriods, rawK);
+            _rawKs.Add(rawK);
         }
 
         if (_signalPeriods > 1)
         {
-            _smoothKs.Update(_signalPeriods, oscillator);
+            _smoothKs.Add(oscillator);
         }
 
         Periods = periods;
@@ -182,7 +182,7 @@ internal sealed class StochState
             : 100d * (close - lowLow) / (highHigh - lowLow);
     }
 
-    private double Smooth(Queue<double> window, int periods, double value, ref double prev)
+    private double Smooth(RollingWindow<double> window, int periods, double value, ref double prev)
     {
         if (_movingAverageType == MaType.SMA)
         {
@@ -204,7 +204,7 @@ internal sealed class StochState
         return prev;
     }
 
-    private static double Sum(Queue<double> window)
+    private static double Sum(RollingWindow<double> window)
     {
         double sum = 0;
         foreach (double value in window)

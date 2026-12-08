@@ -31,14 +31,14 @@ public static partial class Cci
     /// <param name="close">Close price.</param>
     /// <returns>CCI, NaN while incalculable.</returns>
     internal static double Increment(
-        Queue<double> window,
+        RollingWindow<double> window,
         int lookbackPeriods,
         double high,
         double low,
         double close)
     {
         double tp = (high + low + close) / 3d;
-        window.Update(lookbackPeriods, tp);
+        window.Add(tp);
 
         if (window.Count < lookbackPeriods)
         {

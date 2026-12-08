@@ -51,25 +51,30 @@ public static partial class Fcb
         bool isBearish = true;
         bool isBullish = true;
 
-        for (int p = fractalIndex - windowSpan; p <= fractalIndex + windowSpan; p++)
+        decimal fractalHigh = fractalBar.High;
+        decimal fractalLow = fractalBar.Low;
+
+        // stop at the first neighbor that rules out both fractals
+        for (int p = fractalIndex - windowSpan; p <= fractalIndex + windowSpan && (isBearish || isBullish); p++)
         {
             if (p == fractalIndex)
             {
                 continue;
             }
 
-            isBearish &= bars[p].High < fractalBar.High;
-            isBullish &= bars[p].Low > fractalBar.Low;
+            IBar bar = bars[p];
+            isBearish = isBearish && bar.High < fractalHigh;
+            isBullish = isBullish && bar.Low > fractalLow;
         }
 
         if (isBearish)
         {
-            upperLine = fractalBar.High;
+            upperLine = fractalHigh;
         }
 
         if (isBullish)
         {
-            lowerLine = fractalBar.Low;
+            lowerLine = fractalLow;
         }
     }
 
