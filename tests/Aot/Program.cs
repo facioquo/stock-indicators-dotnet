@@ -53,6 +53,8 @@ foreach (IndicatorListing listing in Catalog.Get()
 // ToStringOut reads property descriptions from XML beside the assembly, which NativeAOT lacks,
 // so the line count is compared rather than the text
 Console.WriteLine($"ToStringOut/EMA lines {bars.ToEma(20).ToStringOut().Split('\n').Length}");
+Console.Write(bars.ToEma(20).TakeLast(3).ToStringOut(OutType.Csv));
+Console.WriteLine(bars.ToMarubozu().TakeLast(2).ToStringOut(OutType.Json));
 
 // Builder paths the loop never takes: a second series, and an omitted parameter.
 IReadOnlyList<IReusable> closes = bars.Use(CandlePart.Close);
