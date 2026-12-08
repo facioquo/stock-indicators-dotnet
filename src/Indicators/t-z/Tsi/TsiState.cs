@@ -54,7 +54,7 @@ internal sealed class TsiState
     /// <param name="i">Index of the period, which gates each warmup as in the static series.</param>
     /// <param name="value">Value for the period.</param>
     /// <returns>TSI and signal, each NaN while incalculable.</returns>
-    internal (double tsi, double signal) Increment(int i, double value)
+    internal (double tsi, double signal) Increment(long i, double value)
     {
         // price change, NaN for the first period or when either value is NaN
         double change = value - _prevValue;
@@ -119,6 +119,26 @@ internal sealed class TsiState
         }
 
         return (tsi, _signal);
+    }
+
+    /// <summary>
+    /// Sets this state to a copy of <paramref name="other"/>, which has the same settings.
+    /// </summary>
+    /// <param name="other">State to copy.</param>
+    internal void CopyFrom(TsiState other)
+    {
+        _changes.CopyFrom(other._changes);
+        _absChanges.CopyFrom(other._absChanges);
+        _cs1s.CopyFrom(other._cs1s);
+        _as1s.CopyFrom(other._as1s);
+        _priorTsis.CopyFrom(other._priorTsis);
+
+        _prevValue = other._prevValue;
+        _cs1 = other._cs1;
+        _as1 = other._as1;
+        _cs2 = other._cs2;
+        _as2 = other._as2;
+        _signal = other._signal;
     }
 
     /// <summary>

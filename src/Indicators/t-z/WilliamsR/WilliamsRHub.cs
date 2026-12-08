@@ -20,12 +20,13 @@ public class WilliamsRHub
         Name = $"WILLR({lookbackPeriods})";
 
         ValidateCacheSize(lookbackPeriods, Name);
+        KeepPruneBoundary(lookbackPeriods);
 
         Reinitialize();
     }
 
     /// <inheritdoc/>
-    public int LookbackPeriods { get; init; }
+    public int LookbackPeriods { get; }
 
     /// <inheritdoc/>
     protected override (WilliamsResult result, int index)
@@ -49,9 +50,9 @@ public class WilliamsRHub
     {
         _state.Reset();
 
-        for (int p = Math.Max(0, restoreIndex + 1 - LookbackPeriods); p <= restoreIndex; p++)
+        for (int p = FirstProviderAt(restoreIndex + 1 - LookbackPeriods); p <= restoreIndex; p++)
         {
-            IBar bar = ProviderCache[p];
+            IBar bar = ProviderAt(p);
             _ = _state.Increment((double)bar.High, (double)bar.Low, (double)bar.Close);
         }
     }

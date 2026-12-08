@@ -48,22 +48,22 @@ public class CorrelationSeriesTests : StaticSeriesTestBase
 
         sutA.Should().BeEquivalentTo(
             expectation: sutB,
-            config: options => options
+            config: static options => options
                 .WithStrictOrdering()
                 .ComparingByMembers<CorrResult>()
-                .Excluding(r => r.VarianceA)
-                .Excluding(r => r.VarianceB),
+                .Excluding(static r => r.VarianceA)
+                .Excluding(static r => r.VarianceB),
             because: "Correlation is bi-directional");
 
-        sutA.Select(a => a.VarianceA).Should().BeEquivalentTo(
-            expectation: sutB.Select(b => b.VarianceB),
-            config: options => options
+        sutA.Select(static a => a.VarianceA).Should().BeEquivalentTo(
+            expectation: sutB.Select(static b => b.VarianceB),
+            config: static options => options
                 .WithStrictOrdering(),
             because: "Variance vectors must map inversely");
 
-        sutB.Select(b => b.VarianceA).Should().BeEquivalentTo(
-            expectation: sutA.Select(a => a.VarianceB),
-            config: options => options
+        sutB.Select(static b => b.VarianceA).Should().BeEquivalentTo(
+            expectation: sutA.Select(static a => a.VarianceB),
+            config: static options => options
                 .WithStrictOrdering(),
             because: "Variance vectors must map inversely");
     }

@@ -23,12 +23,13 @@ public class HurstHub
 
         // lookbackPeriods returns need lookbackPeriods + 1 values
         ValidateCacheSize(lookbackPeriods + 1, Name);
+        KeepPruneBoundary(lookbackPeriods + 1);
 
         Reinitialize();
     }
 
     /// <inheritdoc/>
-    public int LookbackPeriods { get; init; }
+    public int LookbackPeriods { get; }
 
     /// <inheritdoc/>
     protected override (HurstResult result, int index)
@@ -58,10 +59,10 @@ public class HurstHub
     {
         _buffer.Clear();
 
-        int startIdx = Math.Max(0, restoreIndex - LookbackPeriods);
+        int startIdx = FirstProviderAt(restoreIndex - LookbackPeriods);
         for (int p = startIdx; p <= restoreIndex; p++)
         {
-            _buffer.Update(LookbackPeriods + 1, ProviderCache[p].Value);
+            _buffer.Update(LookbackPeriods + 1, ProviderAt(p).Value);
         }
     }
 }

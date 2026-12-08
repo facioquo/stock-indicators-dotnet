@@ -35,10 +35,11 @@ public class KvoHub
 
     private KvoState _state;
 
+    // state after the provider items pruned so far; a rollback replays from it
+    private KvoState _boundary;
+
     // recent state snapshots for O(1) near-tail rollback
     private readonly RollbackRing<KvoState> _rollback = new();
-
-    private const byte SnapshotStateVersion = 2;
 
     internal KvoHub(
         IBarProvider<IBar> provider,
@@ -59,18 +60,28 @@ public class KvoHub
         Name = $"KVO({fastPeriods},{slowPeriods},{signalPeriods})";
 
         ValidateCacheSize(slowPeriods + signalPeriods + 1, Name);
+        KeepPruneBoundary(signalPeriods);
 
         Reinitialize();
     }
 
     /// <inheritdoc/>
-    public int FastPeriods { get; init; }
+    public int FastPeriods { get; }
 
     /// <inheritdoc/>
-    public int SlowPeriods { get; init; }
+    public int SlowPeriods { get; }
 
     /// <inheritdoc/>
-    public int SignalPeriods { get; init; }
+    public int SignalPeriods { get; }
+
+    /// <inheritdoc/>
+    private protected override void AdvanceBoundary(int providerCount)
+    {
+        for (int p = 0; p < providerCount; p++)
+        {
+            _boundary = _boundary.Increment(ProviderCache[p], FastPeriods, SlowPeriods, _kFast, _kSlow);
+        }
+    }
 
     /// <inheritdoc/>
     protected override (KvoResult result, int index)
@@ -93,7 +104,7 @@ public class KvoHub
 
             if (n > SlowPeriods + SignalPeriods)
             {
-                double prevSignal = Cache[i - 1].Signal ?? 0;
+                double prevSignal = ResultAt(i - 1).Signal ?? 0;
                 sig = (kvo * _kSignal) + (prevSignal * (1 - _kSignal));
             }
             else if (n == SlowPeriods + SignalPeriods)
@@ -102,7 +113,7 @@ public class KvoHub
                 double sum = kvo ?? 0;
                 for (int p = i - SignalPeriods + 1; p < i; p++)
                 {
-                    sum += Cache[p].Oscillator ?? 0;
+                    sum += ResultAt(p).Oscillator ?? 0;
                 }
 
                 sig = sum / SignalPeriods;
@@ -123,7 +134,7 @@ public class KvoHub
     /// <param name="restoreIndex">Last ProviderCache index to preserve, or -1 to reset.</param>
     protected override void RollbackState(int restoreIndex)
     {
-        _state = default;
+        _state = _boundary;
 
         if (restoreIndex < 0)
         {
@@ -148,28 +159,19 @@ public class KvoHub
     }
 
     /// <inheritdoc/>
-    private protected override byte[]? CaptureSnapshotState()
-        => SnapshotCodec.Write(SnapshotStateVersion, w => {
-            WriteState(w, _state);
+    private protected override string SnapshotIdentity
+        => string.Create(CultureInfo.InvariantCulture, $"KVO({FastPeriods},{SlowPeriods},{SignalPeriods})");
 
-            // the rollback ring travels with the state, so corrections right after
-            // a restore take the same path they would have without one
-            SnapshotCodec.WriteRing(w, _rollback, WriteState);
-        });
+    // the state at the prune boundary, which the rebuild after a restore replays from
+    /// <inheritdoc/>
+    private protected override void WriteBoundaryState(BinaryWriter writer)
+        => WriteState(writer, _boundary);
 
     /// <inheritdoc/>
-    private protected override void RestoreSnapshotState(ReadOnlySpan<byte> state)
+    private protected override Action ReadBoundaryState(BinaryReader reader)
     {
-        KvoState current = default;
-        List<(DateTime Timestamp, KvoState State)> ring = [];
-
-        SnapshotCodec.Read(state, SnapshotStateVersion, r => {
-            current = ReadState(r);
-            ring = SnapshotCodec.ReadRing(r, _rollback.Capacity, ReadState);
-        });
-
-        _state = current;
-        SnapshotCodec.LoadRing(_rollback, ring);
+        KvoState boundary = ReadState(reader);
+        return () => _boundary = boundary;
     }
 
     private static void WriteState(BinaryWriter w, KvoState s)

@@ -2,7 +2,7 @@ namespace FacioQuo.Stock.Indicators;
 
 /// <summary>
 /// Incremental KVO state shared by the buffer list and the stream hub.
-/// The stream hub also writes it to rollback and warm-start snapshots.
+/// The stream hub also writes it to rollback and state snapshots.
 /// </summary>
 /// <param name="PrevHlc">Prior trend basis: high + low + close.</param>
 /// <param name="PrevTrend">Prior trend direction, 1 or -1.</param>

@@ -58,6 +58,28 @@ The base computes `restoreIndex` as the last `ProviderCache` index to keep (`Ind
 - An override may read `ProviderCache[0..restoreIndex]` to rebuild state; it never re-emits or mutates the result cache.
 - Every hub with state beyond the cache overrides it.
 
+## Prune boundary
+
+A rollback that reaches the head of a pruned cache needs the history just before it, so a prune lets every hub record what it discards before it is gone (`StreamHub/StreamHub.Boundary.cs`). The members' XML docs state the API; these are the invariants a change must keep:
+
+- A prune notifies observers **before** it removes anything. `PruneCache` and `OnPrune` record this hub's boundary, notify observers, and only then remove their own items, so each hub sees its provider's departing items still in `ProviderCache` during its own `OnPrune`. `PruneState` runs after the hub's own items are removed.
+- The provider says how many items it removes (`IPruneSource.PruningCount`), so `ProviderPrunedCount` counts only items that actually left. A hub that keeps its cache when its own provider prunes, such as Renko, reports none. Only a provider that is not a stream hub is counted by timestamp.
+- The boundary covers only what was pruned after the hub subscribed. A hub that subscribes to an already pruned provider starts its timeline at the provider's head.
+- A snapshot carries the boundary: each hub's record holds `ProviderPrunedCount`, the kept pruned items and results, and the state `WriteBoundaryState` writes, such as `AdvanceBoundary` state or step history kept past the cache head.
+- Corrections to bars already pruned stay out of contract: `BarHub` refuses them (`PrunedHistory`).
+
+How a hub uses the boundary is in the indicator-stream skill.
+
+## State snapshots
+
+`StreamHub/StreamHub.Snapshot.cs` captures and restores a whole chain from its root hub, and `StreamHub/ChainSnapshot.cs` owns the byte format. A snapshot holds the root's cached items and one record per subscribed hub: its prune boundary and the results it keeps from before its provider's cache (Renko's bricks). It holds no results or current state. A restore loads the items, applies every record, then rebuilds the chain from the cache head, so every value comes from the same code that streams it.
+
+- `SnapshotIdentity` names the hub's kind and **every constructor parameter**, so two hubs configured differently never share a record. Format it in the invariant culture (`string.Create(CultureInfo.InvariantCulture, ...)`), write an enum by its name and a `DateTime` as its ticks. `Name` is not an identity: it follows the current culture and can leave a parameter out. A hub with an identity joins snapshots; one without keeps its chain from being captured.
+- A hub that overrides `AdvanceBoundary` or keeps step history past the cache head also overrides `WriteBoundaryState` and `ReadBoundaryState`. `ReadBoundaryState` decodes everything before it returns the action that applies it. A guard test in `StateSnapshot` fails a hub with an identity and an `AdvanceBoundary` override but no `WriteBoundaryState`.
+- Fail loudly, never surprise: capture refuses a chain with any hub it could not restore, naming each one, and restore requires the chain to match the records hub for hub, checking everything before changing anything.
+- A change to the envelope layout bumps `ChainSnapshot.CurrentFormatVersion`, and a change to what a hub's `WriteBoundaryState` writes bumps its `BoundaryStateVersion`. A math change needs no bump, since the rebuild recomputes the results. A restore rejects every other version and never converts an older snapshot.
+- `StateSnapshotCases` (`tests/Library/Common/StreamHub/`) holds every snapshot-capable hub to this contract. A new hub adds a test class there, with one `Variants` factory for each constructor parameter and its `BoundaryMembers`.
+
 ## BufferList
 
 `BufferList<TResult>` (`BufferLists/BufferList.cs`) is a standalone `IReadOnlyList` for synchronous incremental compute; `MaxListSize` prunes it for long-running use. `IIncrementFromChain` adds `Add(DateTime, double)` and `Add(IReusable)` overloads for chainable single-value indicators; `IIncrementFromBar` adds `Add(IBar)` for indicators that need OHLCV.

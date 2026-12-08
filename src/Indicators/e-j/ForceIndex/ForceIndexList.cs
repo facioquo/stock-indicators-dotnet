@@ -39,7 +39,7 @@ public class ForceIndexList : BufferList<ForceIndexResult>, IIncrementFromBar, I
         : this(lookbackPeriods) => Add(bars);
 
     /// <inheritdoc />
-    public int LookbackPeriods { get; init; }
+    public int LookbackPeriods { get; }
 
     /// <inheritdoc />
     public void Add(IBar bar)

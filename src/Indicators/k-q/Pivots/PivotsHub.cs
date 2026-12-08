@@ -24,20 +24,23 @@ public class PivotsHub
         int requiredWarmup = leftSpan + rightSpan + 1;
         ValidateCacheSize(requiredWarmup, Name);
 
+        // a pivot reads its left wing, and a trend line its prior pivot, back past the cache head
+        KeepPruneBoundary(Math.Max(leftSpan, maxTrendPeriods));
+
         Reinitialize();
     }
 
     /// <inheritdoc/>
-    public int LeftSpan { get; init; }
+    public int LeftSpan { get; }
 
     /// <inheritdoc/>
-    public int RightSpan { get; init; }
+    public int RightSpan { get; }
 
     /// <inheritdoc/>
-    public int MaxTrendPeriods { get; init; }
+    public int MaxTrendPeriods { get; }
 
     /// <inheritdoc/>
-    public EndType EndType { get; init; }
+    public EndType EndType { get; }
 
     /// <inheritdoc/>
     /// <remarks>
@@ -55,12 +58,12 @@ public class PivotsHub
             int i = indexHint ?? ProviderCache.IndexOf(item, true);
             int k = i - RightSpan;
 
-            if (k < LeftSpan || k >= Cache.Count)
+            if (k < 0 || k + ProviderPrunedCount < LeftSpan || k >= Cache.Count)
             {
                 return;
             }
 
-            (decimal? highPoint, decimal? lowPoint) = Fractal.Evaluate(ProviderCache, k, LeftSpan, RightSpan, EndType);
+            (decimal? highPoint, decimal? lowPoint) = Fractal.Evaluate(ProviderHistory, ProviderHistoryIndex(k), LeftSpan, RightSpan, EndType);
             Cache[k] = Cache[k] with { HighPoint = highPoint, LowPoint = lowPoint };
 
             int highStart = highPoint is null ? k : PaintSegment(k, isHigh: true);
@@ -127,14 +130,15 @@ public class PivotsHub
         decimal? point = isHigh ? Cache[k].HighPoint : Cache[k].LowPoint;
         int j = k - 1;
 
-        while (j >= Math.Max(0, k - MaxTrendPeriods)
-            && (isHigh ? Cache[j].HighPoint : Cache[j].LowPoint) is null)
+        // the prior pivot may sit in the kept prune boundary, before the cache head
+        while (j >= k - MaxTrendPeriods && HasResultAt(j)
+            && (isHigh ? ResultAt(j).HighPoint : ResultAt(j).LowPoint) is null)
         {
             j--;
         }
 
-        decimal? prior = j >= 0 && j >= k - MaxTrendPeriods
-            ? isHigh ? Cache[j].HighPoint : Cache[j].LowPoint
+        decimal? prior = j >= k - MaxTrendPeriods && HasResultAt(j)
+            ? isHigh ? ResultAt(j).HighPoint : ResultAt(j).LowPoint
             : null;
 
         if (prior is null || prior == point)
@@ -147,9 +151,12 @@ public class PivotsHub
         if (isHigh)
         {
             PivotTrend trend = point > prior ? PivotTrend.Hh : PivotTrend.Lh;
-            Cache[j] = Cache[j] with { HighLine = prior };
+            if (j >= 0)
+            {
+                Cache[j] = Cache[j] with { HighLine = prior };
+            }
 
-            for (int t = j + 1; t <= k; t++)
+            for (int t = Math.Max(0, j + 1); t <= k; t++)
             {
                 Cache[t] = Cache[t] with { HighLine = point + (incr * (t - k)), HighTrend = trend };
             }
@@ -157,15 +164,18 @@ public class PivotsHub
         else
         {
             PivotTrend trend = point > prior ? PivotTrend.Hl : PivotTrend.Ll;
-            Cache[j] = Cache[j] with { LowLine = prior };
+            if (j >= 0)
+            {
+                Cache[j] = Cache[j] with { LowLine = prior };
+            }
 
-            for (int t = j + 1; t <= k; t++)
+            for (int t = Math.Max(0, j + 1); t <= k; t++)
             {
                 Cache[t] = Cache[t] with { LowLine = point + (incr * (t - k)), LowTrend = trend };
             }
         }
 
-        return j;
+        return Math.Max(0, j);
     }
 }
 

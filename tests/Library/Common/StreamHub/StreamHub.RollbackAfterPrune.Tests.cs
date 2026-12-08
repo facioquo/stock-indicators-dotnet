@@ -1,30 +1,12 @@
 namespace Observables;
 
 /// <summary>
-/// Characterizes SR003: a rollback that reaches pruned territory re-seeds a
-/// stateful hub's recursive/cumulative state from a truncated history, so the
-/// rebuilt result diverges from a continuously-fed oracle.
+/// A rollback that reaches the head of a pruned cache rebuilds the same results
+/// as a hub fed every bar in order, for one hub of each stateful kind:
+/// recursive (EMA), Wilder (ATR, ADX), cumulative (OBV), and window (SMA).
 /// </summary>
 /// <remarks>
-/// <para>
-/// The streaming rollback engine is correct when the provider has NOT pruned
-/// the history a rebuild needs — proven by <see cref="AdequateCache_HeadCorrection_MatchesOracleExactly"/>
-/// (and by the same-timestamp-correction suite). The defect appears only when
-/// <c>maxCacheSize</c> is smaller than the full history AND a correction or
-/// late arrival triggers a rebuild that reaches the pruned head: the recursive
-/// seed is then rebuilt from retained-but-not-original bars.
-/// </para>
-/// <para>
-/// This is a <b>framework-level</b> property of every stateful hub (EMA and its
-/// derivatives, every Wilder hub, and cumulative hubs), not a per-indicator bug.
-/// The real fix is a framework state snapshot/restore mechanism tracked as a v3.1
-/// architecture item in <c>docs/plans/streaming-indicators.plan.md</c>. Until then
-/// the limitation is documented in the streaming guide.
-/// </para>
-/// <para>
-/// <b>When the framework fix lands, invert the divergence assertions below to
-/// exact-equality</b> — this class is the acceptance test for that work.
-/// </para>
+/// <c>StreamHub.PrunedCorrection</c> covers every stream hub the same way.
 /// </remarks>
 [TestClass]
 public class RollbackAfterPrune : TestBase
@@ -88,44 +70,33 @@ public class RollbackAfterPrune : TestBase
     [TestMethod]
     public void AdequateCache_HeadCorrection_MatchesOracleExactly()
     {
-        // Positive control: when the cache retains the full history (no prune),
-        // a correction at the very first bar rebuilds exactly. The rollback
-        // engine itself is correct — only pruning breaks it.
+        // with no prune, a correction at the very first bar rebuilds exactly
         int mismatches = CountMismatches(
             cacheSize: 100_000,
-            attach: source => source.ToAtrHub(14).Results,
-            selector: r => r.Atr);
+            attach: static source => source.ToAtrHub(14).Results,
+            selector: static r => r.Atr);
 
         mismatches.Should().Be(0,
             "with the full history retained, a head correction re-seeds from the true warmup");
     }
 
     [TestMethod]
-    public void SmallCachePrune_HeadCorrection_DivergesFromOracle_KnownV31Limitation()
+    public void SmallCachePrune_HeadCorrection_MatchesOracleExactly()
     {
-        // KNOWN LIMITATION (SR003): with a pruning cache, a head correction
-        // rebuilds the recursive/cumulative seed from truncated history and
-        // diverges. Asserted as DIVERGENCE so this flips to a failure (signaling
-        // success) when the v3.1 framework snapshot/restore fix lands.
-        // Representative across the affected categories: base-recursive (EMA),
-        // Wilder (ATR/ADX), cumulative (OBV), and a pure window indicator (SMA).
-        CountMismatches(SmallCache, s => s.ToEmaHub(14).Results, r => r.Ema)
-            .Should().BeGreaterThan(0, "EMA recursion re-seeds from truncated history after a prune (SR003)");
+        CountMismatches(SmallCache, static s => s.ToEmaHub(14).Results, static r => r.Ema)
+            .Should().Be(0, "EMA keeps the state before its cache head");
 
-        CountMismatches(SmallCache, s => s.ToAtrHub(14).Results, r => r.Atr)
-            .Should().BeGreaterThan(0, "Wilder ATR re-seeds from truncated history after a prune (SR003)");
+        CountMismatches(SmallCache, static s => s.ToAtrHub(14).Results, static r => r.Atr)
+            .Should().Be(0, "Wilder ATR keeps the state before its cache head");
 
-        CountMismatches(SmallCache, s => s.ToAdxHub(14).Results, r => r.Adx)
-            .Should().BeGreaterThan(0, "Wilder ADX re-seeds from truncated history after a prune (SR003)");
+        CountMismatches(SmallCache, static s => s.ToAdxHub(14).Results, static r => r.Adx)
+            .Should().Be(0, "Wilder ADX keeps the state before its cache head");
 
-        CountMismatches(SmallCache, s => s.ToObvHub().Results, r => r.Obv)
-            .Should().BeGreaterThan(0, "cumulative OBV restarts its running total from truncated history after a prune (SR003)");
+        CountMismatches(SmallCache, static s => s.ToObvHub().Results, static r => r.Obv)
+            .Should().Be(0, "cumulative OBV keeps its running total before its cache head");
 
-        // Pure window indicator: SMA does not drift in value, but its leading
-        // results turn null after a post-prune rebuild (the retained cache no
-        // longer spans a full lookback) — so it diverges too, contrary to any
-        // "window indicators are unaffected" intuition.
-        CountMismatches(SmallCache, s => s.ToSmaHub(14).Results, r => r.Sma)
-            .Should().BeGreaterThan(0, "SMA loses its leading results to null after a post-prune rebuild (SR003)");
+        // the retained cache no longer spans a full lookback at its head
+        CountMismatches(SmallCache, static s => s.ToSmaHub(14).Results, static r => r.Sma)
+            .Should().Be(0, "SMA reads the pruned bars its window still needs");
     }
 }

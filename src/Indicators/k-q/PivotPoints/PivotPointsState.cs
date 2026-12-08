@@ -66,6 +66,21 @@ internal sealed class PivotPointsState
     }
 
     /// <summary>
+    /// Sets this state to a copy of <paramref name="other"/>, which has the same settings.
+    /// </summary>
+    /// <param name="other">State to copy.</param>
+    internal void CopyFrom(PivotPointsState other)
+    {
+        _isStarted = other._isStarted;
+        _windowId = other._windowId;
+        _windowHigh = other._windowHigh;
+        _windowLow = other._windowLow;
+        _windowOpen = other._windowOpen;
+        _windowClose = other._windowClose;
+        _windowPoint = other._windowPoint;
+    }
+
+    /// <summary>
     /// Returns the state to before the first bar.
     /// </summary>
     internal void Reset()

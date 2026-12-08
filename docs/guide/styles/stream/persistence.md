@@ -1,0 +1,98 @@
+---
+title: Persist and restore state
+description: Capture a stream chain's state from its bar hub, persist it, and resume streaming after a restart (warm start) without adding the history again
+---
+
+# Persist and restore state
+
+A restarted process normally rebuilds a chain by adding the full bar history again. A snapshot holds what the chain needs to resume instead: the bar hub's cached bars, how far it has pruned, and for each hub subscribed to it, what that hub kept from before its cache. Capture one snapshot from the `BarHub` before you stop, restore it into the same chain after restarting, and keep adding live bars. Every hub recomputes its results from the snapshot as it would have while streaming, so they match a chain that never stopped. For the basics, start with [Stream hubs](/guide/styles/stream).
+
+Persisting state pays off when the history is expensive to fetch again, or when the provider cache has pruned it. When the bars are still in memory, you can add them again instead.
+
+::: warning Experimental
+`SupportsSnapshots`, `CaptureSnapshot()`, and `RestoreSnapshot()` are experimental, so their shape can still change within version 3. Using them is a build error, diagnostic `FQSI0001`, until you suppress it in the project that calls them:
+
+```xml
+<PropertyGroup>
+  <NoWarn>$(NoWarn);FQSI0001</NoWarn>
+</PropertyGroup>
+```
+
+:::
+
+## Check support
+
+A snapshot covers a whole chain, so you capture and restore it from the chain's root `BarHub`. Check `SupportsSnapshots` on that hub when you build the chain, not when you stop. It returns `false` when any hub in the chain cannot be restored:
+
+- a hub whose indicator does not support snapshots yet, or a hub chained after one;
+- a two-series hub, such as correlation, that reads this chain and another;
+- a subclass of `BarHub`.
+
+On such a chain, `CaptureSnapshot()` throws `NotSupportedException` naming each hub that stands in the way, so a snapshot that could not be restored is never written. An indicator page notes in its stream section when its hub supports persisting state. Observers of your own that are not hubs hold no chain state and are left out.
+
+## Capture before stopping
+
+```csharp
+byte[] snapshot = barHub.CaptureSnapshot();
+```
+
+The capture holds the bar hub's lock, so every hub is taken at the same bar. Before you capture, stop the producers and dispose the hub's `StreamFeed`, which applies the bars still in its queue. A bar written to a feed but not yet applied is not in the snapshot. Resume your source after the newest bar the snapshot holds, so no bar is lost or added twice.
+
+## Restore after restarting
+
+Build the same chain, then restore it from the bar hub:
+
+```csharp
+BarHub barHub = new();
+EmaHub emaHub = barHub.ToEmaHub(20);
+RsiHub rsiHub = barHub.ToRsiHub(14);
+
+barHub.RestoreSnapshot(snapshot);
+
+// keep streaming
+barHub.Add(liveBar);
+```
+
+The restore loads the bars, gives each hub its record, then rebuilds every hub from them.
+
+## Restore rules
+
+- **The same chain, hub for hub.** Each hub's record is bound to the hub's parameters and to the hubs it is chained after. The chain you restore into must have exactly the hubs the snapshot holds. A hub with no record, such as `EMA(50)` where the snapshot holds `EMA(20)`, or an `EMA(20)` chained after `RSI(14)` where it was chained after the bars, rejects the snapshot. So does a record with no hub. The exception names each missing and extra hub.
+- **Add hubs after restoring.** To add a hub to a restored chain, restore first and then subscribe it. It starts from the restored bars, as a hub that subscribes to an already pruned bar hub does.
+- **Fresh hubs.** Restore into newly created hubs. A bar hub that already pruned further than the snapshot keeps its own later boundary and refuses bars the snapshot's hub accepted.
+- **Same or larger cache.** A bar hub whose `maxCacheSize` is smaller than the snapshot's bar count throws `InvalidDataException`, so keep the cache size at least as large between deployments.
+- **Custom bar types come back as `Bar`.** A snapshot stores each bar as the built-in `Bar`, with the same timestamp, prices, and volume.
+- **A rejected snapshot changes nothing.** The chain is checked in full before any hub changes, so every hub keeps the cache and state it had.
+
+## Persist a snapshot
+
+A snapshot is a byte array in a format the library owns. Store it as it is, and pass it back unchanged:
+
+```csharp
+File.WriteAllBytes("chain.snapshot", barHub.CaptureSnapshot());
+```
+
+```csharp
+barHub.RestoreSnapshot(File.ReadAllBytes("chain.snapshot"));
+```
+
+Its size grows with the cached bars, not with the number of hubs.
+
+## Compatibility
+
+A snapshot is a versioned format, and it changes only with a new version.
+
+- A restore throws `InvalidDataException` for any version it does not support, and for a chain that does not match the snapshot.
+- A snapshot carries a checksum. A restore throws `InvalidDataException` when its bytes changed after it was captured, such as by corruption in storage. The checksum is not a signature, so restore only snapshots from storage you trust.
+- A restore never converts an older snapshot to a newer version.
+- A snapshot is a cache, not an archive. Keep the source bars you need to rebuild.
+
+::: tip When a snapshot is rejected
+Treat it as a cold start: build the chain and add the history again, as you would without a snapshot.
+:::
+
+## See also
+
+- [Stream hubs](/guide/styles/stream) for the basics
+- [Threading and live feeds](/guide/styles/stream/threading) for feeds and disposing them
+- [Corrections and memory](/guide/styles/stream/corrections) for cache sizing, pruning, and `Rebuild()`

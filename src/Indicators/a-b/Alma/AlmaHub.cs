@@ -24,18 +24,19 @@ public class AlmaHub
         (weights, normalizationFactor) = Alma.Weights(lookbackPeriods, offset, sigma);
 
         ValidateCacheSize(lookbackPeriods, Name);
+        KeepPruneBoundary(Math.Max(1, lookbackPeriods - 1));
 
         Reinitialize();
     }
 
     /// <inheritdoc/>
-    public int LookbackPeriods { get; init; }
+    public int LookbackPeriods { get; }
 
     /// <inheritdoc/>
-    public double Offset { get; init; }
+    public double Offset { get; }
 
     /// <inheritdoc/>
-    public double Sigma { get; init; }
+    public double Sigma { get; }
 
     /// <inheritdoc/>
     protected override (AlmaResult result, int index)
@@ -46,14 +47,14 @@ public class AlmaHub
 
         double alma = double.NaN;
 
-        if (i >= LookbackPeriods - 1)
+        if (i + ProviderPrunedCount >= LookbackPeriods - 1)
         {
             double weightedSum = 0;
             int start = i - LookbackPeriods + 1;
 
             for (int p = 0; p < LookbackPeriods; p++)
             {
-                weightedSum += weights[p] * ProviderCache[start + p].Value;
+                weightedSum += weights[p] * ProviderAt(start + p).Value;
             }
 
             alma = weightedSum / normalizationFactor;

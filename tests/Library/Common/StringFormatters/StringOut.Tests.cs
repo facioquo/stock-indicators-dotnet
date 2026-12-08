@@ -31,6 +31,18 @@ public class StringOutputs : TestBase
     }
 
     [TestMethod]
+    public void ToConsole_FilterOnly_MatchesFilteredStringOut()
+    {
+        static bool filter(Bar b) => b.Close > 250m;
+
+        string sut = Bars.ToConsole(filter);
+        string named = Bars.ToConsole(filter: filter);
+
+        sut.Should().Be(Bars.ToStringOut(filter));
+        named.Should().Be(sut);
+    }
+
+    [TestMethod]
     public void ToStringOutBarType()
     {
         DateTime timestamp = DateTime.TryParse(

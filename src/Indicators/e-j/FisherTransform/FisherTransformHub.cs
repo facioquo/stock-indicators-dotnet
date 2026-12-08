@@ -10,6 +10,7 @@ public class FisherTransformHub
     private readonly List<double> xv = []; // value transform (intermediate state)
     private CircularDoubleBuffer _priceBuffer;
     private bool _afterNaN; // the window restarted at a NaN price, so it must fill again
+    private double _boundaryXv; // value transform of the newest pruned item
 
     internal FisherTransformHub(
         IChainProvider<IReusable> provider,
@@ -22,12 +23,13 @@ public class FisherTransformHub
 
         // Validate cache size for warmup requirements
         ValidateCacheSize(lookbackPeriods, Name);
+        KeepPruneBoundary(lookbackPeriods);
 
         Reinitialize();
     }
 
     /// <inheritdoc/>
-    public int LookbackPeriods { get; init; }
+    public int LookbackPeriods { get; }
     /// <inheritdoc/>
     protected override (FisherTransformResult result, int index)
         ToIndicator(IReusable item, int? indexHint)
@@ -54,10 +56,11 @@ public class FisherTransformHub
             minPrice = _priceBuffer.GetMin();
         }
 
-        double prevFisher = i > 0 ? Cache[i - 1].Fisher : double.NaN;
+        double prevFisher = HasResultAt(i - 1) ? ResultAt(i - 1).Fisher : double.NaN;
+        double prevXv = i > 0 ? xv[i - 1] : ProviderPrunedCount > 0 ? _boundaryXv : 0;
 
         (xv[i], double fisher) = FisherTransform.Increment(
-            currentValue, minPrice, maxPrice, i > 0 ? xv[i - 1] : 0, prevFisher);
+            currentValue, minPrice, maxPrice, prevXv, prevFisher);
 
         FisherTransformResult r = new(
             Timestamp: item.Timestamp,
@@ -76,23 +79,27 @@ public class FisherTransformHub
         _priceBuffer.Clear();
         _afterNaN = false;
 
-        if (restoreIndex < 0)
-        {
-            xv.Clear();
-            return;
-        }
-
         int keepCount = restoreIndex + 1;
         if (keepCount < xv.Count)
         {
             xv.RemoveRange(keepCount, xv.Count - keepCount);
         }
 
-        int startIdx = Math.Max(0, restoreIndex + 1 - LookbackPeriods);
-
-        for (int p = startIdx; p <= restoreIndex; p++)
+        for (int p = restoreIndex + 1 - LookbackPeriods; p <= restoreIndex; p++)
         {
-            Track(ProviderCache[p].Hl2OrValue());
+            if (HasProviderAt(p))
+            {
+                Track(ProviderAt(p).Hl2OrValue());
+            }
+        }
+    }
+
+    /// <inheritdoc/>
+    private protected override void AdvanceBoundary(int providerCount)
+    {
+        if (providerCount <= xv.Count)
+        {
+            _boundaryXv = xv[providerCount - 1];
         }
     }
 

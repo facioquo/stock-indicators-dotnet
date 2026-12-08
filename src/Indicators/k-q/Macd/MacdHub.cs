@@ -27,27 +27,28 @@ public class MacdHub
         // first Signal is at index slowPeriods + signalPeriods - 2
         int requiredWarmup = slowPeriods + signalPeriods - 1;
         ValidateCacheSize(requiredWarmup, Name);
+        KeepPruneBoundary(Math.Max(slowPeriods, signalPeriods));
 
         Reinitialize();
     }
 
     /// <inheritdoc/>
-    public int FastPeriods { get; init; }
+    public int FastPeriods { get; }
 
     /// <inheritdoc/>
-    public int SlowPeriods { get; init; }
+    public int SlowPeriods { get; }
 
     /// <inheritdoc/>
-    public int SignalPeriods { get; init; }
+    public int SignalPeriods { get; }
 
     /// <inheritdoc/>
-    public double FastK { get; private init; }
+    public double FastK { get; }
 
     /// <inheritdoc/>
-    public double SlowK { get; private init; }
+    public double SlowK { get; }
 
     /// <inheritdoc/>
-    public double SignalK { get; private init; }
+    public double SignalK { get; }
     /// <inheritdoc/>
     protected override (MacdResult result, int index)
         ToIndicator(IReusable item, int? indexHint)
@@ -55,26 +56,27 @@ public class MacdHub
         ArgumentNullException.ThrowIfNull(item);
         int i = indexHint ?? ProviderCache.IndexOf(item, true);
 
-        MacdResult? prev = i > 0 ? Cache[i - 1] : null;
+        MacdResult? prev = HasResultAt(i - 1) ? ResultAt(i - 1) : null;
+        long n = i + ProviderPrunedCount;
 
         // each EMA and the signal re/initialize as an SMA after warmup or a NaN gap
-        double fastEma = i >= FastPeriods - 1 && prev?.FastEma is null
-            ? Sma.Increment(ProviderCache, FastPeriods, i)
+        double fastEma = n >= FastPeriods - 1 && prev?.FastEma is null
+            ? Sma.Increment(ProviderHistory, FastPeriods, ProviderHistoryIndex(i))
             : Ema.Increment(FastK, (prev?.FastEma).Null2NaN(), item.Value);
 
-        double slowEma = i >= SlowPeriods - 1 && prev?.SlowEma is null
-            ? Sma.Increment(ProviderCache, SlowPeriods, i)
+        double slowEma = n >= SlowPeriods - 1 && prev?.SlowEma is null
+            ? Sma.Increment(ProviderHistory, SlowPeriods, ProviderHistoryIndex(i))
             : Ema.Increment(SlowK, (prev?.SlowEma).Null2NaN(), item.Value);
 
         double macd = fastEma - slowEma;
 
         double signal;
-        if (i >= SignalPeriods + SlowPeriods - 2 && prev?.Signal is null)
+        if (n >= SignalPeriods + SlowPeriods - 2 && prev?.Signal is null)
         {
             double sum = macd;
             for (int j = i - SignalPeriods + 1; j < i; j++)
             {
-                sum += Cache[j].Value;
+                sum += ResultAt(j).Value;
             }
 
             signal = sum / SignalPeriods;

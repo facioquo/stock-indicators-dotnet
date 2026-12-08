@@ -26,7 +26,7 @@ public class ObsoletePrsTests : TestBaseWithPrecision
             = Bars.GetPrs(OtherBars, lookbackPeriods).ToList();
 
         IReadOnlyList<PrsResult> expected
-            = ((IReadOnlyList<IReusable>)Bars).ToPrs(OtherBars, lookbackPeriods);
+            = Bars.ToPrs(OtherBars, lookbackPeriods);
 
         shim.Select(static r => r.Prs).Should().Equal(expected.Select(static r => r.Prs),
             "GetPrs(quotesEval, quotesBase) evaluates the first series against the second, as it did before 3.0.0");
@@ -42,11 +42,11 @@ public class ObsoletePrsTests : TestBaseWithPrecision
         const int lookbackPeriods = 20;
 
         List<PrsResult> shimResults = Bars.GetPrs(OtherBars, lookbackPeriods).ToList();
-        double shim = shimResults[^1].Prs!.Value;
+        double shim = shimResults[^1].Prs.Value;
 
         IReadOnlyList<PrsResult> invertedResults
-            = ((IReadOnlyList<IReusable>)OtherBars).ToPrs(Bars, lookbackPeriods);
-        double inverted = invertedResults[^1].Prs!.Value;
+            = OtherBars.ToPrs(Bars, lookbackPeriods);
+        double inverted = invertedResults[^1].Prs.Value;
 
         shim.Should().BeApproximately(1 / inverted, Money6);
     }
@@ -58,7 +58,7 @@ public class ObsoletePrsTests : TestBaseWithPrecision
         IReadOnlyList<PrsResult> shim = Bars.GetPrs(OtherBars).ToList();
 
         IReadOnlyList<PrsResult> expected
-            = ((IReadOnlyList<IReusable>)Bars).ToPrs(OtherBars);
+            = Bars.ToPrs(OtherBars);
 
         shim.Should().HaveCount(expected.Count);
         shim.Select(static r => r.Prs).Should().Equal(expected.Select(static r => r.Prs));
@@ -77,7 +77,7 @@ public class ObsoletePrsTests : TestBaseWithPrecision
         IReadOnlyList<PrsResult> shim = evalTuples.GetPrs(baseTuples, 20).ToList();
 
         IReadOnlyList<PrsResult> expected
-            = ((IReadOnlyList<IReusable>)Bars).ToPrs(OtherBars, 20);
+            = Bars.ToPrs(OtherBars, 20);
 
         shim.Select(static r => r.Prs).Should().Equal(expected.Select(static r => r.Prs));
     }
@@ -94,7 +94,7 @@ public class ObsoletePrsTests : TestBaseWithPrecision
         IReadOnlyList<PrsResult> shim = evalTuples.GetPrs(baseTuples).ToList();
 
         IReadOnlyList<PrsResult> expected
-            = ((IReadOnlyList<IReusable>)Bars).ToPrs(OtherBars);
+            = Bars.ToPrs(OtherBars);
 
         shim.Should().HaveCount(Bars.Count);
         shim.Select(static r => r.Prs).Should().Equal(expected.Select(static r => r.Prs));
@@ -123,7 +123,7 @@ public class ObsoletePrsTests : TestBaseWithPrecision
     {
         // v2 rejected <= 0; null was the "no PrsPercent" marker, not 0. This overload
         // still distinguishes the two, so an explicit 0 stays an error.
-        Action act = () => _ = Bars.GetPrs(OtherBars, 0).ToList();
+        Action act = static () => _ = Bars.GetPrs(OtherBars, 0).ToList();
 
         act.Should().Throw<ArgumentOutOfRangeException>();
     }
@@ -131,7 +131,7 @@ public class ObsoletePrsTests : TestBaseWithPrecision
     [TestMethod]
     public void GetPrsRejectsANegativeLookback()
     {
-        Action act = () => _ = Bars.GetPrs(OtherBars, -5).ToList();
+        Action act = static () => _ = Bars.GetPrs(OtherBars, -5).ToList();
 
         act.Should().Throw<ArgumentOutOfRangeException>();
     }
@@ -163,7 +163,7 @@ public class ObsoletePrsTests : TestBaseWithPrecision
         MethodInfo overload = typeof(Prs).Assembly
             .GetType("FacioQuo.Stock.Indicators.Indicator")
             .GetMethods(BindingFlags.Public | BindingFlags.Static)
-            .Single(m => m.Name == "GetPrs"
+            .Single(static m => m.Name == "GetPrs"
                       && m.GetParameters().Length == 4
                       && m.GetParameters()[0].ParameterType == typeof(IEnumerable<IBar>));
 

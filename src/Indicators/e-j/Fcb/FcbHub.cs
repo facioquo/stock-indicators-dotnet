@@ -19,12 +19,13 @@ public class FcbHub
 
         // a fractal needs its window on both sides in the cache
         ValidateCacheSize((2 * windowSpan) + 1, Name);
+        KeepPruneBoundary(2 * windowSpan);
 
         Reinitialize();
     }
 
     /// <inheritdoc/>
-    public int WindowSpan { get; init; }
+    public int WindowSpan { get; }
 
     /// <inheritdoc/>
     protected override (FcbResult result, int index)
@@ -33,9 +34,9 @@ public class FcbHub
         ArgumentNullException.ThrowIfNull(item);
         int i = indexHint ?? ProviderCache.IndexOf(item, true);
 
-        if (i >= 2 * WindowSpan)
+        if (i + ProviderPrunedCount >= 2 * WindowSpan)
         {
-            Fcb.UpdateBands(ProviderCache, i - WindowSpan, WindowSpan, ref _upperLine, ref _lowerLine);
+            Fcb.UpdateBands(ProviderHistory, ProviderHistoryIndex(i - WindowSpan), WindowSpan, ref _upperLine, ref _lowerLine);
         }
 
         FcbResult r = new(
@@ -49,8 +50,8 @@ public class FcbHub
     /// <inheritdoc/>
     protected override void RollbackState(int restoreIndex)
     {
-        _upperLine = restoreIndex >= 0 ? Cache[restoreIndex].UpperBand : null;
-        _lowerLine = restoreIndex >= 0 ? Cache[restoreIndex].LowerBand : null;
+        _upperLine = HasResultAt(restoreIndex) ? ResultAt(restoreIndex).UpperBand : null;
+        _lowerLine = HasResultAt(restoreIndex) ? ResultAt(restoreIndex).LowerBand : null;
     }
 }
 

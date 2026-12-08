@@ -8,6 +8,9 @@ public class PivotPointsHub
 {
     private readonly PivotPointsState _state;
 
+    // state after the provider items pruned so far; a rollback replays from it
+    private readonly PivotPointsState _boundary;
+
     internal PivotPointsHub(
         IBarProvider<IBar> provider,
         BarInterval windowSize,
@@ -18,6 +21,7 @@ public class PivotPointsHub
         Name = $"PIVOT-POINTS({windowSize},{pointType})";
 
         _state = new PivotPointsState(windowSize, pointType);
+        _boundary = new PivotPointsState(windowSize, pointType);
 
         ValidateCacheSize(2, Name);
 
@@ -25,10 +29,10 @@ public class PivotPointsHub
     }
 
     /// <inheritdoc/>
-    public BarInterval WindowSize { get; init; }
+    public BarInterval WindowSize { get; }
 
     /// <inheritdoc/>
-    public PivotPointType PointType { get; init; }
+    public PivotPointType PointType { get; }
 
     /// <inheritdoc/>
     protected override (PivotPointsResult result, int index)
@@ -43,11 +47,20 @@ public class PivotPointsHub
     /// <inheritdoc/>
     protected override void RollbackState(int restoreIndex)
     {
-        _state.Reset();
+        _state.CopyFrom(_boundary);
 
         for (int p = 0; p <= restoreIndex; p++)
         {
             _ = _state.Increment(ProviderCache[p]);
+        }
+    }
+
+    /// <inheritdoc/>
+    private protected override void AdvanceBoundary(int providerCount)
+    {
+        for (int p = 0; p < providerCount; p++)
+        {
+            _ = _boundary.Increment(ProviderCache[p]);
         }
     }
 }

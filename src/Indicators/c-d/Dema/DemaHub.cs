@@ -19,15 +19,16 @@ public class DemaHub
         Name = $"DEMA({lookbackPeriods})";
 
         ValidateCacheSize(lookbackPeriods * 2, Name);
+        KeepPruneBoundary(Math.Max(1, lookbackPeriods - 1));
 
         Reinitialize();
     }
 
     /// <inheritdoc/>
-    public int LookbackPeriods { get; init; }
+    public int LookbackPeriods { get; }
 
     /// <inheritdoc/>
-    public double K { get; private init; }
+    public double K { get; }
     /// <inheritdoc/>
     protected override (DemaResult result, int index)
         ToIndicator(IReusable item, int? indexHint)
@@ -37,12 +38,12 @@ public class DemaHub
 
         double dema = double.NaN;
 
-        if (i >= LookbackPeriods - 1)
+        if (i + ProviderPrunedCount >= LookbackPeriods - 1)
         {
             // re/initialize as SMA after warmup or a NaN gap
             if (double.IsNaN(lastEma2))
             {
-                lastEma1 = lastEma2 = Sma.Increment(ProviderCache, LookbackPeriods, i);
+                lastEma1 = lastEma2 = Sma.Increment(ProviderHistory, LookbackPeriods, ProviderHistoryIndex(i));
             }
             else
             {
@@ -66,9 +67,9 @@ public class DemaHub
     /// <inheritdoc/>
     protected override void RollbackState(int restoreIndex)
     {
-        if (restoreIndex >= 0)
+        if (HasResultAt(restoreIndex))
         {
-            DemaResult prior = Cache[restoreIndex];
+            DemaResult prior = ResultAt(restoreIndex);
             lastEma1 = prior.Ema1;
             lastEma2 = prior.Ema2;
         }

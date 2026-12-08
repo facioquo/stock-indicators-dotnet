@@ -53,13 +53,13 @@ public class ConnorsRsiList : BufferList<ConnorsRsiResult>, IIncrementFromChain
         : this(rsiPeriods, streakPeriods, rankPeriods) => Add(values);
 
     /// <inheritdoc />
-    public int RsiPeriods { get; init; }
+    public int RsiPeriods { get; }
 
     /// <inheritdoc />
-    public int StreakPeriods { get; init; }
+    public int StreakPeriods { get; }
 
     /// <inheritdoc />
-    public int RankPeriods { get; init; }
+    public int RankPeriods { get; }
 
     /// <inheritdoc />
     public void Add(DateTime timestamp, double value)

@@ -11,8 +11,6 @@ public class BarHub
     /// </summary>
     private const int absoluteMaxCacheSize = (int)(0.8 * int.MaxValue);
 
-    private const byte SnapshotStateVersion = 1;
-
     /// <summary>
     /// Initializes a new instance of the <see cref="BarHub"/> base, without its own provider.
     /// </summary>
@@ -103,13 +101,23 @@ public class BarHub
         return (item, index == -1 ? Cache.Count : index);
     }
 
+    // the cache is a bar hub's only state; a subclass may hold more, so it does not inherit support
     /// <inheritdoc/>
-    private protected override byte[]? CaptureSnapshotState()
-        => SnapshotCodec.Write(SnapshotStateVersion, static _ => { });
+    private protected override string? SnapshotIdentity
+        => GetType() == typeof(BarHub) ? "BARS" : null;
+
+    // bars are written as the built-in Bar, so a custom IBar type comes back as a Bar with its values
+    /// <inheritdoc/>
+    private protected override string SnapshotResultShape => SnapshotJson<Bar>.Shape;
 
     /// <inheritdoc/>
-    private protected override void RestoreSnapshotState(ReadOnlySpan<byte> state)
-        => SnapshotCodec.Read(state, SnapshotStateVersion, static _ => { }); // the cache is a root hub's only state
+    private protected override byte[] WriteSnapshotResults(IBar[] results)
+        => SnapshotJson<Bar>.Write(Array.ConvertAll(results, static b => b as Bar
+            ?? new Bar(b.Timestamp, b.Open, b.High, b.Low, b.Close, b.Volume)));
+
+    /// <inheritdoc/>
+    private protected override IBar[] ReadSnapshotResults(ReadOnlySpan<byte> json)
+        => [.. SnapshotJson<Bar>.Read(json)];
 
     /// <inheritdoc/>
     public override string ToString()

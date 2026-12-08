@@ -6,9 +6,10 @@ namespace FacioQuo.Stock.Indicators;
 public class SuperTrendHub
     : StreamHub<IBar, SuperTrendResult>, ISuperTrend
 {
-    private const byte SnapshotStateVersion = 1;
-
     private readonly SuperTrendState _state;
+
+    // state after the provider items pruned so far; a rollback replays from it
+    private readonly SuperTrendState _boundary;
 
     // recent state snapshots for O(1) near-tail rollback
     private readonly RollbackRing<(bool IsBullish, double UpperBand, double LowerBand, double PrevAtr)> _rollback = new();
@@ -23,18 +24,20 @@ public class SuperTrendHub
         LookbackPeriods = lookbackPeriods;
         Multiplier = multiplier;
         _state = new SuperTrendState(multiplier);
+        _boundary = new SuperTrendState(multiplier);
         Name = $"SUPERTREND({lookbackPeriods},{multiplier})";
 
         ValidateCacheSize(lookbackPeriods + 1, Name);
+        KeepPruneBoundary(lookbackPeriods);
 
         Reinitialize();
     }
 
     /// <inheritdoc/>
-    public int LookbackPeriods { get; init; }
+    public int LookbackPeriods { get; }
 
     /// <inheritdoc/>
-    public double Multiplier { get; init; }
+    public double Multiplier { get; }
 
     /// <inheritdoc/>
     protected override (SuperTrendResult result, int index)
@@ -43,12 +46,12 @@ public class SuperTrendHub
         ArgumentNullException.ThrowIfNull(item);
         int i = indexHint ?? ProviderCache.IndexOf(item, true);
 
-        if (i < LookbackPeriods)
+        if (i + ProviderPrunedCount < LookbackPeriods)
         {
             return (new SuperTrendResult(item.Timestamp, null, null, null), i);
         }
 
-        SuperTrendResult r = Increment(i);
+        SuperTrendResult r = Increment(_state, i);
 
         _rollback.Add(item.Timestamp, _state.Capture());
 
@@ -58,7 +61,7 @@ public class SuperTrendHub
     /// <inheritdoc/>
     protected override void RollbackState(int restoreIndex)
     {
-        _state.Reset();
+        _state.Restore(_boundary.Capture());
 
         if (restoreIndex < 0)
         {
@@ -74,41 +77,63 @@ public class SuperTrendHub
             return;
         }
 
-        for (int i = LookbackPeriods; i <= restoreIndex; i++)
+        for (int i = FirstCalculable(); i <= restoreIndex; i++)
         {
-            _ = Increment(i);
+            Advance(_state, i);
         }
     }
 
-    private SuperTrendResult Increment(int i)
-        => _state.Increment(
-            ProviderCache[i].ToBarD(),
-            (double)ProviderCache[i - 1].Close,
-            Atr.Increment(LookbackPeriods, ProviderCache, i, _state.PrevAtr));
-
     /// <inheritdoc/>
-    private protected override byte[]? CaptureSnapshotState()
-        => SnapshotCodec.Write(SnapshotStateVersion, w => {
-            WriteState(w, _state.Capture());
-
-            // the rollback ring travels with the state, so corrections right after
-            // a restore take the same path they would have without one
-            SnapshotCodec.WriteRing(w, _rollback, WriteState);
-        });
-
-    /// <inheritdoc/>
-    private protected override void RestoreSnapshotState(ReadOnlySpan<byte> state)
+    private protected override void AdvanceBoundary(int providerCount)
     {
-        (bool, double, double, double) current = default;
-        List<(DateTime Timestamp, (bool IsBullish, double UpperBand, double LowerBand, double PrevAtr) State)> ring = [];
+        for (int i = FirstCalculable(); i < providerCount; i++)
+        {
+            Advance(_boundary, i);
+        }
+    }
 
-        SnapshotCodec.Read(state, SnapshotStateVersion, r => {
-            current = ReadState(r);
-            ring = SnapshotCodec.ReadRing(r, _rollback.Capacity, ReadState);
-        });
+    // first cache index past the warmup
+    private int FirstCalculable()
+        => (int)Math.Max(0, LookbackPeriods - ProviderPrunedCount);
 
-        _state.Restore(current);
-        SnapshotCodec.LoadRing(_rollback, ring);
+    private SuperTrendResult Increment(SuperTrendState state, int i)
+    {
+        IBar bar = ProviderAt(i);
+        return state.Increment(
+            bar.Timestamp,
+            (double)bar.High,
+            (double)bar.Low,
+            (double)bar.Close,
+            (double)ProviderAt(i - 1).Close,
+            Atr.Increment(LookbackPeriods, ProviderHistory, ProviderHistoryIndex(i), state.PrevAtr));
+    }
+
+    // replays build no result, so they allocate nothing per bar
+    private void Advance(SuperTrendState state, int i)
+    {
+        IBar bar = ProviderAt(i);
+        state.Advance(
+            (double)bar.High,
+            (double)bar.Low,
+            (double)bar.Close,
+            (double)ProviderAt(i - 1).Close,
+            Atr.Increment(LookbackPeriods, ProviderHistory, ProviderHistoryIndex(i), state.PrevAtr));
+    }
+
+    /// <inheritdoc/>
+    private protected override string SnapshotIdentity
+        => string.Create(CultureInfo.InvariantCulture, $"SUPERTREND({LookbackPeriods},{Multiplier})");
+
+    // the state at the prune boundary, which the rebuild after a restore replays from
+    /// <inheritdoc/>
+    private protected override void WriteBoundaryState(BinaryWriter writer)
+        => WriteState(writer, _boundary.Capture());
+
+    /// <inheritdoc/>
+    private protected override Action ReadBoundaryState(BinaryReader reader)
+    {
+        (bool, double, double, double) boundary = ReadState(reader);
+        return () => _boundary.Restore(boundary);
     }
 
     private static void WriteState(

@@ -18,12 +18,13 @@ public class ForceIndexHub
         Name = $"FORCE({lookbackPeriods})";
 
         ValidateCacheSize(lookbackPeriods + 1, Name);
+        KeepPruneBoundary(lookbackPeriods);
 
         Reinitialize();
     }
 
     /// <inheritdoc/>
-    public int LookbackPeriods { get; init; }
+    public int LookbackPeriods { get; }
 
     /// <inheritdoc />
     public override string ToString() => Name;
@@ -37,9 +38,9 @@ public class ForceIndexHub
 
         double fi = double.NaN;
 
-        if (i >= LookbackPeriods)
+        if (i + ProviderPrunedCount >= LookbackPeriods)
         {
-            if (Cache[i - 1].ForceIndex is double prevFi)
+            if (ResultAt(i - 1).ForceIndex is double prevFi)
             {
                 fi = Ema.Increment(_k, prevFi, RawForceIndex(i));
             }
@@ -64,8 +65,8 @@ public class ForceIndexHub
     }
 
     private double RawForceIndex(int i)
-        => (double)ProviderCache[i].Volume
-         * ((double)ProviderCache[i].Close - (double)ProviderCache[i - 1].Close);
+        => (double)ProviderAt(i).Volume
+         * ((double)ProviderAt(i).Close - (double)ProviderAt(i - 1).Close);
 }
 
 public static partial class ForceIndex

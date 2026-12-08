@@ -15,12 +15,13 @@ public class BopHub
         Name = $"BOP({smoothPeriods})";
 
         ValidateCacheSize(smoothPeriods, Name);
+        KeepPruneBoundary(Math.Max(1, smoothPeriods - 1));
 
         Reinitialize();
     }
 
     /// <inheritdoc/>
-    public int SmoothPeriods { get; init; }
+    public int SmoothPeriods { get; }
 
     /// <inheritdoc/>
     protected override (BopResult result, int index)
@@ -31,13 +32,13 @@ public class BopHub
 
         double bop = double.NaN;
 
-        if (i >= SmoothPeriods - 1)
+        if (i + ProviderPrunedCount >= SmoothPeriods - 1)
         {
             double sum = 0;
 
             for (int p = i + 1 - SmoothPeriods; p <= i; p++)
             {
-                IBar bar = ProviderCache[p];
+                IBar bar = ProviderAt(p);
                 sum += Bop.Raw((double)bar.Open, (double)bar.High, (double)bar.Low, (double)bar.Close);
             }
 

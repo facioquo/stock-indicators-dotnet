@@ -23,7 +23,7 @@ public class MarubozuHub
     }
 
     /// <inheritdoc/>
-    public double MinBodyPercent { get; init; }
+    public double MinBodyPercent { get; }
 
     /// <inheritdoc/>
     protected override (CandleResult result, int index)

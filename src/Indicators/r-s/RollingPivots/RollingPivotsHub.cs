@@ -44,15 +44,16 @@ public class RollingPivotsHub
         _state = new RollingPivotsState(windowPeriods, offsetPeriods, pointType);
 
         ValidateCacheSize(windowPeriods + offsetPeriods + 1, Name);
+        KeepPruneBoundary(windowPeriods + offsetPeriods);
 
         Reinitialize();
     }
 
     /// <inheritdoc/>
-    public int WindowPeriods { get; init; }
+    public int WindowPeriods { get; }
 
     /// <inheritdoc/>
-    public int OffsetPeriods { get; init; }
+    public int OffsetPeriods { get; }
 
     /// <summary>
     /// Gets the deterministic warmup period (WindowPeriods + OffsetPeriods), i.e., the number
@@ -61,7 +62,7 @@ public class RollingPivotsHub
     public int LookbackPeriods => WindowPeriods + OffsetPeriods;
 
     /// <inheritdoc/>
-    public PivotPointType PointType { get; init; }
+    public PivotPointType PointType { get; }
 
     /// <inheritdoc/>
     protected override (RollingPivotsResult result, int index)
@@ -70,7 +71,7 @@ public class RollingPivotsHub
         ArgumentNullException.ThrowIfNull(item);
         int i = indexHint ?? ProviderCache.IndexOf(item, true);
 
-        return (RollingPivots.ToResult(item.Timestamp, _state.Increment(i, item)), i);
+        return (RollingPivots.ToResult(item.Timestamp, _state.Increment(i + ProviderPrunedCount, item)), i);
     }
 
     /// <inheritdoc/>
@@ -81,9 +82,9 @@ public class RollingPivotsHub
     {
         _state.Reset();
 
-        for (int p = Math.Max(0, restoreIndex - OffsetPeriods - WindowPeriods + 1); p <= restoreIndex; p++)
+        for (int p = FirstProviderAt(restoreIndex - OffsetPeriods - WindowPeriods + 1); p <= restoreIndex; p++)
         {
-            _state.Advance(ProviderCache[p]);
+            _state.Advance(ProviderAt(p));
         }
     }
 }

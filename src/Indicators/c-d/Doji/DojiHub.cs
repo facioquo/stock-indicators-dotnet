@@ -23,7 +23,7 @@ public class DojiHub
     }
 
     /// <inheritdoc/>
-    public double MaxPriceChangePercent { get; init; }
+    public double MaxPriceChangePercent { get; }
 
     /// <inheritdoc/>
     protected override (CandleResult result, int index)

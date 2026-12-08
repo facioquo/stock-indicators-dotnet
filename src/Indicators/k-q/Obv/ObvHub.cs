@@ -10,6 +10,7 @@ public class ObvHub : ChainHub<IBar, ObvResult>
     {
         Name = "OBV";
         ValidateCacheSize(1, Name);
+        KeepPruneBoundary(1);
 
         Reinitialize();
     }
@@ -21,8 +22,8 @@ public class ObvHub : ChainHub<IBar, ObvResult>
         ArgumentNullException.ThrowIfNull(item);
         int i = indexHint ?? ProviderCache.IndexOf(item, true);
 
-        double prevClose = i > 0 ? (double)ProviderCache[i - 1].Close : double.NaN;
-        double prevObv = i > 0 ? Cache[i - 1].Value : 0;
+        double prevClose = HasProviderAt(i - 1) ? (double)ProviderAt(i - 1).Close : double.NaN;
+        double prevObv = HasResultAt(i - 1) ? ResultAt(i - 1).Value : 0;
 
         ObvResult r = Obv.Increment(
             item.Timestamp,

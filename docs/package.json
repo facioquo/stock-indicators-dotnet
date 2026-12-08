@@ -33,12 +33,12 @@
     "vitepress": "2.0.0-alpha.21",
     "vitepress-plugin-llms": "1.15.0",
     "vue": "^3.5.47",
-    "vue-tsc": "^3.3.14",
+    "vue-tsc": "^3.4.0",
     "wrangler": "^4.171.0"
   },
   "dependencies": {
     "@facioquo/indy-charts": "^0.18.2",
-    "chart.js": "^4.6.2",
+    "chart.js": "^4.6.3",
     "chartjs-plugin-annotation": "^3.1.0"
   }
 }

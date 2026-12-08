@@ -6,10 +6,6 @@ namespace FacioQuo.Stock.Indicators;
 public class EpmaHub
     : ChainHub<SlopeResult, EpmaResult>, IEpma
 {
-    // provider items pruned so far, to keep X values at their absolute positions
-    private int globalIndexOffset;
-    private int lastCacheSize;
-
     internal EpmaHub(
         IChainProvider<IReusable> provider,
         int lookbackPeriods)
@@ -28,14 +24,7 @@ public class EpmaHub
     }
 
     /// <inheritdoc/>
-    public int LookbackPeriods { get; init; }
-
-    /// <inheritdoc/>
-    public override void OnAdd(SlopeResult item, bool notify, int? indexHint)
-    {
-        base.OnAdd(item, notify, indexHint);
-        lastCacheSize = Cache.Count;
-    }
+    public int LookbackPeriods { get; }
 
     /// <inheritdoc/>
     protected override (EpmaResult result, int index)
@@ -45,20 +34,13 @@ public class EpmaHub
         int i = indexHint ?? ProviderCache.IndexOf(item, true);
 
         // endpoint of the regression line, at the 1-based X value Slope uses
-        double? epma = ((item.Slope * (globalIndexOffset + i + 1)) + item.Intercept).NaN2Null();
+        double? epma = ((item.Slope * (ProviderPrunedCount + i + 1)) + item.Intercept).NaN2Null();
 
         EpmaResult r = new(
             Timestamp: item.Timestamp,
             Epma: epma);
 
         return (r, i);
-    }
-
-    /// <inheritdoc/>
-    protected override void PruneState(DateTime toTimestamp)
-    {
-        globalIndexOffset += lastCacheSize - Cache.Count;
-        lastCacheSize = Cache.Count;
     }
 }
 

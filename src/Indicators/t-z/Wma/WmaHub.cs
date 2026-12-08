@@ -16,12 +16,13 @@ public class WmaHub
 
         // Validate cache size for warmup requirements
         ValidateCacheSize(lookbackPeriods, Name);
+        KeepPruneBoundary(Math.Max(1, lookbackPeriods - 1));
 
         Reinitialize();
     }
 
     /// <inheritdoc/>
-    public int LookbackPeriods { get; init; }
+    public int LookbackPeriods { get; }
 
 
     /// <inheritdoc />
@@ -34,7 +35,7 @@ public class WmaHub
         ArgumentNullException.ThrowIfNull(item);
         int index = indexHint ?? ProviderCache.IndexOf(item, true);
 
-        double wma = Wma.Increment(ProviderCache, LookbackPeriods, index);
+        double wma = Wma.Increment(ProviderHistory, LookbackPeriods, ProviderHistoryIndex(index));
 
         WmaResult result = new(
             Timestamp: item.Timestamp,

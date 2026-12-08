@@ -1,110 +1,606 @@
+using System.Diagnostics.CodeAnalysis;
+
 namespace FacioQuo.Stock.Indicators;
 
-public abstract partial class StreamHub<TIn, TOut>
+/// <summary>
+/// Gives a hub's identity, after the identities of the hubs it is chained after.
+/// </summary>
+internal interface ISnapshotLineage
 {
     /// <summary>
-    /// Encodes the hub's internal indicator state as of its newest cached item.
+    /// Gets the identities from the root hub to this one, separated by <c>/</c>,
+    /// or <c>null</c> when this hub or one before it has no snapshot identity.
     /// </summary>
-    /// <returns>The encoded state, or <c>null</c> when the hub does not support snapshots.</returns>
-    private protected virtual byte[]? CaptureSnapshotState() => null;
+    string? SnapshotLineage { get; }
+}
+
+/// <summary>
+/// A hub inside a chain snapshot: it writes its own record and restores from one.
+/// </summary>
+internal interface IChainSnapshotNode : ISnapshotLineage
+{
+    /// <summary>
+    /// Gets this hub's display name, for errors that list hubs.
+    /// </summary>
+    string Name { get; }
 
     /// <summary>
-    /// Restores internal indicator state written by <see cref="CaptureSnapshotState"/>.
+    /// Gets everything subscribed to this one: hubs, the other side of a paired hub, and other observers.
+    /// The caller holds this hub's lock.
     /// </summary>
-    /// <param name="state">Encoded state.</param>
-    /// <exception cref="NotSupportedException">The hub does not support snapshots.</exception>
-    private protected virtual void RestoreSnapshotState(ReadOnlySpan<byte> state)
-        => throw new NotSupportedException($"{Name} does not support state snapshots.");
+    IEnumerable<object> SnapshotSubscribers { get; }
 
     /// <summary>
-    /// Captures the result cache and internal state.
+    /// Copies this hub's prune boundary under its lock.
     /// </summary>
-    /// <returns>A snapshot that does not change as the hub keeps running.</returns>
-    /// <exception cref="NotSupportedException">The hub does not support snapshots.</exception>
-    internal HubSnapshot<TOut> CaptureSnapshot()
+    /// <returns>Encodes the copy, outside any lock.</returns>
+    Func<byte[]> CopySnapshotRecord();
+
+    /// <summary>
+    /// Decodes and checks a record written by <see cref="CopySnapshotRecord"/>, changing nothing.
+    /// </summary>
+    /// <param name="record">Encoded record.</param>
+    /// <param name="head">Timestamp of the root's first restored bar, if any.</param>
+    /// <returns>Applies the record.</returns>
+    /// <exception cref="InvalidDataException">The record does not fit this hub.</exception>
+    Action PrepareSnapshotRecord(ReadOnlySpan<byte> record, DateTime? head);
+}
+
+/// <summary>
+/// Marks the pairing behind a two-series hub, on either of its inputs. A chain that feeds one
+/// cannot be captured yet: a snapshot of one chain cannot restore a hub that also reads another.
+/// </summary>
+internal interface ITwoSeriesLink;
+
+/// <summary>
+/// Names shared by the snapshot members.
+/// </summary>
+internal static class SnapshotApi
+{
+    /// <summary>
+    /// Diagnostic reported where the experimental snapshot members are used.
+    /// </summary>
+    internal const string DiagnosticId = "FQSI0001";
+
+    /// <summary>
+    /// Page that explains the diagnostic.
+    /// </summary>
+    internal const string DiagnosticUrl = "https://dotnet.stockindicators.dev/guide/styles/stream/persistence";
+}
+
+public abstract partial class StreamHub<TIn, TOut> : IChainSnapshotNode
+{
+    /// <summary>
+    /// Gets this hub's identity in a snapshot: its kind and every parameter, in the invariant culture,
+    /// or <c>null</c> when it has none.
+    /// </summary>
+    /// <remarks>
+    /// Unlike <see cref="Name"/>, it never depends on the current culture and leaves no parameter out,
+    /// so a snapshot restores on any machine and only into a hub configured the same way. A chain
+    /// with a hub that has none cannot be captured.
+    /// </remarks>
+    private protected virtual string? SnapshotIdentity => null;
+
+    /// <summary>
+    /// Gets the shape a snapshot's results must have, from the result type's generated metadata.
+    /// </summary>
+    private protected virtual string SnapshotResultShape => SnapshotJson<TOut>.Shape;
+
+    /// <summary>
+    /// Gets the version of this hub's snapshot record, which leads it.
+    /// </summary>
+    /// <remarks>
+    /// Bump it with any change to what <see cref="WriteBoundaryState"/> writes.
+    /// </remarks>
+    private protected virtual byte BoundaryStateVersion => 1;
+
+    /// <summary>
+    /// Writes the state this hub keeps for its prune boundary beyond the kept items:
+    /// the state <see cref="AdvanceBoundary"/> advances, or history kept before the cache head.
+    /// The caller holds <see cref="CacheLock"/>.
+    /// </summary>
+    /// <param name="writer">Record writer.</param>
+    private protected virtual void WriteBoundaryState(BinaryWriter writer)
     {
-        lock (CacheLock)
-        {
-            byte[] state = CaptureSnapshotState()
-                ?? throw new NotSupportedException($"{Name} does not support state snapshots.");
+        // no state beyond the kept items by default
+    }
 
-            return new HubSnapshot<TOut>(
-                HubSnapshot.FormatVersion,
-                Name,
-                PrunedThrough,
-                Cache.ToArray().AsReadOnly(),
-                state);
+    /// <summary>
+    /// Reads state written by <see cref="WriteBoundaryState"/>, changing nothing.
+    /// </summary>
+    /// <param name="reader">Record reader.</param>
+    /// <returns>Applies the state, under <see cref="CacheLock"/>.</returns>
+    /// <exception cref="InvalidDataException">A value is out of range.</exception>
+    private protected virtual Action ReadBoundaryState(BinaryReader reader)
+        => static () => { };
+
+    /// <summary>
+    /// Writes items for a snapshot.
+    /// </summary>
+    /// <param name="results">Copied items.</param>
+    /// <returns>UTF-8 JSON.</returns>
+    private protected virtual byte[] WriteSnapshotResults(TOut[] results)
+        => SnapshotJson<TOut>.Write(results);
+
+    /// <summary>
+    /// Reads items written by <see cref="WriteSnapshotResults"/>.
+    /// </summary>
+    /// <param name="json">UTF-8 JSON.</param>
+    /// <returns>The items.</returns>
+    /// <exception cref="InvalidDataException">The JSON is not complete items with no other members.</exception>
+    private protected virtual TOut[] ReadSnapshotResults(ReadOnlySpan<byte> json)
+        => SnapshotJson<TOut>.Read(json);
+
+    /// <inheritdoc/>
+    string? ISnapshotLineage.SnapshotLineage => SnapshotLineage;
+
+    /// <summary>
+    /// Gets the identities from the root hub to this one, which a snapshot record is bound to,
+    /// or <c>null</c> when this hub or one before it has no snapshot identity.
+    /// </summary>
+    internal string? SnapshotLineage
+    {
+        get {
+            if (SnapshotIdentity is not string identity)
+            {
+                return null;
+            }
+
+            if (IsRootHub)
+            {
+                return identity;
+            }
+
+            // a provider that is not a hub, such as a custom observable, has no identity either
+            return Provider is ISnapshotLineage { SnapshotLineage: string providerLineage }
+                ? string.Create(CultureInfo.InvariantCulture, $"{providerLineage}/{identity}")
+                : null;
         }
     }
 
     /// <summary>
-    /// Replaces the result cache and internal state with a snapshot's, without notifying observers.
+    /// Gets a value indicating whether <see cref="CaptureSnapshot"/> and <see cref="RestoreSnapshot"/>
+    /// work on this hub.
     /// </summary>
     /// <remarks>
-    /// Restore from the root hub outward: a chained hub's provider must already hold the
-    /// inputs its restored results were computed from. Subscribers are not told, so
-    /// restore each of them the same way; one that does not support snapshots keeps its
-    /// old cache, and needs <c>Rebuild()</c> after its provider is restored.
-    /// A hub keeps the later of its own and the snapshot's pruned boundary, so restore into
-    /// a fresh hub: a used hub that pruned further refuses bars the snapshot's hub accepted.
+    /// A snapshot holds a whole chain and is taken from its root hub, so this is <c>true</c> only for
+    /// a root hub whose every subscribed hub, however deep, supports snapshots, and whose chain feeds
+    /// no two-series hub. Check it before you rely on a chain being
+    /// saved: <see cref="CaptureSnapshot"/> refuses, naming each hub that stands in the way, rather
+    /// than write a snapshot that could not be restored.
     /// </remarks>
-    /// <param name="snapshot">Snapshot captured from a hub with the same name.</param>
-    /// <exception cref="InvalidDataException">
-    /// The snapshot has another format version, another hub name, more results than the cache holds,
-    /// or results that do not line up with the provider's inputs.
-    /// </exception>
-    internal void RestoreSnapshot(HubSnapshot<TOut> snapshot)
+    [Experimental(SnapshotApi.DiagnosticId, UrlFormat = SnapshotApi.DiagnosticUrl)]
+    public bool SupportsSnapshots
     {
-        ArgumentNullException.ThrowIfNull(snapshot);
+        get {
+            if (!IsRootHub || SnapshotLineage is null)
+            {
+                return false;
+            }
 
-        if (snapshot.FormatVersion != HubSnapshot.FormatVersion)
-        {
-            throw new InvalidDataException(
-                $"Snapshot format {snapshot.FormatVersion} is not supported; expected {HubSnapshot.FormatVersion}.");
+            lock (CacheLock)
+            {
+                _ = SnapshotDescendants(out List<string> unsupported);
+                return unsupported.Count == 0;
+            }
         }
+    }
 
-        if (!string.Equals(snapshot.HubName, Name, StringComparison.Ordinal))
-        {
-            throw new InvalidDataException(
-                $"Snapshot is for {snapshot.HubName}, not {Name}.");
-        }
+    /// <summary>
+    /// Captures the chain that starts at this root hub, so a later process can resume streaming
+    /// with <see cref="RestoreSnapshot"/> instead of adding the source history again.
+    /// </summary>
+    /// <remarks>
+    /// The snapshot holds the root's cached items and, for every subscribed hub, what it kept
+    /// from before its cache. All of it is taken at one point in the root's input. It is bound to
+    /// each hub's settings and to the hubs it is chained after. Store the bytes as they are; their
+    /// format belongs to the library.
+    /// </remarks>
+    /// <returns>The snapshot, which does not change as the chain keeps running.</returns>
+    /// <exception cref="NotSupportedException">
+    /// This hub is not a root hub, a hub in the chain does not support snapshots, or the chain feeds
+    /// a two-series hub; the message names every such hub.
+    /// See <see cref="SupportsSnapshots"/>.
+    /// </exception>
+    [Experimental(SnapshotApi.DiagnosticId, UrlFormat = SnapshotApi.DiagnosticUrl)]
+    public byte[] CaptureSnapshot()
+    {
+        string lineage = RequireRootLineage();
 
-        if (snapshot.Results.Count > MaxCacheSize)
-        {
-            throw new InvalidDataException(
-                $"Snapshot holds {snapshot.Results.Count} results, more than the cache limit of {MaxCacheSize}.");
-        }
+        TOut[] items;
+        DateTime? prunedThrough;
+        List<(string Lineage, Func<byte[]> Encode)> records = [];
 
         lock (CacheLock)
         {
-            // a chained hub caches one result per provider item
-            if (!IsRootHub
-                && (snapshot.Results.Count != ProviderCache.Count
-                    || (snapshot.Results.Count > 0
-                        && (snapshot.Results[0].Timestamp != ProviderCache[0].Timestamp
-                            || snapshot.Results[^1].Timestamp != ProviderCache[^1].Timestamp))))
+            foreach (IChainSnapshotNode node in RequireSnapshotDescendants())
             {
-                throw new InvalidDataException(
-                    $"{Name} results do not line up with its provider; restore the provider first.");
+                records.Add((node.SnapshotLineage!, node.CopySnapshotRecord()));
             }
 
-            RestoreSnapshotState(snapshot.State);
+            items = Cache.ToArray();
+            prunedThrough = PrunedThrough;
+        }
+
+        // encoded outside the locks: the copies do not change, and writing them is the slow part
+        return new ChainSnapshot(
+            ChainSnapshot.CurrentFormatVersion,
+            lineage,
+            SnapshotResultShape,
+            prunedThrough,
+            WriteSnapshotResults(items),
+            [.. records.Select(static r => new ChainSnapshot.Record(r.Lineage, r.Encode()))]).Write();
+    }
+
+    /// <summary>
+    /// Replaces this root hub's chain with a snapshot's, then rebuilds every subscribed hub from it.
+    /// </summary>
+    /// <remarks>
+    /// Build the same hubs first, then restore from the root. Each subscribed hub takes the record
+    /// with its identity and rebuilds from the restored items and what it kept from before them, so
+    /// it holds the results of a chain that never stopped. The chain must match the snapshot hub for
+    /// hub: a hub with no record, or a record with no hub, rejects the snapshot, and the message names
+    /// each one. To add a hub, restore first and subscribe it afterward; it starts at the restored
+    /// cache head, as a hub that subscribes to an already pruned provider does. Restore into new hubs: a hub keeps the later of its own and the snapshot's pruned
+    /// boundary, so a used hub that pruned further refuses items the snapshot's hub accepted.
+    /// A rejected snapshot leaves the chain as it was.
+    /// </remarks>
+    /// <param name="snapshot">Bytes from <see cref="CaptureSnapshot"/>.</param>
+    /// <exception cref="InvalidDataException">
+    /// The bytes are not a snapshot this library version reads; the snapshot is from another kind
+    /// of root or with items of another shape; the chain's hubs do not match the snapshot's records; it holds more items than the cache holds, or items
+    /// out of order; or a hub's record has a version or length the hub cannot read, keeps more
+    /// pruned history than the hub keeps, or history that does not precede the restored items.
+    /// </exception>
+    /// <exception cref="NotSupportedException">
+    /// This hub is not a root hub, a hub in the chain does not support snapshots, or the chain feeds
+    /// a two-series hub; see <see cref="SupportsSnapshots"/>.
+    /// </exception>
+    [Experimental(SnapshotApi.DiagnosticId, UrlFormat = SnapshotApi.DiagnosticUrl)]
+    public void RestoreSnapshot(ReadOnlySpan<byte> snapshot)
+    {
+        string lineage = RequireRootLineage();
+
+        ChainSnapshot envelope = ChainSnapshot.Read(snapshot);
+
+        if (!string.Equals(envelope.RootLineage, lineage, StringComparison.Ordinal))
+        {
+            throw new InvalidDataException($"Snapshot is for {envelope.RootLineage}, not {lineage}.");
+        }
+
+        if (!string.Equals(envelope.ResultShape, SnapshotResultShape, StringComparison.Ordinal))
+        {
+            throw new InvalidDataException(
+                $"Snapshot items have the shape {envelope.ResultShape}, not {SnapshotResultShape}.");
+        }
+
+        TOut[] items = ReadSnapshotResults(envelope.Items);
+
+        if (items.Length > MaxCacheSize)
+        {
+            throw new InvalidDataException(
+                $"Snapshot holds {items.Length} items, more than the cache limit of {MaxCacheSize}.");
+        }
+
+        ThrowIfNotAscending(items, "items");
+
+        DateTime? head = items.Length > 0 ? items[0].Timestamp : null;
+
+        lock (CacheLock)
+        {
+            Dictionary<string, Queue<ChainSnapshot.Record>> records = new(StringComparer.Ordinal);
+            foreach (ChainSnapshot.Record record in envelope.Records)
+            {
+                if (!records.TryGetValue(record.Lineage, out Queue<ChainSnapshot.Record>? queue))
+                {
+                    records[record.Lineage] = queue = new();
+                }
+
+                queue.Enqueue(record);
+            }
+
+            // pair every hub with its record before anything changes, so a mismatch leaves the chain as it was
+            List<(IChainSnapshotNode Node, ChainSnapshot.Record Record)> pairs = [];
+            List<string> missing = [];
+            foreach (IChainSnapshotNode node in RequireSnapshotDescendants())
+            {
+                if (records.TryGetValue(node.SnapshotLineage!, out Queue<ChainSnapshot.Record>? queue)
+                    && queue.TryDequeue(out ChainSnapshot.Record? record))
+                {
+                    pairs.Add((node, record));
+                }
+                else
+                {
+                    missing.Add(node.SnapshotLineage!);
+                }
+            }
+
+            ThrowIfChainMismatch(missing, [.. records.Values.SelectMany(static q => q).Select(static r => r.Lineage)]);
+
+            // decode every record before anything changes, so a rejected snapshot leaves the chain as it was
+            List<Action> apply = [.. pairs.Select(p => p.Node.PrepareSnapshotRecord(p.Record.Bytes, head))];
 
             Cache.Clear();
 
-            foreach (TOut result in snapshot.Results)
+            foreach (TOut item in items)
             {
-                Cache.Add(result);
+                Cache.Add(item);
             }
 
             LastItem = Cache.Count > 0 ? Cache[^1] : default;
+
             // pruning is irreversible, so a restore can only widen the refused span
-            if (snapshot.PrunedThrough is DateTime prunedThrough)
+            if (envelope.PrunedThrough is DateTime prunedThrough)
             {
                 MarkPruned(prunedThrough);
             }
 
             ResetFault();
+
+            foreach (Action applyRecord in apply)
+            {
+                applyRecord();
+            }
+
+            // every subscribed hub rebuilds from its boundary over the restored items,
+            // as it would for a correction at the cache head
+            if (Cache.Count > 0)
+            {
+                Rebuild(Cache[0].Timestamp);
+            }
         }
+    }
+
+    /// <inheritdoc/>
+    IEnumerable<object> IChainSnapshotNode.SnapshotSubscribers => SnapshotObservers();
+
+    /// <inheritdoc/>
+    Func<byte[]> IChainSnapshotNode.CopySnapshotRecord()
+    {
+        long prunedCount;
+        DateTime? prunedThrough;
+        TIn[] inputs;
+        TOut[] results;
+        TOut[] leading;
+        byte[] state;
+
+        lock (CacheLock)
+        {
+            (prunedCount, inputs, results) = CopyPruneBoundary();
+            prunedThrough = PrunedThrough;
+            leading = CopyLeadingResults();
+
+            using MemoryStream stream = new();
+            using (BinaryWriter writer = new(stream))
+            {
+                WriteBoundaryState(writer);
+            }
+
+            state = stream.ToArray();
+        }
+
+        return () => SnapshotCodec.Write(BoundaryStateVersion, w => {
+            w.Write(prunedCount);
+            w.Write(prunedThrough is not null);
+            w.Write(prunedThrough is DateTime through ? SnapshotCodec.ToStored(through) : 0L);
+            WriteBlock(w, WritePrunedInputs(inputs));
+            WriteBlock(w, WritePrunedResults(results));
+            WriteBlock(w, WritePrunedResults(leading));
+            w.Write(state);
+        });
+    }
+
+    /// <inheritdoc/>
+    Action IChainSnapshotNode.PrepareSnapshotRecord(ReadOnlySpan<byte> record, DateTime? head)
+    {
+        long prunedCount = 0;
+        DateTime? prunedThrough = null;
+        byte[] inputJson = [];
+        byte[] resultJson = [];
+        byte[] leadingJson = [];
+        Action applyState = static () => { };
+
+        SnapshotCodec.Read(record, BoundaryStateVersion, r => {
+            prunedCount = r.ReadInt64();
+            bool hasPrunedThrough = r.ReadBoolean();
+            long stored = r.ReadInt64();
+            prunedThrough = hasPrunedThrough ? SnapshotCodec.FromStored(stored) : null;
+            inputJson = ReadBlock(r);
+            resultJson = ReadBlock(r);
+            leadingJson = ReadBlock(r);
+            applyState = ReadBoundaryState(r);
+        });
+
+        (TIn[] inputs, TOut[] results) = ReadPruneBoundary(prunedCount, inputJson, resultJson);
+        TOut[] leading = leadingJson.Length == 0 ? [] : ReadSnapshotResults(leadingJson);
+
+        if (leading.Length > MaxCacheSize)
+        {
+            throw new InvalidDataException(
+                $"{Name} record keeps {leading.Length} results, more than the cache limit of {MaxCacheSize}.");
+        }
+
+        ThrowIfNotAscending(leading, "leading results");
+        ThrowIfBoundaryNotBefore(inputs, results, leading, head);
+
+        return () => {
+            lock (CacheLock)
+            {
+                Cache.Clear();
+
+                foreach (TOut result in leading)
+                {
+                    Cache.Add(result);
+                }
+
+                LastItem = Cache.Count > 0 ? Cache[^1] : default;
+                LoadPruneBoundary(prunedCount, inputs, results);
+
+                if (prunedThrough is DateTime through)
+                {
+                    MarkPruned(through);
+                }
+
+                ResetFault();
+                applyState();
+            }
+        };
+    }
+
+    /// <summary>
+    /// Copies the results this hub keeps from before its provider's cache, such as Renko's bricks
+    /// from bars its provider pruned. A hub with one result per provider item has none.
+    /// The caller holds <see cref="CacheLock"/>.
+    /// </summary>
+    /// <returns>The leading results, oldest first.</returns>
+    private TOut[] CopyLeadingResults()
+    {
+        if (ProviderCache.Count == 0)
+        {
+            return [.. Cache];
+        }
+
+        DateTime head = ProviderCache[0].Timestamp;
+        int count = 0;
+        while (count < Cache.Count && Cache[count].Timestamp < head)
+        {
+            count++;
+        }
+
+        TOut[] leading = new TOut[count];
+        for (int i = 0; i < count; i++)
+        {
+            leading[i] = Cache[i];
+        }
+
+        return leading;
+    }
+
+    /// <summary>
+    /// Lists every hub subscribed to this one, however deep, and every hub that keeps the chain from
+    /// being captured. Observers that are not hubs hold no chain state and are left out.
+    /// The caller holds <see cref="CacheLock"/>.
+    /// </summary>
+    /// <param name="unsupported">Each hub that keeps the chain from being captured.</param>
+    /// <returns>The subscribed hubs, each once, nearest first.</returns>
+    private List<IChainSnapshotNode> SnapshotDescendants(out List<string> unsupported)
+    {
+        List<IChainSnapshotNode> nodes = [];
+        HashSet<object> seen = new(ReferenceEqualityComparer.Instance);
+        Queue<IChainSnapshotNode> pending = new([this]);
+        unsupported = [];
+
+        while (pending.TryDequeue(out IChainSnapshotNode? parent))
+        {
+            foreach (object subscriber in parent.SnapshotSubscribers)
+            {
+                if (!seen.Add(subscriber))
+                {
+                    continue;
+                }
+
+                switch (subscriber)
+                {
+                    case ITwoSeriesLink:
+                        AddOnce(unsupported, "a two-series hub (no snapshot support yet)");
+                        break;
+
+                    case IChainSnapshotNode node:
+                        nodes.Add(node);
+                        pending.Enqueue(node);
+
+                        // name only the first hub on a path that has no identity: the hubs after it
+                        // have none either, because a lineage includes every hub before it
+                        if (node.SnapshotLineage is null && parent.SnapshotLineage is not null)
+                        {
+                            unsupported.Add($"{node.Name} (no snapshot support yet)");
+                        }
+
+                        break;
+
+                    default:
+                        // an observer that is not a hub, such as an app's own, holds no chain state
+                        break;
+                }
+            }
+        }
+
+        return nodes;
+
+        static void AddOnce(List<string> list, string entry)
+        {
+            if (!list.Contains(entry))
+            {
+                list.Add(entry);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Lists every hub subscribed to this one, however deep. The caller holds <see cref="CacheLock"/>.
+    /// </summary>
+    /// <returns>The subscribed hubs, each with a snapshot lineage.</returns>
+    /// <exception cref="NotSupportedException">A hub keeps the chain from being captured; the message names each one.</exception>
+    private List<IChainSnapshotNode> RequireSnapshotDescendants()
+    {
+        List<IChainSnapshotNode> nodes = SnapshotDescendants(out List<string> unsupported);
+
+        return unsupported.Count == 0
+            ? nodes
+            : throw new NotSupportedException(
+                $"The chain from {Name} cannot be saved or restored because of {string.Join("; ", unsupported)}, "
+                + "and any hubs chained after them.");
+    }
+
+    private static void ThrowIfChainMismatch(List<string> missing, List<string> extra)
+    {
+        if (missing.Count == 0 && extra.Count == 0)
+        {
+            return;
+        }
+
+        List<string> parts = [];
+        if (missing.Count > 0)
+        {
+            parts.Add($"no record for {string.Join(", ", missing)}");
+        }
+
+        if (extra.Count > 0)
+        {
+            parts.Add($"no hub for {string.Join(", ", extra)}");
+        }
+
+        throw new InvalidDataException(
+            $"Snapshot does not match the chain: {string.Join("; ", parts)}. "
+            + "Build the same hubs before restoring, and subscribe new hubs afterward.");
+    }
+
+    private string RequireRootLineage()
+    {
+        if (!IsRootHub)
+        {
+            throw new NotSupportedException(
+                $"{Name} is subscribed to a provider; capture and restore the chain from its root hub.");
+        }
+
+        return SnapshotLineage ?? throw new NotSupportedException($"{Name} does not support state snapshots.");
+    }
+
+    private static void WriteBlock(BinaryWriter writer, byte[] block)
+    {
+        writer.Write(block.Length);
+        writer.Write(block);
+    }
+
+    private static byte[] ReadBlock(BinaryReader reader)
+    {
+        int length = reader.ReadInt32();
+
+        if (length < 0 || length > reader.BaseStream.Length - reader.BaseStream.Position)
+        {
+            throw new InvalidDataException("Record is shorter than its layout.");
+        }
+
+        return reader.ReadBytes(length);
     }
 }

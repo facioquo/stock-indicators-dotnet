@@ -100,19 +100,19 @@ public class IchimokuList : BufferList<IchimokuResult>, IIncrementFromBar, IIchi
         : this(tenkanPeriods, kijunPeriods, senkouBPeriods, senkouOffset, chikouOffset) => Add(bars);
 
     /// <inheritdoc/>
-    public int TenkanPeriods { get; init; }
+    public int TenkanPeriods { get; }
 
     /// <inheritdoc/>
-    public int KijunPeriods { get; init; }
+    public int KijunPeriods { get; }
 
     /// <inheritdoc/>
-    public int SenkouBPeriods { get; init; }
+    public int SenkouBPeriods { get; }
 
     /// <inheritdoc/>
-    public int SenkouOffset { get; init; }
+    public int SenkouOffset { get; }
 
     /// <inheritdoc/>
-    public int ChikouOffset { get; init; }
+    public int ChikouOffset { get; }
 
     /// <summary>
     /// Adds a new bar to the Ichimoku list.

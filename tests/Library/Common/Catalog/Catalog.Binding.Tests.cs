@@ -91,7 +91,7 @@ public class CatalogBindingTests : TestBase
     {
         CatalogMethodResolver.Register(typeof(FirstDeclarer), nameof(FirstDeclarer.ToDuplicateName));
 
-        Action second = () => CatalogMethodResolver.Register(typeof(SecondDeclarer), nameof(SecondDeclarer.ToDuplicateName));
+        Action second = static () => CatalogMethodResolver.Register(typeof(SecondDeclarer), nameof(SecondDeclarer.ToDuplicateName));
 
         second.Should().Throw<InvalidOperationException>()
             .WithMessage("*ToDuplicateName*FirstDeclarer*SecondDeclarer*");
@@ -363,7 +363,7 @@ public class CatalogBindingTests : TestBase
                     .Cast<object>()
                     .ToDictionary(
                         static v => Convert.ToInt32(v, CultureInfo.InvariantCulture),
-                        static v => v.ToString()!);
+                        static v => v.ToString());
 
                 if (listing.Uiid == "VWMA" && param.ParameterName == "candlePart")
                 {

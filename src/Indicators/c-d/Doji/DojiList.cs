@@ -30,7 +30,7 @@ public class DojiList : BufferList<CandleResult>, IIncrementFromBar, IDoji
         : this(maxPriceChangePercent) => Add(bars);
 
     /// <inheritdoc />
-    public double MaxPriceChangePercent { get; init; }
+    public double MaxPriceChangePercent { get; }
 
     /// <inheritdoc />
     public void Add(IBar bar)

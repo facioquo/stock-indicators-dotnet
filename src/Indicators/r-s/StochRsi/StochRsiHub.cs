@@ -16,6 +16,7 @@ public sealed class StochRsiHub
     /// Rolling window for signal line calculation
     /// </summary>
     private readonly Queue<double> signalBuffer;
+    private readonly int _replayDepth;
 
     internal StochRsiHub(
         IChainProvider<IReusable> provider,
@@ -57,20 +58,25 @@ public sealed class StochRsiHub
         int requiredWarmup = StochRsi.WarmupPeriod(RsiPeriods, stochPeriods, signalPeriods, smoothPeriods);
         ValidateCacheSize(requiredWarmup, Name);
 
+        // the oscillator windows hold the newest RSI values, so a rollback
+        // replays only as many as they span
+        _replayDepth = stochPeriods + smoothPeriods + signalPeriods;
+        KeepPruneBoundary(_replayDepth);
+
         Reinitialize();
     }
 
     /// <inheritdoc/>
-    public int RsiPeriods { get; init; }
+    public int RsiPeriods { get; }
 
     /// <inheritdoc/>
-    public int StochPeriods { get; init; }
+    public int StochPeriods { get; }
 
     /// <inheritdoc/>
-    public int SignalPeriods { get; init; }
+    public int SignalPeriods { get; }
 
     /// <inheritdoc/>
-    public int SmoothPeriods { get; init; }
+    public int SmoothPeriods { get; }
 
     /// <inheritdoc/>
     protected override (StochRsiResult result, int index)
@@ -99,14 +105,12 @@ public sealed class StochRsiHub
         kBuffer.Clear();
         signalBuffer.Clear();
 
-        if (restoreIndex < 0)
+        for (int i = restoreIndex + 1 - _replayDepth; i <= restoreIndex; i++)
         {
-            return;
-        }
-
-        for (int i = 0; i <= restoreIndex; i++)
-        {
-            _ = UpdateOscillatorState(ProviderCache[i].Value);
+            if (HasProviderAt(i))
+            {
+                _ = UpdateOscillatorState(ProviderAt(i).Value);
+            }
         }
     }
 
@@ -219,7 +223,7 @@ public static partial class StochRsi
         int smoothPeriods = 1)
     {
         // validate before the inner hub subscribes, so a bad argument cannot strand it
-        StochRsi.Validate(rsiPeriods, stochPeriods, signalPeriods, smoothPeriods);
+        Validate(rsiPeriods, stochPeriods, signalPeriods, smoothPeriods);
         return new(chainProvider, rsiPeriods, stochPeriods, signalPeriods, smoothPeriods);
     }
 

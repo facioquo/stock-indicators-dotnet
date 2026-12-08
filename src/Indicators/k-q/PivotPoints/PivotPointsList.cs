@@ -27,10 +27,10 @@ public class PivotPointsList(
         : this(windowSize, pointType) => Add(bars);
 
     /// <inheritdoc />
-    public BarInterval WindowSize { get; init; } = windowSize;
+    public BarInterval WindowSize { get; } = windowSize;
 
     /// <inheritdoc />
-    public PivotPointType PointType { get; init; } = pointType;
+    public PivotPointType PointType { get; } = pointType;
 
     /// <inheritdoc />
     public void Add(IBar bar)
