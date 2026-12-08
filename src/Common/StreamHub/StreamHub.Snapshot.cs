@@ -485,11 +485,6 @@ public abstract partial class StreamHub<TIn, TOut> : IChainSnapshotNode
         ThrowIfNotAscending(leading, "leading results");
         ThrowIfBoundaryNotBefore(inputs, results, leading, head);
 
-        if (prunedThrough >= head)
-        {
-            throw new InvalidDataException($"{Name} record has a pruned boundary that does not precede the restored items.");
-        }
-
         return () => {
             lock (CacheLock)
             {

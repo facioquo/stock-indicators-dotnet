@@ -592,6 +592,37 @@ public class StateSnapshot : TestBase
     }
 
     [TestMethod]
+    public void Restore_HubThatPrunedItsOwnCachePastTheRootHead_Restores()
+    {
+        // Renko keeps its bricks when the bars prune, so a busy Renko prunes its own cache
+        // at bricks newer than the oldest cached bar
+        Random random = new(7);
+        decimal price = 100m;
+        List<Bar> bars = [.. Enumerable.Range(0, 300).Select(i => {
+            price += (decimal)(random.NextDouble() - 0.5) * 4m;
+            return new Bar(new DateTime(2020, 1, 1, 0, 0, 0, DateTimeKind.Utc).AddDays(i), price, price + 1m, price - 1m, price, 1000m);
+        })];
+
+        BarHub source = new(maxCacheSize: 100);
+        RenkoHub sourceRenko = source.ToRenkoHub(0.5m);
+        source.Add(bars.Take(250).ToList());
+        NodeRecord record = source.CaptureSnapshot().Open().RecordFor(sourceRenko.SnapshotLineage);
+        record.HasPrunedThrough.Should().BeTrue();
+        SnapshotCodec.FromStored(record.PrunedThrough).Should()
+            .BeAfter(source.Cache[0].Timestamp, "the setup must prune bricks past the root head");
+
+        BarHub target = new(maxCacheSize: 100);
+        RenkoHub renko = target.ToRenkoHub(0.5m);
+        target.RestoreSnapshot(source.CaptureSnapshot());
+
+        renko.Cache.Should().Equal(sourceRenko.Cache);
+
+        source.Add(bars.Skip(250).ToList());
+        target.Add(bars.Skip(250).ToList());
+        renko.Cache.Should().Equal(sourceRenko.Cache);
+    }
+
+    [TestMethod]
     public void SnapshotJson_EnumValueItsTypeDoesNotDefine_Throws()
     {
         PivotsResult[] results = [
@@ -752,7 +783,6 @@ public class StateSnapshot : TestBase
             ("more inputs than pruned", (record with { PrunedCount = 1 }).Write(), "*more items than the 1 pruned provider items*"),
             ("fewer inputs than kept", (record with { PrunedInputs = [] }).Write(), "*keeps 0 pruned provider items; after 50 pruned, the hub keeps 14*"),
             ("flag that is not 0 or 1", flagTwo, "*flag byte 2*"),
-            ("pruned boundary inside the restored bars", (record with { PrunedThrough = laterRecord.PrunedThrough }).Write(), "*pruned boundary that does not precede*"),
             ("results out of order", (record with { PrunedResults = reversed }).Write(), "*ascending*"),
             ("inputs inside the restored bars", (record with { PrunedInputs = laterRecord.PrunedInputs }).Write(), "*precede*"),
             ("results inside the restored bars", (record with { PrunedResults = laterRecord.PrunedResults }).Write(), "*precede*"),
