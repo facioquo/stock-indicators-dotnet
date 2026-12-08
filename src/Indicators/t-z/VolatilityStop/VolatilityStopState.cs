@@ -135,8 +135,8 @@ internal sealed class VolatilityStopState
     internal Action Read(BinaryReader reader)
     {
         double sic = reader.ReadDouble();
-        bool isLong = reader.ReadBoolean();
-        bool firstStopFound = reader.ReadBoolean();
+        bool isLong = SnapshotCodec.ReadFlag(reader);
+        bool firstStopFound = SnapshotCodec.ReadFlag(reader);
         double[] warmupCloses = SnapshotCodec.ReadWindow(reader, _lookbackPeriods);
 
         return () => {

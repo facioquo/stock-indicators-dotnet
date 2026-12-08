@@ -129,7 +129,7 @@ internal sealed class RenkoState
         decimal l = reader.ReadDecimal();
         decimal sumV = reader.ReadDecimal();
 
-        RenkoResult? lastBrick = reader.ReadBoolean()
+        RenkoResult? lastBrick = SnapshotCodec.ReadFlag(reader)
             ? new(
                 SnapshotCodec.FromStored(reader.ReadInt64()),
                 reader.ReadDecimal(),
@@ -137,7 +137,7 @@ internal sealed class RenkoState
                 reader.ReadDecimal(),
                 reader.ReadDecimal(),
                 reader.ReadDecimal(),
-                reader.ReadBoolean())
+                SnapshotCodec.ReadFlag(reader))
             : null;
 
         return () => {

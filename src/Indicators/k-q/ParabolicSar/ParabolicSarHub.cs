@@ -194,9 +194,9 @@ public class ParabolicSarHub
             r.ReadDouble(),
             r.ReadDouble(),
             r.ReadDouble(),
-            r.ReadBoolean(),
-            r.ReadBoolean(),
-            r.ReadBoolean());
+            SnapshotCodec.ReadFlag(r),
+            SnapshotCodec.ReadFlag(r),
+            SnapshotCodec.ReadFlag(r));
 }
 
 public static partial class ParabolicSar

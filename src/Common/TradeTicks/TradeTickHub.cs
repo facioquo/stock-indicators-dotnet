@@ -206,8 +206,8 @@ public class TradeTickHub
         => SnapshotJson<TradeTick>.Write(Array.ConvertAll(results, static t => t as TradeTick
             ?? new TradeTick(t.Timestamp, t.Price, t.Volume, t.ExecutionId)));
 
-    private protected override ITradeTick[] ReadSnapshotResults(ReadOnlySpan<byte> json)
-        => [.. SnapshotJson<TradeTick>.Read(json)];
+    private protected override ITradeTick[] ReadSnapshotResults(ReadOnlySpan<byte> json, int maxCount, string limit)
+        => [.. SnapshotJson<TradeTick>.Read(json, maxCount, limit)];
 
     /// <summary>
     /// Removes the cached tick whose timestamp matches the supplied tick,

@@ -62,7 +62,21 @@ The restore loads the bars, gives each hub its record, then rebuilds every hub f
 - **Fresh hubs.** Restore into newly created hubs. A bar hub that already pruned further than the snapshot keeps its own later boundary and refuses bars the snapshot's hub accepted.
 - **Same or larger cache.** A bar hub whose `maxCacheSize` is smaller than the snapshot's bar count throws `InvalidDataException`, so keep the cache size at least as large between deployments.
 - **Custom bar types come back as `Bar`.** A snapshot stores each bar as the built-in `Bar`, with the same timestamp, prices, and volume.
-- **A rejected snapshot changes nothing.** The chain is checked in full before any hub changes, so every hub keeps the cache and state it had.
+- **A rejected snapshot changes nothing.** The chain is checked in full before any hub changes, so every hub keeps the cache, state, and fault status it had.
+
+## Data stream identity
+
+A snapshot identifies the chain, not the data that fed it. It records the root's kind, each hub's indicator and parameters, the hubs it is chained after, and the shape of the cached bars. It does not record the instrument, the bar interval, or the data source.
+
+Keep that identity yourself. Store each snapshot under a key for its stream, such as the symbol, the interval, and the data source, and restore it only into the chain for the same stream. After a restore, the bar hub takes whatever bars you add next as the same stream.
+
+| After a restore, you add | The library |
+| --- | --- |
+| A bar older than the snapshot's pruned boundary | Rejects it, with `BarRejectionReason.PrunedHistory` |
+| A bar at a timestamp the snapshot holds | Takes it as a correction of that bar |
+| Bars from another instrument, interval, or source | Takes them as the next bars of the same stream |
+
+A restore itself rejects a snapshot from another kind of root, with bars of another shape, or for a chain with other hubs or parameters.
 
 ## Persist a snapshot
 
@@ -84,6 +98,7 @@ A snapshot is a versioned format, and it changes only with a new version.
 
 - A restore throws `InvalidDataException` for any version it does not support, and for a chain that does not match the snapshot.
 - A snapshot carries a checksum. A restore throws `InvalidDataException` when its bytes changed after it was captured, such as by corruption in storage. The checksum is not a signature, so restore only snapshots from storage you trust.
+- A restore also checks each hub's record against what the hub could hold, such as its counters, flags, and how much history it keeps before its cache, and rejects a snapshot with a value no chain could have written.
 - A restore never converts an older snapshot to a newer version.
 - A snapshot is a cache, not an archive. Keep the source bars you need to rebuild.
 

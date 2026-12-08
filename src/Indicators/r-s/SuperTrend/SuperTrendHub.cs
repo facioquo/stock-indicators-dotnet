@@ -146,7 +146,7 @@ public class SuperTrendHub
     }
 
     private static (bool IsBullish, double UpperBand, double LowerBand, double PrevAtr) ReadState(BinaryReader r)
-        => (r.ReadBoolean(), r.ReadDouble(), r.ReadDouble(), r.ReadDouble());
+        => (SnapshotCodec.ReadFlag(r), r.ReadDouble(), r.ReadDouble(), r.ReadDouble());
 }
 
 public static partial class SuperTrend

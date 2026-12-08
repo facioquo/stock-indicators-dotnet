@@ -161,10 +161,15 @@ public abstract partial class StreamHub<TIn, TOut> : IChainSnapshotNode
     /// Reads items written by <see cref="WriteSnapshotResults"/>.
     /// </summary>
     /// <param name="json">UTF-8 JSON.</param>
+    /// <param name="maxCount">Most items the JSON may hold; more fail before any item is built.</param>
+    /// <param name="limit">Names the limit for the error, such as "the cache limit of 150".</param>
     /// <returns>The items.</returns>
-    /// <exception cref="InvalidDataException">The JSON is not complete items with no other members.</exception>
-    private protected virtual TOut[] ReadSnapshotResults(ReadOnlySpan<byte> json)
-        => SnapshotJson<TOut>.Read(json);
+    /// <exception cref="InvalidDataException">
+    /// The JSON is not complete items with no other members, holds more than <paramref name="maxCount"/>,
+    /// or holds an enum value its type does not define.
+    /// </exception>
+    private protected virtual TOut[] ReadSnapshotResults(ReadOnlySpan<byte> json, int maxCount, string limit)
+        => SnapshotJson<TOut>.Read(json, maxCount, limit);
 
     /// <inheritdoc/>
     string? ISnapshotLineage.SnapshotLineage => SnapshotLineage;
@@ -285,16 +290,24 @@ public abstract partial class StreamHub<TIn, TOut> : IChainSnapshotNode
     /// it holds the results of a chain that never stopped. The chain must match the snapshot hub for
     /// hub: a hub with no record, or a record with no hub, rejects the snapshot, and the message names
     /// each one. To add a hub, restore first and subscribe it afterward; it starts at the restored
-    /// cache head, as a hub that subscribes to an already pruned provider does. Restore into new hubs: a hub keeps the later of its own and the snapshot's pruned
-    /// boundary, so a used hub that pruned further refuses items the snapshot's hub accepted.
-    /// A rejected snapshot leaves the chain as it was.
+    /// cache head, as a hub that subscribes to an already pruned provider does. Restore into new hubs:
+    /// a hub keeps the later of its own and the snapshot's pruned boundary, so a used hub that pruned
+    /// further refuses items the snapshot's hub accepted. A rejected snapshot leaves every hub's cache,
+    /// prune boundary, and fault status as they were.
+    /// <para>
+    /// A snapshot identifies the chain, not the data that fed it: it cannot tell the instrument,
+    /// interval, or source its bars came from. Keep each snapshot with that identity of your own,
+    /// and restore it only into the chain for the same stream.
+    /// </para>
     /// </remarks>
     /// <param name="snapshot">Bytes from <see cref="CaptureSnapshot"/>.</param>
     /// <exception cref="InvalidDataException">
     /// The bytes are not a snapshot this library version reads; the snapshot is from another kind
-    /// of root or with items of another shape; the chain's hubs do not match the snapshot's records; it holds more items than the cache holds, or items
-    /// out of order; or a hub's record has a version or length the hub cannot read, keeps more
-    /// pruned history than the hub keeps, or history that does not precede the restored items.
+    /// of root or with items of another shape; the chain's hubs do not match the snapshot's records;
+    /// it holds more items than the cache holds, items out of order, or a pruned boundary that does
+    /// not precede them; or a hub's record has a version or length the hub cannot read, keeps other
+    /// pruned history than the hub keeps, history that does not precede the restored items, or a
+    /// value the hub could never hold, such as a negative counter or an undefined enum value.
     /// </exception>
     /// <exception cref="NotSupportedException">
     /// This hub is not a root hub, a hub in the chain does not support snapshots, or the chain feeds
@@ -318,17 +331,16 @@ public abstract partial class StreamHub<TIn, TOut> : IChainSnapshotNode
                 $"Snapshot items have the shape {envelope.ResultShape}, not {SnapshotResultShape}.");
         }
 
-        TOut[] items = ReadSnapshotResults(envelope.Items);
-
-        if (items.Length > MaxCacheSize)
-        {
-            throw new InvalidDataException(
-                $"Snapshot holds {items.Length} items, more than the cache limit of {MaxCacheSize}.");
-        }
+        TOut[] items = ReadSnapshotResults(envelope.Items, MaxCacheSize, $"the cache limit of {MaxCacheSize}");
 
         ThrowIfNotAscending(items, "items");
 
         DateTime? head = items.Length > 0 ? items[0].Timestamp : null;
+
+        if (envelope.PrunedThrough >= head)
+        {
+            throw new InvalidDataException("Snapshot pruned boundary does not precede its items.");
+        }
 
         lock (CacheLock)
         {
@@ -451,7 +463,7 @@ public abstract partial class StreamHub<TIn, TOut> : IChainSnapshotNode
 
         SnapshotCodec.Read(record, BoundaryStateVersion, r => {
             prunedCount = r.ReadInt64();
-            bool hasPrunedThrough = r.ReadBoolean();
+            bool hasPrunedThrough = SnapshotCodec.ReadFlag(r);
             long stored = r.ReadInt64();
             prunedThrough = hasPrunedThrough ? SnapshotCodec.FromStored(stored) : null;
             byte[] inputJson = ReadBlock(r);
@@ -466,16 +478,17 @@ public abstract partial class StreamHub<TIn, TOut> : IChainSnapshotNode
             }
         });
 
-        TOut[] leading = leadingJson.Length == 0 ? [] : ReadSnapshotResults(leadingJson);
-
-        if (leading.Length > MaxCacheSize)
-        {
-            throw new InvalidDataException(
-                $"{Name} record keeps {leading.Length} results, more than the cache limit of {MaxCacheSize}.");
-        }
+        TOut[] leading = leadingJson.Length == 0
+            ? []
+            : ReadSnapshotResults(leadingJson, MaxCacheSize, $"the cache limit of {MaxCacheSize} of {Name}");
 
         ThrowIfNotAscending(leading, "leading results");
         ThrowIfBoundaryNotBefore(inputs, results, leading, head);
+
+        if (prunedThrough >= head)
+        {
+            throw new InvalidDataException($"{Name} record has a pruned boundary that does not precede the restored items.");
+        }
 
         return () => {
             lock (CacheLock)

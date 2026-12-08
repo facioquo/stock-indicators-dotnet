@@ -129,8 +129,8 @@ public class AdxHub
 
     private static AdxState.Snapshot ReadState(BinaryReader r)
         => new(
-            r.ReadInt32(),
-            r.ReadBoolean(),
+            SnapshotCodec.ReadCount(r),
+            SnapshotCodec.ReadFlag(r),
             r.ReadDouble(),
             r.ReadDouble(),
             r.ReadDouble(),

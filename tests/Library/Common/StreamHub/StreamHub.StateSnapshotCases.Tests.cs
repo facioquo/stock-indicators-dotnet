@@ -365,18 +365,47 @@ public abstract class StateSnapshotCases<TIn, TResult> : TestBase
         List<Bar> other = [.. Bars.Take(260)
             .Select(static b => new Bar(b.Timestamp, b.Open + 7m, b.High + 7m, b.Low + 7m, b.Close * 1.3m, b.Volume * 2))];
 
-        foreach (byte[] bad in new[] { record[..^1], [.. record, 0], otherVersion })
-        {
-            (BarHub targetBars, StreamHub<TIn, TResult> target) = Chain(other.Take(Split), PrunedCacheSize);
-            byte[] before = targetBars.CaptureSnapshot();
+        (BarHub targetBars, StreamHub<TIn, TResult> target) = Chain(other.Take(Split), PrunedCacheSize);
+        byte[] before = targetBars.CaptureSnapshot();
 
+        // a record cut short at each point it is decoded from fails there; a rejected restore changes
+        // nothing, so every attempt runs against the same chain
+        foreach (byte[] bad in TruncationPoints(record).Select(n => record[..n]).Append([.. record, 0]).Append(otherVersion))
+        {
             Action act = () => targetBars.RestoreSnapshot(snapshot.WithRecord(lineage, bad));
-            act.Should().ThrowExactly<InvalidDataException>();
+            act.Should().ThrowExactly<InvalidDataException>("a record of {0} bytes", bad.Length);
 
             targetBars.CaptureSnapshot().Should().Equal(before);
+            target.IsFaulted.Should().BeFalse();
+        }
 
-            targetBars.Add(other.Skip(Split).ToList());
-            target.Results.IsExactly(Series(other).TakeLast(target.Results.Count).ToList());
+        targetBars.Add(other.Skip(Split).ToList());
+        target.Results.IsExactly(Series(other).TakeLast(target.Results.Count).ToList());
+
+        // each byte of the fixed fields and the hub's own state, and a few inside each item block,
+        // since a block is decoded whole
+        static IEnumerable<int> TruncationPoints(byte[] record)
+        {
+            NodeRecord parsed = NodeRecord.Parse(record);
+            const int header = 1 + sizeof(long) + 1 + sizeof(long);
+            int block = header;
+            SortedSet<int> points = [.. Enumerable.Range(0, header)];
+
+            foreach (byte[] items in new[] { parsed.PrunedInputs, parsed.PrunedResults, parsed.Leading })
+            {
+                points.UnionWith([block, block + 1, block + sizeof(int), block + sizeof(int) + (items.Length / 2)]);
+                block += sizeof(int) + items.Length;
+            }
+
+            // a long state, such as MAMA's kept steps, is cut at a stride that still lands on every field kind
+            int stride = Math.Max(1, (record.Length - block) / 256);
+            for (int n = block; n < record.Length; n += stride)
+            {
+                points.Add(n);
+            }
+
+            points.Add(record.Length - 1);
+            return points.Where(n => n < record.Length);
         }
     }
 

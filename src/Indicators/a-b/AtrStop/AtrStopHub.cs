@@ -137,7 +137,7 @@ public class AtrStopHub
     /// <inheritdoc/>
     private protected override Action ReadBoundaryState(BinaryReader reader)
     {
-        (bool, double, double) boundary = (reader.ReadBoolean(), reader.ReadDouble(), reader.ReadDouble());
+        (bool, double, double) boundary = (SnapshotCodec.ReadFlag(reader), reader.ReadDouble(), reader.ReadDouble());
         return () => _boundary.Restore(boundary);
     }
 

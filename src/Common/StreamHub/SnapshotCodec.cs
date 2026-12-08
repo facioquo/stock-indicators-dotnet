@@ -43,6 +43,38 @@ internal static class SnapshotCodec
     }
 
     /// <summary>
+    /// Reads a flag written by <see cref="BinaryWriter.Write(bool)"/>, which writes 0 or 1.
+    /// </summary>
+    /// <remarks>
+    /// <see cref="BinaryReader.ReadBoolean"/> takes any other byte as <c>true</c>, so a changed
+    /// byte would restore as a flag no hub ever wrote.
+    /// </remarks>
+    /// <param name="reader">Record reader.</param>
+    /// <returns>The flag.</returns>
+    /// <exception cref="InvalidDataException">The byte is not 0 or 1.</exception>
+    internal static bool ReadFlag(BinaryReader reader)
+        => reader.ReadByte() switch {
+            0 => false,
+            1 => true,
+            byte other => throw new InvalidDataException($"Snapshot flag byte {other} is not 0 or 1.")
+        };
+
+    /// <summary>
+    /// Reads a counter, which is never negative.
+    /// </summary>
+    /// <param name="reader">Record reader.</param>
+    /// <returns>The counter.</returns>
+    /// <exception cref="InvalidDataException">The counter is negative.</exception>
+    internal static int ReadCount(BinaryReader reader)
+    {
+        int count = reader.ReadInt32();
+
+        return count >= 0
+            ? count
+            : throw new InvalidDataException($"Snapshot counter {count} is negative.");
+    }
+
+    /// <summary>
     /// Encodes state with a leading version.
     /// </summary>
     /// <param name="version">Hub-specific state version.</param>
