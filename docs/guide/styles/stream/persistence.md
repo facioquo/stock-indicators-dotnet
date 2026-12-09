@@ -10,7 +10,7 @@ A restarted process normally rebuilds a chain by adding the full bar history aga
 Persisting state pays off when the history is expensive to fetch again, or when the provider cache has pruned it. When the bars are still in memory, you can add them again instead.
 
 ::: warning Experimental
-`SupportsSnapshots`, `CaptureSnapshot()`, and `RestoreSnapshot()` are experimental, so their shape can still change within version 3. Using them is a build error, diagnostic `FQSI0001`, until you suppress it in the project that calls them:
+`SupportsSnapshots`, `ChainRevision`, `CaptureSnapshot()`, and `RestoreSnapshot()` are experimental, so their shape can still change within version 3. Using them is a build error, diagnostic `FQSI0001`, until you suppress it in the project that calls them:
 
 ```xml
 <PropertyGroup>
@@ -37,6 +37,26 @@ byte[] snapshot = barHub.CaptureSnapshot();
 ```
 
 The capture holds the bar hub's lock, so every hub is taken at the same bar. Before you capture, stop the producers and dispose the hub's `StreamFeed`, which applies the bars still in its queue. A bar written to a feed but not yet applied is not in the snapshot. Resume your source after the newest bar the snapshot holds, so no bar is lost or added twice.
+
+## Capture while streaming
+
+You can also capture while bars arrive, such as on a timer, so a crash loses little. Each capture still takes every hub at the same bar. `ChainRevision` tells you whether the chain changed since your last capture, so you skip a chain that has not:
+
+```csharp
+long saved = -1;
+
+// on each tick of your saver
+long revision = barHub.ChainRevision;
+if (revision != saved)
+{
+    File.WriteAllBytes("chain.snapshot", barHub.CaptureSnapshot());
+    saved = revision;
+}
+```
+
+Read the revision before you capture, as above. A bar that arrives between the two is then in the snapshot and still counts as a change on your next check, so it is never missed.
+
+The revision advances whenever anything a snapshot holds changes: a bar added, corrected, or removed, a rebuild, a prune, a restore, or a hub subscribing to or leaving the chain. Reading results, checking support, capturing, and a bar equal to the cached one leave it as it is. Every hub in the chain reads the same revision. It starts at zero in each process, so compare it only with values from the same process.
 
 ## Restore after restarting
 

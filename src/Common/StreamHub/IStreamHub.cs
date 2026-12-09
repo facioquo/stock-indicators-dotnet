@@ -1,3 +1,5 @@
+using System.Diagnostics.CodeAnalysis;
+
 namespace FacioQuo.Stock.Indicators;
 
 /// <summary>
@@ -30,6 +32,26 @@ public interface IStreamHub<in TIn, out TOut> : IStreamObserver<TIn>, IStreamObs
     /// </para>
     /// </remarks>
     bool IsFaulted { get; }
+
+    /// <summary>
+    /// Gets a value indicating whether a snapshot of this hub's chain can be captured and restored
+    /// from this hub.
+    /// </summary>
+    /// <remarks>
+    /// <c>true</c> only for a root hub whose every subscribed hub supports snapshots.
+    /// See <see cref="StreamHub{TIn, TOut}.SupportsSnapshots"/>.
+    /// </remarks>
+    [Experimental(SnapshotApi.DiagnosticId, UrlFormat = SnapshotApi.DiagnosticUrl)]
+    bool SupportsSnapshots => false;
+
+    /// <summary>
+    /// Gets the revision of this hub's chain, which advances whenever anything a snapshot of the chain holds changes.
+    /// </summary>
+    /// <remarks>
+    /// See <see cref="StreamHub{TIn, TOut}.ChainRevision"/>.
+    /// </remarks>
+    [Experimental(SnapshotApi.DiagnosticId, UrlFormat = SnapshotApi.DiagnosticUrl)]
+    long ChainRevision => 0;
 
     /// <summary>
     /// Resets the <see cref="IsFaulted"/> flag and overflow counter.
