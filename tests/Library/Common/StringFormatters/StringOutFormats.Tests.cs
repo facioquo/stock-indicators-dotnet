@@ -55,12 +55,27 @@ public class StringOutFormats : TestBase
     public void ToStringOut_Csv_UsesTableColumns()
     {
         AssertTableColumns(Bars);
-        AssertTableColumns(Bars.ToMarubozu());
         AssertTableColumns(Bars.ToSmaAnalysis(10));
         AssertTableColumns(Bars.ToUlcerIndex());
 
         Bars.ToSmaAnalysis(10).ToStringOut(OutType.Csv).Should().StartWith("Timestamp,Mad,Mse,Mape,Sma" + NL);
         Bars.ToUlcerIndex().ToStringOut(OutType.Csv).Should().StartWith("Timestamp,UlcerIndex" + NL);
+    }
+
+    [TestMethod]
+    public void ToStringOut_CsvCandleResults_LeavesOutCandleColumn()
+    {
+        IReadOnlyList<CandleResult> source = Bars.ToMarubozu();
+
+        string[] lines = source.ToStringOut(OutType.Csv).Split(NL);
+
+        lines[0].Should().Be("Timestamp,Price,Match");
+        lines[..^1].Should().AllSatisfy(static line => line.Split(',').Should().HaveCount(3));
+        source.Should().Contain(static r => r.Match != Match.None && r.Price != null);
+
+        // the table still shows it
+        source.ToStringOut(limitQty: 1).Split(NL)[0].Split(' ', StringSplitOptions.RemoveEmptyEntries)
+            .Should().Contain("Candle");
     }
 
     [TestMethod]
@@ -133,7 +148,7 @@ public class StringOutFormats : TestBase
 
         InCulture("de-DE", () => {
             ema.ToStringOut(OutType.Csv).Should().Be(emaCsv);
-            marubozu.ToStringOut(OutType.Csv).Should().Be(marubozuCsv); // nested candle text
+            marubozu.ToStringOut(OutType.Csv).Should().Be(marubozuCsv);
             ema.ToStringOut(OutType.Json).Should().Be(json);
             CultureInfo.CurrentCulture.Name.Should().Be("de-DE");
         });
@@ -150,17 +165,6 @@ public class StringOutFormats : TestBase
         InCulture("de-DE", static () => Lazy().ToStringOut(OutType.Csv).Should().Be(
             "Timestamp,Label,Score,Signal" + NL + "2024-01-02T00:00:00,de-DE,,None" + NL));
     }
-
-    [TestMethod]
-    public void ToStringOut_CsvFormattingThrows_RestoresCulture()
-        => InCulture("de-DE", () => {
-            ThrowingProbe[] source = [new()];
-
-            FluentActions.Invoking(() => source.ToStringOut(OutType.Csv))
-                .Should().ThrowExactly<InvalidOperationException>();
-
-            CultureInfo.CurrentCulture.Name.Should().Be("de-DE");
-        });
 
     [TestMethod]
     public void ToStringOut_CsvExplicitTimestamp_ReadThroughISeries()
@@ -282,18 +286,6 @@ public class StringOutFormats : TestBase
         public DateTime Timestamp { get; } = new(2024, 1, 2);
 
         public Half Small { get; } = small;
-    }
-
-    private sealed class ThrowingProbe : ISeries
-    {
-        public DateTime Timestamp { get; } = new(2024, 1, 2);
-
-        public ThrowingText Part { get; } = new();
-    }
-
-    private sealed class ThrowingText
-    {
-        public override string ToString() => throw new InvalidOperationException("Test text.");
     }
 
     private sealed record FormatProbe(

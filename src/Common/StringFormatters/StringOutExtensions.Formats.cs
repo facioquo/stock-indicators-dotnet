@@ -41,8 +41,8 @@ public static partial class StringOutExtensions
     /// <see cref="ToStringOut{T}(IEnumerable{T}, IDictionary{string, string})"/>.
     /// </para>
     /// <para>
-    /// <see cref="OutType.Csv"/> returns the console table's columns as comma-separated values: a header row,
-    /// then one line per element, each ending with <see cref="Environment.NewLine"/> as in the table. Values use
+    /// <see cref="OutType.Csv"/> returns the console table's columns as comma-separated values, without the
+    /// nested candle of candlestick results: a header row, then one line per element, each ending with <see cref="Environment.NewLine"/> as in the table. Values use
     /// the invariant culture at full precision, with ISO 8601 dates. Null and NaN values are empty fields, and a
     /// field with a comma, double quote, or line break is quoted with RFC 4180 quoting.
     /// </para>
@@ -114,32 +114,12 @@ public static partial class StringOutExtensions
     }
 
     private static string FormatCsvValue(object? value, string format)
-    {
-        switch (value)
-        {
-            case double d when double.IsNaN(d):
-            case float f when float.IsNaN(f):
-            case Half h when Half.IsNaN(h):
-                return string.Empty;
-
-            case null or string or IFormattable:
-                return FormatValue(value, format, invariantCulture);
-
-            default:
-                // an object without a format provider, such as a candle, writes its text with the current culture
-                CultureInfo culture = CultureInfo.CurrentCulture;
-                CultureInfo.CurrentCulture = invariantCulture;
-
-                try
-                {
-                    return FormatValue(value, format, invariantCulture);
-                }
-                finally
-                {
-                    CultureInfo.CurrentCulture = culture;
-                }
-        }
-    }
+        => value switch {
+            double d when double.IsNaN(d) => string.Empty,
+            float f when float.IsNaN(f) => string.Empty,
+            Half h when Half.IsNaN(h) => string.Empty,
+            _ => FormatValue(value, format, invariantCulture)
+        };
 
     private static string CsvField(string value)
         => value.AsSpan().ContainsAny(CsvQuotedChars)

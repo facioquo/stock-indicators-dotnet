@@ -493,7 +493,7 @@ public static partial class StringOutExtensions
     /// <param name="args">Optional format overrides, keyed by type or property name.</param>
     /// <param name="csv">
     /// Whether to format for CSV: exact default formats, a leading <see cref="ISeries.Timestamp"/> column when
-    /// the type has no public one, NaN as an empty string, and other objects' text in the invariant culture.
+    /// the type has no public one, no nested <see cref="CandleProperties"/> column, and NaN as an empty string.
     /// </param>
     /// <returns>The column properties and the formatted values of each row.</returns>
     private static (PropertyInfo[] Properties, string[][] Rows) FormatColumns<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] T>(
@@ -514,6 +514,12 @@ public static partial class StringOutExtensions
         if (csv && !properties.Any(static p => p.Name == nameof(ISeries.Timestamp)))
         {
             properties = [SeriesTimestamp, .. properties];
+        }
+
+        // CSV keeps rows flat, so it leaves out the nested candle of candlestick results
+        if (csv)
+        {
+            properties = [.. properties.Where(static p => p.PropertyType != typeof(CandleProperties))];
         }
 
         // Set formatting for each column
