@@ -23,7 +23,6 @@ public class SnapshotCoverage : TestBase
     private static readonly HashSet<string> Unsupported = [
         "DEMA", "TEMA", "TRIX", "T3", "KAMA", "Dynamic", "HtTrendline", "SMMA",
         "WMA", "HMA", "ALMA", "VWMA",
-        "StochRsi", "EPMA", "STC", "MaEnvelopes",
         "PairMath", "Beta", "Correlation", "PRS"];
 
     [TestMethod]
