@@ -100,6 +100,16 @@ public class StringOutputs : TestBase
     }
 
     [TestMethod]
+    public void ToStringOut_DerivedResultType_ListsTimestampFirst()
+    {
+        string header = Bars.ToSmaAnalysis(20).ToStringOut(limitQty: 1)
+            .Split(Environment.NewLine)[0];
+
+        header.Split(' ', StringSplitOptions.RemoveEmptyEntries)
+            .Should().Equal("i", "Timestamp", "Mad", "Mse", "Mape", "Sma");
+    }
+
+    [TestMethod]
     public void ToFixedWidthBarStandard()
     {
         /* based on what we know about the test data precision */
