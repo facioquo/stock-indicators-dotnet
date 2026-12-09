@@ -195,5 +195,5 @@ public class KvoHub
             r.ReadDouble(),
             r.ReadDouble(),
             r.ReadDouble(),
-            r.ReadInt32());
+            SnapshotCodec.ReadCount(r));
 }

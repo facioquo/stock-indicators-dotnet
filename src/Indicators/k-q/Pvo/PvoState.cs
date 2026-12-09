@@ -16,9 +16,9 @@ internal sealed class PvoState
     private readonly double _signalK;
 
     // windows each seed averages: volumes, and the PVO values before the current one
-    private readonly Queue<double> _fastValues;
-    private readonly Queue<double> _slowValues;
-    private readonly Queue<double> _priorPvos;
+    private readonly RollingWindow<double> _fastValues;
+    private readonly RollingWindow<double> _slowValues;
+    private readonly RollingWindow<double> _priorPvos;
 
     private double _fastEma;
     private double _slowEma;
@@ -48,8 +48,8 @@ internal sealed class PvoState
     /// <returns>PVO and signal, each NaN while incalculable.</returns>
     internal (double pvo, double signal) Increment(double value)
     {
-        _fastValues.Update(_fastPeriods, value);
-        _slowValues.Update(_slowPeriods, value);
+        _fastValues.Add(value);
+        _slowValues.Add(value);
 
         // an incomplete window averages to NaN, as the EMA of a NaN seed would
         _fastEma = double.IsNaN(_fastEma)
@@ -82,7 +82,7 @@ internal sealed class PvoState
 
         if (_signalPeriods > 1)
         {
-            _priorPvos.Update(_signalPeriods - 1, pvo);
+            _priorPvos.Add(pvo);
         }
 
         return (pvo, _signal);
@@ -101,6 +101,45 @@ internal sealed class PvoState
         _fastEma = other._fastEma;
         _slowEma = other._slowEma;
         _signal = other._signal;
+    }
+
+    /// <summary>
+    /// Writes this state for a snapshot record.
+    /// </summary>
+    /// <param name="writer">Record writer.</param>
+    internal void Write(BinaryWriter writer)
+    {
+        writer.Write(_fastEma);
+        writer.Write(_slowEma);
+        writer.Write(_signal);
+        SnapshotCodec.WriteWindow(writer, _fastValues);
+        SnapshotCodec.WriteWindow(writer, _slowValues);
+        SnapshotCodec.WriteWindow(writer, _priorPvos);
+    }
+
+    /// <summary>
+    /// Reads a state written by <see cref="Write"/>, changing nothing.
+    /// </summary>
+    /// <param name="reader">Record reader.</param>
+    /// <returns>Sets this state to the one read.</returns>
+    /// <exception cref="InvalidDataException">A window holds more values than this state keeps.</exception>
+    internal Action Read(BinaryReader reader)
+    {
+        double fastEma = reader.ReadDouble();
+        double slowEma = reader.ReadDouble();
+        double signal = reader.ReadDouble();
+        double[] fastValues = SnapshotCodec.ReadWindow(reader, _fastPeriods);
+        double[] slowValues = SnapshotCodec.ReadWindow(reader, _slowPeriods);
+        double[] priorPvos = SnapshotCodec.ReadWindow(reader, Math.Max(1, _signalPeriods - 1));
+
+        return () => {
+            _fastEma = fastEma;
+            _slowEma = slowEma;
+            _signal = signal;
+            SnapshotCodec.LoadWindow(_fastValues, fastValues);
+            SnapshotCodec.LoadWindow(_slowValues, slowValues);
+            SnapshotCodec.LoadWindow(_priorPvos, priorPvos);
+        };
     }
 
     /// <summary>

@@ -48,6 +48,10 @@ public class AdlHub : ChainHub<IBar, AdlResult>
 
     /// <inheritdoc/>
     public override string ToString() => Cache.Count == 0 ? "ADL" : $"ADL({Cache[0].Timestamp:d})";
+
+    /// <inheritdoc/>
+    private protected override string SnapshotIdentity
+        => "ADL";
 }
 
 /// <summary>

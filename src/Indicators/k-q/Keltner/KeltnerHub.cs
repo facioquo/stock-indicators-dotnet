@@ -92,6 +92,19 @@ public class KeltnerHub
 
         return atr;
     }
+
+    // a correction at the cache head reads the ATR of the newest pruned result, which its JSON leaves out
+    /// <inheritdoc/>
+    private protected override void WritePrunedResultState(BinaryWriter writer, KeltnerResult result)
+        => writer.Write(result.Atr ?? double.NaN);
+
+    /// <inheritdoc/>
+    private protected override KeltnerResult ReadPrunedResultState(BinaryReader reader, KeltnerResult result)
+        => result with { Atr = reader.ReadDouble().NaN2Null() };
+
+    /// <inheritdoc/>
+    private protected override string SnapshotIdentity
+        => string.Create(CultureInfo.InvariantCulture, $"KELTNER({EmaPeriods},{Multiplier},{AtrPeriods})");
 }
 
 public static partial class Keltner

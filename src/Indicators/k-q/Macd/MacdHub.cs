@@ -96,6 +96,10 @@ public class MacdHub
 
         return (r, i);
     }
+
+    /// <inheritdoc/>
+    private protected override string SnapshotIdentity
+        => string.Create(CultureInfo.InvariantCulture, $"MACD({FastPeriods},{SlowPeriods},{SignalPeriods})");
 }
 
 public static partial class Macd

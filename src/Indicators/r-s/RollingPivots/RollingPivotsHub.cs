@@ -87,4 +87,8 @@ public class RollingPivotsHub
             _state.Advance(ProviderAt(p));
         }
     }
+
+    /// <inheritdoc/>
+    private protected override string SnapshotIdentity
+        => string.Create(CultureInfo.InvariantCulture, $"ROLLING-PIVOTS({WindowPeriods},{OffsetPeriods},{PointType})");
 }

@@ -144,8 +144,26 @@ public class StateSnapshot : TestBase
             root.SupportsSnapshots.Should().BeFalse();
 
             Action capture = () => root.CaptureSnapshot();
-            capture.Should().ThrowExactly<NotSupportedException>().WithMessage("*two-series hub*");
+            capture.Should().ThrowExactly<NotSupportedException>().WithMessage("*two-series hub that also reads another chain*");
         }
+    }
+
+    [TestMethod]
+    public void Restore_TwoSeriesHubWithAnotherOtherInput_Throws()
+    {
+        // the other input is part of a two-series hub's identity
+        BarHub source = new();
+        source.ToCorrelationHub(source.ToEmaHub(5), 20);
+        source.Add(Bars.Take(60).ToList());
+
+        BarHub other = new();
+        other.ToCorrelationHub(other.ToEmaHub(6), 20);
+
+        Action restore = () => other.RestoreSnapshot(source.CaptureSnapshot());
+
+        restore.Should().ThrowExactly<InvalidDataException>()
+            .WithMessage("*no record for*PAIR(BARS/EMA(6))*no hub for*PAIR(BARS/EMA(5))*");
+        other.Cache.Should().BeEmpty();
     }
 
     [TestMethod]
@@ -541,6 +559,145 @@ public class StateSnapshot : TestBase
     }
 
     [TestMethod]
+    public void Restore_OversizedItems_FailsBeforeBuildingAnyItem()
+    {
+        BarHub source = new();
+        source.Add(Bars.Take(51).ToList());
+        ChainSnapshot open = source.CaptureSnapshot().Open();
+
+        // an element after the limit that is not an item: reading it, or building items, would fail otherwise
+        byte[] items = [.. open.Items[..^1], .. ",1]"u8];
+
+        BarHub small = new(maxCacheSize: 50);
+        Action restore = () => small.RestoreSnapshot((open with { Items = items }).Write());
+
+        restore.Should().ThrowExactly<InvalidDataException>().WithMessage("Snapshot holds more items than the cache limit of 50.");
+        small.Cache.Should().BeEmpty();
+    }
+
+    [TestMethod]
+    public void Restore_PrunedBoundaryInsideItsItems_Throws()
+    {
+        (BarHub barHub, RsiHub rsi) = Chain(Bars.Take(60));
+        RsiResult[] before = [.. rsi.Cache];
+        ChainSnapshot open = Chain(Bars.Take(60)).Bars.CaptureSnapshot().Open();
+
+        foreach (DateTime inside in new[] { Bars[0].Timestamp, Bars[30].Timestamp })
+        {
+            Action restore = () => barHub.RestoreSnapshot((open with { PrunedThrough = inside }).Write());
+
+            restore.Should().ThrowExactly<InvalidDataException>().WithMessage("*pruned boundary does not precede its items*");
+            rsi.Cache.Should().Equal(before);
+        }
+    }
+
+    [TestMethod]
+    public void Restore_HubThatPrunedItsOwnCachePastTheRootHead_Restores()
+    {
+        // Renko keeps its bricks when the bars prune, so a busy Renko prunes its own cache
+        // at bricks newer than the oldest cached bar
+        Random random = new(7);
+        decimal price = 100m;
+        List<Bar> bars = [.. Enumerable.Range(0, 300).Select(i => {
+            price += (decimal)(random.NextDouble() - 0.5) * 4m;
+            return new Bar(new DateTime(2020, 1, 1, 0, 0, 0, DateTimeKind.Utc).AddDays(i), price, price + 1m, price - 1m, price, 1000m);
+        })];
+
+        BarHub source = new(maxCacheSize: 100);
+        RenkoHub sourceRenko = source.ToRenkoHub(0.5m);
+        source.Add(bars.Take(250).ToList());
+        NodeRecord record = source.CaptureSnapshot().Open().RecordFor(sourceRenko.SnapshotLineage);
+        record.HasPrunedThrough.Should().BeTrue();
+        SnapshotCodec.FromStored(record.PrunedThrough).Should()
+            .BeAfter(source.Cache[0].Timestamp, "the setup must prune bricks past the root head");
+
+        BarHub target = new(maxCacheSize: 100);
+        RenkoHub renko = target.ToRenkoHub(0.5m);
+        target.RestoreSnapshot(source.CaptureSnapshot());
+
+        renko.Cache.Should().Equal(sourceRenko.Cache);
+
+        source.Add(bars.Skip(250).ToList());
+        target.Add(bars.Skip(250).ToList());
+        renko.Cache.Should().Equal(sourceRenko.Cache);
+    }
+
+    [TestMethod]
+    public void SnapshotJson_EnumValueItsTypeDoesNotDefine_Throws()
+    {
+        PivotsResult[] results = [
+            new(Bars[0].Timestamp, 1m, null, 1m, null, PivotTrend.Hh, null),
+            new(Bars[1].Timestamp, null, 2m, null, 2m, null, PivotTrend.Ll)
+        ];
+        string json = Encoding.UTF8.GetString(SnapshotJson<PivotsResult>.Write(results));
+
+        SnapshotJson<PivotsResult>.Read(Utf8(json)).Should().Equal(results);
+
+        Action read = () => SnapshotJson<PivotsResult>.Read(Utf8(json.Replace("\"HighTrend\":0", "\"HighTrend\":99", StringComparison.Ordinal)));
+
+        read.Should().ThrowExactly<InvalidDataException>().WithMessage("*HighTrend holds 99, which its enum type does not define*");
+    }
+
+    [TestMethod]
+    public void Restore_Rejected_KeepsAFault()
+    {
+        BarHub target = new();
+        RsiHub rsi = target.ToRsiHub(Lookback);
+        target.Add(Bars.Take(30).ToList());
+        RsiResult[] before = [.. rsi.Cache];
+
+        Bar bar = Bars[29];
+        for (int i = 0; i < 150 && !target.IsFaulted; i++)
+        {
+            try
+            {
+                target.Add(bar);
+            }
+            catch (OverflowException)
+            {
+                break;
+            }
+        }
+
+        target.IsFaulted.Should().BeTrue("the setup must fault the hub");
+
+        (BarHub source, _) = Chain(Bars.Take(60), lookback: 10);
+        Action restore = () => target.RestoreSnapshot(source.CaptureSnapshot());
+
+        restore.Should().ThrowExactly<InvalidDataException>();
+        target.IsFaulted.Should().BeTrue();
+        rsi.Cache.Should().Equal(before);
+    }
+
+    [TestMethod]
+    public void Restore_ThenBarsOfAnotherSeries_TakesThemAsTheSameStream()
+    {
+        // a snapshot names its hubs, not the instrument, interval, or source of its bars,
+        // so the library cannot tell another series from the one it was captured on
+        IReadOnlyList<Bar> bars = Bars.Take(Split).ToList();
+        DateTime next = bars[^1].Timestamp;
+        List<Bar> other = [.. Bars.Skip(300).Take(40).Select((b, i) => new Bar(
+            next.AddHours(i + 1), b.Open * 3m, b.High * 3m, b.Low * 3m, b.Close * 3m, b.Volume / 10))];
+
+        (BarHub barHub, RsiHub rsi, _) = StartFromSnapshot(bars);
+
+        List<BarRejectionReason> reasons = [];
+        barHub.BarRejected += (_, e) => reasons.Add(e.Reason);
+
+        barHub.Add(other);
+
+        // a bar at a restored timestamp is a correction, whichever series it came from
+        Bar replaced = new(bars[^5].Timestamp, 1m, 1m, 1m, 1m, 1m);
+        barHub.Add(replaced);
+
+        reasons.Should().BeEmpty();
+
+        List<Bar> stream = [.. bars, .. other];
+        stream[Split - 5] = replaced;
+        rsi.Results.IsExactly(stream.ToRsi(Lookback));
+    }
+
+    [TestMethod]
     public void Restore_ClearsAStaleFault()
     {
         BarHub source = new();
@@ -611,15 +768,21 @@ public class StateSnapshot : TestBase
 
         byte[] reversed = Utf8(ReverseJsonArray(record.PrunedResults));
 
+        // the flag after the version and the pruned count
+        byte[] flagTwo = record.Write();
+        flagTwo[1 + sizeof(long)] = 2;
+
         (string Case, byte[] Bad, string Message)[] cases = [
             ("other version", (record with { Version = 2 }).Write(), "*version 2*"),
             ("truncated", record.Write()[..^1], "*shorter*"),
             ("longer", [.. record.Write(), 0], "*longer*"),
             ("empty", [], "*empty*"),
             ("negative pruned count", (record with { PrunedCount = -1 }).Write(), "*negative*"),
-            ("more inputs than kept", (record with { PrunedInputs = widerRecord.PrunedInputs }).Write(), "*keeps at most*"),
-            ("more results than kept", (record with { PrunedResults = widerRecord.PrunedResults }).Write(), "*keeps at most*"),
-            ("more inputs than pruned", (record with { PrunedCount = 1 }).Write(), "*keeps at most*"),
+            ("more inputs than kept", (record with { PrunedInputs = widerRecord.PrunedInputs }).Write(), "*more items than the 14 pruned provider items RSI(14) keeps*"),
+            ("more results than kept", (record with { PrunedResults = widerRecord.PrunedResults }).Write(), "*more items than the 14 pruned results RSI(14) keeps*"),
+            ("more inputs than pruned", (record with { PrunedCount = 1 }).Write(), "*more items than the 1 pruned provider items*"),
+            ("fewer inputs than kept", (record with { PrunedInputs = [] }).Write(), "*keeps 0 pruned provider items; after 50 pruned, the hub keeps 14*"),
+            ("flag that is not 0 or 1", flagTwo, "*flag byte 2*"),
             ("results out of order", (record with { PrunedResults = reversed }).Write(), "*ascending*"),
             ("inputs inside the restored bars", (record with { PrunedInputs = laterRecord.PrunedInputs }).Write(), "*precede*"),
             ("results inside the restored bars", (record with { PrunedResults = laterRecord.PrunedResults }).Write(), "*precede*"),

@@ -12,6 +12,16 @@ internal interface ISnapshotLineage
     /// or <c>null</c> when this hub or one before it has no snapshot identity.
     /// </summary>
     string? SnapshotLineage { get; }
+
+    /// <summary>
+    /// Gets the root hub this one is chained after, or <c>null</c> when a provider before it is not a hub.
+    /// </summary>
+    object? SnapshotRoot { get; }
+
+    /// <summary>
+    /// Gets the counter of changes to the chain this hub belongs to, which hubs chained after it share.
+    /// </summary>
+    RevisionCounter Revision { get; }
 }
 
 /// <summary>
@@ -47,10 +57,19 @@ internal interface IChainSnapshotNode : ISnapshotLineage
 }
 
 /// <summary>
-/// Marks the pairing behind a two-series hub, on either of its inputs. A chain that feeds one
-/// cannot be captured yet: a snapshot of one chain cannot restore a hub that also reads another.
+/// Marks the pairing behind a two-series hub, on either of its inputs. A chain captures one only
+/// when both inputs descend from its root: a snapshot of one chain cannot restore a hub that also
+/// reads another.
 /// </summary>
-internal interface ITwoSeriesLink;
+internal interface ITwoSeriesLink
+{
+    /// <summary>
+    /// Gets a value indicating whether both inputs descend from a root hub.
+    /// </summary>
+    /// <param name="root">The root hub.</param>
+    /// <returns><c>true</c> when both inputs descend from <paramref name="root"/>.</returns>
+    bool IsWithin(object root);
+}
 
 /// <summary>
 /// Names shared by the snapshot members.
@@ -90,7 +109,7 @@ public abstract partial class StreamHub<TIn, TOut> : IChainSnapshotNode
     /// Gets the version of this hub's snapshot record, which leads it.
     /// </summary>
     /// <remarks>
-    /// Bump it with any change to what <see cref="WriteBoundaryState"/> writes.
+    /// Bump it with any change to what <see cref="WriteBoundaryState"/> or <see cref="WritePrunedResultState"/> writes.
     /// </remarks>
     private protected virtual byte BoundaryStateVersion => 1;
 
@@ -115,6 +134,27 @@ public abstract partial class StreamHub<TIn, TOut> : IChainSnapshotNode
         => static () => { };
 
     /// <summary>
+    /// Writes the members of a kept pruned result that its JSON leaves out, for a hub whose
+    /// <see cref="ToIndicator"/> reads them back through <see cref="ResultAt"/>.
+    /// The caller holds <see cref="CacheLock"/>.
+    /// </summary>
+    /// <param name="writer">Record writer.</param>
+    /// <param name="result">Kept pruned result.</param>
+    private protected virtual void WritePrunedResultState(BinaryWriter writer, TOut result)
+    {
+        // results carry nothing beyond their JSON by default
+    }
+
+    /// <summary>
+    /// Reads members written by <see cref="WritePrunedResultState"/>, changing nothing.
+    /// </summary>
+    /// <param name="reader">Record reader.</param>
+    /// <param name="result">Kept pruned result, as its JSON restores it.</param>
+    /// <returns>The result with those members.</returns>
+    /// <exception cref="InvalidDataException">A value is out of range.</exception>
+    private protected virtual TOut ReadPrunedResultState(BinaryReader reader, TOut result) => result;
+
+    /// <summary>
     /// Writes items for a snapshot.
     /// </summary>
     /// <param name="results">Copied items.</param>
@@ -126,13 +166,58 @@ public abstract partial class StreamHub<TIn, TOut> : IChainSnapshotNode
     /// Reads items written by <see cref="WriteSnapshotResults"/>.
     /// </summary>
     /// <param name="json">UTF-8 JSON.</param>
+    /// <param name="maxCount">Most items the JSON may hold; more fail before any item is built.</param>
+    /// <param name="limit">Names the limit for the error, such as "the cache limit of 150".</param>
     /// <returns>The items.</returns>
-    /// <exception cref="InvalidDataException">The JSON is not complete items with no other members.</exception>
-    private protected virtual TOut[] ReadSnapshotResults(ReadOnlySpan<byte> json)
-        => SnapshotJson<TOut>.Read(json);
+    /// <exception cref="InvalidDataException">
+    /// The JSON is not complete items with no other members, holds more than <paramref name="maxCount"/>,
+    /// or holds an enum value its type does not define.
+    /// </exception>
+    private protected virtual TOut[] ReadSnapshotResults(ReadOnlySpan<byte> json, int maxCount, string limit)
+        => SnapshotJson<TOut>.Read(json, maxCount, limit);
 
     /// <inheritdoc/>
     string? ISnapshotLineage.SnapshotLineage => SnapshotLineage;
+
+    /// <inheritdoc/>
+    object? ISnapshotLineage.SnapshotRoot => SnapshotRoot;
+
+    /// <inheritdoc/>
+    RevisionCounter ISnapshotLineage.Revision => Revision;
+
+    /// <summary>
+    /// Gets the counter of changes to this hub's chain: the root's, shared by every hub chained after it.
+    /// </summary>
+    private protected RevisionCounter Revision { get; }
+
+    /// <summary>
+    /// Gets the chain's revision, which advances whenever anything a snapshot of the chain holds changes.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// Every hub in a chain reads the same revision, its root's. It advances on every change to a hub's
+    /// cache in the chain, whether from an added, corrected, inserted, or removed item, a rebuild, a prune,
+    /// or a restore, and whenever a hub subscribes to or unsubscribes from a hub in the chain.
+    /// Nothing else advances it: reading results, checking <see cref="SupportsSnapshots"/>,
+    /// <see cref="CaptureSnapshot"/>, a rejected <see cref="RestoreSnapshot"/>, or adding an item equal
+    /// to the one already cached.
+    /// </para>
+    /// <para>
+    /// A process that saves snapshots in the background keeps the revision of its last capture and
+    /// captures again only when the revision differs, skipping a chain that has not changed. Read the
+    /// revision before capturing: a change between the two then shows up as a new revision on the next
+    /// check, rather than being missed. Compare for equality only: the value starts at zero in every process, so it says nothing
+    /// about a snapshot from another process.
+    /// </para>
+    /// </remarks>
+    [Experimental(SnapshotApi.DiagnosticId, UrlFormat = SnapshotApi.DiagnosticUrl)]
+    public long ChainRevision => Revision.Value;
+
+    /// <summary>
+    /// Gets the root hub this one is chained after, or <c>null</c> when a provider before it is not a hub.
+    /// </summary>
+    internal object? SnapshotRoot
+        => IsRootHub ? this : (Provider as ISnapshotLineage)?.SnapshotRoot;
 
     /// <summary>
     /// Gets the identities from the root hub to this one, which a snapshot record is bound to,
@@ -165,7 +250,7 @@ public abstract partial class StreamHub<TIn, TOut> : IChainSnapshotNode
     /// <remarks>
     /// A snapshot holds a whole chain and is taken from its root hub, so this is <c>true</c> only for
     /// a root hub whose every subscribed hub, however deep, supports snapshots, and whose chain feeds
-    /// no two-series hub. Check it before you rely on a chain being
+    /// no two-series hub that also reads another chain. Check it before you rely on a chain being
     /// saved: <see cref="CaptureSnapshot"/> refuses, naming each hub that stands in the way, rather
     /// than write a snapshot that could not be restored.
     /// </remarks>
@@ -199,7 +284,7 @@ public abstract partial class StreamHub<TIn, TOut> : IChainSnapshotNode
     /// <returns>The snapshot, which does not change as the chain keeps running.</returns>
     /// <exception cref="NotSupportedException">
     /// This hub is not a root hub, a hub in the chain does not support snapshots, or the chain feeds
-    /// a two-series hub; the message names every such hub.
+    /// a two-series hub that also reads another chain; the message names every such hub.
     /// See <see cref="SupportsSnapshots"/>.
     /// </exception>
     [Experimental(SnapshotApi.DiagnosticId, UrlFormat = SnapshotApi.DiagnosticUrl)]
@@ -241,20 +326,28 @@ public abstract partial class StreamHub<TIn, TOut> : IChainSnapshotNode
     /// it holds the results of a chain that never stopped. The chain must match the snapshot hub for
     /// hub: a hub with no record, or a record with no hub, rejects the snapshot, and the message names
     /// each one. To add a hub, restore first and subscribe it afterward; it starts at the restored
-    /// cache head, as a hub that subscribes to an already pruned provider does. Restore into new hubs: a hub keeps the later of its own and the snapshot's pruned
-    /// boundary, so a used hub that pruned further refuses items the snapshot's hub accepted.
-    /// A rejected snapshot leaves the chain as it was.
+    /// cache head, as a hub that subscribes to an already pruned provider does. Restore into new hubs:
+    /// a hub keeps the later of its own and the snapshot's pruned boundary, so a used hub that pruned
+    /// further refuses items the snapshot's hub accepted. A rejected snapshot leaves every hub's cache,
+    /// prune boundary, and fault status as they were.
+    /// <para>
+    /// A snapshot identifies the chain, not the data that fed it: it cannot tell the instrument,
+    /// interval, or source its bars came from. Keep each snapshot with that identity of your own,
+    /// and restore it only into the chain for the same stream.
+    /// </para>
     /// </remarks>
     /// <param name="snapshot">Bytes from <see cref="CaptureSnapshot"/>.</param>
     /// <exception cref="InvalidDataException">
     /// The bytes are not a snapshot this library version reads; the snapshot is from another kind
-    /// of root or with items of another shape; the chain's hubs do not match the snapshot's records; it holds more items than the cache holds, or items
-    /// out of order; or a hub's record has a version or length the hub cannot read, keeps more
-    /// pruned history than the hub keeps, or history that does not precede the restored items.
+    /// of root or with items of another shape; the chain's hubs do not match the snapshot's records;
+    /// it holds more items than the cache holds, items out of order, or a pruned boundary that does
+    /// not precede them; or a hub's record has a version or length the hub cannot read, keeps other
+    /// pruned history than the hub keeps, history that does not precede the restored items, or a
+    /// value the hub could never hold, such as a negative counter or an undefined enum value.
     /// </exception>
     /// <exception cref="NotSupportedException">
     /// This hub is not a root hub, a hub in the chain does not support snapshots, or the chain feeds
-    /// a two-series hub; see <see cref="SupportsSnapshots"/>.
+    /// a two-series hub that also reads another chain; see <see cref="SupportsSnapshots"/>.
     /// </exception>
     [Experimental(SnapshotApi.DiagnosticId, UrlFormat = SnapshotApi.DiagnosticUrl)]
     public void RestoreSnapshot(ReadOnlySpan<byte> snapshot)
@@ -274,17 +367,16 @@ public abstract partial class StreamHub<TIn, TOut> : IChainSnapshotNode
                 $"Snapshot items have the shape {envelope.ResultShape}, not {SnapshotResultShape}.");
         }
 
-        TOut[] items = ReadSnapshotResults(envelope.Items);
-
-        if (items.Length > MaxCacheSize)
-        {
-            throw new InvalidDataException(
-                $"Snapshot holds {items.Length} items, more than the cache limit of {MaxCacheSize}.");
-        }
+        TOut[] items = ReadSnapshotResults(envelope.Items, MaxCacheSize, $"the cache limit of {MaxCacheSize}");
 
         ThrowIfNotAscending(items, "items");
 
         DateTime? head = items.Length > 0 ? items[0].Timestamp : null;
+
+        if (envelope.PrunedThrough >= head)
+        {
+            throw new InvalidDataException("Snapshot pruned boundary does not precede its items.");
+        }
 
         lock (CacheLock)
         {
@@ -374,6 +466,11 @@ public abstract partial class StreamHub<TIn, TOut> : IChainSnapshotNode
             using (BinaryWriter writer = new(stream))
             {
                 WriteBoundaryState(writer);
+
+                foreach (TOut result in results)
+                {
+                    WritePrunedResultState(writer, result);
+                }
             }
 
             state = stream.ToArray();
@@ -395,30 +492,31 @@ public abstract partial class StreamHub<TIn, TOut> : IChainSnapshotNode
     {
         long prunedCount = 0;
         DateTime? prunedThrough = null;
-        byte[] inputJson = [];
-        byte[] resultJson = [];
+        TIn[] inputs = [];
+        TOut[] results = [];
         byte[] leadingJson = [];
         Action applyState = static () => { };
 
         SnapshotCodec.Read(record, BoundaryStateVersion, r => {
             prunedCount = r.ReadInt64();
-            bool hasPrunedThrough = r.ReadBoolean();
+            bool hasPrunedThrough = SnapshotCodec.ReadFlag(r);
             long stored = r.ReadInt64();
             prunedThrough = hasPrunedThrough ? SnapshotCodec.FromStored(stored) : null;
-            inputJson = ReadBlock(r);
-            resultJson = ReadBlock(r);
+            byte[] inputJson = ReadBlock(r);
+            byte[] resultJson = ReadBlock(r);
             leadingJson = ReadBlock(r);
+            (inputs, results) = ReadPruneBoundary(prunedCount, inputJson, resultJson);
             applyState = ReadBoundaryState(r);
+
+            for (int i = 0; i < results.Length; i++)
+            {
+                results[i] = ReadPrunedResultState(r, results[i]);
+            }
         });
 
-        (TIn[] inputs, TOut[] results) = ReadPruneBoundary(prunedCount, inputJson, resultJson);
-        TOut[] leading = leadingJson.Length == 0 ? [] : ReadSnapshotResults(leadingJson);
-
-        if (leading.Length > MaxCacheSize)
-        {
-            throw new InvalidDataException(
-                $"{Name} record keeps {leading.Length} results, more than the cache limit of {MaxCacheSize}.");
-        }
+        TOut[] leading = leadingJson.Length == 0
+            ? []
+            : ReadSnapshotResults(leadingJson, MaxCacheSize, $"the cache limit of {MaxCacheSize} of {Name}");
 
         ThrowIfNotAscending(leading, "leading results");
         ThrowIfBoundaryNotBefore(inputs, results, leading, head);
@@ -501,8 +599,8 @@ public abstract partial class StreamHub<TIn, TOut> : IChainSnapshotNode
 
                 switch (subscriber)
                 {
-                    case ITwoSeriesLink:
-                        AddOnce(unsupported, "a two-series hub (no snapshot support yet)");
+                    case ITwoSeriesLink link when !link.IsWithin(this):
+                        AddOnce(unsupported, "a two-series hub that also reads another chain");
                         break;
 
                     case IChainSnapshotNode node:

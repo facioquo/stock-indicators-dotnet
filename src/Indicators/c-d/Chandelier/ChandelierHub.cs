@@ -116,6 +116,22 @@ public class ChandelierHub
 
     private double NextAtr(int i, double prevAtr)
         => Atr.Increment(LookbackPeriods, ProviderHistory, ProviderHistoryIndex(i), prevAtr);
+
+    // the ATR at the prune boundary, which the rebuild after a restore replays from
+    /// <inheritdoc/>
+    private protected override void WriteBoundaryState(BinaryWriter writer)
+        => writer.Write(_boundaryAtr);
+
+    /// <inheritdoc/>
+    private protected override Action ReadBoundaryState(BinaryReader reader)
+    {
+        double boundaryAtr = reader.ReadDouble();
+        return () => _boundaryAtr = boundaryAtr;
+    }
+
+    /// <inheritdoc/>
+    private protected override string SnapshotIdentity
+        => string.Create(CultureInfo.InvariantCulture, $"CHANDELIER({LookbackPeriods},{Multiplier},{Type})");
 }
 
 public static partial class Chandelier

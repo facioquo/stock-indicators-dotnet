@@ -53,6 +53,10 @@ public class FcbHub
         _upperLine = HasResultAt(restoreIndex) ? ResultAt(restoreIndex).UpperBand : null;
         _lowerLine = HasResultAt(restoreIndex) ? ResultAt(restoreIndex).LowerBand : null;
     }
+
+    /// <inheritdoc/>
+    private protected override string SnapshotIdentity
+        => string.Create(CultureInfo.InvariantCulture, $"FCB({WindowSpan})");
 }
 
 public static partial class Fcb

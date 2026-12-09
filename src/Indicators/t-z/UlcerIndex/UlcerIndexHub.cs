@@ -37,6 +37,10 @@ public class UlcerIndexHub
 
         return (r, i);
     }
+
+    /// <inheritdoc/>
+    private protected override string SnapshotIdentity
+        => string.Create(CultureInfo.InvariantCulture, $"ULCER({LookbackPeriods})");
 }
 
 public static partial class UlcerIndex

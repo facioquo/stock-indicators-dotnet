@@ -32,7 +32,7 @@ public static partial class Cci
 
         int length = bars.Count;
         List<CciResult> results = [with(length)];
-        Queue<double> window = new(lookbackPeriods);
+        RollingWindow<double> window = new(lookbackPeriods);
 
         for (int i = 0; i < length; i++)
         {

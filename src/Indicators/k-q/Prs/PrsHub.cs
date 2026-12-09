@@ -77,6 +77,10 @@ public class PrsHub
             Prs: Prs.Ratio(item.Value, item.Other),
             PrsPercent: prsPercent), i);
     }
+
+    /// <inheritdoc/>
+    private protected override string SnapshotIdentity
+        => string.Create(CultureInfo.InvariantCulture, $"PRS({LookbackPeriods})");
 }
 
 public static partial class Prs

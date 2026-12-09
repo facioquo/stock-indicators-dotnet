@@ -10,7 +10,7 @@ A restarted process normally rebuilds a chain by adding the full bar history aga
 Persisting state pays off when the history is expensive to fetch again, or when the provider cache has pruned it. When the bars are still in memory, you can add them again instead.
 
 ::: warning Experimental
-`SupportsSnapshots`, `CaptureSnapshot()`, and `RestoreSnapshot()` are experimental, so their shape can still change within version 3. Using them is a build error, diagnostic `FQSI0001`, until you suppress it in the project that calls them:
+`SupportsSnapshots`, `ChainRevision`, `CaptureSnapshot()`, and `RestoreSnapshot()` are experimental, so their shape can still change within version 3. Using them is a build error, diagnostic `FQSI0001`, until you suppress it in the project that calls them:
 
 ```xml
 <PropertyGroup>
@@ -22,11 +22,11 @@ Persisting state pays off when the history is expensive to fetch again, or when 
 
 ## Check support
 
-A snapshot covers a whole chain, so you capture and restore it from the chain's root `BarHub`. Check `SupportsSnapshots` on that hub when you build the chain, not when you stop. It returns `false` when any hub in the chain cannot be restored:
+A snapshot covers a whole chain, so you capture and restore it from the chain's root: a `BarHub`, or a `TradeTickHub` for a chain that aggregates trade ticks. Check `SupportsSnapshots` on that hub when you build the chain, not when you stop. It returns `false` when any hub in the chain cannot be restored:
 
 - a hub whose indicator does not support snapshots yet, or a hub chained after one;
 - a two-series hub, such as correlation, that reads this chain and another;
-- a subclass of `BarHub`.
+- a subclass of `BarHub` or `TradeTickHub`.
 
 On such a chain, `CaptureSnapshot()` throws `NotSupportedException` naming each hub that stands in the way, so a snapshot that could not be restored is never written. An indicator page notes in its stream section when its hub supports persisting state. Observers of your own that are not hubs hold no chain state and are left out.
 
@@ -37,6 +37,26 @@ byte[] snapshot = barHub.CaptureSnapshot();
 ```
 
 The capture holds the bar hub's lock, so every hub is taken at the same bar. Before you capture, stop the producers and dispose the hub's `StreamFeed`, which applies the bars still in its queue. A bar written to a feed but not yet applied is not in the snapshot. Resume your source after the newest bar the snapshot holds, so no bar is lost or added twice.
+
+## Capture while streaming
+
+You can also capture while bars arrive, such as on a timer, so a crash loses little. Each capture still takes every hub at the same bar. `ChainRevision` tells you whether the chain changed since your last capture, so you skip a chain that has not:
+
+```csharp
+long saved = -1;
+
+// on each tick of your saver
+long revision = barHub.ChainRevision;
+if (revision != saved)
+{
+    File.WriteAllBytes("chain.snapshot", barHub.CaptureSnapshot());
+    saved = revision;
+}
+```
+
+Read the revision before you capture, as above. A bar that arrives between the two is then in the snapshot and still counts as a change on your next check, so it is never missed.
+
+The revision advances whenever anything a snapshot holds changes: a bar added, corrected, or removed, a rebuild, a prune, a restore, or a hub subscribing to or leaving the chain. Reading results, checking support, capturing, and a bar equal to the cached one leave it as it is. Every hub in the chain reads the same revision. It starts at zero in each process, so compare it only with values from the same process.
 
 ## Restore after restarting
 
@@ -62,7 +82,21 @@ The restore loads the bars, gives each hub its record, then rebuilds every hub f
 - **Fresh hubs.** Restore into newly created hubs. A bar hub that already pruned further than the snapshot keeps its own later boundary and refuses bars the snapshot's hub accepted.
 - **Same or larger cache.** A bar hub whose `maxCacheSize` is smaller than the snapshot's bar count throws `InvalidDataException`, so keep the cache size at least as large between deployments.
 - **Custom bar types come back as `Bar`.** A snapshot stores each bar as the built-in `Bar`, with the same timestamp, prices, and volume.
-- **A rejected snapshot changes nothing.** The chain is checked in full before any hub changes, so every hub keeps the cache and state it had.
+- **A rejected snapshot changes nothing.** The chain is checked in full before any hub changes, so every hub keeps the cache, state, and fault status it had.
+
+## Data stream identity
+
+A snapshot identifies the chain, not the data that fed it. It records the root's kind, each hub's indicator and parameters, the hubs it is chained after, and the shape of the cached bars. It does not record the instrument, the bar interval, or the data source.
+
+Keep that identity yourself. Store each snapshot under a key for its stream, such as the symbol, the interval, and the data source, and restore it only into the chain for the same stream. After a restore, the bar hub takes whatever bars you add next as the same stream.
+
+| After a restore, you add | The library |
+| --- | --- |
+| A bar older than the snapshot's pruned boundary | Rejects it, with `BarRejectionReason.PrunedHistory` |
+| A bar at a timestamp the snapshot holds | Takes it as a correction of that bar |
+| Bars from another instrument, interval, or source | Takes them as the next bars of the same stream |
+
+A restore itself rejects a snapshot from another kind of root, with bars of another shape, or for a chain with other hubs or parameters.
 
 ## Persist a snapshot
 
@@ -84,6 +118,7 @@ A snapshot is a versioned format, and it changes only with a new version.
 
 - A restore throws `InvalidDataException` for any version it does not support, and for a chain that does not match the snapshot.
 - A snapshot carries a checksum. A restore throws `InvalidDataException` when its bytes changed after it was captured, such as by corruption in storage. The checksum is not a signature, so restore only snapshots from storage you trust.
+- A restore also checks each hub's record against what the hub could hold, such as its counters, flags, and how much history it keeps before its cache, and rejects a snapshot with a value no chain could have written.
 - A restore never converts an older snapshot to a newer version.
 - A snapshot is a cache, not an archive. Keep the source bars you need to rebuild.
 

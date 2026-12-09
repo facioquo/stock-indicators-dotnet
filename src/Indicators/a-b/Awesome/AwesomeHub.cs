@@ -54,6 +54,10 @@ public class AwesomeHub
             _window.Update(SlowPeriods, ProviderAt(p).Hl2OrValue());
         }
     }
+
+    /// <inheritdoc/>
+    private protected override string SnapshotIdentity
+        => string.Create(CultureInfo.InvariantCulture, $"AWESOME({FastPeriods},{SlowPeriods})");
 }
 
 public static partial class Awesome

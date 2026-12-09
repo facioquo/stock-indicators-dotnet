@@ -60,6 +60,10 @@ public class UltimateHub
             _ = _state.Increment((double)bar.High, (double)bar.Low, (double)bar.Close);
         }
     }
+
+    /// <inheritdoc/>
+    private protected override string SnapshotIdentity
+        => string.Create(CultureInfo.InvariantCulture, $"UO({ShortPeriods},{MiddlePeriods},{LongPeriods})");
 }
 
 public static partial class Ultimate

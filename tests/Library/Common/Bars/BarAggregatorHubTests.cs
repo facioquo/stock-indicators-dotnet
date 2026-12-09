@@ -1349,4 +1349,19 @@ public class BarAggregatorHubTests : StreamHubTestBase, ITestBarObserver, ITestC
         fresh.Unsubscribe();
         freshProvider.EndTransmission();
     }
+
+    [TestMethod]
+    public void CorrectionAtCacheHead_AfterPrune_KeepsThePrunedBarOut()
+    {
+        // the cache head falls inside a week the prune dropped; replaying its remaining bars would make a partial week
+        BarHub provider = new(20);
+        BarAggregatorHub aggregator = provider.ToBarAggregatorHub(BarInterval.Week);
+        provider.Add(Bars.Take(44).ToList());
+
+        IBar[] before = [.. aggregator.Results];
+        Bar head = (Bar)provider.Cache[0];
+        provider.Add(head with { Close = head.Close * 1.01m });
+
+        aggregator.Results.Should().Equal(before);
+    }
 }

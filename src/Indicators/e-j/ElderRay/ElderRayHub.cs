@@ -50,6 +50,10 @@ public class ElderRayHub
 
         return (r, i);
     }
+
+    /// <inheritdoc/>
+    private protected override string SnapshotIdentity
+        => string.Create(CultureInfo.InvariantCulture, $"ELDER-RAY({LookbackPeriods})");
 }
 
 public static partial class ElderRay

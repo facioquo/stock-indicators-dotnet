@@ -39,9 +39,8 @@ public class IndicatorJsonContextTests : TestBase
         AssertSameJson(Bars.ToMarubozu());
         AssertSameJson(Bars.ToEma(12).Minus(Bars.ToEma(26)));
         AssertSameJson(Bars.Use(CandlePart.HL2));
-#pragma warning disable CS0618 // the obsolete UI alias is part of the wire shape
         AssertSameJson(Bars.ToUlcerIndex());
-#pragma warning restore CS0618
+        AssertSameJson(Bars.ToSmaAnalysis(20));
     }
 
     [TestMethod]
@@ -55,6 +54,30 @@ public class IndicatorJsonContextTests : TestBase
 
         last.TryGetProperty(nameof(EmaResult.Ema), out _).Should().BeTrue();
         last.TryGetProperty(nameof(EmaResult.Value), out _).Should().BeFalse();
+    }
+
+    [TestMethod]
+    public void OmitsObsoleteMembers()
+    {
+        string json = JsonSerializer.Serialize(
+            Bars.ToUlcerIndex(), IndicatorJsonContext.Default.IReadOnlyListUlcerIndexResult);
+
+        using JsonDocument doc = JsonDocument.Parse(json);
+        JsonElement last = doc.RootElement[doc.RootElement.GetArrayLength() - 1];
+
+        last.TryGetProperty(nameof(UlcerIndexResult.UlcerIndex), out _).Should().BeTrue();
+        last.TryGetProperty("UI", out _).Should().BeFalse();
+    }
+
+    [TestMethod]
+    public void WritesTimestampFirstOnDerivedResults()
+    {
+        string json = JsonSerializer.Serialize(
+            Bars.ToSmaAnalysis(20), IndicatorJsonContext.Default.IReadOnlyListSmaAnalysisResult);
+
+        using JsonDocument doc = JsonDocument.Parse(json);
+
+        doc.RootElement[0].EnumerateObject().First().Name.Should().Be(nameof(ISeries.Timestamp));
     }
 
     [TestMethod]

@@ -128,6 +128,7 @@ IReadOnlyList<RenkoResult> results = observer.Results;
 - `observer.Results` holds the results, one for each brick, in timestamp order.
 - Results update as bars arrive, including bars that arrive late or are revised.
 - The cache keeps up to 100,000 results by default; set `maxCacheSize` on the `BarHub` to keep fewer.
+- The hub supports [persisting and restoring state](/guide/styles/stream/persistence): a snapshot captured from its `BarHub` restores it after a restart, when every other hub in that chain supports snapshots too.
 - `RenkoHub` is a bar provider, so other indicator hubs can subscribe to it as they would to a `BarHub`.
 :::
 

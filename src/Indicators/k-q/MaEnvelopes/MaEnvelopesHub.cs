@@ -110,4 +110,8 @@ public class MaEnvelopesHub
 
         return (MaEnvelopes.Increment(item.Timestamp, item.Value, offsetRatio), i);
     }
+
+    /// <inheritdoc/>
+    private protected override string SnapshotIdentity
+        => string.Create(CultureInfo.InvariantCulture, $"MAENV({LookbackPeriods},{PercentOffset},{MovingAverageType})");
 }
