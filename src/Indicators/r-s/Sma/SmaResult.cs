@@ -7,7 +7,7 @@ namespace FacioQuo.Stock.Indicators;
 /// <param name="Sma">Value of the SMA at this point.</param>
 [Serializable]
 public record SmaResult(
-    DateTime Timestamp,
+    [property: JsonPropertyOrder(-1)] DateTime Timestamp,
     double? Sma
 ) : IReusable
 {
