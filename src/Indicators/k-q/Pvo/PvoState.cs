@@ -104,6 +104,45 @@ internal sealed class PvoState
     }
 
     /// <summary>
+    /// Writes this state for a snapshot record.
+    /// </summary>
+    /// <param name="writer">Record writer.</param>
+    internal void Write(BinaryWriter writer)
+    {
+        writer.Write(_fastEma);
+        writer.Write(_slowEma);
+        writer.Write(_signal);
+        SnapshotCodec.WriteWindow(writer, _fastValues);
+        SnapshotCodec.WriteWindow(writer, _slowValues);
+        SnapshotCodec.WriteWindow(writer, _priorPvos);
+    }
+
+    /// <summary>
+    /// Reads a state written by <see cref="Write"/>, changing nothing.
+    /// </summary>
+    /// <param name="reader">Record reader.</param>
+    /// <returns>Sets this state to the one read.</returns>
+    /// <exception cref="InvalidDataException">A window holds more values than this state keeps.</exception>
+    internal Action Read(BinaryReader reader)
+    {
+        double fastEma = reader.ReadDouble();
+        double slowEma = reader.ReadDouble();
+        double signal = reader.ReadDouble();
+        double[] fastValues = SnapshotCodec.ReadWindow(reader, _fastPeriods);
+        double[] slowValues = SnapshotCodec.ReadWindow(reader, _slowPeriods);
+        double[] priorPvos = SnapshotCodec.ReadWindow(reader, Math.Max(1, _signalPeriods - 1));
+
+        return () => {
+            _fastEma = fastEma;
+            _slowEma = slowEma;
+            _signal = signal;
+            SnapshotCodec.LoadWindow(_fastValues, fastValues);
+            SnapshotCodec.LoadWindow(_slowValues, slowValues);
+            SnapshotCodec.LoadWindow(_priorPvos, priorPvos);
+        };
+    }
+
+    /// <summary>
     /// Returns the state to before the first period.
     /// </summary>
     internal void Reset()

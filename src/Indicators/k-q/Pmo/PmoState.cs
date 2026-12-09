@@ -93,6 +93,48 @@ internal sealed class PmoState
     }
 
     /// <summary>
+    /// Writes this state for a snapshot record.
+    /// </summary>
+    /// <param name="writer">Record writer.</param>
+    internal void Write(BinaryWriter writer)
+    {
+        writer.Write(_prevPrice);
+        writer.Write(_prevRocEma);
+        writer.Write(_prevPmo);
+        writer.Write(_prevSignal);
+        SnapshotCodec.WriteWindow(writer, _rocs);
+        SnapshotCodec.WriteWindow(writer, _rocEmas);
+        SnapshotCodec.WriteWindow(writer, _pmos);
+    }
+
+    /// <summary>
+    /// Reads a state written by <see cref="Write"/>, changing nothing.
+    /// </summary>
+    /// <param name="reader">Record reader.</param>
+    /// <returns>Sets this state to the one read.</returns>
+    /// <exception cref="InvalidDataException">A window holds more values than this state keeps.</exception>
+    internal Action Read(BinaryReader reader)
+    {
+        double prevPrice = reader.ReadDouble();
+        double prevRocEma = reader.ReadDouble();
+        double prevPmo = reader.ReadDouble();
+        double prevSignal = reader.ReadDouble();
+        double[] rocs = SnapshotCodec.ReadWindow(reader, _timePeriods);
+        double[] rocEmas = SnapshotCodec.ReadWindow(reader, _smoothPeriods);
+        double[] pmos = SnapshotCodec.ReadWindow(reader, _signalPeriods);
+
+        return () => {
+            _prevPrice = prevPrice;
+            _prevRocEma = prevRocEma;
+            _prevPmo = prevPmo;
+            _prevSignal = prevSignal;
+            SnapshotCodec.LoadWindow(_rocs, rocs);
+            SnapshotCodec.LoadWindow(_rocEmas, rocEmas);
+            SnapshotCodec.LoadWindow(_pmos, pmos);
+        };
+    }
+
+    /// <summary>
     /// Returns the state to before the first period.
     /// </summary>
     internal void Reset()

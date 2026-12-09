@@ -95,6 +95,60 @@ internal sealed class RenkoState
     }
 
     /// <summary>
+    /// Writes this state for a snapshot record.
+    /// </summary>
+    /// <param name="writer">Record writer.</param>
+    internal void Write(BinaryWriter writer)
+    {
+        writer.Write(_h);
+        writer.Write(_l);
+        writer.Write(_sumV);
+        writer.Write(_lastBrick is not null);
+
+        if (_lastBrick is RenkoResult brick)
+        {
+            writer.Write(SnapshotCodec.ToStored(brick.Timestamp));
+            writer.Write(brick.Open);
+            writer.Write(brick.High);
+            writer.Write(brick.Low);
+            writer.Write(brick.Close);
+            writer.Write(brick.Volume);
+            writer.Write(brick.IsUp);
+        }
+    }
+
+    /// <summary>
+    /// Reads a state written by <see cref="Write"/>, changing nothing.
+    /// </summary>
+    /// <param name="reader">Record reader.</param>
+    /// <returns>Sets this state to the one read.</returns>
+    /// <exception cref="InvalidDataException">The brick's timestamp is out of range.</exception>
+    internal Action Read(BinaryReader reader)
+    {
+        decimal h = reader.ReadDecimal();
+        decimal l = reader.ReadDecimal();
+        decimal sumV = reader.ReadDecimal();
+
+        RenkoResult? lastBrick = reader.ReadBoolean()
+            ? new(
+                SnapshotCodec.FromStored(reader.ReadInt64()),
+                reader.ReadDecimal(),
+                reader.ReadDecimal(),
+                reader.ReadDecimal(),
+                reader.ReadDecimal(),
+                reader.ReadDecimal(),
+                reader.ReadBoolean())
+            : null;
+
+        return () => {
+            _lastBrick = lastBrick;
+            _h = h;
+            _l = l;
+            _sumV = sumV;
+        };
+    }
+
+    /// <summary>
     /// Returns the state to before the first bar.
     /// </summary>
     internal void Reset()

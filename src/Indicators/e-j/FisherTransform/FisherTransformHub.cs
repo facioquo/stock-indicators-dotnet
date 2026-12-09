@@ -129,6 +129,22 @@ public class FisherTransformHub
             xv.RemoveRange(0, excessCount);
         }
     }
+
+    // the value transform at the prune boundary, which the rebuild after a restore replays from
+    /// <inheritdoc/>
+    private protected override void WriteBoundaryState(BinaryWriter writer)
+        => writer.Write(_boundaryXv);
+
+    /// <inheritdoc/>
+    private protected override Action ReadBoundaryState(BinaryReader reader)
+    {
+        double boundaryXv = reader.ReadDouble();
+        return () => _boundaryXv = boundaryXv;
+    }
+
+    /// <inheritdoc/>
+    private protected override string SnapshotIdentity
+        => string.Create(CultureInfo.InvariantCulture, $"FISHER({LookbackPeriods})");
 }
 
 public static partial class FisherTransform

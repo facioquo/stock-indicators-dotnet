@@ -63,6 +63,19 @@ public class PivotPointsHub
             _ = _boundary.Increment(ProviderCache[p]);
         }
     }
+
+    // the window at the prune boundary, which the rebuild after a restore replays from
+    /// <inheritdoc/>
+    private protected override void WriteBoundaryState(BinaryWriter writer)
+        => _boundary.Write(writer);
+
+    /// <inheritdoc/>
+    private protected override Action ReadBoundaryState(BinaryReader reader)
+        => _boundary.Read(reader);
+
+    /// <inheritdoc/>
+    private protected override string SnapshotIdentity
+        => string.Create(CultureInfo.InvariantCulture, $"PIVOT-POINTS({WindowSize},{PointType})");
 }
 
 public static partial class PivotPoints
