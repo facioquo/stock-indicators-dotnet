@@ -16,9 +16,9 @@ internal sealed class PvoState
     private readonly double _signalK;
 
     // windows each seed averages: volumes, and the PVO values before the current one
-    private readonly Queue<double> _fastValues;
-    private readonly Queue<double> _slowValues;
-    private readonly Queue<double> _priorPvos;
+    private readonly RollingWindow<double> _fastValues;
+    private readonly RollingWindow<double> _slowValues;
+    private readonly RollingWindow<double> _priorPvos;
 
     private double _fastEma;
     private double _slowEma;
@@ -48,8 +48,8 @@ internal sealed class PvoState
     /// <returns>PVO and signal, each NaN while incalculable.</returns>
     internal (double pvo, double signal) Increment(double value)
     {
-        _fastValues.Update(_fastPeriods, value);
-        _slowValues.Update(_slowPeriods, value);
+        _fastValues.Add(value);
+        _slowValues.Add(value);
 
         // an incomplete window averages to NaN, as the EMA of a NaN seed would
         _fastEma = double.IsNaN(_fastEma)
@@ -82,7 +82,7 @@ internal sealed class PvoState
 
         if (_signalPeriods > 1)
         {
-            _priorPvos.Update(_signalPeriods - 1, pvo);
+            _priorPvos.Add(pvo);
         }
 
         return (pvo, _signal);

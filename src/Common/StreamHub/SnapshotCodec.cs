@@ -212,4 +212,20 @@ internal static class SnapshotCodec
             window.Enqueue(item);
         }
     }
+
+    /// <summary>
+    /// Replaces a rolling window's items.
+    /// </summary>
+    /// <typeparam name="T">Item type.</typeparam>
+    /// <param name="window">Window to fill.</param>
+    /// <param name="items">Items, oldest first.</param>
+    internal static void LoadWindow<T>(RollingWindow<T> window, T[] items)
+    {
+        window.Clear();
+
+        foreach (T item in items)
+        {
+            window.Add(item);
+        }
+    }
 }

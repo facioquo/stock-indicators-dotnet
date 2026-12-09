@@ -6,7 +6,7 @@ namespace FacioQuo.Stock.Indicators;
 internal sealed class VortexState
 {
     private readonly int _lookbackPeriods;
-    private readonly Queue<(double Tr, double Pvm, double Nvm)> _buffer;
+    private readonly RollingWindow<(double Tr, double Pvm, double Nvm)> _buffer;
 
     private bool _isInitialized;
     private double _prevHigh;
@@ -37,7 +37,7 @@ internal sealed class VortexState
             return (double.NaN, double.NaN);
         }
 
-        _buffer.Update(_lookbackPeriods, (
+        _buffer.Add((
             Tr.Increment(high, low, _prevClose),
             Math.Abs(high - _prevLow),
             Math.Abs(low - _prevHigh)));

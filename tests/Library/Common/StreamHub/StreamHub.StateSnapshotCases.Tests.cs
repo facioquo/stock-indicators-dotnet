@@ -468,7 +468,7 @@ public abstract class StateSnapshotCases<TIn, TResult> : TestBase
             {
                 // the members end where the next count begins, so none is missing from the list
                 BitConverter.ToInt32(record.State, expected.Length)
-                    .Should().Be(((System.Collections.ICollection)ReadMember(hub, CountMemberAfterState)).Count);
+                    .Should().Be(((System.Collections.IEnumerable)ReadMember(hub, CountMemberAfterState)).Cast<object>().Count());
             }
         }
     }
