@@ -103,6 +103,12 @@ public abstract class StateSnapshotCases<TIn, TResult> : TestBase
     private protected abstract Func<BarHub, StreamHub<TIn, TResult>>[] Variants { get; }
 
     /// <summary>
+    /// Gets the constructor parameters that do not configure the hub, such as a name for error
+    /// messages, so they need no variant.
+    /// </summary>
+    private protected virtual string[] NonIdentityParameters => [];
+
+    /// <summary>
     /// Gets restore points inside the hub's warmup, where its state is partly unset.
     /// </summary>
     private protected abstract int[] WarmupSplits { get; }
@@ -168,7 +174,7 @@ public abstract class StateSnapshotCases<TIn, TResult> : TestBase
 
         int parameters = hub.GetType()
             .GetConstructors(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
-            .Max(static c => c.GetParameters().Count(static p => !IsProvider(p.ParameterType)));
+            .Max(c => c.GetParameters().Count(p => !IsProvider(p.ParameterType) && !NonIdentityParameters.Contains(p.Name)));
         Variants.Should().HaveCount(parameters, "each constructor parameter after the provider needs a variant");
 
         string[] lineages = [hub.SnapshotLineage, .. Variants.Select(static v => v(new BarHub()).SnapshotLineage)];

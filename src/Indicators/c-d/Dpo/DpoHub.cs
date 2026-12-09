@@ -137,6 +137,10 @@ public class DpoHub
 
         base.Rebuild(fromTimestamp);
     }
+
+    /// <inheritdoc/>
+    private protected override string SnapshotIdentity
+        => string.Create(CultureInfo.InvariantCulture, $"DPO({LookbackPeriods})");
 }
 
 /// <summary>

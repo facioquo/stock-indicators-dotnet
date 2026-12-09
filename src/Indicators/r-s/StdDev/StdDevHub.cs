@@ -52,6 +52,10 @@ public class StdDevHub
             _window.Update(LookbackPeriods, ProviderAt(p).Value);
         }
     }
+
+    /// <inheritdoc/>
+    private protected override string SnapshotIdentity
+        => string.Create(CultureInfo.InvariantCulture, $"STDDEV({LookbackPeriods})");
 }
 
 public static partial class StdDev

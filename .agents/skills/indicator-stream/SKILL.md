@@ -113,7 +113,7 @@ A chain snapshot holds the root's bars and each hub's prune boundary, and a rest
 
 The record carries the prune boundary the base keeps. A hub with its own boundary state, from `AdvanceBoundary` or kept step history, also overrides `WriteBoundaryState` and `ReadBoundaryState` for that state alone (`RsiHub`, `ParabolicSarHub`). Its current state and rollback ring need nothing: the rebuild recreates them.
 
-Add the hub's class to `StateSnapshotCases` with one `Variants` factory for each constructor parameter, and its `BoundaryMembers` in the order `WriteBoundaryState` writes them; it fails when two variants share an identity. On each covered indicator page, add the stream bullet that the documentation skill gives.
+Add the hub's class to `StateSnapshotCases` with one `Variants` factory for each constructor parameter, and its `BoundaryMembers` in the order `WriteBoundaryState` writes them; it fails when two variants share an identity. Take the hub out of the `Unsupported` list in `SnapshotCoverage`, which restores every prune-harness row from real snapshot bytes. On each covered indicator page, add the stream bullet that the documentation skill gives.
 
 ## Tests
 

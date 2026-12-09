@@ -33,6 +33,10 @@ public class MarubozuHub
         int i = indexHint ?? ProviderCache.IndexOf(item, true);
         return (Marubozu.Increment(item, _minBodyFraction), i);
     }
+
+    /// <inheritdoc/>
+    private protected override string SnapshotIdentity
+        => string.Create(CultureInfo.InvariantCulture, $"MARUBOZU({MinBodyPercent})");
 }
 
 public static partial class Marubozu

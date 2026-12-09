@@ -56,6 +56,10 @@ public class MfiHub : ChainHub<IBar, MfiResult>, IMfi
             }
         }
     }
+
+    /// <inheritdoc/>
+    private protected override string SnapshotIdentity
+        => string.Create(CultureInfo.InvariantCulture, $"MFI({LookbackPeriods})");
 }
 
 public static partial class Mfi

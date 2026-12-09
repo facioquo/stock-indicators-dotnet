@@ -28,6 +28,10 @@ public class TrHub
 
         return (r, i);
     }
+
+    /// <inheritdoc/>
+    private protected override string SnapshotIdentity
+        => "TR";
 }
 
 public static partial class Tr

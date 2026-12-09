@@ -51,6 +51,10 @@ public class CciHub
                 _window, LookbackPeriods, (double)bar.High, (double)bar.Low, (double)bar.Close);
         }
     }
+
+    /// <inheritdoc/>
+    private protected override string SnapshotIdentity
+        => string.Create(CultureInfo.InvariantCulture, $"CCI({LookbackPeriods})");
 }
 
 public static partial class Cci

@@ -77,4 +77,8 @@ public class DonchianHub
             _lowBuffer.Add((double)bar.Low);
         }
     }
+
+    /// <inheritdoc/>
+    private protected override string SnapshotIdentity
+        => string.Create(CultureInfo.InvariantCulture, $"DONCHIAN({LookbackPeriods})");
 }

@@ -54,6 +54,10 @@ public class RollingMaxHub
             _window.Add(ProviderAt(p).Value);
         }
     }
+
+    /// <inheritdoc/>
+    private protected override string SnapshotIdentity
+        => string.Create(CultureInfo.InvariantCulture, $"ROLLING-MAX({LookbackPeriods})");
 }
 
 public static partial class IndyMath

@@ -213,6 +213,10 @@ public class IchimokuHub
             lows.Add((double)bar.Low);
         }
     }
+
+    /// <inheritdoc/>
+    private protected override string SnapshotIdentity
+        => string.Create(CultureInfo.InvariantCulture, $"ICHIMOKU({TenkanPeriods},{KijunPeriods},{SenkouBPeriods},{SenkouOffset},{ChikouOffset})");
 }
 
 public static partial class Ichimoku

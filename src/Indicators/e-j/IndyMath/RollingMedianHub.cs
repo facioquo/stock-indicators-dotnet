@@ -54,6 +54,10 @@ public class RollingMedianHub
             _window.Add(ProviderAt(p).Value);
         }
     }
+
+    /// <inheritdoc/>
+    private protected override string SnapshotIdentity
+        => string.Create(CultureInfo.InvariantCulture, $"ROLLING-MEDIAN({LookbackPeriods})");
 }
 
 public static partial class IndyMath
