@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -14,13 +15,11 @@ public class StringOutFormats : TestBase
         new(new DateTime(2023, 1, 3), 100.75m, 102.125m, 100m, 101.9m, 2000)
     ];
 
-    // Timestamp is declared last to show that it is still written first
     private static readonly List<FormatProbe> Probes = [
-        new("plain", 1.5, Match.BullSignal, new DateTime(2024, 1, 2)),
-        new("comma, \"quoted\"\nline", double.NaN, Match.None, new DateTime(2024, 1, 3)),
-        new(null, double.PositiveInfinity, Match.BearSignal, new DateTime(2024, 1, 4)),
-        new("", double.NegativeInfinity, Match.None, new DateTime(2024, 1, 5)),
-        new("x", null, Match.None, new DateTime(2024, 1, 6))
+        new(new DateTime(2024, 1, 2), "plain", 1.5, Match.BullSignal),
+        new(new DateTime(2024, 1, 3), "comma, \"quoted\"\nline", double.NaN, Match.None),
+        new(new DateTime(2024, 1, 4), null, null, Match.BearSignal),
+        new(new DateTime(2024, 1, 5, 9, 30, 15, 250), "carriage\rreturn", 0.1 + 0.2, Match.None)
     ];
 
     [TestMethod]
@@ -37,174 +36,31 @@ public class StringOutFormats : TestBase
     }
 
     [TestMethod]
-    public void ToStringOut_JsonBars_WritesCompactArray()
-    {
-        string sut = SmallBars.ToStringOut(OutType.Json);
-
-        const string expected
-            = """[{"Timestamp":"2023-01-02T00:00:00","Open":100.5,"High":101,"Low":99.25,"Close":100.75,"Volume":1500},"""
-            + """{"Timestamp":"2023-01-03T00:00:00","Open":100.75,"High":102.125,"Low":100,"Close":101.9,"Volume":2000}]""";
-
-        sut.Should().Be(expected);
-    }
-
-    [TestMethod]
-    public void ToStringOut_CsvProbes_OrdersEscapesAndBlanksNonFinite()
+    public void ToStringOut_CsvProbes_QuotesAndBlanksNullAndNaN()
     {
         string sut = Probes.ToStringOut(OutType.Csv);
 
+        // hidden and obsolete members are left out, as in the table
         string expected
             = "Timestamp,Label,Score,Signal" + NL
             + "2024-01-02T00:00:00,plain,1.5,BullSignal" + NL
             + "2024-01-03T00:00:00,\"comma, \"\"quoted\"\"\nline\",,None" + NL
             + "2024-01-04T00:00:00,,,BearSignal" + NL
-            + "2024-01-05T00:00:00,,,None" + NL
-            + "2024-01-06T00:00:00,x,,None" + NL;
+            + "2024-01-05T09:30:15.25,\"carriage\rreturn\",0.30000000000000004,None" + NL;
 
         sut.Should().Be(expected);
     }
 
     [TestMethod]
-    public void ToStringOut_JsonProbes_OrdersEscapesAndNullsNonFinite()
+    public void ToStringOut_Csv_UsesTableColumns()
     {
-        string sut = Probes.ToStringOut(OutType.Json);
+        AssertTableColumns(Bars);
+        AssertTableColumns(Bars.ToMarubozu());
+        AssertTableColumns(Bars.ToSmaAnalysis(10));
+        AssertTableColumns(Bars.ToUlcerIndex());
 
-        const string expected
-            = """[{"Timestamp":"2024-01-02T00:00:00","Label":"plain","Score":1.5,"Signal":100},"""
-            + """{"Timestamp":"2024-01-03T00:00:00","Label":"comma, \u0022quoted\u0022\nline","Score":null,"Signal":0},"""
-            + """{"Timestamp":"2024-01-04T00:00:00","Label":null,"Score":null,"Signal":-100},"""
-            + """{"Timestamp":"2024-01-05T00:00:00","Label":"","Score":null,"Signal":0},"""
-            + """{"Timestamp":"2024-01-06T00:00:00","Label":"x","Score":null,"Signal":0}]""";
-
-        sut.Should().Be(expected);
-    }
-
-    [TestMethod]
-    public void ToStringOut_HiddenAndObsoleteMembers_AreOmitted()
-    {
-        string csv = Probes.ToStringOut(OutType.Csv);
-        string json = Probes.ToStringOut(OutType.Json);
-
-        csv.Should().NotContain(nameof(FormatProbe.Hidden));
-        json.Should().NotContain(nameof(FormatProbe.Hidden));
-        csv.Should().NotContain("Legacy");
-        json.Should().NotContain("Legacy");
-
-        // Bar hides Value and the obsolete Date
-        SmallBars.ToStringOut(OutType.Csv).Should().StartWith("Timestamp,Open,High,Low,Close,Volume" + NL);
-    }
-
-    [TestMethod]
-    public void ToStringOut_AllTypes_FormatsInvariantFullPrecision()
-    {
-        AllTypes[] source = [new()];
-
-        string csv = source.ToStringOut(OutType.Csv);
-        string json = source.ToStringOut(OutType.Json);
-
-        string expectedCsv
-            = "Timestamp,DateTimeProperty,DateProperty,DateTimeOffsetProperty,TimeSpanProperty,ByteProperty,ShortProperty,IntProperty,LongProperty,FloatProperty,DoubleProperty,DecimalProperty,CharProperty,BoolProperty,NoXmlProperty,StringProperty" + NL
-            + "2023-01-01T14:30:00Z,2023-01-01T09:30:00,2023-01-01,2023-01-01T09:30:00-05:00,01:02:03,255,32767,-2147483648,9223372036854775803,-125.25143,5.251426433759354,7922815.2514264337593543950335,A,True,False,The lazy dog jumped over the sly brown fox." + NL;
-
-        const string expectedJson = """[{"Timestamp":"2023-01-01T14:30:00Z","DateTimeProperty":"2023-01-01T09:30:00","DateProperty":"2023-01-01","DateTimeOffsetProperty":"2023-01-01T09:30:00-05:00","TimeSpanProperty":"01:02:03","ByteProperty":255,"ShortProperty":32767,"IntProperty":-2147483648,"LongProperty":9223372036854775803,"FloatProperty":-125.25143,"DoubleProperty":5.251426433759354,"DecimalProperty":7922815.2514264337593543950335,"CharProperty":"A","BoolProperty":true,"NoXmlProperty":false,"StringProperty":"The lazy dog jumped over the sly brown fox."}]""";
-
-        csv.Should().Be(expectedCsv);
-        json.Should().Be(expectedJson);
-    }
-
-    [TestMethod]
-    public void ToStringOut_OtherCurrentCulture_OutputUnchanged()
-    {
-        IReadOnlyList<EmaResult> source = Bars.ToEma(20);
-        string csv = source.ToStringOut(OutType.Csv);
-        string json = source.ToStringOut(OutType.Json);
-
-        CultureInfo original = CultureInfo.CurrentCulture;
-
-        try
-        {
-            CultureInfo.CurrentCulture = new CultureInfo("de-DE");
-
-            source.ToStringOut(OutType.Csv).Should().Be(csv);
-            source.ToStringOut(OutType.Json).Should().Be(json);
-        }
-        finally
-        {
-            CultureInfo.CurrentCulture = original;
-        }
-    }
-
-    [TestMethod]
-    public void ToStringOut_EmptySource_WritesHeaderOrEmptyArray()
-    {
-        FormatProbe[] empty = [];
-
-        empty.ToStringOut(OutType.Csv).Should().Be("Timestamp,Label,Score,Signal" + NL);
-        empty.ToStringOut(OutType.Json).Should().Be("[]");
-    }
-
-    [TestMethod]
-    public void ToStringOut_JsonSingleLevelResults_MatchesGeneratedContext()
-    {
-        // these declare every member on one type, Timestamp first, with no obsolete members
-        IReadOnlyList<EmaResult> ema = Bars.ToEma(20);
-        IReadOnlyList<CandleResult> marubozu = Bars.ToMarubozu();
-
-        ema.ToStringOut(OutType.Json).Should().Be(
-            JsonSerializer.Serialize(ema, IndicatorJsonContext.Default.IReadOnlyListEmaResult));
-
-        // nested Candle objects and the Match enum included
-        marubozu.ToStringOut(OutType.Json).Should().Be(
-            JsonSerializer.Serialize(marubozu, IndicatorJsonContext.Default.IReadOnlyListCandleResult));
-    }
-
-    [TestMethod]
-    public void ToStringOut_ObsoleteResultMember_OmittedUnlikeGeneratedContext()
-    {
-        IReadOnlyList<UlcerIndexResult> source = Bars.ToUlcerIndex();
-
-        string context = JsonSerializer.Serialize(source, IndicatorJsonContext.Default.IReadOnlyListUlcerIndexResult);
-
-        context.Should().Contain("\"UI\":");
-        source.ToStringOut(OutType.Json).Should().NotContain("\"UI\":");
-        source.ToStringOut(OutType.Csv).Should().StartWith("Timestamp,UlcerIndex" + NL);
-    }
-
-    [TestMethod]
-    public void ToStringOut_DerivedResultType_WritesTimestampFirst()
-    {
-        IReadOnlyList<SmaAnalysisResult> source = Bars.ToSmaAnalysis(10);
-
-        source.ToStringOut(OutType.Csv).Should().StartWith("Timestamp,Mad,Mse,Mape,Sma" + NL);
-
-        using JsonDocument doc = JsonDocument.Parse(source.ToStringOut(OutType.Json));
-
-        doc.RootElement[0].EnumerateObject().Select(static p => p.Name)
-            .Should().Equal("Timestamp", "Mad", "Mse", "Mape", "Sma");
-    }
-
-    [TestMethod]
-    public void ToStringOut_FixedWidthDerivedResultType_KeepsTableColumns()
-    {
-        // the table keeps its reflection order: derived members before inherited ones
-        IReadOnlyList<SmaAnalysisResult> source = Bars.ToSmaAnalysis(10);
-
-        string table = source.ToStringOut(OutType.FixedWidth);
-        string[] header = table.Split(NL)[0].Split(' ', StringSplitOptions.RemoveEmptyEntries);
-
-        header.Should().Equal("i", "Mad", "Mse", "Mape", "Timestamp", "Sma");
-        table.Should().Be(source.ToStringOut());
-    }
-
-    [TestMethod]
-    public void ToStringOut_JsonResults_RoundTrips()
-    {
-        IReadOnlyList<MacdResult> expected = Bars.ToMacd();
-
-        IReadOnlyList<MacdResult> actual = JsonSerializer.Deserialize(
-            expected.ToStringOut(OutType.Json), IndicatorJsonContext.Default.IReadOnlyListMacdResult);
-
-        actual.Should().Equal(expected);
+        Bars.ToSmaAnalysis(10).ToStringOut(OutType.Csv).Should().StartWith("Timestamp,Mad,Mse,Mape,Sma" + NL);
+        Bars.ToUlcerIndex().ToStringOut(OutType.Csv).Should().StartWith("Timestamp,UlcerIndex" + NL);
     }
 
     [TestMethod]
@@ -231,18 +87,96 @@ public class StringOutFormats : TestBase
     }
 
     [TestMethod]
-    public void ToStringOut_TimestampNotPublicOnType_ReadThroughISeries()
+    public void ToStringOut_Json_MatchesIndicatorJsonContext()
     {
-        ExplicitProbe[] explicitSource = [new(2.5)];
-        IReadOnlyList<IBar> interfaceSource = SmallBars;
+        IReadOnlyList<EmaResult> ema = Bars.ToEma(20);
+        IReadOnlyList<CandleResult> marubozu = Bars.ToMarubozu();
+        IReadOnlyList<SmaAnalysisResult> smaAnalysis = Bars.ToSmaAnalysis(10);
+        IReadOnlyList<UlcerIndexResult> ulcer = Bars.ToUlcerIndex();
 
-        explicitSource.ToStringOut(OutType.Csv).Should().Be(
+        Bars.ToStringOut(OutType.Json).Should().Be(
+            JsonSerializer.Serialize(Bars, IndicatorJsonContext.Default.IReadOnlyListBar));
+
+        ema.ToStringOut(OutType.Json).Should().Be(
+            JsonSerializer.Serialize(ema, IndicatorJsonContext.Default.IReadOnlyListEmaResult));
+
+        marubozu.ToStringOut(OutType.Json).Should().Be(
+            JsonSerializer.Serialize(marubozu, IndicatorJsonContext.Default.IReadOnlyListCandleResult));
+
+        smaAnalysis.ToStringOut(OutType.Json).Should().Be(
+            JsonSerializer.Serialize(smaAnalysis, IndicatorJsonContext.Default.IReadOnlyListSmaAnalysisResult));
+
+        ulcer.ToStringOut(OutType.Json).Should().Be(
+            JsonSerializer.Serialize(ulcer, IndicatorJsonContext.Default.IReadOnlyListUlcerIndexResult));
+
+        // a sequence that is not a list
+        ema.TakeLast(3).ToStringOut(OutType.Json).Should().Be(
+            JsonSerializer.Serialize(ema.TakeLast(3).ToList(), IndicatorJsonContext.Default.IReadOnlyListEmaResult));
+    }
+
+    [TestMethod]
+    public void ToStringOut_JsonWithoutContextMetadata_ThrowsNotSupportedException()
+        => FluentActions
+            .Invoking(static () => Probes.ToStringOut(OutType.Json))
+            .Should().ThrowExactly<NotSupportedException>()
+            .WithMessage("*'FormatProbe'*IndicatorJsonContext*");
+
+    [TestMethod]
+    public void ToStringOut_OtherCurrentCulture_OutputUnchanged()
+    {
+        IReadOnlyList<EmaResult> ema = Bars.ToEma(20);
+        IReadOnlyList<CandleResult> marubozu = Bars.ToMarubozu();
+
+        string emaCsv = ema.ToStringOut(OutType.Csv);
+        string marubozuCsv = marubozu.ToStringOut(OutType.Csv);
+        string json = ema.ToStringOut(OutType.Json);
+
+        InCulture("de-DE", () => {
+            ema.ToStringOut(OutType.Csv).Should().Be(emaCsv);
+            marubozu.ToStringOut(OutType.Csv).Should().Be(marubozuCsv); // nested candle text
+            ema.ToStringOut(OutType.Json).Should().Be(json);
+            CultureInfo.CurrentCulture.Name.Should().Be("de-DE");
+        });
+    }
+
+    [TestMethod]
+    public void ToStringOut_CsvLazySource_EnumeratesInCallerCulture()
+    {
+        static IEnumerable<FormatProbe> Lazy()
+        {
+            yield return new(new DateTime(2024, 1, 2), CultureInfo.CurrentCulture.Name, null, Match.None);
+        }
+
+        InCulture("de-DE", static () => Lazy().ToStringOut(OutType.Csv).Should().Be(
+            "Timestamp,Label,Score,Signal" + NL + "2024-01-02T00:00:00,de-DE,,None" + NL));
+    }
+
+    [TestMethod]
+    public void ToStringOut_CsvFormattingThrows_RestoresCulture()
+        => InCulture("de-DE", () => {
+            ThrowingProbe[] source = [new()];
+
+            FluentActions.Invoking(() => source.ToStringOut(OutType.Csv))
+                .Should().ThrowExactly<InvalidOperationException>();
+
+            CultureInfo.CurrentCulture.Name.Should().Be("de-DE");
+        });
+
+    [TestMethod]
+    public void ToStringOut_CsvExplicitTimestamp_ReadThroughISeries()
+    {
+        ExplicitProbe[] source = [new(2.5)];
+
+        source.ToStringOut(OutType.Csv).Should().Be(
             "Timestamp,Price" + NL + "2024-01-02T00:00:00,2.5" + NL);
-        explicitSource.ToStringOut(OutType.Json).Should().Be(
-            """[{"Timestamp":"2024-01-02T00:00:00","Price":2.5}]""");
+    }
 
-        interfaceSource.ToStringOut(OutType.Csv).Should().Be(SmallBars.ToStringOut(OutType.Csv));
-        interfaceSource.ToStringOut(OutType.Json).Should().Be(SmallBars.ToStringOut(OutType.Json));
+    [TestMethod]
+    public void ToStringOut_CsvInterfaceSource_WritesTimestampFirst()
+    {
+        IReadOnlyList<IBar> source = SmallBars;
+
+        source.ToStringOut(OutType.Csv).Should().Be(SmallBars.ToStringOut(OutType.Csv));
     }
 
     [TestMethod]
@@ -252,103 +186,40 @@ public class StringOutFormats : TestBase
 
         source.ToStringOut(OutType.Csv).Should().Be(
             "Timestamp,Price" + NL + "2024-01-02T00:00:00,1" + NL);
-        source.ToStringOut(OutType.Json).Should().Be(
-            """[{"Timestamp":"2024-01-02T00:00:00","Price":1}]""");
+
+        source.ToStringOut().Split(NL)[0].Split(' ', StringSplitOptions.RemoveEmptyEntries)
+            .Should().Equal("i", "Timestamp", "Price");
     }
 
     [TestMethod]
-    public void ToStringOut_UnsupportedMemberType_ThrowsNotSupportedException()
+    public void ToStringOut_CsvHalfNaN_IsEmptyField()
     {
-        UnsupportedProbe[] source = [new()];
-
-        FluentActions.Invoking(() => source.ToStringOut(OutType.Csv))
-            .Should().ThrowExactly<NotSupportedException>()
-            .WithMessage("*'Values'*");
-
-        FluentActions.Invoking(() => source.ToStringOut(OutType.Json))
-            .Should().ThrowExactly<NotSupportedException>()
-            .WithMessage("*'Values'*");
-    }
-
-    [TestMethod]
-    public void ToStringOut_OtherFormattableMember_WritesInvariantText()
-    {
-        GuidProbe[] source = [new()];
+        HalfProbe[] source = [new(Half.NaN), new((Half)1.5f)];
 
         source.ToStringOut(OutType.Csv).Should().Be(
-            "Timestamp,Id" + NL + "2024-01-02T00:00:00,00000000-0000-0000-0000-000000000001" + NL);
-        source.ToStringOut(OutType.Json).Should().Be(
-            """[{"Timestamp":"2024-01-02T00:00:00","Id":"00000000-0000-0000-0000-000000000001"}]""");
+            "Timestamp,Small" + NL
+            + "2024-01-02T00:00:00," + NL
+            + "2024-01-02T00:00:00,1.5" + NL);
     }
 
     [TestMethod]
-    public void ToStringOut_TimeOnlyMember_KeepsSecondsAndFraction()
+    public void ToStringOut_EmptySource_WritesHeaderOrEmptyArray()
     {
-        TimeProbe[] source = [new(new TimeOnly(9, 30, 15, 250)), new(new TimeOnly(9, 30))];
-
-        source.ToStringOut(OutType.Csv).Should().Be(
-            "Timestamp,At" + NL
-            + "2024-01-02T00:00:00,09:30:15.2500000" + NL
-            + "2024-01-02T00:00:00,09:30:00" + NL);
-
-        source.ToStringOut(OutType.Json).Should().Be(
-            """[{"Timestamp":"2024-01-02T00:00:00","At":"09:30:15.2500000"},{"Timestamp":"2024-01-02T00:00:00","At":"09:30:00"}]""");
+        Probes.Take(0).ToStringOut(OutType.Csv).Should().Be("Timestamp,Label,Score,Signal" + NL);
+        Array.Empty<EmaResult>().ToStringOut(OutType.Json).Should().Be("[]");
     }
 
     [TestMethod]
-    public void ToStringOut_WideAndHalfNumbers_WritesJsonNumbers()
-    {
-        NumberProbe[] source = [new((Half)1.5f), new(Half.NaN)];
-
-        const string big = "170141183460469231731687303715884105727";
-        const string unsigned = "340282366920938463463374607431768211455";
-
-        source.ToStringOut(OutType.Csv).Should().Be(
-            "Timestamp,Big,Unsigned,Small" + NL
-            + $"2024-01-02T00:00:00,{big},{unsigned},1.5" + NL
-            + $"2024-01-02T00:00:00,{big},{unsigned}," + NL);
-
-        source.ToStringOut(OutType.Json).Should().Be(
-            $$"""[{"Timestamp":"2024-01-02T00:00:00","Big":{{big}},"Unsigned":{{unsigned}},"Small":1.5},"""
-            + $$"""{"Timestamp":"2024-01-02T00:00:00","Big":{{big}},"Unsigned":{{unsigned}},"Small":null}]""");
-    }
+    public void ToStringOut_FixedWidth_MatchesTable()
+        => Bars.ToEma(20).ToStringOut(OutType.FixedWidth).Should().Be(Bars.ToEma(20).ToStringOut());
 
     [TestMethod]
-    public void ToStringOut_CsvEdgeValues_QuotesOnlyWhenNeeded()
+    public void ToCsvAndToJson_MatchOutTypes()
     {
-        DateTime local = new(2024, 1, 2, 9, 30, 0, 125, DateTimeKind.Local);
-        DateTime unspecified = new(2024, 1, 2, 9, 30, 0, 125);
-        string localText = "2024-01-02T09:30:00.125" + local.ToString("zzz", CultureInfo.InvariantCulture);
+        IReadOnlyList<EmaResult> source = Bars.ToEma(20);
 
-        EdgeProbe[] source = [
-            new("carriage\rreturn", local),
-            new("  padded  ", unspecified)
-        ];
-
-        source.ToStringOut(OutType.Csv).Should().Be(
-            "Timestamp,Label,When" + NL
-            + "2024-01-02T00:00:00,\"carriage\rreturn\"," + localText + NL
-            + "2024-01-02T00:00:00,  padded  ,2024-01-02T09:30:00.125" + NL);
-
-        source.ToStringOut(OutType.Json).Should().Be(
-            "[{\"Timestamp\":\"2024-01-02T00:00:00\",\"Label\":\"carriage\\rreturn\",\"When\":\"" + localText + "\"},"
-            + "{\"Timestamp\":\"2024-01-02T00:00:00\",\"Label\":\"  padded  \",\"When\":\"2024-01-02T09:30:00.125\"}]");
-    }
-
-    [TestMethod]
-    public void ToStringOut_CsvNestedMember_WritesQuotedJsonText()
-    {
-        CandleResult result = Bars.ToMarubozu().First(static r => r.Match != Match.None);
-
-        string candle = JsonSerializer.Serialize(result.Candle, IndicatorJsonContext.Default.CandleProperties);
-        string price = result.Price.Value.ToString(CultureInfo.InvariantCulture);
-        string timestamp = result.Timestamp.ToString("yyyy-MM-ddTHH:mm:ss", CultureInfo.InvariantCulture);
-
-        CandleResult[] source = [result];
-
-        source.ToStringOut(OutType.Csv).Should().Be(
-            "Timestamp,Price,Match,Candle" + NL
-            + $"{timestamp},{price},{result.Match},\"{candle.Replace("\"", "\"\"", StringComparison.Ordinal)}\"" + NL);
+        source.ToCsv().Should().Be(source.ToStringOut(OutType.Csv));
+        source.ToJson().Should().Be(source.ToStringOut(OutType.Json));
     }
 
     [TestMethod]
@@ -363,6 +234,32 @@ public class StringOutFormats : TestBase
         => FluentActions
             .Invoking(static () => ((IEnumerable<FormatProbe>)null).ToStringOut(OutType.Csv))
             .Should().ThrowExactly<ArgumentNullException>();
+
+    private static void AssertTableColumns<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] T>(
+        IReadOnlyList<T> source)
+        where T : ISeries
+    {
+        string[] table = source.ToStringOut(limitQty: 1)
+            .Split(NL)[0]
+            .Split(' ', StringSplitOptions.RemoveEmptyEntries)[1..]; // without the index column
+
+        source.ToStringOut(OutType.Csv).Split(NL)[0].Split(',').Should().Equal(table);
+    }
+
+    private static void InCulture(string name, Action action)
+    {
+        CultureInfo original = CultureInfo.CurrentCulture;
+
+        try
+        {
+            CultureInfo.CurrentCulture = new CultureInfo(name);
+            action();
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = original;
+        }
+    }
 
     private sealed class ExplicitProbe(double price) : ISeries
     {
@@ -380,48 +277,30 @@ public class StringOutFormats : TestBase
         public int this[int index] => index + Price;
     }
 
-    private sealed class UnsupportedProbe : ISeries
+    private sealed class HalfProbe(Half small) : ISeries
     {
         public DateTime Timestamp { get; } = new(2024, 1, 2);
-
-        public List<int> Values { get; } = [1, 2];
-    }
-
-    private sealed class GuidProbe : ISeries
-    {
-        public DateTime Timestamp { get; } = new(2024, 1, 2);
-
-        public Guid Id { get; } = new("00000000-0000-0000-0000-000000000001");
-    }
-
-    private sealed class TimeProbe(TimeOnly at) : ISeries
-    {
-        public DateTime Timestamp { get; } = new(2024, 1, 2);
-
-        public TimeOnly At { get; } = at;
-    }
-
-    private sealed class NumberProbe(Half small) : ISeries
-    {
-        public DateTime Timestamp { get; } = new(2024, 1, 2);
-
-        public Int128 Big { get; } = Int128.MaxValue;
-
-        public UInt128 Unsigned { get; } = UInt128.MaxValue;
 
         public Half Small { get; } = small;
     }
 
-    private sealed record EdgeProbe(string Label, DateTime When) : ISeries
+    private sealed class ThrowingProbe : ISeries
     {
         public DateTime Timestamp { get; } = new(2024, 1, 2);
+
+        public ThrowingText Part { get; } = new();
+    }
+
+    private sealed class ThrowingText
+    {
+        public override string ToString() => throw new InvalidOperationException("Test text.");
     }
 
     private sealed record FormatProbe(
+        DateTime Timestamp,
         string Label,
         double? Score,
-        Match Signal,
-        DateTime Timestamp) : ISeries
+        Match Signal) : ISeries
     {
         [JsonIgnore]
         public double Hidden => Score ?? 0;

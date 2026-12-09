@@ -419,13 +419,8 @@ public static partial class StringOutExtensions
         int endIndexReal = Math.Min(endIndex, source.Count - 1);
         T[] sourceSubset = source.Skip(startIndex).Take(endIndexReal - startIndex + 1).ToArray();
 
-        Dictionary<string, string> formatArgs = defaultArgs
-            .Concat(args ?? Enumerable.Empty<KeyValuePair<string, string>>())
-            .GroupBy(kvp => kvp.Key.ToUpperInvariant())
-            .ToDictionary(g => g.Key, g => g.Last().Value);
-
-        // Get properties of the object
-        PropertyInfo[] properties = GetStringOutProperties(typeof(T));
+        (PropertyInfo[] properties, string[][] values)
+            = FormatColumns(sourceSubset, args, csv: false);
 
         // Define header values
         string[] headers = IndexHeaderName
@@ -434,59 +429,27 @@ public static partial class StringOutExtensions
 
         int columnCount = headers.Length;
 
-        // Set formatting for each column
-        string[] formats = new string[columnCount];
-        bool[] alignLeft = new bool[columnCount];
+        // Set alignment for each column: index is always left-aligned
+        bool[] alignLeft = IndexHeaderName.Select(static _ => true)
+            .Concat(properties.Select(static p => !p.PropertyType.IsNumeric()))
+            .ToArray();
+
+        // Prefix each row with its index (always an integer)
+        string[][] dataRows = values
+            .Select((row, index) => row
+                .Prepend((index + startIndex).ToString("N0", invariantCulture))
+                .ToArray())
+            .ToArray();
+
         int[] columnWidth = headers.Select(header => header.Length).ToArray();
 
-        formats[0] = "N0";     // index is always an integer
-        alignLeft[0] = true;   // index is always left-aligned
-
-        for (int i = 1; i < columnCount; i++)
+        foreach (string[] row in dataRows)
         {
-            PropertyInfo property = properties[i - 1];
-
-            // try by property type
-            formats[i] = formatArgs.TryGetValue(
-                ColloquialTypeName(property.PropertyType).ToUpperInvariant(),
-                    out string? typeFormat)
-                ? typeFormat
-                : string.Empty;
-
-            // try by property name (overrides type)
-            formats[i] = formatArgs.TryGetValue(
-                property.Name.ToUpperInvariant(),
-                    out string? nameFormat)
-                ? nameFormat
-                : formats[i];
-
-            // handle auto-detect
-            if (formats[i] == "auto")
-            {
-                formats[i] = AutoFormat(property, sourceSubset);
-            }
-
-            // set alignment
-            alignLeft[i] = !property.PropertyType.IsNumeric();
-        }
-
-        // Compile formatted values
-        string[][] dataRows = sourceSubset.Select((item, index) => {
-            string[] row = new string[columnCount];
-
-            row[0] = (index + startIndex).ToString(formats[0], invariantCulture);
-
             for (int i = 1; i < columnCount; i++)
             {
-                object? value = properties[i - 1].GetValue(item);
-                // Format value (supports special "unset" token to bypass format strings)
-                row[i] = FormatValue(value, formats[i], invariantCulture);
-
                 columnWidth[i] = Math.Max(columnWidth[i], row[i].Length);
             }
-
-            return row;
-        }).ToArray();
+        }
 
         columnWidth[0] = dataRows.Max(row => row[0].Length);
 
@@ -521,6 +484,85 @@ public static partial class StringOutExtensions
     // =======================================
     // HELPER METHODS
     // =======================================
+
+    /// <summary>
+    /// Selects the table's columns and formats each element's values, for the table and CSV output.
+    /// </summary>
+    /// <typeparam name="T">Type of elements in the list, which must implement ISeries.</typeparam>
+    /// <param name="source">Elements to format, one row each.</param>
+    /// <param name="args">Optional format overrides, keyed by type or property name.</param>
+    /// <param name="csv">
+    /// Whether to format for CSV: exact default formats, a leading <see cref="ISeries.Timestamp"/> column when
+    /// the type has no public one, NaN as an empty string, and other objects' text in the invariant culture.
+    /// </param>
+    /// <returns>The column properties and the formatted values of each row.</returns>
+    private static (PropertyInfo[] Properties, string[][] Rows) FormatColumns<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] T>(
+        IReadOnlyList<T> source,
+        IDictionary<string, string>? args,
+        bool csv)
+        where T : ISeries
+    {
+        Dictionary<string, string> formatArgs = (csv ? csvArgs : defaultArgs)
+            .Concat(args ?? Enumerable.Empty<KeyValuePair<string, string>>())
+            .GroupBy(kvp => kvp.Key.ToUpperInvariant())
+            .ToDictionary(g => g.Key, g => g.Last().Value);
+
+        // Get properties of the object
+        PropertyInfo[] properties = GetStringOutProperties(typeof(T));
+
+        // CSV reads a missing Timestamp through ISeries, such as an explicit implementation or an interface type
+        if (csv && !properties.Any(static p => p.Name == nameof(ISeries.Timestamp)))
+        {
+            properties = [SeriesTimestamp, .. properties];
+        }
+
+        // Set formatting for each column
+        string[] formats = new string[properties.Length];
+
+        for (int i = 0; i < properties.Length; i++)
+        {
+            PropertyInfo property = properties[i];
+
+            // try by property type
+            formats[i] = formatArgs.TryGetValue(
+                ColloquialTypeName(property.PropertyType).ToUpperInvariant(),
+                    out string? typeFormat)
+                ? typeFormat
+                : string.Empty;
+
+            // try by property name (overrides type)
+            formats[i] = formatArgs.TryGetValue(
+                property.Name.ToUpperInvariant(),
+                    out string? nameFormat)
+                ? nameFormat
+                : formats[i];
+
+            // handle auto-detect
+            if (formats[i] == "auto")
+            {
+                formats[i] = AutoFormat(property, source);
+            }
+        }
+
+        // Compile formatted values
+        string[][] rows = source.Select(item => {
+            string[] row = new string[properties.Length];
+
+            for (int i = 0; i < properties.Length; i++)
+            {
+                object? value = properties[i].GetValue(item);
+
+                // Format value (supports special "unset" token to bypass format strings)
+                row[i] = csv
+                    ? FormatCsvValue(value, formats[i])
+                    : FormatValue(value, formats[i], invariantCulture);
+            }
+
+            return row;
+        }).ToArray();
+
+        return (properties, rows);
+    }
 
     /// <summary>
     /// Determines the appropriate date precision or decimal places

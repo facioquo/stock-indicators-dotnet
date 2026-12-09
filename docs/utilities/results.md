@@ -120,34 +120,25 @@ Built-in indicators preserve the chronological order of the input bars, so their
 
 ## Write as CSV or JSON
 
-`results.ToStringOut(outType)` writes bars or results as text in the `OutType` format you choose: `OutType.Csv`, `OutType.Json`, or `OutType.FixedWidth` for the default console table. CSV and JSON keep numbers, dates, and times at full precision, so use them to save or hand off results.
+`results.ToStringOut(outType)` writes bars or results as text in the `OutType` format you choose: `OutType.Csv`, `OutType.Json`, or `OutType.FixedWidth` for the default console table. `ToCsv()` and `ToJson()` are shorthands for the first two.
 
 ```csharp
 IReadOnlyList<EmaResult> results = bars.ToEma(20);
 
-string csv = results.ToStringOut(OutType.Csv);
-string json = results.ToStringOut(OutType.Json);
+string csv = results.ToStringOut(OutType.Csv);   // or results.ToCsv()
+string json = results.ToStringOut(OutType.Json); // or results.ToJson()
 ```
 
 ```plaintext
 Timestamp,Ema
+2017-01-03T00:00:00,
+...
+2017-01-31T00:00:00,214.52499999999995
 ...
 2018-12-31T00:00:00,249.35189668034732
 ```
 
-Both formats write `Timestamp` first, then the properties the console table shows: public properties, without members marked `[JsonIgnore]` (such as `Value`) or `[Obsolete]`.
-
-| Rule | CSV | JSON |
-| ---- | --- | ---- |
-| Layout | Header row, then one line per result | Compact array of objects |
-| Numbers, dates, and times | Invariant culture, ISO 8601 dates | As System.Text.Json writes them by default |
-| `null`, `NaN`, infinity | Empty field | `null` |
-| Enums | Name, such as `BullSignal` | Number, such as `100` |
-| Special characters | A field with a comma, double quote, or line break is wrapped in double quotes, with inner double quotes doubled | Escaped as System.Text.Json escapes them |
-| Nested library objects, such as `Candle` | The object's JSON text | A nested object |
-| Other formattable types, such as `Guid` | Default invariant format | The same text, as a string |
-
-The JSON output reads back with [`IndicatorJsonContext`](#serialize-to-json), without the omitted `[Obsolete]` members. A custom result throws `NotSupportedException` when it meets a value of a type neither format can write, such as a list.
+`OutType.Csv` writes the same columns as the console table: a header row, then one comma-separated line per result, using the invariant culture at full precision with ISO 8601 dates. Null and `NaN` values are empty fields, and a field with a comma, double quote, or line break is quoted. `OutType.Json` gives the same output as [serializing with `IndicatorJsonContext`](#serialize-to-json), and throws `NotSupportedException` for a custom result type the context does not cover.
 
 ## Serialize to JSON
 
