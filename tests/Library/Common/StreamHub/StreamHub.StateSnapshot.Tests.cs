@@ -144,8 +144,26 @@ public class StateSnapshot : TestBase
             root.SupportsSnapshots.Should().BeFalse();
 
             Action capture = () => root.CaptureSnapshot();
-            capture.Should().ThrowExactly<NotSupportedException>().WithMessage("*two-series hub*");
+            capture.Should().ThrowExactly<NotSupportedException>().WithMessage("*two-series hub that also reads another chain*");
         }
+    }
+
+    [TestMethod]
+    public void Restore_TwoSeriesHubWithAnotherOtherInput_Throws()
+    {
+        // the other input is part of a two-series hub's identity
+        BarHub source = new();
+        source.ToCorrelationHub(source.ToEmaHub(5), 20);
+        source.Add(Bars.Take(60).ToList());
+
+        BarHub other = new();
+        other.ToCorrelationHub(other.ToEmaHub(6), 20);
+
+        Action restore = () => other.RestoreSnapshot(source.CaptureSnapshot());
+
+        restore.Should().ThrowExactly<InvalidDataException>()
+            .WithMessage("*no record for*PAIR(BARS/EMA(6))*no hub for*PAIR(BARS/EMA(5))*");
+        other.Cache.Should().BeEmpty();
     }
 
     [TestMethod]
