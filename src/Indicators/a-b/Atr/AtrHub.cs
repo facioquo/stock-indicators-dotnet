@@ -55,6 +55,10 @@ public class AtrHub
 
         return (Atr.Increment(LookbackPeriods, item, prevClose, prevAtr), i);
     }
+
+    /// <inheritdoc/>
+    private protected override string SnapshotIdentity
+        => string.Create(CultureInfo.InvariantCulture, $"ATR({LookbackPeriods})");
 }
 
 public static partial class Atr

@@ -23,7 +23,6 @@ public class SnapshotCoverage : TestBase
     private static readonly HashSet<string> Unsupported = [
         "DEMA", "TEMA", "TRIX", "T3", "KAMA", "Dynamic", "HtTrendline", "SMMA",
         "WMA", "HMA", "ALMA", "VWMA",
-        "ATR", "ADL", "OBV", "MACD", "ElderRay", "ForceIndex", "ChaikinOsc", "Alligator", "Gator", "Keltner",
         "AtrStop", "Chandelier", "FisherTransform", "PivotPoints", "PMO", "PVO", "RocWb", "SMI",
         "StarcBands", "TSI", "VolatilityStop", "ConnorsRsi", "Renko", "MAMA", "VWAP",
         "StochRsi", "EPMA", "STC", "MaEnvelopes",
