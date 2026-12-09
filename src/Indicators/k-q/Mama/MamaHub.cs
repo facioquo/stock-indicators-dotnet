@@ -61,6 +61,19 @@ public class MamaHub
     protected override void PruneState(DateTime toTimestamp)
         // keep the steps a rollback to the head reads back through
         => _state.KeepLast(Cache.Count + PrunedStepsKept);
+
+    // the steps kept before the cache head, which the rebuild after a restore reads back through
+    /// <inheritdoc/>
+    private protected override void WriteBoundaryState(BinaryWriter writer)
+        => _state.WriteFirst(writer, _state.Count - Cache.Count);
+
+    /// <inheritdoc/>
+    private protected override Action ReadBoundaryState(BinaryReader reader)
+        => _state.ReadFirst(reader, PrunedStepsKept);
+
+    /// <inheritdoc/>
+    private protected override string SnapshotIdentity
+        => string.Create(CultureInfo.InvariantCulture, $"MAMA({FastLimit},{SlowLimit})");
 }
 
 public static partial class Mama

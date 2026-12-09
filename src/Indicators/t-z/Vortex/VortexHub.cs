@@ -50,6 +50,10 @@ public class VortexHub
             _ = _state.Increment((double)bar.High, (double)bar.Low, (double)bar.Close);
         }
     }
+
+    /// <inheritdoc/>
+    private protected override string SnapshotIdentity
+        => string.Create(CultureInfo.InvariantCulture, $"VORTEX({LookbackPeriods})");
 }
 
 public static partial class Vortex

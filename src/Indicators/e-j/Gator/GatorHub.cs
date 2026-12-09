@@ -32,6 +32,10 @@ public class GatorHub
 
         return (r, i);
     }
+
+    /// <inheritdoc/>
+    private protected override string SnapshotIdentity
+        => "GATOR";
 }
 
 public static partial class Gator

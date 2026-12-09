@@ -120,6 +120,19 @@ public class RenkoHub
 
         _bricks.Clear();
     }
+
+    // the brick in progress at the prune boundary, which the rebuild after a restore replays from
+    /// <inheritdoc/>
+    private protected override void WriteBoundaryState(BinaryWriter writer)
+        => _boundary.Write(writer);
+
+    /// <inheritdoc/>
+    private protected override Action ReadBoundaryState(BinaryReader reader)
+        => _boundary.Read(reader);
+
+    /// <inheritdoc/>
+    private protected override string SnapshotIdentity
+        => string.Create(CultureInfo.InvariantCulture, $"RENKO({BrickSize},{EndType})");
 }
 
 public static partial class Renko

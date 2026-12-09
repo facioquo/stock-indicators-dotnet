@@ -72,6 +72,10 @@ public class AroonHub
 
         return (r, i);
     }
+
+    /// <inheritdoc/>
+    private protected override string SnapshotIdentity
+        => string.Create(CultureInfo.InvariantCulture, $"AROON({LookbackPeriods})");
 }
 
 /// <summary>

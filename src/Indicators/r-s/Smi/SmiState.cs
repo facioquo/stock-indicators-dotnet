@@ -12,7 +12,7 @@ internal sealed class SmiState
     private readonly double _k2;
     private readonly double _kS;
 
-    private readonly Queue<(double High, double Low)> _window;
+    private readonly RollingWindow<(double High, double Low)> _window;
 
     private double _lastSmEma1;
     private double _lastSmEma2;
@@ -41,7 +41,7 @@ internal sealed class SmiState
     /// <returns>SMI and signal, each NaN while incalculable.</returns>
     internal (double smi, double signal) Increment(double high, double low, double close)
     {
-        _window.Update(_lookbackPeriods, (high, low));
+        _window.Add((high, low));
 
         if (_window.Count < _lookbackPeriods)
         {
@@ -112,6 +112,45 @@ internal sealed class SmiState
         _lastHlEma1 = other._lastHlEma1;
         _lastHlEma2 = other._lastHlEma2;
         _lastSignal = other._lastSignal;
+    }
+
+    /// <summary>
+    /// Writes this state for a snapshot record.
+    /// </summary>
+    /// <param name="writer">Record writer.</param>
+    internal void Write(BinaryWriter writer)
+    {
+        writer.Write(_lastSmEma1);
+        writer.Write(_lastSmEma2);
+        writer.Write(_lastHlEma1);
+        writer.Write(_lastHlEma2);
+        writer.Write(_lastSignal);
+        SnapshotCodec.WriteWindow(writer, _window, static (w, bar) => { w.Write(bar.High); w.Write(bar.Low); });
+    }
+
+    /// <summary>
+    /// Reads a state written by <see cref="Write"/>, changing nothing.
+    /// </summary>
+    /// <param name="reader">Record reader.</param>
+    /// <returns>Sets this state to the one read.</returns>
+    /// <exception cref="InvalidDataException">A window holds more values than this state keeps.</exception>
+    internal Action Read(BinaryReader reader)
+    {
+        double lastSmEma1 = reader.ReadDouble();
+        double lastSmEma2 = reader.ReadDouble();
+        double lastHlEma1 = reader.ReadDouble();
+        double lastHlEma2 = reader.ReadDouble();
+        double lastSignal = reader.ReadDouble();
+        (double High, double Low)[] window = SnapshotCodec.ReadWindow(reader, _lookbackPeriods, static r => (r.ReadDouble(), r.ReadDouble()));
+
+        return () => {
+            _lastSmEma1 = lastSmEma1;
+            _lastSmEma2 = lastSmEma2;
+            _lastHlEma1 = lastHlEma1;
+            _lastHlEma2 = lastHlEma2;
+            _lastSignal = lastSignal;
+            SnapshotCodec.LoadWindow(_window, window);
+        };
     }
 
     /// <summary>

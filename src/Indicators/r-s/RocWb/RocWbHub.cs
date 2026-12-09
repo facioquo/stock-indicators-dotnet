@@ -118,6 +118,33 @@ public class RocWbHub
             ? 100d * (ProviderAt(index).Value - back) / back
             : double.NaN;
     }
+
+    // the EMA and windows at the prune boundary, which the rebuild after a restore replays from
+    /// <inheritdoc/>
+    private protected override void WriteBoundaryState(BinaryWriter writer)
+    {
+        writer.Write(boundaryEma);
+        SnapshotCodec.WriteWindow(writer, boundaryEmaBuffer);
+        SnapshotCodec.WriteWindow(writer, boundarySqBuffer);
+    }
+
+    /// <inheritdoc/>
+    private protected override Action ReadBoundaryState(BinaryReader reader)
+    {
+        double ema = reader.ReadDouble();
+        double[] emaBuffer = SnapshotCodec.ReadWindow(reader, EmaPeriods);
+        double[] sqBuffer = SnapshotCodec.ReadWindow(reader, StdDevPeriods);
+
+        return () => {
+            boundaryEma = ema;
+            SnapshotCodec.LoadWindow(boundaryEmaBuffer, emaBuffer);
+            SnapshotCodec.LoadWindow(boundarySqBuffer, sqBuffer);
+        };
+    }
+
+    /// <inheritdoc/>
+    private protected override string SnapshotIdentity
+        => string.Create(CultureInfo.InvariantCulture, $"ROCWB({LookbackPeriods},{EmaPeriods},{StdDevPeriods})");
 }
 
 public static partial class RocWb

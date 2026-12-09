@@ -111,9 +111,9 @@ A chain snapshot holds the root's bars and each hub's prune boundary, and a rest
 - formatted in the invariant culture, never through `Name`, which follows the current culture and can leave a parameter out;
 - an enum by its name, a `DateTime` as its ticks.
 
-The record carries the prune boundary the base keeps. A hub with its own boundary state, from `AdvanceBoundary` or kept step history, also overrides `WriteBoundaryState` and `ReadBoundaryState` for that state alone (`RsiHub`, `ParabolicSarHub`). Its current state and rollback ring need nothing: the rebuild recreates them.
+The record carries the prune boundary the base keeps. A hub with its own boundary state, from `AdvanceBoundary` or kept step history, also overrides `WriteBoundaryState` and `ReadBoundaryState` for that state alone (`RsiHub`, `ParabolicSarHub`). A state class with windows gets its own `Write` and `Read` (`PmoState`), writing scalars first and each window through `SnapshotCodec.WriteWindow`, whose `ReadWindow` rejects a count above the window's capacity. Read flags with `SnapshotCodec.ReadFlag` and counters with `SnapshotCodec.ReadCount`, never `ReadBoolean` or a bare `ReadInt32`, so a value the hub could never hold is rejected before the restore changes anything. Its current state and rollback ring need nothing: the rebuild recreates them. A hub whose `ToIndicator` reads a result member that the result's JSON leaves out, through `ResultAt`, overrides `WritePrunedResultState` and `ReadPrunedResultState` to carry it (`KeltnerHub`'s ATR).
 
-Add the hub's class to `StateSnapshotCases` with one `Variants` factory for each constructor parameter, and its `BoundaryMembers` in the order `WriteBoundaryState` writes them; it fails when two variants share an identity. On each covered indicator page, add the stream bullet that the documentation skill gives.
+Add the hub's class to `StateSnapshotCases` with one `Variants` factory for each constructor parameter, and its `BoundaryMembers` in the order `WriteBoundaryState` writes them; it fails when two variants share an identity. Take the hub out of the `Unsupported` list in `SnapshotCoverage`, which restores every prune-harness row from real snapshot bytes. On each covered indicator page, add the stream bullet that the documentation skill gives.
 
 ## Tests
 

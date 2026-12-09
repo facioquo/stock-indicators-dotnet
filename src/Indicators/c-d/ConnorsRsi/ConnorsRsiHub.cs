@@ -226,6 +226,45 @@ public class ConnorsRsiHub
             _avgLoss = other._avgLoss;
         }
 
+        /// <summary>
+        /// Writes this state for a snapshot record.
+        /// </summary>
+        /// <param name="writer">Record writer.</param>
+        internal void Write(BinaryWriter writer)
+        {
+            writer.Write(_streak);
+            writer.Write(_prevValue);
+            writer.Write(_avgGain);
+            writer.Write(_avgLoss);
+            SnapshotCodec.WriteWindow(writer, _streaks);
+            SnapshotCodec.WriteWindow(writer, Gains);
+        }
+
+        /// <summary>
+        /// Reads a state written by <see cref="Write"/>, changing nothing.
+        /// </summary>
+        /// <param name="reader">Record reader.</param>
+        /// <returns>Sets this state to the one read.</returns>
+        /// <exception cref="InvalidDataException">A window holds more values than this state keeps.</exception>
+        internal Action Read(BinaryReader reader)
+        {
+            double streak = reader.ReadDouble();
+            double prevValue = reader.ReadDouble();
+            double avgGain = reader.ReadDouble();
+            double avgLoss = reader.ReadDouble();
+            double[] streaks = SnapshotCodec.ReadWindow(reader, _streakPeriods + 1);
+            double[] gains = SnapshotCodec.ReadWindow(reader, _rankPeriods + 1);
+
+            return () => {
+                _streak = streak;
+                _prevValue = prevValue;
+                _avgGain = avgGain;
+                _avgLoss = avgLoss;
+                SnapshotCodec.LoadWindow(_streaks, streaks);
+                SnapshotCodec.LoadWindow(Gains, gains);
+            };
+        }
+
         private double StreakRsi(long n)
         {
             double prevStreak = StreakBack(1);
@@ -283,6 +322,19 @@ public class ConnorsRsiHub
         // streak counted back from the newest, where 0 is the newest
         private double StreakBack(int back) => _streaks.ElementAt(_streaks.Count - 1 - back);
     }
+
+    // the streak state at the prune boundary, which the rebuild after a restore replays from
+    /// <inheritdoc/>
+    private protected override void WriteBoundaryState(BinaryWriter writer)
+        => _boundary.Write(writer);
+
+    /// <inheritdoc/>
+    private protected override Action ReadBoundaryState(BinaryReader reader)
+        => _boundary.Read(reader);
+
+    /// <inheritdoc/>
+    private protected override string SnapshotIdentity
+        => string.Create(CultureInfo.InvariantCulture, $"CRSI({RsiPeriods},{StreakPeriods},{RankPeriods})");
 }
 
 public static partial class ConnorsRsi

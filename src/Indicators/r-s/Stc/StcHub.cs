@@ -129,6 +129,10 @@ public class StcHub
             _ = _rawKBuffer.Dequeue();
         }
     }
+
+    /// <inheritdoc/>
+    private protected override string SnapshotIdentity
+        => string.Create(CultureInfo.InvariantCulture, $"STC({CyclePeriods},{FastPeriods},{SlowPeriods})");
 }
 
 public static partial class Stc

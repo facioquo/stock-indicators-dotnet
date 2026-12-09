@@ -47,6 +47,10 @@ public class CmfHub : ChainHub<IBar, CmfResult>, ICmf
 
         return (_state.Increment(item), i);
     }
+
+    /// <inheritdoc/>
+    private protected override string SnapshotIdentity
+        => string.Create(CultureInfo.InvariantCulture, $"CMF({LookbackPeriods})");
 }
 
 public static partial class Cmf

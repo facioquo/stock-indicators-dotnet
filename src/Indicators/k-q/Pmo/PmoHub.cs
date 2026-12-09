@@ -78,6 +78,19 @@ public class PmoHub
             _ = _state.Increment(ProviderCache[i].Value);
         }
     }
+
+    // the state at the prune boundary, which the rebuild after a restore replays from
+    /// <inheritdoc/>
+    private protected override void WriteBoundaryState(BinaryWriter writer)
+        => _boundary.Write(writer);
+
+    /// <inheritdoc/>
+    private protected override Action ReadBoundaryState(BinaryReader reader)
+        => _boundary.Read(reader);
+
+    /// <inheritdoc/>
+    private protected override string SnapshotIdentity
+        => string.Create(CultureInfo.InvariantCulture, $"PMO({TimePeriods},{SmoothPeriods},{SignalPeriods})");
 }
 
 public static partial class Pmo

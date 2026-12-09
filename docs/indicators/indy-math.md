@@ -155,6 +155,7 @@ IReadOnlyList<MathResult> results = observer.Results;
 - `observer.Results` holds the results, one for each matched timestamp in the hub cache, in timestamp order.
 - Results update as bars arrive, including bars that arrive late or are revised.
 - The cache keeps up to 100,000 results by default; set `maxCacheSize` on the `BarHub` to keep fewer.
+- The hubs support [persisting and restoring state](/guide/styles/stream/persistence): a snapshot captured from their `BarHub` restores them after a restart, when both inputs of a two-series hub come from that `BarHub` and every other hub in that chain supports snapshots too.
 :::
 
 - A period is `null` where an input is `null`, such as an indicator warmup period, and where a two-series divisor is 0.  Rolling windows are also `null` for the first `N-1` periods and while the window holds a `null` value.

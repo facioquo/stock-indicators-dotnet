@@ -11,7 +11,7 @@ internal sealed class UltimateState
     private readonly int _longPeriods;
 
     // buying pressure and true range over the long window
-    private readonly Queue<(double Bp, double Tr)> _window;
+    private readonly RollingWindow<(double Bp, double Tr)> _window;
 
     private double _prevClose;
     private bool _hasPrev;
@@ -45,7 +45,7 @@ internal sealed class UltimateState
         double tr = Math.Max(high, _prevClose) - Math.Min(low, _prevClose);
 
         _prevClose = close;
-        _window.Update(_longPeriods, (bp, tr));
+        _window.Add((bp, tr));
 
         if (_window.Count < _longPeriods)
         {

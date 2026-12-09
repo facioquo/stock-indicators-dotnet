@@ -77,6 +77,10 @@ public class HeikinAshiHub
             _prevClose = ProviderCache[0].Close;
         }
     }
+
+    /// <inheritdoc/>
+    private protected override string SnapshotIdentity
+        => "HEIKIN-ASHI";
 }
 
 public static partial class HeikinAshi

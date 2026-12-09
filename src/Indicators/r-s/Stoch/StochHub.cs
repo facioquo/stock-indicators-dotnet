@@ -165,6 +165,10 @@ public class StochHub
             _state.SetPrior(prior.Oscillator.Null2NaN(), prior.Signal.Null2NaN());
         }
     }
+
+    /// <inheritdoc/>
+    private protected override string SnapshotIdentity
+        => string.Create(CultureInfo.InvariantCulture, $"STOCH({LookbackPeriods},{SignalPeriods},{SmoothPeriods},{KFactor},{DFactor},{MovingAverageType})");
 }
 
 public static partial class Stoch

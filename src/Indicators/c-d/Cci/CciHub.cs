@@ -6,7 +6,7 @@ namespace FacioQuo.Stock.Indicators;
 public class CciHub
     : ChainHub<IBar, CciResult>, ICci
 {
-    private readonly Queue<double> _window;
+    private readonly RollingWindow<double> _window;
 
     internal CciHub(
         IBarProvider<IBar> provider,
@@ -15,7 +15,7 @@ public class CciHub
         Cci.Validate(lookbackPeriods);
         LookbackPeriods = lookbackPeriods;
         Name = $"CCI({lookbackPeriods})";
-        _window = new Queue<double>(lookbackPeriods);
+        _window = new RollingWindow<double>(lookbackPeriods);
 
         ValidateCacheSize(lookbackPeriods, Name);
         KeepPruneBoundary(lookbackPeriods);
@@ -51,6 +51,10 @@ public class CciHub
                 _window, LookbackPeriods, (double)bar.High, (double)bar.Low, (double)bar.Close);
         }
     }
+
+    /// <inheritdoc/>
+    private protected override string SnapshotIdentity
+        => string.Create(CultureInfo.InvariantCulture, $"CCI({LookbackPeriods})");
 }
 
 public static partial class Cci

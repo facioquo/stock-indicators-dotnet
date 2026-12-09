@@ -5,7 +5,7 @@ namespace FacioQuo.Stock.Indicators;
 /// </summary>
 public class CciList : BufferList<CciResult>, IIncrementFromBar, ICci
 {
-    private readonly Queue<double> _window;
+    private readonly RollingWindow<double> _window;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="CciList"/> class.
@@ -17,7 +17,7 @@ public class CciList : BufferList<CciResult>, IIncrementFromBar, ICci
         Cci.Validate(lookbackPeriods);
         LookbackPeriods = lookbackPeriods;
 
-        _window = new Queue<double>(lookbackPeriods);
+        _window = new RollingWindow<double>(lookbackPeriods);
 
         Name = $"CCI({lookbackPeriods})";
     }

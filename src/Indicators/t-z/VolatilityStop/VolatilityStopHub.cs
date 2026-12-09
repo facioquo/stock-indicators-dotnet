@@ -114,6 +114,30 @@ public class VolatilityStopHub
 
         return prevAtr;
     }
+
+    // the ATR and state at the prune boundary, which the rebuild after a restore replays from
+    /// <inheritdoc/>
+    private protected override void WriteBoundaryState(BinaryWriter writer)
+    {
+        writer.Write(_boundaryAtr);
+        _boundary.Write(writer);
+    }
+
+    /// <inheritdoc/>
+    private protected override Action ReadBoundaryState(BinaryReader reader)
+    {
+        double boundaryAtr = reader.ReadDouble();
+        Action applyState = _boundary.Read(reader);
+
+        return () => {
+            _boundaryAtr = boundaryAtr;
+            applyState();
+        };
+    }
+
+    /// <inheritdoc/>
+    private protected override string SnapshotIdentity
+        => string.Create(CultureInfo.InvariantCulture, $"VOLATILITY-STOP({LookbackPeriods},{Multiplier})");
 }
 
 public static partial class VolatilityStop

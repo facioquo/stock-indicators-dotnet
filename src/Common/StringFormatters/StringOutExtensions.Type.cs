@@ -225,7 +225,8 @@ public static partial class StringOutExtensions
 
     /// <summary>
     /// Retrieves the public instance properties of a type that are not marked with
-    /// <see cref="JsonIgnoreAttribute"/> or <see cref="ObsoleteAttribute"/>.
+    /// <see cref="JsonIgnoreAttribute"/> or <see cref="ObsoleteAttribute"/>,
+    /// in <see cref="JsonPropertyOrderAttribute"/> order as JSON writes them.
     /// </summary>
     /// <param name="type">Type whose properties are to be retrieved.</param>
     /// <returns>An array of <see cref="PropertyInfo"/> objects representing the properties of the type.</returns>
@@ -235,5 +236,6 @@ public static partial class StringOutExtensions
             .Where(static p
                 => p.GetCustomAttribute<JsonIgnoreAttribute>() == null
                 && p.GetCustomAttribute<ObsoleteAttribute>() == null)
+            .OrderBy(static p => p.GetCustomAttribute<JsonPropertyOrderAttribute>()?.Order ?? 0)
             .ToArray();
 }

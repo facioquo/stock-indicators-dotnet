@@ -123,6 +123,10 @@ public class FractalHub
 
         return (result, i);
     }
+
+    /// <inheritdoc/>
+    private protected override string SnapshotIdentity
+        => string.Create(CultureInfo.InvariantCulture, $"FRACTAL({LeftSpan},{RightSpan},{EndType})");
 }
 
 public static partial class Fractal

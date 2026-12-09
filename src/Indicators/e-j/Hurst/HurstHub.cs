@@ -65,6 +65,10 @@ public class HurstHub
             _buffer.Update(LookbackPeriods + 1, ProviderAt(p).Value);
         }
     }
+
+    /// <inheritdoc/>
+    private protected override string SnapshotIdentity
+        => string.Create(CultureInfo.InvariantCulture, $"HURST({LookbackPeriods})");
 }
 
 public static partial class Hurst

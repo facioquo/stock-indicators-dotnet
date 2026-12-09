@@ -103,6 +103,12 @@ public abstract class StateSnapshotCases<TIn, TResult> : TestBase
     private protected abstract Func<BarHub, StreamHub<TIn, TResult>>[] Variants { get; }
 
     /// <summary>
+    /// Gets the constructor parameters that do not configure the hub, such as a name for error
+    /// messages, so they need no variant.
+    /// </summary>
+    private protected virtual string[] NonIdentityParameters => [];
+
+    /// <summary>
     /// Gets restore points inside the hub's warmup, where its state is partly unset.
     /// </summary>
     private protected abstract int[] WarmupSplits { get; }
@@ -117,6 +123,12 @@ public abstract class StateSnapshotCases<TIn, TResult> : TestBase
     /// or <c>null</c> when the members end the encoding.
     /// </summary>
     private protected virtual string CountMemberAfterState => null;
+
+    /// <summary>
+    /// Gets the number of bytes the encoding writes after the boundary members on an unpruned hub,
+    /// when they are not a counted window, such as a flag for a value the hub has not set.
+    /// </summary>
+    private protected virtual int BytesAfterMembers => 0;
 
     /// <summary>
     /// Gets a provider cache limit short enough that the bar hub prunes.
@@ -168,7 +180,7 @@ public abstract class StateSnapshotCases<TIn, TResult> : TestBase
 
         int parameters = hub.GetType()
             .GetConstructors(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
-            .Max(static c => c.GetParameters().Count(static p => !IsProvider(p.ParameterType)));
+            .Max(c => c.GetParameters().Count(p => !IsProvider(p.ParameterType) && !NonIdentityParameters.Contains(p.Name)));
         Variants.Should().HaveCount(parameters, "each constructor parameter after the provider needs a variant");
 
         string[] lineages = [hub.SnapshotLineage, .. Variants.Select(static v => v(new BarHub()).SnapshotLineage)];
@@ -353,18 +365,47 @@ public abstract class StateSnapshotCases<TIn, TResult> : TestBase
         List<Bar> other = [.. Bars.Take(260)
             .Select(static b => new Bar(b.Timestamp, b.Open + 7m, b.High + 7m, b.Low + 7m, b.Close * 1.3m, b.Volume * 2))];
 
-        foreach (byte[] bad in new[] { record[..^1], [.. record, 0], otherVersion })
-        {
-            (BarHub targetBars, StreamHub<TIn, TResult> target) = Chain(other.Take(Split), PrunedCacheSize);
-            byte[] before = targetBars.CaptureSnapshot();
+        (BarHub targetBars, StreamHub<TIn, TResult> target) = Chain(other.Take(Split), PrunedCacheSize);
+        byte[] before = targetBars.CaptureSnapshot();
 
+        // a record cut short at each point it is decoded from fails there; a rejected restore changes
+        // nothing, so every attempt runs against the same chain
+        foreach (byte[] bad in TruncationPoints(record).Select(n => record[..n]).Append([.. record, 0]).Append(otherVersion))
+        {
             Action act = () => targetBars.RestoreSnapshot(snapshot.WithRecord(lineage, bad));
-            act.Should().ThrowExactly<InvalidDataException>();
+            act.Should().ThrowExactly<InvalidDataException>("a record of {0} bytes", bad.Length);
 
             targetBars.CaptureSnapshot().Should().Equal(before);
+            target.IsFaulted.Should().BeFalse();
+        }
 
-            targetBars.Add(other.Skip(Split).ToList());
-            target.Results.IsExactly(Series(other).TakeLast(target.Results.Count).ToList());
+        targetBars.Add(other.Skip(Split).ToList());
+        target.Results.IsExactly(Series(other).TakeLast(target.Results.Count).ToList());
+
+        // each byte of the fixed fields and the hub's own state, and a few inside each item block,
+        // since a block is decoded whole
+        static IEnumerable<int> TruncationPoints(byte[] record)
+        {
+            NodeRecord parsed = NodeRecord.Parse(record);
+            const int header = 1 + sizeof(long) + 1 + sizeof(long);
+            int block = header;
+            SortedSet<int> points = [.. Enumerable.Range(0, header)];
+
+            foreach (byte[] items in new[] { parsed.PrunedInputs, parsed.PrunedResults, parsed.Leading })
+            {
+                points.UnionWith([block, block + 1, block + sizeof(int), block + sizeof(int) + (items.Length / 2)]);
+                block += sizeof(int) + items.Length;
+            }
+
+            // a long state, such as MAMA's kept steps, is cut at a stride that still lands on every field kind
+            int stride = Math.Max(1, (record.Length - block) / 256);
+            for (int n = block; n < record.Length; n += stride)
+            {
+                points.Add(n);
+            }
+
+            points.Add(record.Length - 1);
+            return points.Where(n => n < record.Length);
         }
     }
 
@@ -387,6 +428,7 @@ public abstract class StateSnapshotCases<TIn, TResult> : TestBase
                         bool => name == setFlag,
                         int => 100 + i,
                         double => 0.5 + i,
+                        decimal => 0.5m + i,
                         var other => throw new InvalidOperationException($"{name} is a {other.GetType().Name}.")
                     };
 
@@ -399,6 +441,10 @@ public abstract class StateSnapshotCases<TIn, TResult> : TestBase
                     else if (value is int count)
                     {
                         w.Write(count);
+                    }
+                    else if (value is decimal amount)
+                    {
+                        w.Write(amount);
                     }
                     else
                     {
@@ -415,14 +461,14 @@ public abstract class StateSnapshotCases<TIn, TResult> : TestBase
 
             if (CountMemberAfterState is null)
             {
-                // nothing follows the members, so none is missing from the list
-                record.State.Should().HaveCount(expected.Length);
+                // nothing else follows the members, so none is missing from the list
+                record.State.Should().HaveCount(expected.Length + BytesAfterMembers);
             }
             else
             {
                 // the members end where the next count begins, so none is missing from the list
                 BitConverter.ToInt32(record.State, expected.Length)
-                    .Should().Be(((System.Collections.ICollection)ReadMember(hub, CountMemberAfterState)).Count);
+                    .Should().Be(((System.Collections.IEnumerable)ReadMember(hub, CountMemberAfterState)).Cast<object>().Count());
             }
         }
     }
