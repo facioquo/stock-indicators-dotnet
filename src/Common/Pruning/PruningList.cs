@@ -39,9 +39,25 @@ internal sealed class PruningList<T> : IList<T>, IReadOnlyList<T>
     private int _version;
 
     /// <summary>
+    /// Counter this list advances on every change to its live window, or <c>null</c>.
+    /// </summary>
+    private readonly RevisionCounter? _revision;
+
+    /// <summary>
     /// Initializes a new instance of the <see cref="PruningList{T}"/> class.
     /// </summary>
     public PruningList() => _items = [];
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="PruningList{T}"/> class
+    /// that advances <paramref name="revision"/> on every change to its live window.
+    /// </summary>
+    /// <param name="revision">Counter to advance.</param>
+    internal PruningList(RevisionCounter revision)
+    {
+        _items = [];
+        _revision = revision;
+    }
 
     /// <inheritdoc/>
     public int Count => _items.Count - _head;
@@ -68,7 +84,7 @@ internal sealed class PruningList<T> : IList<T>, IReadOnlyList<T>
             }
 
             _items[_head + index] = value;
-            _version++;
+            Changed();
         }
     }
 
@@ -76,7 +92,7 @@ internal sealed class PruningList<T> : IList<T>, IReadOnlyList<T>
     public void Add(T item)
     {
         _items.Add(item);
-        _version++;
+        Changed();
     }
 
     /// <inheritdoc/>
@@ -88,7 +104,7 @@ internal sealed class PruningList<T> : IList<T>, IReadOnlyList<T>
         }
 
         _items.Insert(_head + index, item);
-        _version++;
+        Changed();
     }
 
     /// <inheritdoc/>
@@ -106,7 +122,7 @@ internal sealed class PruningList<T> : IList<T>, IReadOnlyList<T>
         else
         {
             _items.RemoveAt(_head + index);
-            _version++;
+            Changed();
         }
     }
 
@@ -141,7 +157,7 @@ internal sealed class PruningList<T> : IList<T>, IReadOnlyList<T>
         else
         {
             _items.RemoveRange(_head + index, count);
-            _version++;
+            Changed();
         }
     }
 
@@ -160,7 +176,7 @@ internal sealed class PruningList<T> : IList<T>, IReadOnlyList<T>
 
         if (removed > 0)
         {
-            _version++;
+            Changed();
         }
 
         return removed;
@@ -169,9 +185,15 @@ internal sealed class PruningList<T> : IList<T>, IReadOnlyList<T>
     /// <inheritdoc/>
     public void Clear()
     {
+        bool changed = Count > 0;
         _items.Clear();
         _head = 0;
-        _version++;
+
+        // clearing an empty window changes nothing
+        if (changed)
+        {
+            Changed();
+        }
     }
 
     /// <inheritdoc/>
@@ -256,12 +278,21 @@ internal sealed class PruningList<T> : IList<T>, IReadOnlyList<T>
     private void AdvanceHead(int count)
     {
         _head += count;
-        _version++;
+        Changed();
 
         if (_head >= _items.Count - _head)
         {
             Reclaim();
         }
+    }
+
+    /// <summary>
+    /// Records a change to the live window.
+    /// </summary>
+    private void Changed()
+    {
+        _version++;
+        _revision?.Advance();
     }
 
     /// <summary>

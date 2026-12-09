@@ -17,6 +17,11 @@ internal interface ISnapshotLineage
     /// Gets the root hub this one is chained after, or <c>null</c> when a provider before it is not a hub.
     /// </summary>
     object? SnapshotRoot { get; }
+
+    /// <summary>
+    /// Gets the counter of changes to the chain this hub belongs to, which hubs chained after it share.
+    /// </summary>
+    RevisionCounter Revision { get; }
 }
 
 /// <summary>
@@ -176,6 +181,37 @@ public abstract partial class StreamHub<TIn, TOut> : IChainSnapshotNode
 
     /// <inheritdoc/>
     object? ISnapshotLineage.SnapshotRoot => SnapshotRoot;
+
+    /// <inheritdoc/>
+    RevisionCounter ISnapshotLineage.Revision => Revision;
+
+    /// <summary>
+    /// Gets the counter of changes to this hub's chain: the root's, shared by every hub chained after it.
+    /// </summary>
+    private protected RevisionCounter Revision { get; }
+
+    /// <summary>
+    /// Gets the chain's revision, which advances whenever anything a snapshot of the chain holds changes.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// Every hub in a chain reads the same revision, its root's. It advances on every change to a hub's
+    /// cache in the chain, whether from an added, corrected, inserted, or removed item, a rebuild, a prune,
+    /// or a restore, and whenever a hub subscribes to or unsubscribes from a hub in the chain.
+    /// Nothing else advances it: reading results, checking <see cref="SupportsSnapshots"/>,
+    /// <see cref="CaptureSnapshot"/>, a rejected <see cref="RestoreSnapshot"/>, or adding an item equal
+    /// to the one already cached.
+    /// </para>
+    /// <para>
+    /// A process that saves snapshots in the background keeps the revision of its last capture and
+    /// captures again only when the revision differs, skipping a chain that has not changed. Read the
+    /// revision before capturing: a change between the two then shows up as a new revision on the next
+    /// check, rather than being missed. Compare for equality only: the value starts at zero in every process, so it says nothing
+    /// about a snapshot from another process.
+    /// </para>
+    /// </remarks>
+    [Experimental(SnapshotApi.DiagnosticId, UrlFormat = SnapshotApi.DiagnosticUrl)]
+    public long ChainRevision => Revision.Value;
 
     /// <summary>
     /// Gets the root hub this one is chained after, or <c>null</c> when a provider before it is not a hub.

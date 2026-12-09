@@ -65,6 +65,7 @@ public abstract partial class StreamHub<TIn, TOut> : IStreamHub<TIn, TOut>
         if (PrunedThrough is null || toTimestamp > PrunedThrough)
         {
             PrunedThrough = toTimestamp;
+            Revision.Advance();
         }
     }
 
@@ -72,6 +73,9 @@ public abstract partial class StreamHub<TIn, TOut> : IStreamHub<TIn, TOut>
     {
         // store provider reference
         Provider = provider;
+
+        // a hub chained after another counts its changes on that hub's chain
+        Revision = provider is ISnapshotLineage chained ? chained.Revision : new();
 
         // provider's Cache reference (wrapped for safety)
         ProviderCache = provider.Results;
@@ -87,7 +91,7 @@ public abstract partial class StreamHub<TIn, TOut> : IStreamHub<TIn, TOut>
         // footprint of multi-symbol deployments with thousands of hubs,
         // while growth-on-demand costs only a handful of one-time copies.
         // PruningList gives O(1) amortized front pruning once capped.
-        Cache = [];
+        Cache = new(Revision);
 
         // build read-only cache reference
         Results = Cache.AsReadOnly();
