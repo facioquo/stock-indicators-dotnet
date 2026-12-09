@@ -107,13 +107,13 @@ internal sealed class PivotPointsState
     /// <returns>Sets this state to the one read.</returns>
     internal Action Read(BinaryReader reader)
     {
-        bool isStarted = reader.ReadBoolean();
+        bool isStarted = SnapshotCodec.ReadFlag(reader);
         int windowId = reader.ReadInt32();
         double windowHigh = reader.ReadDouble();
         double windowLow = reader.ReadDouble();
         double windowOpen = reader.ReadDouble();
         double windowClose = reader.ReadDouble();
-        bool hasWindowPoint = reader.ReadBoolean();
+        bool hasWindowPoint = SnapshotCodec.ReadFlag(reader);
         double?[] levels = new double?[9];
 
         for (int i = 0; i < levels.Length; i++)

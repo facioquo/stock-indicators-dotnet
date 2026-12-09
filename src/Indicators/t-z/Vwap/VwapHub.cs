@@ -124,7 +124,7 @@ public class VwapHub : ChainHub<IBar, VwapResult>
     {
         double prunedVolume = reader.ReadDouble();
         double prunedVolumeTp = reader.ReadDouble();
-        bool hasAnchor = reader.ReadBoolean();
+        bool hasAnchor = SnapshotCodec.ReadFlag(reader);
         long stored = reader.ReadInt64();
         DateTime? anchor = hasAnchor ? SnapshotCodec.FromStored(stored) : null;
 

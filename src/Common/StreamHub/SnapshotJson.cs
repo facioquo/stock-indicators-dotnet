@@ -31,6 +31,23 @@ internal static class SnapshotJson
     /// <exception cref="InvalidDataException">The JSON is not such an array.</exception>
     /// <exception cref="JsonException">The JSON is malformed.</exception>
     internal static void CheckMembers(ReadOnlySpan<byte> json, IReadOnlyCollection<string> members)
+        => CheckMembers(json, members, int.MaxValue, string.Empty);
+
+    /// <summary>
+    /// Fails unless the JSON is an array of at most <paramref name="maxCount"/> objects that each hold
+    /// every member exactly once and nothing else.
+    /// </summary>
+    /// <remarks>
+    /// It counts the objects as it walks them, so an oversized array fails before any result is built.
+    /// </remarks>
+    /// <param name="json">Results JSON.</param>
+    /// <param name="members">The result type's member names.</param>
+    /// <param name="maxCount">Most objects the array may hold.</param>
+    /// <param name="limit">Names the limit for the error, such as "the cache limit of 150".</param>
+    /// <exception cref="InvalidDataException">The JSON is not such an array.</exception>
+    /// <exception cref="JsonException">The JSON is malformed.</exception>
+    internal static void CheckMembers(
+        ReadOnlySpan<byte> json, IReadOnlyCollection<string> members, int maxCount, string limit)
     {
         Utf8JsonReader reader = new(json);
 
@@ -40,12 +57,18 @@ internal static class SnapshotJson
         }
 
         HashSet<string> seen = new(StringComparer.Ordinal);
+        int count = 0;
 
         while (reader.Read() && reader.TokenType != JsonTokenType.EndArray)
         {
             if (reader.TokenType != JsonTokenType.StartObject)
             {
                 throw new InvalidDataException("A snapshot result is not a JSON object.");
+            }
+
+            if (++count > maxCount)
+            {
+                throw new InvalidDataException($"Snapshot holds more items than {limit}.");
             }
 
             seen.Clear();
@@ -135,6 +158,13 @@ internal static class SnapshotJson<T>
             .Where(static p => p.Get is not null)
             .Select(static p => $"{p.Name}:{TypeName(p.PropertyType)}"))}}}";
 
+    // each enum member with the values its enumerators define: JSON stores an enum as any number
+    private static readonly (JsonPropertyInfo Property, HashSet<long> Defined)[] EnumProperties = ListInfo is null
+        ? []
+        : [.. ElementInfo.Properties
+            .Where(static p => p.Get is not null && (Nullable.GetUnderlyingType(p.PropertyType) ?? p.PropertyType).IsEnum)
+            .Select(static p => (p, DefinedValues(Nullable.GetUnderlyingType(p.PropertyType) ?? p.PropertyType)))];
+
     private static JsonTypeInfo ElementInfo
         => SnapshotJson.Context.GetTypeInfo(typeof(T))!;
 
@@ -157,19 +187,67 @@ internal static class SnapshotJson<T>
     /// </exception>
     /// <exception cref="NotSupportedException">The result type has no generated metadata.</exception>
     internal static T[] Read(ReadOnlySpan<byte> json)
+        => Read(json, int.MaxValue, string.Empty);
+
+    /// <summary>
+    /// Reads at most <paramref name="maxCount"/> results written by <see cref="Write"/>, refusing anything else.
+    /// </summary>
+    /// <param name="json">UTF-8 JSON.</param>
+    /// <param name="maxCount">Most results the JSON may hold; more fail before any result is built.</param>
+    /// <param name="limit">Names the limit for the error, such as "the cache limit of 150".</param>
+    /// <returns>The results.</returns>
+    /// <exception cref="InvalidDataException">
+    /// The JSON is malformed, is not an array of complete results with no other members, holds more than
+    /// <paramref name="maxCount"/> results, or holds an enum value its type does not define.
+    /// </exception>
+    /// <exception cref="NotSupportedException">The result type has no generated metadata.</exception>
+    internal static T[] Read(ReadOnlySpan<byte> json, int maxCount, string limit)
     {
         JsonTypeInfo<IReadOnlyList<T>> listInfo = RequireListInfo();
+        T[] results;
 
         try
         {
-            SnapshotJson.CheckMembers(json, Members);
+            SnapshotJson.CheckMembers(json, Members, maxCount, limit);
 
-            return [.. JsonSerializer.Deserialize(json, listInfo)!];
+            results = [.. JsonSerializer.Deserialize(json, listInfo)!];
         }
         catch (JsonException ex)
         {
             throw new InvalidDataException("Snapshot results cannot be read.", ex);
         }
+
+        ThrowIfEnumUndefined(results);
+        return results;
+    }
+
+    private static void ThrowIfEnumUndefined(T[] results)
+    {
+        foreach ((JsonPropertyInfo property, HashSet<long> defined) in EnumProperties)
+        {
+            foreach (T result in results)
+            {
+                if (property.Get!(result!) is object value
+                    && !defined.Contains(Convert.ToInt64(value, CultureInfo.InvariantCulture)))
+                {
+                    throw new InvalidDataException(
+                        $"A snapshot result's {property.Name} holds {value:D}, which its enum type does not define.");
+                }
+            }
+        }
+    }
+
+    private static HashSet<long> DefinedValues(Type enumType)
+    {
+        Array values = Enum.GetValuesAsUnderlyingType(enumType);
+        HashSet<long> defined = [];
+
+        for (int i = 0; i < values.Length; i++)
+        {
+            defined.Add(Convert.ToInt64(values.GetValue(i), CultureInfo.InvariantCulture));
+        }
+
+        return defined;
     }
 
     private static JsonTypeInfo<IReadOnlyList<T>> RequireListInfo()

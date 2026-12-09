@@ -274,7 +274,9 @@ public abstract partial class StreamHub<TIn, TOut> : IPruneSource, ISnapshotItem
     /// <param name="resultJson">Kept pruned results.</param>
     /// <returns>The kept pruned provider items and results, oldest first.</returns>
     /// <exception cref="InvalidDataException">
-    /// The count is negative, or the boundary holds more items than this hub keeps, or items out of order.
+    /// The count is negative; the boundary keeps other than the newest pruned provider items this hub
+    /// keeps, which is its depth or every one pruned when fewer; it keeps more results than the depth;
+    /// or it holds items out of order.
     /// </exception>
     private (TIn[] Inputs, TOut[] Results) ReadPruneBoundary(long prunedCount, byte[] inputJson, byte[] resultJson)
     {
@@ -283,24 +285,22 @@ public abstract partial class StreamHub<TIn, TOut> : IPruneSource, ISnapshotItem
             throw new InvalidDataException($"{Name} record has a negative provider pruned count.");
         }
 
+        // every prune hands the ring its departing items, so it holds the newest of them up to its depth
+        int keptInputs = (int)Math.Min(_boundaryDepth, prunedCount);
+
         TIn[] inputs = inputJson.Length == 0
             ? []
-            : ProviderItemCodec.ReadSnapshotItems<TIn>(inputJson);
+            : ProviderItemCodec.ReadSnapshotItems<TIn>(
+                inputJson, keptInputs, $"the {keptInputs} pruned provider items {Name} keeps");
 
         TOut[] results = resultJson.Length == 0
             ? []
-            : ReadSnapshotResults(resultJson);
+            : ReadSnapshotResults(resultJson, _boundaryDepth, $"the {_boundaryDepth} pruned results {Name} keeps");
 
-        if (inputs.Length > _boundaryDepth || inputs.Length > prunedCount)
+        if (inputs.Length != keptInputs)
         {
             throw new InvalidDataException(
-                $"{Name} record keeps {inputs.Length} pruned provider items; the hub keeps at most {_boundaryDepth}.");
-        }
-
-        if (results.Length > _boundaryDepth)
-        {
-            throw new InvalidDataException(
-                $"{Name} record keeps {results.Length} pruned results; the hub keeps at most {_boundaryDepth}.");
+                $"{Name} record keeps {inputs.Length} pruned provider items; after {prunedCount} pruned, the hub keeps {keptInputs}.");
         }
 
         ThrowIfNotAscending(inputs, "pruned provider items");
@@ -378,8 +378,8 @@ public abstract partial class StreamHub<TIn, TOut> : IPruneSource, ISnapshotItem
         => WriteSnapshotResults(Array.ConvertAll(items, static item => (TOut)(object)item!));
 
     /// <inheritdoc/>
-    T[] ISnapshotItemCodec.ReadSnapshotItems<T>(ReadOnlySpan<byte> json)
-        => Array.ConvertAll(ReadSnapshotResults(json), static result => (T)(object)result);
+    T[] ISnapshotItemCodec.ReadSnapshotItems<T>(ReadOnlySpan<byte> json, int maxCount, string limit)
+        => Array.ConvertAll(ReadSnapshotResults(json, maxCount, limit), static result => (T)(object)result);
 
     private static void ThrowIfNotAscending<T>(T[] items, string what)
         where T : ISeries
@@ -427,7 +427,11 @@ internal interface ISnapshotItemCodec
     /// </summary>
     /// <typeparam name="T">The subscriber's input type, which this hub's results implement.</typeparam>
     /// <param name="json">UTF-8 JSON.</param>
+    /// <param name="maxCount">Most items the JSON may hold; more fail before any item is built.</param>
+    /// <param name="limit">Names the limit for the error.</param>
     /// <returns>The items.</returns>
-    /// <exception cref="InvalidDataException">The JSON is not complete results with no other members.</exception>
-    T[] ReadSnapshotItems<T>(ReadOnlySpan<byte> json);
+    /// <exception cref="InvalidDataException">
+    /// The JSON is not complete results with no other members, or holds more than <paramref name="maxCount"/>.
+    /// </exception>
+    T[] ReadSnapshotItems<T>(ReadOnlySpan<byte> json, int maxCount, string limit);
 }

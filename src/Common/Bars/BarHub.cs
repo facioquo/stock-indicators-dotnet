@@ -116,8 +116,8 @@ public class BarHub
             ?? new Bar(b.Timestamp, b.Open, b.High, b.Low, b.Close, b.Volume)));
 
     /// <inheritdoc/>
-    private protected override IBar[] ReadSnapshotResults(ReadOnlySpan<byte> json)
-        => [.. SnapshotJson<Bar>.Read(json)];
+    private protected override IBar[] ReadSnapshotResults(ReadOnlySpan<byte> json, int maxCount, string limit)
+        => [.. SnapshotJson<Bar>.Read(json, maxCount, limit)];
 
     /// <inheritdoc/>
     public override string ToString()
