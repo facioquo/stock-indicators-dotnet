@@ -103,9 +103,13 @@ bars.ToEma(20).ToRsi(14).RemoveWarmupPeriods();
 bars.ToEma(20).ToRsi(14).RemoveWarmupPeriods(300);
 ```
 
+<!-- TODO: after #2605 add original ToStringOut() fixed width console options -->
+
 :::
 
 ## Sort results
+
+<!-- TODO: is it even possible for results coming out of library to be out of order if input sources are sorted? this may be a superfluous utility -->
 
 `results.ToSortedList()` sorts any collection of indicator results and returns an `IReadOnlyList` ordered by ascending `Timestamp`. Results from the built-in library indicators are already sorted, so you only need this when building [custom indicators](/guide/customization) or after manually manipulating timestamps.
 
@@ -120,11 +124,11 @@ Built-in indicators preserve the chronological order of the input bars, so their
 
 ## Serialize to JSON
 
-`IndicatorJsonContext` is a source-generated System.Text.Json context for bar lists and every Series result list, so trimmed and NativeAOT apps can read bars and serialize results without reflection.
+`IndicatorJsonContext` is a source-generated `System.Text.Json` context for bar lists and every Series result list, so trimmed and NativeAOT apps can read bars and serialize results without reflection.
 
 ```csharp
 IReadOnlyList<Bar> bars = JsonSerializer.Deserialize(
-    barsJson, IndicatorJsonContext.Default.IReadOnlyListBar)!;
+    barsJson, IndicatorJsonContext.Default.IReadOnlyListBar);
 
 string json = JsonSerializer.Serialize(
     bars.ToEma(20), IndicatorJsonContext.Default.IReadOnlyListEmaResult);
