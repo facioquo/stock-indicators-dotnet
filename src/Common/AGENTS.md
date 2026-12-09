@@ -24,6 +24,7 @@ This folder holds the streaming framework (`StreamHub/`, `BufferLists/`), the ca
 - They reject `BarInterval.Month`; a custom period uses the `TimeSpan` overload.
 - They override `Rebuild(DateTime)` and `RollbackState(int)`: a gap-fill rebuild seeds the replay from the last kept bar, so the replay fills the silent buckets between it and the first replayed input.
 - Under a gap mode the hub tracks synthesized runs in a `PruningList`. A rebuild that removes the input a run ends on rewinds to the last real bar before the run, so no trailing gap bars remain. `Interpolate` synthesizes gap bars from the input after them, so a rebuild inside a gap, or one that changes the anchor the gap ends on, rewinds as well.
+- A period at or before `PrunedThrough` is never emitted again: its replay from the inputs that remain would be partial, so the hub only tracks it as the current bar. A rebuild from the provider's cache head keeps the execution IDs of ticks before that head, since they are not replayed.
 
 Extend this pattern for a new quantizer instead of writing bespoke bucketing.
 

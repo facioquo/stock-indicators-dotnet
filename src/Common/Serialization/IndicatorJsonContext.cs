@@ -96,6 +96,7 @@ namespace FacioQuo.Stock.Indicators;
 [JsonSerializable(typeof(IReadOnlyList<T3Result>))]
 [JsonSerializable(typeof(IReadOnlyList<TemaResult>))]
 [JsonSerializable(typeof(IReadOnlyList<TimeValue>))]
+[JsonSerializable(typeof(IReadOnlyList<TradeTick>))]
 [JsonSerializable(typeof(IReadOnlyList<TrResult>))]
 [JsonSerializable(typeof(IReadOnlyList<TrixResult>))]
 [JsonSerializable(typeof(IReadOnlyList<TsiResult>))]
