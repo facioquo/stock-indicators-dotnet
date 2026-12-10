@@ -130,12 +130,22 @@ public class SnapshotRevision : TestBase
         barHub.ToEmaHub(20);
         barHub.ToRsiHub(14).ToSmaHub(5);
 
-        // a background saver captures only when the revision moved, while another thread adds bars
+        // a background saver captures only when the revision moved, while another thread adds bars;
+        // the producer holds at its midpoint until the saver has captured a mid-stream snapshot,
+        // so a fast producer cannot finish before the saver captures more than once
         List<byte[]> snapshots = [];
+        using ManualResetEventSlim midStreamCaptured = new();
+        int midpoint = bars.Count / 2;
+        long subscribed = barHub.ChainRevision;
         using Task producer = Task.Run(() => {
-            foreach (Bar bar in bars)
+            for (int i = 0; i < bars.Count; i++)
             {
-                barHub.Add(bar);
+                if (i == midpoint)
+                {
+                    midStreamCaptured.Wait(TestContext.CancellationToken);
+                }
+
+                barHub.Add(bars[i]);
             }
         }, TestContext.CancellationToken);
 
@@ -147,6 +157,11 @@ public class SnapshotRevision : TestBase
             {
                 snapshots.Add(barHub.CaptureSnapshot());
                 saved = revision;
+
+                if (revision > subscribed)
+                {
+                    midStreamCaptured.Set();
+                }
             }
         }
 
