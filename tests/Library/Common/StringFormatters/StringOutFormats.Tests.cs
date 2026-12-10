@@ -36,6 +36,42 @@ public class StringOutFormats : TestBase
     }
 
     [TestMethod]
+    public void ToStringOut_JsonBars_WritesLiteralJson()
+    {
+        string sut = SmallBars.ToStringOut(OutType.Json);
+
+        const string expected
+            = """[{"Timestamp":"2023-01-02T00:00:00","Open":100.5,"High":101,"Low":99.25,"Close":100.75,"Volume":1500},"""
+            + """{"Timestamp":"2023-01-03T00:00:00","Open":100.75,"High":102.125,"Low":100,"Close":101.9,"Volume":2000}]""";
+
+        sut.Should().Be(expected);
+    }
+
+    [TestMethod]
+    public void ToStringOut_CsvDatesAndNonFinite_WritesLiteralValues()
+    {
+        ValueProbe[] source = [
+            new(
+                new DateTime(2024, 1, 2, 9, 30, 0, DateTimeKind.Utc),
+                new DateOnly(2024, 1, 2),
+                new DateTimeOffset(2024, 1, 2, 9, 30, 15, TimeSpan.FromHours(-5)),
+                float.NaN,
+                double.PositiveInfinity),
+            new(
+                new DateTime(2024, 1, 3),
+                new DateOnly(2024, 1, 3),
+                new DateTimeOffset(2024, 1, 3, 0, 0, 0, TimeSpan.Zero),
+                1.25f,
+                double.NegativeInfinity)
+        ];
+
+        source.ToStringOut(OutType.Csv).Should().Be(
+            "Timestamp,Day,At,Ratio,Score" + NL
+            + "2024-01-02T09:30:00Z,2024-01-02,2024-01-02T09:30:15-05:00,,Infinity" + NL
+            + "2024-01-03T00:00:00,2024-01-03,2024-01-03T00:00:00+00:00,1.25,-Infinity" + NL);
+    }
+
+    [TestMethod]
     public void ToStringOut_CsvProbes_QuotesAndBlanksNullAndNaN()
     {
         string sut = Probes.ToStringOut(OutType.Csv);
@@ -280,6 +316,13 @@ public class StringOutFormats : TestBase
 
         public int this[int index] => index + Price;
     }
+
+    private sealed record ValueProbe(
+        DateTime Timestamp,
+        DateOnly Day,
+        DateTimeOffset At,
+        float Ratio,
+        double Score) : ISeries;
 
     private sealed class HalfProbe(Half small) : ISeries
     {
