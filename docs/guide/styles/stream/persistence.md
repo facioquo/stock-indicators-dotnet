@@ -10,7 +10,7 @@ A restarted process normally rebuilds a chain by adding the full bar history aga
 Persisting state pays off when the history is expensive to fetch again, or when the provider cache has pruned it. When the bars are still in memory, you can add them again instead.
 
 ::: warning Experimental
-`SupportsSnapshots`, `ChainRevision`, `CaptureSnapshot()`, and `RestoreSnapshot()` are experimental, so their shape can still change within version 3. Using them is a build error, diagnostic `FQSI0001`, until you suppress it in the project that calls them:
+`SupportsSnapshots`, `ChainRevision`, `CaptureSnapshot()`, `RestoreSnapshot()`, `PersistAsync()`, and the persistence types are experimental, so their shape can still change within version 3. Using them is a build error, diagnostic `FQSI0001`, until you suppress it in the project that calls them:
 
 ```xml
 <PropertyGroup>
@@ -29,6 +29,56 @@ A snapshot covers a whole chain, so you capture and restore it from the chain's 
 - a subclass of `BarHub` or `TradeTickHub`.
 
 On such a chain, `CaptureSnapshot()` throws `NotSupportedException` naming each hub that stands in the way, so a snapshot that could not be restored is never written. An indicator page notes in its stream section when its hub supports persisting state. Observers of your own that are not hubs hold no chain state and are left out.
+
+## Keep a chain saved
+
+`PersistAsync()` does the saving for you. Give it a store and your name for the stream. It restores the chain when it opens, saves it in the background whenever it changed, and saves it a last time when you dispose it.
+
+```csharp
+BarHub barHub = new();
+EmaHub emaHub = barHub.ToEmaHub(20);
+RsiHub rsiHub = barHub.ToRsiHub(14);
+
+await using ChainPersistence persistence = await barHub.PersistAsync(
+    new FileSnapshotStore("snapshots"), "MSFT:1m");
+
+if (persistence.Restored)
+{
+    // add the source's bars from the newest restored bar on
+    barHub.Add(await source.GetBarsSince(persistence.ResumeAfter.Value));
+}
+else
+{
+    // nothing saved yet: add the history, as without persistence
+    barHub.Add(await source.GetHistory());
+}
+```
+
+- **Order.** Build every hub first, open persistence, then add bars. Opening it restores the chain, which replaces what it holds.
+- **Resume point.** `ResumeAfter` is the newest restored bar. Add the source's bars from it on, that bar included: a bar equal to the cached one changes nothing, and a corrected one replaces it.
+- **Saving.** Every 30 seconds by default (`ChainPersistenceOptions.Interval`, at least 1 second), the saver compares `ChainRevision` with the revision it last saved and captures only when they differ. Adding bars does no extra work.
+- **Shutdown.** Dispose the `StreamFeed` first, so its queued bars reach the chain, then the persistence. Disposing saves what changed since the last save. `FlushAsync()` saves on demand, such as before a deploy.
+- **Loss.** An unplanned stop loses what changed since the last save, about one interval. The restored chain resumes from `ResumeAfter`, and your source fills in the rest.
+- **One at a time.** A chain has one open persistence. Opening a second throws until the first is disposed.
+
+### Keys
+
+Each record is saved under a `SnapshotKey`: your stream name, such as the symbol and interval, and a fingerprint of the chain's hubs and their settings. A chain built with other settings, such as `EMA(21)` where `EMA(20)` was saved, reads and writes its own record. It starts cold rather than refusing the other chain's snapshot, and the old record stays until you delete it from the store.
+
+### When something fails
+
+| What happens | Persistence |
+| --- | --- |
+| Nothing saved under the key | Starts with the chain as built |
+| The saved snapshot is refused, such as one from a library version with another snapshot format | Starts with the chain as built, names the reason in `RestoreRejection`, and replaces the record on the next save |
+| The store fails to load | `PersistAsync()` throws, and the chain stays as built |
+| A background save fails | Reports it to `ChainPersistenceOptions.SaveFailed`, keeps it in `LastSaveError`, and retries on the next interval; the chain keeps streaming |
+| The last save, when disposing, fails | `DisposeAsync()` throws |
+| The chain does not support snapshots | `PersistAsync()` throws `NotSupportedException` naming each hub in the way |
+
+### Stores
+
+`FileSnapshotStore` keeps one file per record in a directory. It writes each save to a temporary file and moves it over the old one, so a failed save leaves the previous snapshot readable. For a database or blob storage, implement `ISnapshotStore`: load, save, and delete bytes by key, replacing a record whole. One process writes a stream's records at a time.
 
 ## Capture before stopping
 
