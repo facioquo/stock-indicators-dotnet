@@ -26,7 +26,7 @@ public class VwmaHub
     }
 
     /// <inheritdoc/>
-    public int LookbackPeriods { get; init; }
+    public int LookbackPeriods { get; }
 
     /// <inheritdoc />
     public CandlePart CandlePart { get; }

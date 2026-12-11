@@ -26,7 +26,7 @@ public class VwmaCatalogTests : TestBase
         IndicatorParam lookbackPeriodsParam = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "lookbackPeriods");
         lookbackPeriodsParam.Should().NotBeNull();
 
-        listing.Parameters.Single(p => p.ParameterName == "candlePart")
+        listing.Parameters.Single(static p => p.ParameterName == "candlePart")
             .EnumOptions.Should().NotContainKey((int)CandlePart.Volume);
 
         listing.Results.Should().NotBeNull();

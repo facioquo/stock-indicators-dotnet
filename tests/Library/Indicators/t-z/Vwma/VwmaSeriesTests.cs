@@ -106,6 +106,7 @@ public class VwmaSeriesTests : StaticSeriesTestBase
             CandlePart.OC2 => (43d / 3d, 28.5),
             CandlePart.OHL3 => (15d, 175d / 6d),
             CandlePart.OHLC4 => (181d / 12d, 29.25),
+            CandlePart.Volume => throw new ArgumentOutOfRangeException(nameof(candlePart)),
             _ => throw new ArgumentOutOfRangeException(nameof(candlePart))
         };
 

@@ -55,7 +55,7 @@ public class VwmaList : BufferList<VwmaResult>, IIncrementFromBar, IVwma
         : this(lookbackPeriods, candlePart) => Add(bars);
 
     /// <inheritdoc />
-    public int LookbackPeriods { get; init; }
+    public int LookbackPeriods { get; }
 
     /// <inheritdoc />
     public CandlePart CandlePart { get; }

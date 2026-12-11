@@ -126,6 +126,6 @@ public class VwmaBufferListTests : BufferListTestBase, ITestBarBufferList
 
     [TestMethod]
     public void VolumeAsPrice_Throws()
-        => FluentActions.Invoking(() => new VwmaList(14, CandlePart.Volume))
+        => FluentActions.Invoking(static () => new VwmaList(14, CandlePart.Volume))
             .Should().ThrowExactly<ArgumentOutOfRangeException>().WithParameterName("candlePart");
 }

@@ -255,6 +255,6 @@ public class VwmaHubTests : StreamHubTestBase, ITestBarObserver, ITestChainProvi
 
     [TestMethod]
     public void VolumeAsPrice_Throws()
-        => FluentActions.Invoking(() => new BarHub().ToVwmaHub(14, CandlePart.Volume))
+        => FluentActions.Invoking(static () => new BarHub().ToVwmaHub(14, CandlePart.Volume))
             .Should().ThrowExactly<ArgumentOutOfRangeException>().WithParameterName("candlePart");
 }
