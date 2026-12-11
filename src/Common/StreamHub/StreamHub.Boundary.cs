@@ -381,12 +381,13 @@ public abstract partial class StreamHub<TIn, TOut> : IPruneSource, ISnapshotItem
     T[] ISnapshotItemCodec.ReadSnapshotItems<T>(ReadOnlySpan<byte> json, int maxCount, string limit)
         => Array.ConvertAll(ReadSnapshotResults(json, maxCount, limit), static result => (T)(object)result);
 
-    private static void ThrowIfNotAscending<T>(T[] items, string what)
+    private static void ThrowIfNotAscending<T>(T[] items, string what, bool sharesTimestamps = false)
         where T : ISeries
     {
         for (int i = 1; i < items.Length; i++)
         {
-            if (items[i].Timestamp <= items[i - 1].Timestamp)
+            if (items[i].Timestamp < items[i - 1].Timestamp
+                || (!sharesTimestamps && items[i].Timestamp == items[i - 1].Timestamp))
             {
                 throw new InvalidDataException($"Snapshot {what} are not in ascending time order at position {i}.");
             }

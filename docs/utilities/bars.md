@@ -123,6 +123,8 @@ TradeTickHub tickHub = new();
 TradeTickAggregatorHub oneMinHub = tickHub.ToTradeTickAggregatorHub(BarInterval.OneMinute);
 ```
 
+`TradeTickHub` keeps every trade, including trades that share a timestamp, in the order they arrive. A tick with the execution ID of a trade already at its timestamp corrects that trade, and a tick equal to one already there is ignored.
+
 Both aggregator hubs accept a `GapFillMode` to control how silent buckets — periods with no upstream input — are handled:
 
 | value | behavior |

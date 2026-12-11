@@ -372,7 +372,7 @@ public abstract partial class StreamHub<TIn, TOut> : IChainSnapshotNode, IPersis
 
         TOut[] items = ReadSnapshotResults(envelope.Items, MaxCacheSize, $"the cache limit of {MaxCacheSize}");
 
-        ThrowIfNotAscending(items, "items");
+        ThrowIfNotAscending(items, "items", SharesTimestamps);
 
         DateTime? head = items.Length > 0 ? items[0].Timestamp : null;
 
@@ -607,7 +607,7 @@ public abstract partial class StreamHub<TIn, TOut> : IChainSnapshotNode, IPersis
             ? []
             : ReadSnapshotResults(leadingJson, MaxCacheSize, $"the cache limit of {MaxCacheSize} of {Name}");
 
-        ThrowIfNotAscending(leading, "leading results");
+        ThrowIfNotAscending(leading, "leading results", SharesTimestamps);
         ThrowIfBoundaryNotBefore(inputs, results, leading, head);
 
         return () => {

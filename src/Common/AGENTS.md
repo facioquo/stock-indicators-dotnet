@@ -16,6 +16,8 @@ This folder holds the streaming framework (`StreamHub/`, `BufferLists/`), the ca
 - Its `Properties` set bit 0 (not an observer) with mask `0b11111110`, so hubs downstream of it still observe.
 - It is a stopgap until a dedicated `StreamSource<T>` root exists; do not derive anything else from it.
 
+A root `TradeTickHub` keeps every trade it notifies, in timestamp then arrival order, so a rebuild, prune rollback, or snapshot restore replays to each observer the trades it counted live. It sets `SharesTimestamps`: a prune never splits the items at one timestamp, and a restore accepts repeated timestamps.
+
 ## Aggregator hubs
 
 `BarAggregatorHub` and `TradeTickAggregatorHub` quantize bars or ticks into larger periods.

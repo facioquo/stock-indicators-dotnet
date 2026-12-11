@@ -163,6 +163,125 @@ public class RollbackCoverage : TestBase
         freshProvider.EndTransmission();
     }
 
+    [TestMethod]
+    [DataRow(true, DisplayName = "execution IDs")]
+    [DataRow(false, DisplayName = "no execution IDs")]
+    public void TradeTickAggregator_SharedTimestamps_Unpruned_RebuildMatchesLive(bool withIds)
+        => AssertSharedRebuildMatchesLive(withIds, pruned: false);
+
+    [TestMethod]
+    [DataRow(true, DisplayName = "execution IDs")]
+    [DataRow(false, DisplayName = "no execution IDs")]
+    public void TradeTickAggregator_SharedTimestamps_Pruned_RebuildMatchesLive(bool withIds)
+        => AssertSharedRebuildMatchesLive(withIds, pruned: true);
+
+    private static void AssertSharedRebuildMatchesLive(bool withIds, bool pruned)
+    {
+        List<TradeTick> ticks = BuildSharedTradeTicks(TradeTickCount, withIds);
+        int? cacheSize = pruned ? 150 : null;
+
+        TradeTickHub provider = new(cacheSize);
+        TradeTickAggregatorHub agg = provider.ToTradeTickAggregatorHub(TimeSpan.FromMinutes(5));
+        EmaHub ema = agg.ToEmaHub(5);
+        provider.Add(ticks);
+
+        List<IBar> live = [.. agg.Results];
+        List<EmaResult> liveEma = [.. ema.Results];
+
+        // every trade the aggregator counted live is still in the root
+        if (cacheSize is null)
+        {
+            provider.Cache.Should().HaveCount(ticks.Count);
+            live.Sum(static b => b.Volume).Should().Be(ticks.Sum(static t => t.Volume));
+        }
+
+        DateTime middle = provider.Cache[provider.Cache.Count / 2].Timestamp;
+
+        // the aggregator's own rebuild, then one cascaded from the root
+        agg.Rebuild(middle);
+        agg.Results.IsExactly(live);
+        ema.Results.IsExactly(liveEma);
+
+        provider.Rebuild(middle);
+        agg.Results.IsExactly(live);
+        ema.Results.IsExactly(liveEma);
+
+        if (cacheSize is null)
+        {
+            agg.Rebuild();
+            agg.Results.IsExactly(live);
+            ema.Results.IsExactly(liveEma);
+        }
+
+        ema.Unsubscribe();
+        agg.Unsubscribe();
+        provider.EndTransmission();
+    }
+
+    [TestMethod]
+    [DataRow(true, DisplayName = "execution IDs")]
+    [DataRow(false, DisplayName = "no execution IDs")]
+    public void TradeTickAggregator_SharedTimestamps_LateArrival_MatchesFreshChain(bool withIds)
+    {
+        const int skipIndex = 200;
+
+        List<TradeTick> ticks = BuildSharedTradeTicks(TradeTickCount, withIds);
+
+        // a trade that shares its timestamp with others arrives after later timestamps,
+        // and joins its timestamp after the trades already there
+        TradeTickHub lateProvider = new();
+        TradeTickAggregatorHub lateAgg = lateProvider.ToTradeTickAggregatorHub(TimeSpan.FromMinutes(5));
+        EmaHub lateEma = lateAgg.ToEmaHub(5);
+
+        for (int i = 0; i < ticks.Count; i++)
+        {
+            if (i == skipIndex) { continue; }
+
+            lateProvider.Add(ticks[i]);
+        }
+
+        lateProvider.Add(ticks[skipIndex]);
+
+        // in order, the late trade comes last at its timestamp
+        List<TradeTick> ordered = [.. ticks];
+        ordered.RemoveAt(skipIndex);
+        int last = ordered.FindLastIndex(t => t.Timestamp == ticks[skipIndex].Timestamp);
+        ordered.Insert(last + 1, ticks[skipIndex]);
+
+        TradeTickHub freshProvider = new();
+        TradeTickAggregatorHub freshAgg = freshProvider.ToTradeTickAggregatorHub(TimeSpan.FromMinutes(5));
+        EmaHub freshEma = freshAgg.ToEmaHub(5);
+        freshProvider.Add(ordered);
+
+        lateProvider.Cache.IsExactly(freshProvider.Cache);
+        lateAgg.Results.IsExactly(freshAgg.Results);
+        lateEma.Results.IsExactly(freshEma.Results);
+
+        lateEma.Unsubscribe();
+        lateAgg.Unsubscribe();
+        lateProvider.EndTransmission();
+        freshEma.Unsubscribe();
+        freshAgg.Unsubscribe();
+        freshProvider.EndTransmission();
+    }
+
+    /// <summary>
+    /// Synthetic trades, three to each one-minute timestamp, with distinct prices and volumes.
+    /// </summary>
+    private static List<TradeTick> BuildSharedTradeTicks(int count, bool withIds)
+    {
+        DateTime start = new(2023, 11, 9, 9, 30, 0, DateTimeKind.Utc);
+        List<TradeTick> ticks = [with(count)];
+
+        for (int i = 0; i < count; i++)
+        {
+            decimal price = 100m + (i % 37) - (i % 13);
+            ticks.Add(new TradeTick(start.AddMinutes(i / 3), price, 10m + (i % 5), withIds ? $"T{i}" : null));
+        }
+
+        return ticks;
+    }
+
     /// <summary>
     /// Synthetic one-minute ticks with strictly increasing timestamps and a mild
     /// deterministic wave so OHLC aggregation is non-trivial.
