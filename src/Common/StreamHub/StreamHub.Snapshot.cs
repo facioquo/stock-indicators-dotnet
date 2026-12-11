@@ -87,7 +87,7 @@ internal static class SnapshotApi
     internal const string DiagnosticUrl = "https://dotnet.stockindicators.dev/guide/styles/stream/persistence";
 }
 
-public abstract partial class StreamHub<TIn, TOut> : IChainSnapshotNode
+public abstract partial class StreamHub<TIn, TOut> : IChainSnapshotNode, IPersistableChain
 {
     /// <summary>
     /// Gets this hub's identity in a snapshot: its kind and every parameter, in the invariant culture,
@@ -184,6 +184,9 @@ public abstract partial class StreamHub<TIn, TOut> : IChainSnapshotNode
 
     /// <inheritdoc/>
     RevisionCounter ISnapshotLineage.Revision => Revision;
+
+    // 1 while a ChainPersistence is open for this root
+    private int _activePersistence;
 
     /// <summary>
     /// Gets the counter of changes to this hub's chain: the root's, shared by every hub chained after it.
@@ -369,7 +372,7 @@ public abstract partial class StreamHub<TIn, TOut> : IChainSnapshotNode
 
         TOut[] items = ReadSnapshotResults(envelope.Items, MaxCacheSize, $"the cache limit of {MaxCacheSize}");
 
-        ThrowIfNotAscending(items, "items");
+        ThrowIfNotAscending(items, "items", SharesTimestamps);
 
         DateTime? head = items.Length > 0 ? items[0].Timestamp : null;
 
@@ -442,6 +445,92 @@ public abstract partial class StreamHub<TIn, TOut> : IChainSnapshotNode
             }
         }
     }
+
+    /// <summary>
+    /// Restores this root hub's chain from a store, then keeps it saved there: in the background
+    /// whenever it changed, and a last time when the returned persistence is disposed.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// Build every hub of the chain, open persistence, then start adding items: opening restores the
+    /// chain, so it refuses a chain that already holds items. When the store holds nothing for the
+    /// stream, the chain starts empty; add the source's history as usual. When it holds a snapshot,
+    /// add the source's items from <see cref="ChainPersistence.ResumeAfter"/> on.
+    /// </para>
+    /// <para>
+    /// A stream has one record. A saved snapshot that does not fit the chain, such as one from a chain
+    /// with other hubs or settings, or one this library version cannot read, is refused as
+    /// <see cref="RestoreSnapshot"/> refuses it: the chain starts empty,
+    /// <see cref="ChainPersistence.RestoreRejection"/> names why, and the next save replaces it.
+    /// </para>
+    /// <para>
+    /// One persistence at a time: dispose the open one before opening the next. An error the store
+    /// raises while loading surfaces here, and the chain stays empty.
+    /// </para>
+    /// </remarks>
+    /// <param name="store">Where snapshots are kept.</param>
+    /// <param name="stream">Your name for the stream, such as a symbol and interval: the key of its
+    /// record. A snapshot cannot tell which source fed it, so give each stream its own name.</param>
+    /// <param name="options">Settings, or <c>null</c> for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the load.</param>
+    /// <returns>The open persistence, which keeps saving until it is disposed.</returns>
+    /// <exception cref="ArgumentException"><paramref name="stream"/> is empty, or an option is out of range.</exception>
+    /// <exception cref="InvalidOperationException">
+    /// The chain already holds items, or a persistence for it is still open.
+    /// </exception>
+    /// <exception cref="NotSupportedException">
+    /// This hub is not a root hub, or the chain cannot be captured; see <see cref="SupportsSnapshots"/>.
+    /// </exception>
+    [Experimental(SnapshotApi.DiagnosticId, UrlFormat = SnapshotApi.DiagnosticUrl)]
+    public Task<ChainPersistence> PersistAsync(
+        ISnapshotStore store,
+        string stream,
+        ChainPersistenceOptions? options = null,
+        CancellationToken cancellationToken = default)
+    {
+        _ = RequireRootLineage();
+
+        if (Interlocked.CompareExchange(ref _activePersistence, 1, 0) != 0)
+        {
+            throw new InvalidOperationException(
+                "A persistence for this chain is still open. Dispose it before opening another.");
+        }
+
+        return ChainPersistence.OpenAsync(this, store, stream, options, cancellationToken);
+    }
+
+    /// <inheritdoc/>
+    [Experimental(SnapshotApi.DiagnosticId, UrlFormat = SnapshotApi.DiagnosticUrl)]
+    byte[] IPersistableChain.CaptureSnapshot() => CaptureSnapshot();
+
+    /// <inheritdoc/>
+    [Experimental(SnapshotApi.DiagnosticId, UrlFormat = SnapshotApi.DiagnosticUrl)]
+    void IPersistableChain.RestoreSnapshot(ReadOnlySpan<byte> snapshot) => RestoreSnapshot(snapshot);
+
+    /// <inheritdoc/>
+    void IPersistableChain.ThrowIfNotPersistable()
+    {
+        _ = RequireRootLineage();
+
+        lock (CacheLock)
+        {
+            _ = RequireSnapshotDescendants();
+        }
+    }
+
+    /// <inheritdoc/>
+    DateTime? IPersistableChain.NewestTimestamp
+    {
+        get {
+            lock (CacheLock)
+            {
+                return Cache.Count > 0 ? Cache[^1].Timestamp : null;
+            }
+        }
+    }
+
+    /// <inheritdoc/>
+    void IPersistableChain.ReleasePersistence() => Volatile.Write(ref _activePersistence, 0);
 
     /// <inheritdoc/>
     IEnumerable<object> IChainSnapshotNode.SnapshotSubscribers => SnapshotObservers();
@@ -518,7 +607,7 @@ public abstract partial class StreamHub<TIn, TOut> : IChainSnapshotNode
             ? []
             : ReadSnapshotResults(leadingJson, MaxCacheSize, $"the cache limit of {MaxCacheSize} of {Name}");
 
-        ThrowIfNotAscending(leading, "leading results");
+        ThrowIfNotAscending(leading, "leading results", SharesTimestamps);
         ThrowIfBoundaryNotBefore(inputs, results, leading, head);
 
         return () => {

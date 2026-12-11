@@ -13,6 +13,8 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="JKorf.Coinbase.Net" />
+    <!-- pins the patched version over the vulnerable 10.0.2 that JKorf.Coinbase.Net brings in (GHSA-jhxf-6qff-p2jg) -->
+    <PackageReference Include="Microsoft.Bcl.Cryptography" />
     <PackageReference Include="Roslynator.Analyzers" />
   </ItemGroup>
   <ItemGroup>
