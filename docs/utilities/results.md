@@ -7,58 +7,11 @@ description: Utilities for working with indicator results after calculation and 
 
 Utilities for working with indicator results after calculation and analysis.
 
-## Condense
+## Trim results
 
-`results.Condense()` removes non-essential results so only meaningful records remain. For example, on [candlestick patterns](/indicators/doji) it returns only the dates where a signal occurs. It is a lightweight filter — it does not recalculate the indicator.
+Drop results you don't need before analyzing or charting them.
 
-```csharp
-// only the dates with Marubozu signals
-IReadOnlyList<CandleResult> results =
-  bars.ToMarubozu().Condense();
-```
-
-`.Condense()` removes results where the value is `null` or `NaN`; for candlestick patterns it removes records with no match (`Match.None`). Behavior varies by indicator type:
-
-| Indicator type | Condensed behavior |
-| -------------- | ------------------ |
-| Candlestick patterns | Returns only pattern matches |
-| Signal-based indicators | Returns only signal points |
-| Continuous indicators | Removes warmup-period nulls |
-
-::: warning 🚩 Data reduction
-Condensed results contain fewer records than the input and may have gaps in the timeline. This is intentional — use it when you only care about specific events or signals, not the continuous time series.
-:::
-
-## Find by date
-
-`results.Find(lookupDate)` looks up a single indicator result by date, using a binary search over the time-sorted series. It returns the matching result, or the default value (`null` for reference types) when no result has that exact timestamp.
-
-```csharp
-IReadOnlyList<SmaResult> results = bars.ToSma(20);
-
-SmaResult? result = results.Find(DateTime.Parse("2024-01-15"));
-
-if (result is not null)
-{
-  Console.WriteLine($"SMA: {result.Sma}");
-}
-```
-
-The comparison is exact, so a timestamp with a time component (e.g. `09:30:00`) will not match a date-only entry.
-
-::: tip Date-only comparison
-To match on date only (ignoring time), use LINQ instead:
-
-```csharp
-var target = DateTime.Parse("2024-01-15").Date;
-var result = results.FirstOrDefault(r => r.Timestamp.Date == target);
-```
-
-:::
-
-For range queries or filtering by value, use LINQ `.Where()` rather than repeated `.Find()` calls.
-
-## Remove warmup periods
+### Remove warmup periods
 
 `results.RemoveWarmupPeriods()` trims the initial warmup periods from indicator results. An overload `.RemoveWarmupPeriods(removePeriods)` lets you specify the exact amount.
 
@@ -105,9 +58,64 @@ bars.ToEma(20).ToRsi(14).RemoveWarmupPeriods(300);
 
 :::
 
-## Sort results
+### Condense
 
-`results.ToSortedList()` sorts any collection of indicator results and returns an `IReadOnlyList` ordered by ascending `Timestamp`. Results from the built-in library indicators are already sorted, so you only need this when building [custom indicators](/guide/customization) or after manually manipulating timestamps.
+`results.Condense()` removes non-essential results so only meaningful records remain. For example, on [candlestick patterns](/indicators/doji) it returns only the dates where a signal occurs. It is a lightweight filter — it does not recalculate the indicator.
+
+```csharp
+// only the dates with Marubozu signals
+IReadOnlyList<CandleResult> results =
+  bars.ToMarubozu().Condense();
+```
+
+`.Condense()` removes results where the value is `null` or `NaN`; for candlestick patterns it removes records with no match (`Match.None`). Behavior varies by indicator type:
+
+| Indicator type | Condensed behavior |
+| -------------- | ------------------ |
+| Candlestick patterns | Returns only pattern matches |
+| Signal-based indicators | Returns only signal points |
+| Continuous indicators | Removes warmup-period nulls |
+
+::: warning 🚩 Data reduction
+Condensed results contain fewer records than the input and may have gaps in the timeline. This is intentional — use it when you only care about specific events or signals, not the continuous time series.
+:::
+
+## Find and sort
+
+Look up a result by date, or put results in time order.
+
+### Find by date
+
+`results.Find(lookupDate)` returns the result with that exact timestamp, or `null` when there is none. The results must be in time order, as built-in indicators return them.
+
+```csharp
+IReadOnlyList<SmaResult> results = bars.ToSma(20);
+
+SmaResult? result = results.Find(DateTime.Parse("2024-01-15"));
+
+if (result is not null)
+{
+  Console.WriteLine($"SMA: {result.Sma}");
+}
+```
+
+The comparison is exact, so a timestamp with a time component (such as `09:30:00`) will not match a date-only entry.
+
+::: tip Date-only comparison
+To match on date only (ignoring time), use LINQ instead:
+
+```csharp
+var target = DateTime.Parse("2024-01-15").Date;
+var result = results.FirstOrDefault(r => r.Timestamp.Date == target);
+```
+
+:::
+
+For range queries or filtering by value, use LINQ `.Where()` rather than repeated `.Find()` calls.
+
+### Sort results
+
+`results.ToSortedList()` returns the results as an `IReadOnlyList` in ascending `Timestamp` order.
 
 ```csharp
 // ensure chronological order before returning custom results
@@ -115,42 +123,82 @@ return customResults.ToSortedList();
 ```
 
 ::: info When to use: custom indicators only
-Built-in indicators preserve the chronological order of the input bars, so their results are already sorted. Reach for `.ToSortedList()` only in custom implementations or after merging or re-timestamping results. For raw price data, see [Sort bars](/utilities/bars#sort-bars).
+Built-in indicators return results in the same order as their input bars, so sorted bars give sorted results. Use `.ToSortedList()` in [custom indicators](/guide/customization), or after merging or re-timestamping results. To sort price data, see [Sort bars](/utilities/bars#sort-bars).
 :::
 
-## Write as CSV or JSON
+## Export to CSV, JSON, or console
 
-`results.ToStringOut(outType)` writes bars or results as text in the `OutType` format you choose: `OutType.Csv`, `OutType.Json`, or `OutType.FixedWidth` for the default console table. `ToCsv()` and `ToJson()` are shorthands for the first two.
+`results.ToStringOut()` writes bars or results as text: a fixed-width table by default, or CSV or JSON when you pass an `OutType`.
 
 ```csharp
 IReadOnlyList<EmaResult> results = bars.ToEma(20);
 
-string csv = results.ToStringOut(OutType.Csv);   // or results.ToCsv()
-string json = results.ToStringOut(OutType.Json); // or results.ToJson()
+string table = results.ToStringOut();             // fixed-width table
+string csv = results.ToStringOut(OutType.Csv);    // or results.ToCsv()
+string json = results.ToStringOut(OutType.Json);  // or results.ToJson()
 ```
+
+| Format | Use it to | Values |
+| ------ | --------- | ------ |
+| Table | read results in a console or debugger | Rounded for display |
+| CSV | open results in a spreadsheet or another tool | Full precision |
+| JSON | send or store results | Full precision |
+
+### Console table
+
+```plaintext
+i   Timestamp          Ema
+--  ----------  ----------
+19  2017-01-31  214.525000
+20  2017-02-01  214.575000
+21  2017-02-02  214.633571
+```
+
+The `i` column is each row's position in the list. To print only some rows, pass `limitQty` for the first rows, `startIndex` and `endIndex` for a range, or a `filter` predicate, optionally followed by `limitQty`. `results.ToConsole()` writes the table to the console and returns it.
+
+```csharp
+// the first three rows with an EMA above 250
+Console.Write(results.ToStringOut(r => r.Ema > 250, limitQty: 3));
+```
+
+The table shows `double` values to six decimal places, `decimal` values to as many places as their column uses, and `Timestamp` only to the date or time parts that vary. To change a format, pass `args`: [.NET format strings](https://learn.microsoft.com/dotnet/standard/base-types/formatting-types) keyed by a type name or a property name, where a property name wins. The format `unset` shows every digit.
+
+```csharp
+Dictionary<string, string> args = new()
+{
+  { "Double", "F2" },  // every double column
+  { "Ema", "unset" }   // the Ema column, every digit
+};
+
+Console.Write(results.ToStringOut(limitQty: 30, args: args));
+```
+
+### CSV and JSON
+
+CSV has the same columns as the table, except that candlestick pattern results leave out their nested `Candle` column. It writes:
+
+- a header row, then one line per result, each ending with `Environment.NewLine`
+- values at full precision in the invariant culture, with ISO 8601 dates
+- an empty field for `null` and `NaN`, and `Infinity` or `-Infinity` for infinite values
+- double quotes around a field with a comma, double quote, or line break
 
 ```plaintext
 Timestamp,Ema
 2017-01-03T00:00:00,
 ...
 2017-01-31T00:00:00,214.52499999999995
-...
-2018-12-31T00:00:00,249.35189668034732
+2017-02-01T00:00:00,214.57499999999996
 ```
 
-`OutType.Csv` writes the same columns as the console table, without the nested candle of candlestick results: a header row, then one comma-separated line per result, using the invariant culture at full precision with ISO 8601 dates. Null and `NaN` values are empty fields, infinity is the text `Infinity` or `-Infinity`, and a field with a comma, double quote, or line break is quoted. Each line ends with `Environment.NewLine`. `OutType.Json` gives the same output as [serializing with `IndicatorJsonContext`](#serialize-to-json), and throws `NotSupportedException` for a custom result type the context does not cover.
-
-## Serialize to JSON
-
-`IndicatorJsonContext` is a source-generated System.Text.Json context for bar lists and every Series result list, so trimmed and NativeAOT apps can read bars and serialize results without reflection.
+JSON matches what `IndicatorJsonContext` writes. `IndicatorJsonContext` is a source-generated `System.Text.Json` context for bar lists and every built-in result list, so it also reads JSON back without reflection, including in trimmed and NativeAOT apps.
 
 ```csharp
 IReadOnlyList<Bar> bars = JsonSerializer.Deserialize(
-    barsJson, IndicatorJsonContext.Default.IReadOnlyListBar)!;
-
-string json = JsonSerializer.Serialize(
-    bars.ToEma(20), IndicatorJsonContext.Default.IReadOnlyListEmaResult);
+  json: barsJson,
+  jsonTypeInfo: IndicatorJsonContext.Default.IReadOnlyListBar) ?? [];
 ```
+
+`OutType.Json` throws `NotSupportedException` for a custom result type, or for a list typed as an interface such as `IReadOnlyList<IReusable>`. Serialize a list of a built-in type instead, or use your own `JsonSerializerContext`.
 
 ## See also
 
