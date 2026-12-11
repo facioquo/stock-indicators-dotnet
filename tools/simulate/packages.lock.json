@@ -4,13 +4,19 @@
     "net11.0": {
       "JKorf.Coinbase.Net": {
         "type": "Direct",
-        "requested": "[4.10.0, )",
-        "resolved": "4.10.0",
-        "contentHash": "VlHYRQ4sGtRkBJVGGXctmc12vniUe0wTPwlPM6M/j+PbMxBG2JkZCCcpc/f4wNEjpuY9Lu+hSTMPhhlV1MUT2g==",
+        "requested": "[4.11.0, )",
+        "resolved": "4.11.0",
+        "contentHash": "dQDcudmTRxi6u9yymZf7//y6hPSuyIpjaBD/Vguyc2+xsu/hkC7g0RG18Y5d6rQlZef1Extuwp+P1XCBaCAiiw==",
         "dependencies": {
-          "CryptoExchange.Net": "13.4.0",
+          "CryptoExchange.Net": "13.6.0",
           "Microsoft.IdentityModel.JsonWebTokens": "8.23.0"
         }
+      },
+      "Microsoft.Bcl.Cryptography": {
+        "type": "Direct",
+        "requested": "[11.0.1, )",
+        "resolved": "11.0.1",
+        "contentHash": "FC0dFwWQH1P+oaCaHLT0pBYqzkHxEK0O7Ad1faVKx480/BFVw1t3a7q5pmWPVH/DqOsV8F+G+/BViy4oisbTAg=="
       },
       "Roslynator.Analyzers": {
         "type": "Direct",
@@ -20,8 +26,8 @@
       },
       "CryptoExchange.Net": {
         "type": "Transitive",
-        "resolved": "13.4.0",
-        "contentHash": "qW7lp5tvksiMpapUg3tSdpZOQhht3ucB4TMwnWqE7IdJiJp3sc64V7T5ehYwwcLO8HCGU41514DbMxoCwci04w==",
+        "resolved": "13.6.0",
+        "contentHash": "J/PJ3sShZ1yt1qZrfYSzBouUv7LABlFpkjqM7/lXzJqqnVLRJRKtma1I7sOYloGypuYO+8OuRke0oUY0uScO1g==",
         "dependencies": {
           "Microsoft.Extensions.Configuration.Binder": "11.0.0",
           "Microsoft.Extensions.Http": "11.0.0",
@@ -33,11 +39,6 @@
         "type": "Transitive",
         "resolved": "1.0.20.1",
         "contentHash": "pkiceEqJDQFHjbga3k/oPfTVX9g+GKJZ1VrkuiLhaymt9YNw1Dr7cX9hNuZuNaWcr9WD0moW55k4pMwzQ7JaZQ=="
-      },
-      "Microsoft.Bcl.Cryptography": {
-        "type": "Transitive",
-        "resolved": "10.0.2",
-        "contentHash": "LG9Yll3B5aNpxv0+D47g6LiOiKBIlodhcHdQwcYzo8VeexFLGqx5ymetmA2aBRyo9cCcWsQWrFsdbsr8LvmWDw=="
       },
       "Microsoft.Extensions.Configuration": {
         "type": "Transitive",
