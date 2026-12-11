@@ -23,7 +23,7 @@ public class ObsoleteTrixTests : TestBase
         MethodInfo overload = typeof(Trix).Assembly
             .GetType("FacioQuo.Stock.Indicators.Indicator")
             .GetMethods(BindingFlags.Public | BindingFlags.Static)
-            .Single(m => m.Name == "GetTrix"
+            .Single(static m => m.Name == "GetTrix"
                       && m.GetParameters().Length == 3
                       && m.GetParameters()[0].ParameterType == typeof(IEnumerable<IBar>));
 

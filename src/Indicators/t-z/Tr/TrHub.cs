@@ -10,6 +10,7 @@ public class TrHub
         Name = "TRUE RANGE";
 
         ValidateCacheSize(2, Name);
+        KeepPruneBoundary(1);
 
         Reinitialize();
     }
@@ -23,10 +24,14 @@ public class TrHub
 
         TrResult r = new(
             item.Timestamp,
-            i == 0 ? null : Tr.Increment((double)item.High, (double)item.Low, (double)ProviderCache[i - 1].Close));
+            !HasProviderAt(i - 1) ? null : Tr.Increment((double)item.High, (double)item.Low, (double)ProviderAt(i - 1).Close));
 
         return (r, i);
     }
+
+    /// <inheritdoc/>
+    private protected override string SnapshotIdentity
+        => "TR";
 }
 
 public static partial class Tr

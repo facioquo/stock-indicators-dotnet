@@ -75,8 +75,8 @@ public class BarPartSeriesTests : StaticSeriesTestBase
     [TestMethod]
     public void ToBarPart_InvalidCandlePart_ThrowsEvenWhenEmpty()
     {
-        Action withBars = () => _ = Bars.ToBarPart((CandlePart)99);
-        Action withEmpty = () => _ = Nobars.ToBarPart((CandlePart)99);
+        Action withBars = static () => _ = Bars.ToBarPart((CandlePart)99);
+        Action withEmpty = static () => _ = Nobars.ToBarPart((CandlePart)99);
 
         withBars.Should().Throw<ArgumentOutOfRangeException>();
         withEmpty.Should().Throw<ArgumentOutOfRangeException>();

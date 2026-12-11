@@ -48,13 +48,13 @@ public class KeltnerList : BufferList<KeltnerResult>, IIncrementFromBar
         : this(emaPeriods, multiplier, atrPeriods) => Add(bars);
 
     /// <inheritdoc />
-    public int EmaPeriods { get; init; }
+    public int EmaPeriods { get; }
 
     /// <inheritdoc />
-    public double Multiplier { get; init; }
+    public double Multiplier { get; }
 
     /// <inheritdoc />
-    public int AtrPeriods { get; init; }
+    public int AtrPeriods { get; }
 
     /// <inheritdoc />
     public void Add(IBar bar)

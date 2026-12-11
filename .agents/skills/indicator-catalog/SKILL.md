@@ -51,7 +51,9 @@ public static partial class Ema
 - `parameterName` matches the method's parameter name exactly; a mismatch makes a catalog-bound caller silently receive the default instead of the supplied value.
 - Declare parameters as an unbroken run in signature order. `ListingExecutor` binds them positionally and picks an overload by argument count.
 - Set `isRequired: false` exactly when the C# signature gives the parameter a default, and set `defaultValue` equal to that C# default.
-- When omitting the argument instead selects a shorter overload, use `isRequired: false` only if the listing declares no `defaultValue` (VWAP `startDate`). If the shorter overload behaves differently from the advertised default (`ToPrs(sourceEval, sourceBase)` computes no `PrsPercent`), use `isRequired: true`; callers reach the shorter form with `WithoutParam(name)` at execution time.
+- A shorter overload that forwards a fixed value leaves that default on the longer overload, per the overload rules in the indicator-series skill, so the listing marks the parameter `isRequired: false` with that `defaultValue` (Stochastic `kFactor`).
+- When omitting the argument selects a shorter overload that behaves differently, use `isRequired: false` only if the listing declares no `defaultValue` (VWAP `startDate`). If the shorter overload differs from the advertised default (`ToPrs(sourceEval, sourceBase)` computes no `PrsPercent`), use `isRequired: true`; callers reach the shorter form with `WithoutParam(name)` at execution time.
+- Keep an `[Obsolete]` shim off the class a listing names when it shares the listing's method name: `CatalogMethodResolver` returns every overload of that name, obsolete ones included, so the catalog would execute and describe the shim.
 
 ## Results
 

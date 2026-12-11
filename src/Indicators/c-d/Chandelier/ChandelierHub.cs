@@ -10,6 +10,9 @@ public class ChandelierHub
     private CircularDoubleBuffer _lowBuffer;
     private double _prevAtr = double.NaN;
 
+    // ATR after the provider items pruned so far; a rollback replays from it
+    private double _boundaryAtr = double.NaN;
+
     internal ChandelierHub(
         IBarProvider<IBar> provider,
         int lookbackPeriods,
@@ -31,18 +34,19 @@ public class ChandelierHub
         _lowBuffer = new CircularDoubleBuffer(lookbackPeriods);
 
         ValidateCacheSize(lookbackPeriods + 1, Name);
+        KeepPruneBoundary(lookbackPeriods);
 
         Reinitialize();
     }
 
     /// <inheritdoc/>
-    public int LookbackPeriods { get; init; }
+    public int LookbackPeriods { get; }
 
     /// <inheritdoc/>
-    public double Multiplier { get; init; }
+    public double Multiplier { get; }
 
     /// <inheritdoc/>
-    public Direction Type { get; init; }
+    public Direction Type { get; }
 
     /// <inheritdoc/>
     protected override (ChandelierResult result, int index)
@@ -54,12 +58,12 @@ public class ChandelierHub
         _highBuffer.Add((double)item.High);
         _lowBuffer.Add((double)item.Low);
 
-        if (i < LookbackPeriods)
+        if (i + ProviderPrunedCount < LookbackPeriods)
         {
             return (new ChandelierResult(item.Timestamp, null), i);
         }
 
-        double atr = Atr.Increment(LookbackPeriods, ProviderCache, i, _prevAtr);
+        double atr = NextAtr(i, _prevAtr);
         _prevAtr = atr;
 
         double? exit = Type switch {
@@ -76,21 +80,58 @@ public class ChandelierHub
     {
         _highBuffer.Clear();
         _lowBuffer.Clear();
-        _prevAtr = double.NaN;
+        _prevAtr = _boundaryAtr;
 
-        for (int p = Math.Max(0, restoreIndex + 1 - LookbackPeriods); p <= restoreIndex; p++)
+        for (int p = restoreIndex + 1 - LookbackPeriods; p <= restoreIndex; p++)
         {
-            IBar q = ProviderCache[p];
+            if (!HasProviderAt(p))
+            {
+                continue;
+            }
+
+            IBar q = ProviderAt(p);
             _highBuffer.Add((double)q.High);
             _lowBuffer.Add((double)q.Low);
         }
 
-        // ATR is path dependent, so it replays from its seed
-        for (int p = LookbackPeriods; p <= restoreIndex; p++)
+        // ATR is path dependent, so it replays from the prune boundary
+        for (int p = FirstCalculable(); p <= restoreIndex; p++)
         {
-            _prevAtr = Atr.Increment(LookbackPeriods, ProviderCache, p, _prevAtr);
+            _prevAtr = NextAtr(p, _prevAtr);
         }
     }
+
+    /// <inheritdoc/>
+    private protected override void AdvanceBoundary(int providerCount)
+    {
+        for (int p = FirstCalculable(); p < providerCount; p++)
+        {
+            _boundaryAtr = NextAtr(p, _boundaryAtr);
+        }
+    }
+
+    // first cache index past the warmup
+    private int FirstCalculable()
+        => (int)Math.Max(0, LookbackPeriods - ProviderPrunedCount);
+
+    private double NextAtr(int i, double prevAtr)
+        => Atr.Increment(LookbackPeriods, ProviderHistory, ProviderHistoryIndex(i), prevAtr);
+
+    // the ATR at the prune boundary, which the rebuild after a restore replays from
+    /// <inheritdoc/>
+    private protected override void WriteBoundaryState(BinaryWriter writer)
+        => writer.Write(_boundaryAtr);
+
+    /// <inheritdoc/>
+    private protected override Action ReadBoundaryState(BinaryReader reader)
+    {
+        double boundaryAtr = reader.ReadDouble();
+        return () => _boundaryAtr = boundaryAtr;
+    }
+
+    /// <inheritdoc/>
+    private protected override string SnapshotIdentity
+        => string.Create(CultureInfo.InvariantCulture, $"CHANDELIER({LookbackPeriods},{Multiplier},{Type})");
 }
 
 public static partial class Chandelier

@@ -19,12 +19,13 @@ public class ElderRayHub
         Name = $"ELDER-RAY({lookbackPeriods})";
 
         ValidateCacheSize(lookbackPeriods, Name);
+        KeepPruneBoundary(Math.Max(1, lookbackPeriods - 1));
 
         Reinitialize();
     }
 
     /// <inheritdoc/>
-    public int LookbackPeriods { get; init; }
+    public int LookbackPeriods { get; }
 
     /// <inheritdoc/>
     protected override (ElderRayResult result, int index)
@@ -35,10 +36,10 @@ public class ElderRayHub
         int i = indexHint ?? ProviderCache.IndexOf(item, true);
 
         // EMA re/initializes as an SMA after warmup or a null
-        double? ema = (i >= LookbackPeriods - 1
-            ? i > 0 && Cache[i - 1].Ema is double prevEma
+        double? ema = (i + ProviderPrunedCount >= LookbackPeriods - 1
+            ? HasResultAt(i - 1) && ResultAt(i - 1).Ema is double prevEma
                 ? Ema.Increment(_k, prevEma, (double)item.Close)
-                : Sma.Increment(ProviderCache, LookbackPeriods, i)
+                : Sma.Increment(ProviderHistory, LookbackPeriods, ProviderHistoryIndex(i))
             : double.NaN).NaN2Null();
 
         ElderRayResult r = new(
@@ -49,6 +50,10 @@ public class ElderRayHub
 
         return (r, i);
     }
+
+    /// <inheritdoc/>
+    private protected override string SnapshotIdentity
+        => string.Create(CultureInfo.InvariantCulture, $"ELDER-RAY({LookbackPeriods})");
 }
 
 public static partial class ElderRay

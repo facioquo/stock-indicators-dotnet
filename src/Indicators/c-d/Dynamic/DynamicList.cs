@@ -40,10 +40,10 @@ public class DynamicList : BufferList<DynamicResult>, IIncrementFromChain, IDyna
         : this(lookbackPeriods, kFactor) => Add(values);
 
     /// <inheritdoc />
-    public int LookbackPeriods { get; init; }
+    public int LookbackPeriods { get; }
 
     /// <inheritdoc />
-    public double KFactor { get; init; }
+    public double KFactor { get; }
 
     /// <inheritdoc />
     public void Add(DateTime timestamp, double value)

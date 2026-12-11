@@ -8,6 +8,9 @@ public class PvoHub
 {
     private readonly PvoState _state;
 
+    // state after the provider items pruned so far; a rollback replays from it
+    private readonly PvoState _boundary;
+
     internal PvoHub(
         IChainProvider<IReusable> provider,
         int fastPeriods,
@@ -24,6 +27,7 @@ public class PvoHub
         SignalK = 2d / (signalPeriods + 1);
 
         _state = new PvoState(fastPeriods, slowPeriods, signalPeriods);
+        _boundary = new PvoState(fastPeriods, slowPeriods, signalPeriods);
 
         Name = $"PVO({fastPeriods},{slowPeriods},{signalPeriods})";
 
@@ -34,22 +38,22 @@ public class PvoHub
     }
 
     /// <inheritdoc/>
-    public int FastPeriods { get; init; }
+    public int FastPeriods { get; }
 
     /// <inheritdoc/>
-    public int SlowPeriods { get; init; }
+    public int SlowPeriods { get; }
 
     /// <inheritdoc/>
-    public int SignalPeriods { get; init; }
+    public int SignalPeriods { get; }
 
     /// <inheritdoc/>
-    public double FastK { get; private init; }
+    public double FastK { get; }
 
     /// <inheritdoc/>
-    public double SlowK { get; private init; }
+    public double SlowK { get; }
 
     /// <inheritdoc/>
-    public double SignalK { get; private init; }
+    public double SignalK { get; }
     /// <inheritdoc/>
     protected override (PvoResult result, int index)
         ToIndicator(IReusable item, int? indexHint)
@@ -69,15 +73,37 @@ public class PvoHub
     }
 
     /// <inheritdoc/>
+    private protected override void AdvanceBoundary(int providerCount)
+    {
+        for (int p = 0; p < providerCount; p++)
+        {
+            _ = _boundary.Increment(ProviderCache[p].Value);
+        }
+    }
+
+    /// <inheritdoc/>
     protected override void RollbackState(int restoreIndex)
     {
-        _state.Reset();
+        _state.CopyFrom(_boundary);
 
         for (int i = 0; i <= restoreIndex; i++)
         {
             _ = _state.Increment(ProviderCache[i].Value);
         }
     }
+
+    // the state at the prune boundary, which the rebuild after a restore replays from
+    /// <inheritdoc/>
+    private protected override void WriteBoundaryState(BinaryWriter writer)
+        => _boundary.Write(writer);
+
+    /// <inheritdoc/>
+    private protected override Action ReadBoundaryState(BinaryReader reader)
+        => _boundary.Read(reader);
+
+    /// <inheritdoc/>
+    private protected override string SnapshotIdentity
+        => string.Create(CultureInfo.InvariantCulture, $"PVO({FastPeriods},{SlowPeriods},{SignalPeriods})");
 }
 
 public static partial class Pvo
@@ -116,7 +142,7 @@ public static partial class Pvo
         int signalPeriods = 9)
     {
         // validate before the inner hub subscribes, so a bad argument cannot strand it
-        Pvo.Validate(fastPeriods, slowPeriods, signalPeriods);
+        Validate(fastPeriods, slowPeriods, signalPeriods);
 
         PvoHub hub = barProvider
             .ToBarPartHub(CandlePart.Volume)

@@ -48,13 +48,13 @@ public class AlmaList : BufferList<AlmaResult>, IIncrementFromChain, IAlma
         : this(lookbackPeriods, offset, sigma) => Add(values);
 
     /// <inheritdoc />
-    public int LookbackPeriods { get; init; }
+    public int LookbackPeriods { get; }
 
     /// <inheritdoc />
-    public double Offset { get; init; }
+    public double Offset { get; }
 
     /// <inheritdoc />
-    public double Sigma { get; init; }
+    public double Sigma { get; }
 
     /// <inheritdoc />
     public void Add(DateTime timestamp, double value)

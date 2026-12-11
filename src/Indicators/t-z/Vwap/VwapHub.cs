@@ -109,6 +109,37 @@ public class VwapHub : ChainHub<IBar, VwapResult>
         }
     }
 
+    // the totals pruned so far and the anchor they started from, which the rebuild after a restore resumes from
+    /// <inheritdoc/>
+    private protected override void WriteBoundaryState(BinaryWriter writer)
+    {
+        writer.Write(_prunedVolume);
+        writer.Write(_prunedVolumeTp);
+        writer.Write(_autoAnchorDate is not null);
+        writer.Write(_autoAnchorDate is DateTime anchor ? SnapshotCodec.ToStored(anchor) : 0L);
+    }
+
+    /// <inheritdoc/>
+    private protected override Action ReadBoundaryState(BinaryReader reader)
+    {
+        double prunedVolume = reader.ReadDouble();
+        double prunedVolumeTp = reader.ReadDouble();
+        bool hasAnchor = SnapshotCodec.ReadFlag(reader);
+        long stored = reader.ReadInt64();
+        DateTime? anchor = hasAnchor ? SnapshotCodec.FromStored(stored) : null;
+
+        return () => {
+            _prunedVolume = prunedVolume;
+            _prunedVolumeTp = prunedVolumeTp;
+            _autoAnchorDate = anchor;
+        };
+    }
+
+    // an auto-anchored hub follows its earliest bar, so only a fixed start date configures it
+    /// <inheritdoc/>
+    private protected override string SnapshotIdentity
+        => _autoAnchor ? "VWAP" : string.Create(CultureInfo.InvariantCulture, $"VWAP({StartDate!.Value.Ticks})");
+
     /// <inheritdoc/>
     public override string ToString() =>
         StartDate.HasValue ? $"VWAP({StartDate.Value:d})" : "VWAP";

@@ -391,7 +391,7 @@ public class Feed : TestBase
         StreamFeed<IBar> feed = hub.CreateFeed(endTransmissionOnDispose: true);
 
         // a null item makes the real hub throw ArgumentNullException from its own Add
-        await feed.WriteAsync(null!, TestContext.CancellationToken).ConfigureAwait(true);
+        await feed.WriteAsync(null, TestContext.CancellationToken).ConfigureAwait(true);
 
         Func<Task> dispose = async () => await feed.DisposeAsync().ConfigureAwait(true);
         await dispose.Should().ThrowExactlyAsync<ArgumentNullException>().ConfigureAwait(true);

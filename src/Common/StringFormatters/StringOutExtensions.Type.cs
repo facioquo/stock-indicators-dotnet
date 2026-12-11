@@ -1,5 +1,4 @@
 using System.Diagnostics.CodeAnalysis;
-using System.Globalization;
 using System.Reflection;
 using System.Text;
 using System.Xml.Linq;
@@ -226,7 +225,8 @@ public static partial class StringOutExtensions
 
     /// <summary>
     /// Retrieves the public instance properties of a type that are not marked with
-    /// <see cref="JsonIgnoreAttribute"/> or <see cref="ObsoleteAttribute"/>.
+    /// <see cref="JsonIgnoreAttribute"/> or <see cref="ObsoleteAttribute"/>,
+    /// in <see cref="JsonPropertyOrderAttribute"/> order as JSON writes them. Indexers are skipped.
     /// </summary>
     /// <param name="type">Type whose properties are to be retrieved.</param>
     /// <returns>An array of <see cref="PropertyInfo"/> objects representing the properties of the type.</returns>
@@ -234,7 +234,9 @@ public static partial class StringOutExtensions
         [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] Type type)
         => type.GetProperties(BindingFlags.Public | BindingFlags.Instance)
             .Where(static p
-                => p.GetCustomAttribute<JsonIgnoreAttribute>() == null
+                => p.GetIndexParameters().Length == 0
+                && p.GetCustomAttribute<JsonIgnoreAttribute>() == null
                 && p.GetCustomAttribute<ObsoleteAttribute>() == null)
+            .OrderBy(static p => p.GetCustomAttribute<JsonPropertyOrderAttribute>()?.Order ?? 0)
             .ToArray();
 }

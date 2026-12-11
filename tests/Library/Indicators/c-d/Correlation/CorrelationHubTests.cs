@@ -239,9 +239,9 @@ public class CorrelationHubTests : StreamHubTestBase, ITestChainObserver, ITestC
     {
         BarHub barHub = new();
 
-        FluentActions.Invoking(() => ((IChainProvider<IReusable>)null!).ToCorrelationHub(barHub, LookbackPeriods))
+        FluentActions.Invoking(() => ((IChainProvider<IReusable>)null).ToCorrelationHub(barHub, LookbackPeriods))
             .Should().ThrowExactly<ArgumentNullException>().WithParameterName("sourceA");
-        FluentActions.Invoking(() => barHub.ToCorrelationHub(null!, LookbackPeriods))
+        FluentActions.Invoking(() => barHub.ToCorrelationHub(null, LookbackPeriods))
             .Should().ThrowExactly<ArgumentNullException>().WithParameterName("sourceB");
 
         // a rejected lookback leaves both providers unsubscribed

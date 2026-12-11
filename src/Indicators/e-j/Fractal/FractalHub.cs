@@ -37,18 +37,19 @@ public class FractalHub
 
         int requiredWarmup = leftSpan + rightSpan + 1;
         ValidateCacheSize(requiredWarmup, Name);
+        KeepPruneBoundary(leftSpan);
 
         Reinitialize();
     }
 
     /// <inheritdoc/>
-    public int LeftSpan { get; init; }
+    public int LeftSpan { get; }
 
     /// <inheritdoc/>
-    public int RightSpan { get; init; }
+    public int RightSpan { get; }
 
     /// <inheritdoc/>
-    public EndType EndType { get; init; }
+    public EndType EndType { get; }
 
     /// <inheritdoc/>
     public override void OnAdd(IBar item, bool notify, int? indexHint)
@@ -63,7 +64,7 @@ public class FractalHub
             int i = indexHint ?? ProviderCache.IndexOf(item, true);
             int targetIndex = i - RightSpan;
 
-            if (targetIndex >= LeftSpan && targetIndex < Cache.Count)
+            if (targetIndex >= 0 && targetIndex + ProviderPrunedCount >= LeftSpan && targetIndex < Cache.Count)
             {
                 FractalResult existing = Cache[targetIndex];
 
@@ -114,14 +115,18 @@ public class FractalHub
         int length = ProviderCache.Count;
 
         (decimal? fractalBear, decimal? fractalBull)
-            = i + 1 > LeftSpan && i + 1 <= length - RightSpan
-            ? Fractal.Evaluate(ProviderCache, i, LeftSpan, RightSpan, EndType)
+            = i + ProviderPrunedCount + 1 > LeftSpan && i + 1 <= length - RightSpan
+            ? Fractal.Evaluate(ProviderHistory, ProviderHistoryIndex(i), LeftSpan, RightSpan, EndType)
             : (null, null);
 
         FractalResult result = new(item.Timestamp, fractalBear, fractalBull);
 
         return (result, i);
     }
+
+    /// <inheritdoc/>
+    private protected override string SnapshotIdentity
+        => string.Create(CultureInfo.InvariantCulture, $"FRACTAL({LeftSpan},{RightSpan},{EndType})");
 }
 
 public static partial class Fractal

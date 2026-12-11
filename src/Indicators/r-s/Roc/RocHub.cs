@@ -15,12 +15,13 @@ public class RocHub
         Name = $"ROC({lookbackPeriods})";
 
         ValidateCacheSize(lookbackPeriods + 1, Name);
+        KeepPruneBoundary(lookbackPeriods);
 
         Reinitialize();
     }
 
     /// <inheritdoc/>
-    public int LookbackPeriods { get; init; }
+    public int LookbackPeriods { get; }
 
     /// <inheritdoc/>
     protected override (RocResult result, int index)
@@ -33,10 +34,14 @@ public class RocHub
         RocResult r = Roc.Increment(
             item.Timestamp,
             item.Value,
-            i >= LookbackPeriods ? ProviderCache[i - LookbackPeriods].Value : double.NaN);
+            i + ProviderPrunedCount >= LookbackPeriods ? ProviderAt(i - LookbackPeriods).Value : double.NaN);
 
         return (r, i);
     }
+
+    /// <inheritdoc/>
+    private protected override string SnapshotIdentity
+        => string.Create(CultureInfo.InvariantCulture, $"ROC({LookbackPeriods})");
 }
 
 public static partial class Roc

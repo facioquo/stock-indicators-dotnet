@@ -103,14 +103,14 @@ internal sealed class LibraryGuidance : IDisposable
     /// <summary>What the version ships: its target frameworks, source commit, and catalog size.</summary>
     public string Overview =>
         $"{ResolvedVersionFinder.PackageId} {Version} ships libraries for {string.Join(", ", Package.TargetFrameworks)}"
-        + $" and lists {_catalog.Select(l => l.Id).Distinct(StringComparer.Ordinal).Count()} indicators in its catalog."
+        + $" and lists {_catalog.Select(static l => l.Id).Distinct(StringComparer.Ordinal).Count()} indicators in its catalog."
         + (Package.RepositoryCommit is null
             ? " Its .nuspec names no source commit, so its documentation pages are missing."
             : $" It was built from {Package.SourceName}; its documentation pages are {PagesOrigin(Package.RepositoryCommit)}.")
         + $"\n\nSource: {Package.Folder}";
 
     /// <summary>The indicator ids this version's catalog lists.</summary>
-    public IReadOnlyList<string> IndicatorIds => [.. _catalog.Select(l => l.Id).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)];
+    public IReadOnlyList<string> IndicatorIds => [.. _catalog.Select(static l => l.Id).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)];
 
     /// <summary>The version's catalog, one line per indicator.</summary>
     /// <param name="query">Keeps only ids or names that contain it; <see langword="null"/> keeps all.</param>
@@ -123,7 +123,7 @@ internal sealed class LibraryGuidance : IDisposable
         foreach (IGrouping<string, CatalogListing> indicator in indicators)
         {
             CatalogListing first = indicator.First();
-            text.Append(CultureInfo.InvariantCulture, $"- {indicator.Key}: {first.Name} ({first.Category}; {string.Join(", ", indicator.Select(l => $"{l.Style} `{l.MethodName}`"))})\n");
+            text.Append(CultureInfo.InvariantCulture, $"- {indicator.Key}: {first.Name} ({first.Category}; {string.Join(", ", indicator.Select(static l => $"{l.Style} `{l.MethodName}`"))})\n");
         }
 
         return text.Length == 0
@@ -133,7 +133,7 @@ internal sealed class LibraryGuidance : IDisposable
 
     /// <summary>The ids of indicators whose id or name contains <paramref name="query"/>.</summary>
     /// <param name="query">The text to look for, ignoring case.</param>
-    public IReadOnlyList<string> FindIds(string query) => [.. Matching(query).Select(g => g.Key)];
+    public IReadOnlyList<string> FindIds(string query) => [.. Matching(query).Select(static g => g.Key)];
 
     /// <summary>Everything this version says about one indicator.</summary>
     /// <param name="id">The catalog id, such as <c>RSI</c>.</param>
@@ -189,7 +189,7 @@ internal sealed class LibraryGuidance : IDisposable
 
         object? listings = catalog.GetMethod("Get", BindingFlags.Public | BindingFlags.Static, Type.EmptyTypes)?.Invoke(null, null);
         MethodInfo? toJson = catalog.GetMethods(BindingFlags.Public | BindingFlags.Static)
-            .FirstOrDefault(m => m.Name == "ToJson" && m.GetParameters().Length == 2);
+            .FirstOrDefault(static m => m.Name == "ToJson" && m.GetParameters().Length == 2);
 
         return listings is not null && toJson?.Invoke(null, [listings, null]) is string json
             ? json
@@ -343,7 +343,7 @@ internal sealed class LibraryGuidance : IDisposable
             "Migration notes",
             mentions.Count > 0
                 ? Join(mentions)
-                : $"No paragraph of the v{Version.Split('.')[0]} migration guide names any of {string.Join(", ", terms.Select(t => $"`{t}`"))}.",
+                : $"No paragraph of the v{Version.Split('.')[0]} migration guide names any of {string.Join(", ", terms.Select(static t => $"`{t}`"))}.",
             PageSource(path));
     }
 

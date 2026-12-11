@@ -49,10 +49,10 @@ public class RenkoList : BufferList<RenkoResult>, IIncrementFromBar, IRenko
         : this(brickSize, endType) => Add(bars);
 
     /// <inheritdoc/>
-    public decimal BrickSize { get; init; }
+    public decimal BrickSize { get; }
 
     /// <inheritdoc/>
-    public EndType EndType { get; init; }
+    public EndType EndType { get; }
 
     /// <inheritdoc />
     public void Add(IBar bar)

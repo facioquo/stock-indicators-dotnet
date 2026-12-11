@@ -29,7 +29,7 @@ internal sealed class MfiState
     /// <param name="close">Close price of the period.</param>
     /// <param name="volume">Volume of the period.</param>
     /// <returns>MFI, or NaN during warmup.</returns>
-    internal double Increment(int i, double high, double low, double close, double volume)
+    internal double Increment(long i, double high, double low, double close, double volume)
     {
         Push(high, low, close, volume);
 
@@ -62,10 +62,10 @@ internal sealed class MfiState
         return 100 - (100 / (1 + mfRatio));
     }
 
-    /// <inheritdoc cref="Increment(int, double, double, double, double)"/>
+    /// <inheritdoc cref="Increment(long, double, double, double, double)"/>
     /// <param name="i">Index of the period, which gates the warmup as in the static series.</param>
     /// <param name="bar">Bar for the period.</param>
-    internal double Increment(int i, IBar bar)
+    internal double Increment(long i, IBar bar)
         => Increment(
             i,
             (double)bar.High,

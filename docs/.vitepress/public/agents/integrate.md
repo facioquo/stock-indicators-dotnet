@@ -17,6 +17,7 @@ The developer's app calculates the indicators they asked for from its own price 
   | One closed bar at a time, always in order | Buffer list: `new MacdList()` then `.Add(bar)` |
   | From a live feed that can revise, repeat, or reorder bars, or feeds several indicators at once | Stream hub: `barHub.ToMacdHub()` |
 
+- **Their version.** Write code for the version their project restores. The [guidance MCP server](https://dotnet.stockindicators.dev/guide/guidance-server.md) answers signatures, defaults, and warmup for that version; this site documents the latest release.
 - **Warmup.** Make sure the history they load covers each indicator's warmup, and decide with them whether to drop the warmup rows (`.RemoveWarmupPeriods()`) or keep the nulls.
 
 ## Prove it

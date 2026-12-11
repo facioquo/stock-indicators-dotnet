@@ -31,6 +31,18 @@ public class StringOutputs : TestBase
     }
 
     [TestMethod]
+    public void ToConsole_FilterOnly_MatchesFilteredStringOut()
+    {
+        static bool filter(Bar b) => b.Close > 250m;
+
+        string sut = Bars.ToConsole(filter);
+        string named = Bars.ToConsole(filter: filter);
+
+        sut.Should().Be(Bars.ToStringOut(filter));
+        named.Should().Be(sut);
+    }
+
+    [TestMethod]
     public void ToStringOutBarType()
     {
         DateTime timestamp = DateTime.TryParse(
@@ -85,6 +97,16 @@ public class StringOutputs : TestBase
             """.WithDefaultLineEndings();
 
         sut.Should().Be(expected);
+    }
+
+    [TestMethod]
+    public void ToStringOut_DerivedResultType_ListsTimestampFirst()
+    {
+        string header = Bars.ToSmaAnalysis(20).ToStringOut(limitQty: 1)
+            .Split(Environment.NewLine)[0];
+
+        header.Split(' ', StringSplitOptions.RemoveEmptyEntries)
+            .Should().Equal("i", "Timestamp", "Mad", "Mse", "Mape", "Sma");
     }
 
     [TestMethod]

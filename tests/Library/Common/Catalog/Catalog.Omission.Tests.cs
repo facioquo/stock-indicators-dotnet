@@ -27,7 +27,7 @@ public class CatalogOmissionTests : TestBase
             .FromSource((IEnumerable<IBar>)Bars)
             .Execute<PrsResult>();
 
-        IReadOnlyList<PrsResult> direct = ((IReadOnlyList<IReusable>)Bars).ToPrs(OtherBars);
+        IReadOnlyList<PrsResult> direct = Bars.ToPrs(OtherBars);
 
         viaCatalog.Should().HaveCount(direct.Count);
         viaCatalog.Select(static r => r.Prs).Should().Equal(direct.Select(static r => r.Prs));
@@ -148,7 +148,7 @@ public class CatalogOmissionTests : TestBase
 
         // through JSON, which is what the type exists for
         string json = JsonSerializer.Serialize(config);
-        IndicatorConfig restored = JsonSerializer.Deserialize<IndicatorConfig>(json)!;
+        IndicatorConfig restored = JsonSerializer.Deserialize<IndicatorConfig>(json);
         restored.OmittedParameters.Should().Contain("lookbackPeriods");
 
         IReadOnlyList<PrsResult> reloaded = restored
@@ -269,7 +269,7 @@ public class CatalogOmissionTests : TestBase
         // deep inside reflection with nothing naming the cause
         IndicatorListing listing = Catalog.Get("PRS", Style.Series);
 
-        Action act = () => listing.WithParamValue("lookbackPeriods", null!);
+        Action act = () => listing.WithParamValue("lookbackPeriods", null);
 
         act.Should().Throw<ArgumentNullException>()
             .WithMessage("*cannot be set to null*")

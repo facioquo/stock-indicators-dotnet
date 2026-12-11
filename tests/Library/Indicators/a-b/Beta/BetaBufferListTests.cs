@@ -141,13 +141,13 @@ public class BetaBufferListTests : TestBase
     {
         FluentActions.Invoking(static () => new BetaList(0, Type))
             .Should().ThrowExactly<ArgumentOutOfRangeException>().WithParameterName("lookbackPeriods");
-        FluentActions.Invoking(static () => Eval.ToBetaList(null!, LookbackPeriods, Type))
+        FluentActions.Invoking(static () => Eval.ToBetaList(null, LookbackPeriods, Type))
             .Should().ThrowExactly<ArgumentNullException>().WithParameterName("sourceMrkt");
-        FluentActions.Invoking(static () => ((IReadOnlyList<IReusable>)null!).ToBetaList(Mrkt, LookbackPeriods, Type))
+        FluentActions.Invoking(static () => ((IReadOnlyList<IReusable>)null).ToBetaList(Mrkt, LookbackPeriods, Type))
             .Should().ThrowExactly<ArgumentNullException>().WithParameterName("sourceEval");
 
         // a null source is reported before an invalid lookback, as the Series method does
-        FluentActions.Invoking(static () => ((IReadOnlyList<IReusable>)null!).ToBetaList(Mrkt, 0))
+        FluentActions.Invoking(static () => ((IReadOnlyList<IReusable>)null).ToBetaList(Mrkt, 0))
             .Should().ThrowExactly<ArgumentNullException>().WithParameterName("sourceEval");
     }
 }

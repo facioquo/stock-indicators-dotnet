@@ -145,7 +145,7 @@ public class HubCollectionTests : TestBase
 
         // act - store results snapshot
         List<IReadOnlyList<ISeries>> resultsSnapshot
-            = hubs.Select(h => h.Results).ToList();
+            = hubs.Select(static h => h.Results).ToList();
 
         // assert - initial results count
         int initialCount = resultsSnapshot[0].Count;

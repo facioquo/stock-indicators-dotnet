@@ -51,7 +51,7 @@ public class CatalogChartPaneTests : TestBase
 
                 bool numeric = IsNumeric(property.PropertyType);
 
-                if (numeric == result.ChartPane is null)
+                if (numeric == (result.ChartPane is null))
                 {
                     violations.Add(
                         $"{CatalogReflection.Describe(listing)}: '{result.DataName}' is "

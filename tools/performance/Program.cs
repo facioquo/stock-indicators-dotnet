@@ -18,6 +18,7 @@ public static class Program
             BenchmarkRunner.Run<SeriesIndicators>(config);   // every indicator, Series style
             BenchmarkRunner.Run<BufferIndicators>(config);   // every indicator, BufferList style
             BenchmarkRunner.Run<StreamIndicators>(config);   // every indicator, StreamHub style
+            BenchmarkRunner.Run<StreamPrunedIndicators>(config); // every indicator, StreamHub style, pruned cache
             BenchmarkRunner.Run<StreamObserver>(config);     // per-tick StreamHub delivery path
             BenchmarkRunner.Run<Utility>(config);            // shared conversion/utility hot paths
             BenchmarkRunner.Run<UtilityNullMath>(config);    // null-math helpers

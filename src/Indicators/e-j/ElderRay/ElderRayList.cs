@@ -36,7 +36,7 @@ public class ElderRayList : BufferList<ElderRayResult>, IIncrementFromBar, IElde
         : this(lookbackPeriods) => Add(bars);
 
     /// <inheritdoc />
-    public int LookbackPeriods { get; init; }
+    public int LookbackPeriods { get; }
 
     /// <inheritdoc />
     public void Add(IBar bar)

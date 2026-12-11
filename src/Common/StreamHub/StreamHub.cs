@@ -45,11 +45,7 @@ public abstract partial class StreamHub<TIn, TOut> : IStreamHub<TIn, TOut>
     /// pruned history is equally gone.
     /// </para>
     /// <para>
-    /// Written under <see cref="CacheLock"/> on every path that reads it today.
-    /// The root-hub branch of <c>TradeTickHub.OnAdd</c> is a pre-existing
-    /// exception — it mutates the cache outside the lock, so the write reached
-    /// from there is unsynchronized. Nothing reads the boundary on that path,
-    /// so it is latent; a future reader must fix that locking first.
+    /// Written under <see cref="CacheLock"/> on every path that reads it.
     /// </para>
     /// </remarks>
     private protected DateTime? PrunedThrough { get; private set; }
@@ -65,6 +61,7 @@ public abstract partial class StreamHub<TIn, TOut> : IStreamHub<TIn, TOut>
         if (PrunedThrough is null || toTimestamp > PrunedThrough)
         {
             PrunedThrough = toTimestamp;
+            Revision.Advance();
         }
     }
 
@@ -72,6 +69,9 @@ public abstract partial class StreamHub<TIn, TOut> : IStreamHub<TIn, TOut>
     {
         // store provider reference
         Provider = provider;
+
+        // a hub chained after another counts its changes on that hub's chain
+        Revision = provider is ISnapshotLineage chained ? chained.Revision : new();
 
         // provider's Cache reference (wrapped for safety)
         ProviderCache = provider.Results;
@@ -87,7 +87,7 @@ public abstract partial class StreamHub<TIn, TOut> : IStreamHub<TIn, TOut>
         // footprint of multi-symbol deployments with thousands of hubs,
         // while growth-on-demand costs only a handful of one-time copies.
         // PruningList gives O(1) amortized front pruning once capped.
-        Cache = [];
+        Cache = new(Revision);
 
         // build read-only cache reference
         Results = Cache.AsReadOnly();
@@ -606,6 +606,10 @@ public abstract partial class StreamHub<TIn, TOut> : IStreamHub<TIn, TOut>
                 Rebuild(result.Timestamp);
                 break;
 
+            // never chosen above
+            case Act.Ignore:
+                throw new InvalidOperationException("Ignore is not a possible cache action here.");
+
             // would never happen
             default:
                 throw new InvalidOperationException();
@@ -635,8 +639,10 @@ public abstract partial class StreamHub<TIn, TOut> : IStreamHub<TIn, TOut>
     /// </item>
     /// <item>
     /// <description>
-    /// <c>-1</c> signals that no entries precede the rollback point;
-    /// reset all internal state to its initial post-construction values.
+    /// <c>-1</c> signals that no retained entries precede the rollback point;
+    /// reset all internal state to its initial post-construction values,
+    /// or to the state kept for the prune boundary once the provider has
+    /// pruned (see <see cref="AdvanceBoundary"/>).
     /// </description>
     /// </item>
     /// <item>
@@ -677,13 +683,31 @@ public abstract partial class StreamHub<TIn, TOut> : IStreamHub<TIn, TOut>
         // store timestamp of last item being removed
         DateTime toTimestamp = Cache[count - 1].Timestamp;
 
+        // a prune never splits the items at one timestamp: observers prune by timestamp,
+        // and the items kept after a prune must all be newer than the pruned boundary
+        if (SharesTimestamps)
+        {
+            while (count < Cache.Count && Cache[count].Timestamp == toTimestamp)
+            {
+                count++;
+            }
+
+            // the oldest timestamp spans the whole cache, so pruning waits for a newer one
+            if (count == Cache.Count)
+            {
+                return;
+            }
+        }
+
+        // observers record their prune boundary while this cache still holds it
+        CapturePruneBoundary(0, count);
+        NotifyObserversOnPrune(toTimestamp, count);
+
         // remove all items in one operation
         Cache.RemoveRange(0, count);
 
         // this history is now unrecoverable; refuse later re-admits below it
         MarkPruned(toTimestamp);
-
-        NotifyObserversOnPrune(toTimestamp);
     }
 
     /// <summary>
@@ -706,6 +730,27 @@ public abstract partial class StreamHub<TIn, TOut> : IStreamHub<TIn, TOut>
         if (notify)
         {
             NotifyObserversOnAdd(item, Cache.Count - 1);
+        }
+    }
+
+    /// <summary>
+    /// Gets a value indicating whether several cached items can share one timestamp,
+    /// such as trades executed at the same time. A hub that keeps them stays in
+    /// timestamp then arrival order, and prunes or restores the items at one timestamp together.
+    /// </summary>
+    private protected virtual bool SharesTimestamps => false;
+
+    /// <summary>
+    /// Adds an item at the end of the cache and notifies observers of the addition,
+    /// even when it shares the newest item's timestamp. The caller holds <see cref="CacheLock"/>.
+    /// </summary>
+    /// <param name="item">Item to add, no older than the newest cached item.</param>
+    /// <param name="notify">Notify observers of the addition.</param>
+    private protected void AppendWithoutRebuild(TOut item, bool notify)
+    {
+        if (!IsOverflowing(item))
+        {
+            Add(item, notify);
         }
     }
 

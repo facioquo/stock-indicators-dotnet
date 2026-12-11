@@ -22,7 +22,7 @@ CI builds `src/Indicators.csproj` and `tests/Library/Tests.Indicators.csproj` wi
 Run the fixers:
 
 ```bash
-dotnet format --severity info --no-restore
+dotnet format --severity hidden --no-restore
 pnpm run lint:fix
 ```
 
@@ -53,7 +53,7 @@ When a public API or indicator behavior changes:
 Run the read-only checks CI runs, and confirm each exits clean:
 
 ```bash
-dotnet format --verify-no-changes --severity info --no-restore
+dotnet format --verify-no-changes --severity hidden --no-restore
 pnpm run lint
 ```
 

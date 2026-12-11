@@ -31,7 +31,7 @@ internal sealed class RollingPivotsState
     /// <param name="i">Index of the bar, which gates the warmup.</param>
     /// <param name="bar">Next bar, time sorted.</param>
     /// <returns>Levels for the bar, or null during warmup.</returns>
-    internal WindowPoint? Increment(int i, IBar bar)
+    internal WindowPoint? Increment(long i, IBar bar)
     {
         WindowPoint? wp = i < _windowPeriods + _offsetPeriods
             ? null

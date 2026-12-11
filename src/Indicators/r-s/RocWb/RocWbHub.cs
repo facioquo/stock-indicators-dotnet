@@ -11,6 +11,11 @@ public class RocWbHub
     private readonly Queue<double> rocSqBuffer;
     private readonly Queue<double> rocEmaBuffer;
 
+    // state after the provider items pruned so far; a rollback replays from it
+    private double boundaryEma = double.NaN;
+    private readonly Queue<double> boundarySqBuffer;
+    private readonly Queue<double> boundaryEmaBuffer;
+
     internal RocWbHub(
         IChainProvider<IReusable> provider,
         int lookbackPeriods,
@@ -24,6 +29,8 @@ public class RocWbHub
         k = 2d / (emaPeriods + 1);
         rocSqBuffer = new Queue<double>(stdDevPeriods);
         rocEmaBuffer = new Queue<double>(emaPeriods);
+        boundarySqBuffer = new Queue<double>(stdDevPeriods);
+        boundaryEmaBuffer = new Queue<double>(emaPeriods);
         Name = $"ROCWB({lookbackPeriods},{emaPeriods},{stdDevPeriods})";
 
         // Validate cache size for warmup requirements
@@ -31,18 +38,19 @@ public class RocWbHub
         // more items to fill the EMA/StdDev buffers — total item count, not a zero-based index.
         int requiredWarmup = lookbackPeriods + Math.Max(emaPeriods, stdDevPeriods);
         ValidateCacheSize(requiredWarmup, Name);
+        KeepPruneBoundary(lookbackPeriods);
 
         Reinitialize();
     }
 
     /// <inheritdoc/>
-    public int LookbackPeriods { get; init; }
+    public int LookbackPeriods { get; }
 
     /// <inheritdoc/>
-    public int EmaPeriods { get; init; }
+    public int EmaPeriods { get; }
 
     /// <inheritdoc/>
-    public int StdDevPeriods { get; init; }
+    public int StdDevPeriods { get; }
     /// <inheritdoc/>
     protected override (RocWbResult result, int index)
         ToIndicator(IReusable item, int? indexHint)
@@ -70,15 +78,25 @@ public class RocWbHub
     /// <inheritdoc/>
     protected override void RollbackState(int restoreIndex)
     {
-        // Clear state
-        prevEma = double.NaN;
-        rocSqBuffer.Clear();
-        rocEmaBuffer.Clear();
+        // restore the state at the prune boundary
+        prevEma = boundaryEma;
+        rocSqBuffer.CopyFrom(boundarySqBuffer);
+        rocEmaBuffer.CopyFrom(boundaryEmaBuffer);
 
         for (int p = 0; p <= restoreIndex; p++)
         {
             _ = RocWb.Increment(
                 rocEmaBuffer, rocSqBuffer, ref prevEma, Roc(p), k, EmaPeriods, StdDevPeriods);
+        }
+    }
+
+    /// <inheritdoc/>
+    private protected override void AdvanceBoundary(int providerCount)
+    {
+        for (int p = 0; p < providerCount; p++)
+        {
+            _ = RocWb.Increment(
+                boundaryEmaBuffer, boundarySqBuffer, ref boundaryEma, Roc(p), k, EmaPeriods, StdDevPeriods);
         }
     }
 
@@ -89,17 +107,44 @@ public class RocWbHub
     /// <returns>Rate of change, in percent.</returns>
     private double Roc(int index)
     {
-        if (index < LookbackPeriods)
+        if (index + ProviderPrunedCount < LookbackPeriods)
         {
             return double.NaN;
         }
 
-        double back = ProviderCache[index - LookbackPeriods].Value;
+        double back = ProviderAt(index - LookbackPeriods).Value;
 
         return back != 0
-            ? 100d * (ProviderCache[index].Value - back) / back
+            ? 100d * (ProviderAt(index).Value - back) / back
             : double.NaN;
     }
+
+    // the EMA and windows at the prune boundary, which the rebuild after a restore replays from
+    /// <inheritdoc/>
+    private protected override void WriteBoundaryState(BinaryWriter writer)
+    {
+        writer.Write(boundaryEma);
+        SnapshotCodec.WriteWindow(writer, boundaryEmaBuffer);
+        SnapshotCodec.WriteWindow(writer, boundarySqBuffer);
+    }
+
+    /// <inheritdoc/>
+    private protected override Action ReadBoundaryState(BinaryReader reader)
+    {
+        double ema = reader.ReadDouble();
+        double[] emaBuffer = SnapshotCodec.ReadWindow(reader, EmaPeriods);
+        double[] sqBuffer = SnapshotCodec.ReadWindow(reader, StdDevPeriods);
+
+        return () => {
+            boundaryEma = ema;
+            SnapshotCodec.LoadWindow(boundaryEmaBuffer, emaBuffer);
+            SnapshotCodec.LoadWindow(boundarySqBuffer, sqBuffer);
+        };
+    }
+
+    /// <inheritdoc/>
+    private protected override string SnapshotIdentity
+        => string.Create(CultureInfo.InvariantCulture, $"ROCWB({LookbackPeriods},{EmaPeriods},{StdDevPeriods})");
 }
 
 public static partial class RocWb

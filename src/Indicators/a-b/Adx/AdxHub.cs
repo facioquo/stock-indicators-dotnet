@@ -6,9 +6,10 @@ namespace FacioQuo.Stock.Indicators;
 public class AdxHub
     : ChainHub<IBar, AdxResult>, IAdx
 {
-    private const byte SnapshotStateVersion = 2;
-
     private readonly AdxState _state;
+
+    // state after the provider items pruned so far; a rollback replays from it
+    private readonly AdxState _boundary;
 
     // recent state snapshots for O(1) near-tail rollback
     private readonly RollbackRing<AdxState.Snapshot> _rollback = new();
@@ -21,15 +22,17 @@ public class AdxHub
         Adx.Validate(lookbackPeriods);
         LookbackPeriods = lookbackPeriods;
         _state = new AdxState(lookbackPeriods);
+        _boundary = new AdxState(lookbackPeriods);
         Name = $"ADX({LookbackPeriods})";
 
         ValidateCacheSize(lookbackPeriods * 2, Name);
+        KeepPruneBoundary(lookbackPeriods);
 
         Reinitialize();
     }
 
     /// <inheritdoc/>
-    public int LookbackPeriods { get; init; }
+    public int LookbackPeriods { get; }
 
     /// <inheritdoc/>
     public override string ToString() => Cache.Count > 0
@@ -48,8 +51,8 @@ public class AdxHub
 
         _rollback.Add(item.Timestamp, _state.Capture());
 
-        double priorAdx = i >= LookbackPeriods
-            ? Cache[i - LookbackPeriods].Adx.Null2NaN()
+        double priorAdx = i + ProviderPrunedCount >= LookbackPeriods
+            ? ResultAt(i - LookbackPeriods).Adx.Null2NaN()
             : double.NaN;
 
         return (Adx.ToResult(item.Timestamp, step, priorAdx), i);
@@ -58,7 +61,7 @@ public class AdxHub
     /// <inheritdoc/>
     protected override void RollbackState(int restoreIndex)
     {
-        _state.Reset();
+        _state.Restore(_boundary.Capture());
 
         if (restoreIndex < 0)
         {
@@ -82,28 +85,29 @@ public class AdxHub
     }
 
     /// <inheritdoc/>
-    private protected override byte[]? CaptureSnapshotState()
-        => SnapshotCodec.Write(SnapshotStateVersion, w => {
-            WriteState(w, _state.Capture());
-
-            // the rollback ring travels with the state, so corrections right after
-            // a restore take the same path they would have without one
-            SnapshotCodec.WriteRing(w, _rollback, WriteState);
-        });
+    private protected override void AdvanceBoundary(int providerCount)
+    {
+        for (int i = 0; i < providerCount; i++)
+        {
+            IBar bar = ProviderCache[i];
+            _ = _boundary.Increment((double)bar.High, (double)bar.Low, (double)bar.Close);
+        }
+    }
 
     /// <inheritdoc/>
-    private protected override void RestoreSnapshotState(ReadOnlySpan<byte> state)
+    private protected override string SnapshotIdentity
+        => string.Create(CultureInfo.InvariantCulture, $"ADX({LookbackPeriods})");
+
+    // the state at the prune boundary, which the rebuild after a restore replays from
+    /// <inheritdoc/>
+    private protected override void WriteBoundaryState(BinaryWriter writer)
+        => WriteState(writer, _boundary.Capture());
+
+    /// <inheritdoc/>
+    private protected override Action ReadBoundaryState(BinaryReader reader)
     {
-        AdxState.Snapshot current = default;
-        List<(DateTime Timestamp, AdxState.Snapshot State)> ring = [];
-
-        SnapshotCodec.Read(state, SnapshotStateVersion, r => {
-            current = ReadState(r);
-            ring = SnapshotCodec.ReadRing(r, _rollback.Capacity, ReadState);
-        });
-
-        _state.Restore(current);
-        SnapshotCodec.LoadRing(_rollback, ring);
+        AdxState.Snapshot boundary = ReadState(reader);
+        return () => _boundary.Restore(boundary);
     }
 
     private static void WriteState(BinaryWriter w, AdxState.Snapshot s)
@@ -125,8 +129,8 @@ public class AdxHub
 
     private static AdxState.Snapshot ReadState(BinaryReader r)
         => new(
-            r.ReadInt32(),
-            r.ReadBoolean(),
+            SnapshotCodec.ReadCount(r),
+            SnapshotCodec.ReadFlag(r),
             r.ReadDouble(),
             r.ReadDouble(),
             r.ReadDouble(),

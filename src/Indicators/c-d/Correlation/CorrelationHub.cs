@@ -31,6 +31,7 @@ public class CorrelationHub
 
         // before allocating, so an oversized lookback is rejected rather than allocated
         ValidateCacheSize(lookbackPeriods, Name);
+        KeepPruneBoundary(Math.Max(1, lookbackPeriods - 1));
 
         _dataA = new double[lookbackPeriods];
         _dataB = new double[lookbackPeriods];
@@ -52,7 +53,7 @@ public class CorrelationHub
 
         int i = indexHint ?? ProviderCache.IndexOf(item, true);
 
-        if (i < LookbackPeriods - 1)
+        if (i + ProviderPrunedCount < LookbackPeriods - 1)
         {
             return (new CorrResult(item.Timestamp), i);
         }
@@ -60,7 +61,7 @@ public class CorrelationHub
         int z = 0;
         for (int p = i + 1 - LookbackPeriods; p <= i; p++)
         {
-            PairedValue pair = ProviderCache[p];
+            PairedValue pair = ProviderAt(p);
             _dataA[z] = pair.Value;
             _dataB[z] = pair.Other;
             z++;
@@ -68,6 +69,10 @@ public class CorrelationHub
 
         return (Correlation.PeriodCorrelation(item.Timestamp, _dataA, _dataB), i);
     }
+
+    /// <inheritdoc/>
+    private protected override string SnapshotIdentity
+        => string.Create(CultureInfo.InvariantCulture, $"CORR({LookbackPeriods})");
 }
 
 public static partial class Correlation

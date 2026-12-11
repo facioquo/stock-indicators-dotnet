@@ -30,7 +30,7 @@ public class BopList : BufferList<BopResult>, IIncrementFromBar, IBop
         : this(smoothPeriods) => Add(bars);
 
     /// <inheritdoc />
-    public int SmoothPeriods { get; init; }
+    public int SmoothPeriods { get; }
 
     /// <inheritdoc />
     public void Add(IBar bar)

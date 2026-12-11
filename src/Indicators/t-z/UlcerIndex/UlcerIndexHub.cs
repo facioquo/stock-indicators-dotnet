@@ -15,12 +15,13 @@ public class UlcerIndexHub
         Name = $"ULCER({lookbackPeriods})";
 
         ValidateCacheSize(lookbackPeriods, Name);
+        KeepPruneBoundary(Math.Max(1, lookbackPeriods - 1));
 
         Reinitialize();
     }
 
     /// <inheritdoc/>
-    public int LookbackPeriods { get; init; }
+    public int LookbackPeriods { get; }
     /// <inheritdoc/>
     protected override (UlcerIndexResult result, int index)
         ToIndicator(IReusable item, int? indexHint)
@@ -30,12 +31,16 @@ public class UlcerIndexHub
 
         UlcerIndexResult r = new(
             Timestamp: item.Timestamp,
-            UlcerIndex: i >= LookbackPeriods - 1
-                ? UlcerIndex.Increment(ProviderCache, i, LookbackPeriods).NaN2Null()
+            UlcerIndex: i + ProviderPrunedCount >= LookbackPeriods - 1
+                ? UlcerIndex.Increment(ProviderHistory, ProviderHistoryIndex(i), LookbackPeriods).NaN2Null()
                 : null);
 
         return (r, i);
     }
+
+    /// <inheritdoc/>
+    private protected override string SnapshotIdentity
+        => string.Create(CultureInfo.InvariantCulture, $"ULCER({LookbackPeriods})");
 }
 
 public static partial class UlcerIndex

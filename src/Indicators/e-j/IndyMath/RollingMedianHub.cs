@@ -17,6 +17,7 @@ public class RollingMedianHub
         Name = $"ROLLINGMEDIAN({lookbackPeriods})";
 
         ValidateCacheSize(lookbackPeriods, Name);
+        KeepPruneBoundary(lookbackPeriods);
 
         Reinitialize();
     }
@@ -45,19 +46,18 @@ public class RollingMedianHub
     {
         _window.Clear();
 
-        if (restoreIndex < 0)
-        {
-            return;
-        }
-
         // the item at restoreIndex is preserved, not replayed, so it is included here
-        int startIdx = Math.Max(0, restoreIndex + 1 - LookbackPeriods);
+        int startIdx = FirstProviderAt(restoreIndex + 1 - LookbackPeriods);
 
         for (int p = startIdx; p <= restoreIndex; p++)
         {
-            _window.Add(ProviderCache[p].Value);
+            _window.Add(ProviderAt(p).Value);
         }
     }
+
+    /// <inheritdoc/>
+    private protected override string SnapshotIdentity
+        => string.Create(CultureInfo.InvariantCulture, $"ROLLING-MEDIAN({LookbackPeriods})");
 }
 
 public static partial class IndyMath

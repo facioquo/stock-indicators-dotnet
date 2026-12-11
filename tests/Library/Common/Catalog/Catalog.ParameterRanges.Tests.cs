@@ -111,7 +111,7 @@ public class CatalogParameterRangeTests : TestBase
 
             object arg = isInt ? (int)v
                 : param.DataType == "Decimal" ? (decimal)v
-                : (object)v;
+                : v;
             ArgumentOutOfRangeException rejection;
 
             try

@@ -15,6 +15,7 @@ public class GatorHub
     {
         ArgumentNullException.ThrowIfNull(alligatorHub);
         Name = "GATOR()";
+        KeepPruneBoundary(1);
         Reinitialize();
     }
 
@@ -25,12 +26,16 @@ public class GatorHub
         ArgumentNullException.ThrowIfNull(item);
         int i = indexHint ?? ProviderCache.IndexOf(item, true);
 
-        GatorResult r = i == 0
-            ? new GatorResult(item.Timestamp)
-            : Gator.Increment(item, Cache[i - 1]);
+        GatorResult r = HasResultAt(i - 1)
+            ? Gator.Increment(item, ResultAt(i - 1))
+            : new GatorResult(item.Timestamp);
 
         return (r, i);
     }
+
+    /// <inheritdoc/>
+    private protected override string SnapshotIdentity
+        => "GATOR";
 }
 
 public static partial class Gator

@@ -36,6 +36,10 @@ A result counts only when every line holds. If one fails, fix it or say which on
 - [ ] Provenance names the bar interval, and says whether the latest bar is complete or still forming.
 - [ ] If the library did not run, you said so first and handed off; no substitute demo.
 
+## Answer for their version
+
+This site documents the latest release. In a developer's repository, answer for the version their project restores: if the [guidance MCP server](https://dotnet.stockindicators.dev/guide/guidance-server.md) is connected, use its tools, which answer from that version's own catalog and documentation. If it isn't, offer to add it to the repository's MCP configuration.
+
 ## Why this library (say this briefly)
 
 - 85 indicators, each returning one result per input bar, with warmup handled explicitly.
