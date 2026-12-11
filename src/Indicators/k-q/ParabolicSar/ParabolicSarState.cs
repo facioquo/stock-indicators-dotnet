@@ -39,7 +39,7 @@ internal sealed class ParabolicSarState
     /// <summary>
     /// Gets the last two bars, oldest first, that bound the next SAR.
     /// </summary>
-    internal Queue<(double High, double Low)> PriorBars { get; } = new(2);
+    internal RollingWindow<(double High, double Low)> PriorBars { get; } = new(2);
 
     /// <summary>
     /// Advances the state by one bar.
@@ -60,7 +60,7 @@ internal sealed class ParabolicSarState
             _isRising = true;  // initial guess
             _isInitialized = true;
 
-            PriorBars.Update(2, (high, low));
+            PriorBars.Add((high, low));
             return (double.NaN, null);
         }
 
@@ -137,7 +137,7 @@ internal sealed class ParabolicSarState
         }
 
         _priorSar = psar;
-        PriorBars.Update(2, (high, low));
+        PriorBars.Add((high, low));
 
         if (!_firstReversalFound)
         {
@@ -180,13 +180,10 @@ internal sealed class ParabolicSarState
         PriorBars.Clear();
     }
 
-    // the two prior bars, oldest first, without boxing the queue enumerator as LINQ ElementAt does
+    // the two prior bars, oldest first
     private ((double High, double Low) Older, (double High, double Low) Prior) PeekPriorBars()
     {
-        Queue<(double High, double Low)>.Enumerator e = PriorBars.GetEnumerator();
-        e.MoveNext();
-        (double High, double Low) older = e.Current;
-        e.MoveNext();
-        return (older, e.Current);
+        ReadOnlySpan<(double High, double Low)> bars = PriorBars.Span;
+        return (bars[0], bars[1]);
     }
 }

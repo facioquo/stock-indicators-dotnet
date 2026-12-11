@@ -88,7 +88,7 @@ public class ParabolicSarHub
                 if (HasProviderAt(p))
                 {
                     IBar prior = ProviderAt(p);
-                    _state.PriorBars.Enqueue(((double)prior.High, (double)prior.Low));
+                    _state.PriorBars.Add(((double)prior.High, (double)prior.Low));
                 }
             }
 
@@ -144,12 +144,12 @@ public class ParabolicSarHub
 
             foreach ((double High, double Low) bar in priorBars)
             {
-                _boundary.PriorBars.Enqueue(bar);
+                _boundary.PriorBars.Add(bar);
             }
         };
     }
 
-    private static void WritePriorBars(BinaryWriter w, Queue<(double High, double Low)> priorBars)
+    private static void WritePriorBars(BinaryWriter w, RollingWindow<(double High, double Low)> priorBars)
     {
         w.Write(priorBars.Count);
 
