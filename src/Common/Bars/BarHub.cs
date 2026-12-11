@@ -112,12 +112,11 @@ public class BarHub
 
     /// <inheritdoc/>
     private protected override byte[] WriteSnapshotResults(IBar[] results)
-        => SnapshotJson<Bar>.Write(Array.ConvertAll(results, static b => b as Bar
-            ?? new Bar(b.Timestamp, b.Open, b.High, b.Low, b.Close, b.Volume)));
+        => SnapshotItems.WriteBars(results);
 
     /// <inheritdoc/>
-    private protected override IBar[] ReadSnapshotResults(ReadOnlySpan<byte> json, int maxCount, string limit)
-        => [.. SnapshotJson<Bar>.Read(json, maxCount, limit)];
+    private protected override IBar[] ReadSnapshotResults(ReadOnlySpan<byte> items, int maxCount, string limit)
+        => SnapshotItems.ReadBars(items, maxCount, limit);
 
     /// <inheritdoc/>
     public override string ToString()

@@ -18,7 +18,7 @@ public sealed record ChainPersistenceOptions
     /// at least <see cref="MinInterval"/>.
     /// </summary>
     /// <remarks>
-    /// Each save writes the whole chain, about 230 bytes per cached item, so a shorter interval
+    /// Each save writes the whole chain, about 90 bytes per cached bar, so a shorter interval
     /// writes that much more often. An unplanned stop loses what changed since the last save, about
     /// one interval, which the source's items after <see cref="ChainPersistence.ResumeAfter"/> fill in.
     /// </remarks>

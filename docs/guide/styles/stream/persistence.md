@@ -57,7 +57,7 @@ else
 - **Order.** Build every hub, open persistence, then add bars. Opening restores the chain, so it throws `InvalidOperationException` for a chain that already holds bars.
 - **Resume point.** `ResumeAfter` is the newest restored bar. Add the source's bars from it on, that bar included: a bar equal to the cached one changes nothing, and a corrected one replaces it.
 - **Saving.** Every 5 minutes by default (`ChainPersistenceOptions.Interval`, at least 1 second), the saver compares `ChainRevision` with the revision it last saved and captures only when they differ. Adding bars does no extra work: the capture holds the chain's lock only to copy references, and encodes the copy outside it.
-- **Size.** Each save writes the whole chain, about 230 bytes per cached bar: about 2.3 MB for 10,000 bars. A shorter interval writes that much more often, and loses less on a crash.
+- **Size.** Each save writes the whole chain, about 90 bytes per cached bar: about 0.9 MB for 10,000 bars. A shorter interval writes that much more often, and loses less on a crash.
 - **Shutdown.** Dispose the `StreamFeed` first, so its queued bars reach the chain, then the persistence. Disposing saves what changed since the last save. `FlushAsync()` saves on demand, such as before a deploy.
 - **Loss.** An unplanned stop loses what changed since the last save, about one interval. The restored chain resumes from `ResumeAfter`, and your source fills in the rest.
 - **One at a time.** A chain has one open persistence. Opening a second throws until the first is disposed.
