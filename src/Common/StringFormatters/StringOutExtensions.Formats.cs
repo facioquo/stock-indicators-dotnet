@@ -53,7 +53,7 @@ public static partial class StringOutExtensions
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="source"/> is <c>null</c>.</exception>
     /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="outType"/> is not a defined value.</exception>
     /// <exception cref="NotSupportedException">Thrown for <see cref="OutType.Json"/> when
-    /// <see cref="IndicatorJsonContext"/> has no metadata for <typeparamref name="T"/>, such as a custom result type.</exception>
+    /// <see cref="IndicatorJsonContext"/> has no metadata for <typeparamref name="T"/>, such as a custom result type or an interface like <see cref="IReusable"/>.</exception>
     public static string ToStringOut<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] T>(
         this IEnumerable<T> source,
         OutType outType)
@@ -91,7 +91,7 @@ public static partial class StringOutExtensions
     /// <returns>The same JSON as serializing the list with <see cref="IndicatorJsonContext"/>.</returns>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="source"/> is <c>null</c>.</exception>
     /// <exception cref="NotSupportedException">Thrown when <see cref="IndicatorJsonContext"/> has no metadata
-    /// for <typeparamref name="T"/>, such as a custom result type.</exception>
+    /// for <typeparamref name="T"/>, such as a custom result type or an interface like <see cref="IReusable"/>.</exception>
     public static string ToJson<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] T>(
         this IEnumerable<T> source)
         where T : ISeries => source.ToStringOut(OutType.Json);
