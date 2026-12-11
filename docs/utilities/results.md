@@ -122,6 +122,28 @@ return customResults.ToSortedList();
 Built-in indicators preserve the chronological order of the input bars, so their results are already sorted. Reach for `.ToSortedList()` only in custom implementations or after merging or re-timestamping results. For raw price data, see [Sort bars](/utilities/bars#sort-bars).
 :::
 
+## Write as CSV or JSON
+
+`results.ToStringOut(outType)` writes bars or results as text in the `OutType` format you choose: `OutType.Csv`, `OutType.Json`, or `OutType.FixedWidth` for the default console table. `ToCsv()` and `ToJson()` are shorthands for the first two.
+
+```csharp
+IReadOnlyList<EmaResult> results = bars.ToEma(20);
+
+string csv = results.ToStringOut(OutType.Csv);   // or results.ToCsv()
+string json = results.ToStringOut(OutType.Json); // or results.ToJson()
+```
+
+```plaintext
+Timestamp,Ema
+2017-01-03T00:00:00,
+...
+2017-01-31T00:00:00,214.52499999999995
+...
+2018-12-31T00:00:00,249.35189668034732
+```
+
+`OutType.Csv` writes the same columns as the console table, without the nested candle of candlestick results: a header row, then one comma-separated line per result, using the invariant culture at full precision with ISO 8601 dates. Null and `NaN` values are empty fields, infinity is the text `Infinity` or `-Infinity`, and a field with a comma, double quote, or line break is quoted. Each line ends with `Environment.NewLine`. `OutType.Json` gives the same output as [serializing with `IndicatorJsonContext`](#serialize-to-json), and throws `NotSupportedException` for a custom result type the context does not cover.
+
 ## Serialize to JSON
 
 `IndicatorJsonContext` is a source-generated `System.Text.Json` context for bar lists and every Series result list, so trimmed and NativeAOT apps can read bars and serialize results without reflection.
