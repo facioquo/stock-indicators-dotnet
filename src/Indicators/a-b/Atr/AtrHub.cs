@@ -16,12 +16,13 @@ public class AtrHub
 
         // the ATR seed reads the bar before the first of LookbackPeriods true ranges
         ValidateCacheSize(lookbackPeriods + 1, Name);
+        KeepPruneBoundary(lookbackPeriods);
 
         Reinitialize();
     }
 
     /// <inheritdoc/>
-    public int LookbackPeriods { get; init; }
+    public int LookbackPeriods { get; }
 
     /// <inheritdoc/>
     protected override (AtrResult result, int index)
@@ -30,18 +31,18 @@ public class AtrHub
         ArgumentNullException.ThrowIfNull(item);
         int i = indexHint ?? ProviderCache.IndexOf(item, true);
 
-        if (i == 0)
+        if (!HasProviderAt(i - 1))
         {
             return (new AtrResult(item.Timestamp), i);
         }
 
-        double prevClose = (double)ProviderCache[i - 1].Close;
-        double? prevAtr = Cache[i - 1].Atr;
+        double prevClose = (double)ProviderAt(i - 1).Close;
+        double? prevAtr = HasResultAt(i - 1) ? ResultAt(i - 1).Atr : null;
 
         // re/initialize as average TR, if necessary
-        if (prevAtr is null && i >= LookbackPeriods)
+        if (prevAtr is null && i + ProviderPrunedCount >= LookbackPeriods)
         {
-            double atr = Atr.Increment(LookbackPeriods, ProviderCache, i, double.NaN);
+            double atr = Atr.Increment(LookbackPeriods, ProviderHistory, ProviderHistoryIndex(i), double.NaN);
 
             AtrResult init = new(
                 item.Timestamp,
@@ -54,6 +55,10 @@ public class AtrHub
 
         return (Atr.Increment(LookbackPeriods, item, prevClose, prevAtr), i);
     }
+
+    /// <inheritdoc/>
+    private protected override string SnapshotIdentity
+        => string.Create(CultureInfo.InvariantCulture, $"ATR({LookbackPeriods})");
 }
 
 public static partial class Atr

@@ -16,6 +16,8 @@ This folder holds the streaming framework (`StreamHub/`, `BufferLists/`), the ca
 - Its `Properties` set bit 0 (not an observer) with mask `0b11111110`, so hubs downstream of it still observe.
 - It is a stopgap until a dedicated `StreamSource<T>` root exists; do not derive anything else from it.
 
+A root `TradeTickHub` keeps every trade it notifies, in timestamp then arrival order, so a rebuild, prune rollback, or snapshot restore replays to each observer the trades it counted live. It sets `SharesTimestamps`: a prune never splits the items at one timestamp, and a restore accepts repeated timestamps.
+
 ## Aggregator hubs
 
 `BarAggregatorHub` and `TradeTickAggregatorHub` quantize bars or ticks into larger periods.
@@ -24,6 +26,7 @@ This folder holds the streaming framework (`StreamHub/`, `BufferLists/`), the ca
 - They reject `BarInterval.Month`; a custom period uses the `TimeSpan` overload.
 - They override `Rebuild(DateTime)` and `RollbackState(int)`: a gap-fill rebuild seeds the replay from the last kept bar, so the replay fills the silent buckets between it and the first replayed input.
 - Under a gap mode the hub tracks synthesized runs in a `PruningList`. A rebuild that removes the input a run ends on rewinds to the last real bar before the run, so no trailing gap bars remain. `Interpolate` synthesizes gap bars from the input after them, so a rebuild inside a gap, or one that changes the anchor the gap ends on, rewinds as well.
+- A period at or before `PrunedThrough` is never emitted again: its replay from the inputs that remain would be partial, so the hub only tracks it as the current bar. A rebuild from the provider's cache head keeps the execution IDs of ticks before that head, since they are not replayed.
 
 Extend this pattern for a new quantizer instead of writing bespoke bucketing.
 
@@ -57,6 +60,32 @@ The base computes `restoreIndex` as the last `ProviderCache` index to keep (`Ind
 - It runs **before** the base removes result-cache entries past `restoreIndex` and before the replay re-emits items from `restoreIndex + 1`.
 - An override may read `ProviderCache[0..restoreIndex]` to rebuild state; it never re-emits or mutates the result cache.
 - Every hub with state beyond the cache overrides it.
+
+## Prune boundary
+
+A rollback that reaches the head of a pruned cache needs the history just before it, so a prune lets every hub record what it discards before it is gone (`StreamHub/StreamHub.Boundary.cs`). The members' XML docs state the API; these are the invariants a change must keep:
+
+- A prune notifies observers **before** it removes anything. `PruneCache` and `OnPrune` record this hub's boundary, notify observers, and only then remove their own items, so each hub sees its provider's departing items still in `ProviderCache` during its own `OnPrune`. `PruneState` runs after the hub's own items are removed.
+- The provider says how many items it removes (`IPruneSource.PruningCount`), so `ProviderPrunedCount` counts only items that actually left. A hub that keeps its cache when its own provider prunes, such as Renko, reports none. Only a provider that is not a stream hub is counted by timestamp.
+- The boundary covers only what was pruned after the hub subscribed. A hub that subscribes to an already pruned provider starts its timeline at the provider's head.
+- A snapshot carries the boundary: each hub's record holds `ProviderPrunedCount`, the kept pruned items and results, and the state `WriteBoundaryState` writes, such as `AdvanceBoundary` state or step history kept past the cache head.
+- Corrections to bars already pruned stay out of contract: `BarHub` refuses them (`PrunedHistory`).
+
+How a hub uses the boundary is in the indicator-stream skill.
+
+## State snapshots
+
+`StreamHub/StreamHub.Snapshot.cs` captures and restores a whole chain from its root hub, and `StreamHub/ChainSnapshot.cs` owns the byte format. A snapshot holds the root's cached items and one record per subscribed hub: its prune boundary and the results it keeps from before its provider's cache (Renko's bricks). It holds no results or current state. A restore loads the items, applies every record, then rebuilds the chain from the cache head, so every value comes from the same code that streams it.
+
+- `SnapshotIdentity` names the hub's kind and **every constructor parameter**, so two hubs configured differently never share a record. Format it in the invariant culture (`string.Create(CultureInfo.InvariantCulture, ...)`), write an enum by its name and a `DateTime` as its ticks. `Name` is not an identity: it follows the current culture and can leave a parameter out. A hub with an identity joins snapshots; one without keeps its chain from being captured.
+- `PairHub`'s identity holds the lineage of its other input, so a two-series hub joins a snapshot only when both inputs descend from the chain's root; a pair across two roots keeps both chains from being captured.
+- A hub that overrides `AdvanceBoundary` or keeps step history past the cache head also overrides `WriteBoundaryState` and `ReadBoundaryState`. A hub whose `ToIndicator` reads a result member its JSON leaves out, through `ResultAt`, overrides `WritePrunedResultState` and `ReadPrunedResultState`, since a restore brings back only the JSON. `ReadBoundaryState` decodes and checks everything before it returns the action that applies it, and throws only `InvalidDataException`: read a flag with `SnapshotCodec.ReadFlag`, a counter with `SnapshotCodec.ReadCount`, a window with `SnapshotCodec.ReadWindow`, and reject any other value the hub could never hold. Keep NaN and infinities in `double` state as they were written. A guard test in `StateSnapshot` fails a hub with an identity and an `AdvanceBoundary` override but no `WriteBoundaryState`.
+- Fail loudly, never surprise: capture refuses a chain with any hub it could not restore, naming each one, and restore requires the chain to match the records hub for hub, checking everything before changing anything.
+- `ChainRevision` is one `RevisionCounter` per chain: a hub takes its provider's counter when the provider is a hub, and a root makes its own. `PruningList` advances it on every change to its live window (not on clearing an empty one), `MarkPruned` when the boundary moves, and `Subscribe`/`Unsubscribe`/`EndTransmission` when a hub joins or leaves. A new cache or boundary write outside `PruningList` advances it too, or a saver skips a changed chain.
+- A change to the envelope layout bumps `ChainSnapshot.CurrentFormatVersion`, and a change to what a hub's `WriteBoundaryState` or `WritePrunedResultState` writes bumps its `BoundaryStateVersion`. A math change needs no bump, since the rebuild recomputes the results. A restore rejects every other version and never converts an older snapshot.
+- A restore checks the whole snapshot before it changes any hub: item counts against the cache limit and the boundary depth while the JSON is walked, before any item is built; enum members against their defined values; the root's pruned boundary and each record's kept history before the first restored item (not a hub's own pruned boundary: Renko prunes its bricks past the root head); and each record's kept pruned provider items equal to its depth, or to every item pruned when fewer. A rejected restore leaves every hub's cache, boundary, and fault status as they were.
+- `ChainPersistence` (`Persistence/`) saves a chain through a caller's `ISnapshotStore`. It never subscribes to the chain, since any hub it added would change what the chain captures, and it never runs on `Add`: a background loop compares `ChainRevision` with the revision it last saved. A stream has one record, keyed by the caller's stream name alone: a chain that no longer matches it is refused by `RestoreSnapshot`'s own check, which names each hub, so persistence never keeps a second key of its own.
+- `StateSnapshotCases` (`tests/Library/Common/StreamHub/`) holds every snapshot-capable hub to this contract, including a record cut short at each point it is decoded from. A new hub adds a test class there, with one `Variants` factory for each constructor parameter and its `BoundaryMembers`.
 
 ## BufferList
 

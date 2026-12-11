@@ -81,88 +81,92 @@ public class TradeTickHub
         => $"TICKS: {Cache.Count} items";
 
     /// <summary>
-    /// Handles adding a new tick with special handling for same-timestamp updates
-    /// when TradeTickHub is standalone (no external provider).
+    /// Adds a tick. A root hub keeps every trade it notifies, in timestamp then
+    /// arrival order, so a rebuild replays to each observer the trades it saw live.
     /// </summary>
+    /// <remarks>
+    /// At a timestamp the root already holds, a tick equal to a cached one is a
+    /// duplicate and changes nothing, and a tick with the execution ID of a cached
+    /// one corrects that trade and rebuilds observers. Any other tick is a new trade:
+    /// it follows the trades already at its timestamp, and observers see it as an
+    /// addition at the end of the timeline or as a rebuild from its timestamp before that.
+    /// </remarks>
     /// <inheritdoc/>
     public override void OnAdd(ITradeTick item, bool notify, int? indexHint)
     {
-        // for non-root TradeTickHub, use standard behavior
-        if (!IsRootHub)
-        {
-            base.OnAdd(item, notify, indexHint);
-            return;
-        }
+        ArgumentNullException.ThrowIfNull(item);
 
-        // get result and position
-        (ITradeTick result, int index) = ToIndicator(item, indexHint);
-
-        // check if this is a same-timestamp update (not a new item at the end)
-        if (Cache.Count > 0 && index < Cache.Count && Cache[index].Timestamp == result.Timestamp)
+        lock (CacheLock)
         {
-            // check if this is an exact duplicate (same values)
-            // if so, defer to AppendCache for overflow tracking
-            if (Cache[index].Equals(result))
+            if (!IsRootHub)
             {
-                AppendCache(result, notify);
+                // the provider appended another trade at its newest timestamp: follow it without a rebuild
+                if (indexHint == Cache.Count && Cache.Count > 0 && item.Timestamp == Cache[^1].Timestamp)
+                {
+                    AppendWithoutRebuild(item, notify);
+                    return;
+                }
+
+                base.OnAdd(item, notify, indexHint);
                 return;
             }
 
-            // determine execution ID presence for same-timestamp replacement logic
-            bool hasExecutionId = !string.IsNullOrEmpty(result.ExecutionId);
-            bool hasCachedExecutionId = !string.IsNullOrEmpty(Cache[index].ExecutionId);
-
-            if (hasExecutionId && hasCachedExecutionId && Cache[index].ExecutionId != result.ExecutionId)
+            if (Cache.Count == 0 || item.Timestamp > Cache[^1].Timestamp)
             {
-                // Different execution IDs at same timestamp - both are valid trades;
-                // replace the cached entry and notify as a new addition so aggregators process it
-                Cache[index] = result;
-
-                if (notify)
-                {
-                    NotifyObserversOnAdd(result, index);
-                }
-
+                AppendCache(item, notify);
                 return;
             }
 
-            // For ticks without execution IDs or same execution ID, replace in cache
-            Cache[index] = result;
+            // scan the trades already at this timestamp; end stops just past them
+            int end = Cache.IndexGte(item.Timestamp);
 
-            // Notify appropriately: same ExecutionId = correction (rebuild),
-            // no ExecutionIds = treat as new addition for aggregators
-            if (notify)
+            while (end < Cache.Count && Cache[end].Timestamp == item.Timestamp)
             {
-                if (hasExecutionId && hasCachedExecutionId)
+                ITradeTick cached = Cache[end];
+
+                if (cached.Equals(item))
                 {
-                    // Same execution ID - this is an update/correction
-                    NotifyObserversOnRebuild(result.Timestamp);
+                    // a repeat of the newest tick counts toward the overflow guard
+                    if (end == Cache.Count - 1)
+                    {
+                        AppendCache(item, notify);
+                    }
+
+                    return;
                 }
-                else
+
+                if (!string.IsNullOrEmpty(item.ExecutionId)
+                    && string.Equals(cached.ExecutionId, item.ExecutionId, StringComparison.Ordinal))
                 {
-                    // No execution IDs - notify as addition so aggregators can process
-                    NotifyObserversOnAdd(result, index);
+                    // same execution ID: a correction of that trade
+                    Cache[end] = item;
+
+                    if (notify)
+                    {
+                        NotifyObserversOnRebuild(item.Timestamp);
+                    }
+
+                    return;
                 }
+
+                end++;
             }
 
-            return;
-        }
+            // another trade at the newest timestamp extends the live timeline
+            if (end == Cache.Count)
+            {
+                AppendWithoutRebuild(item, notify);
+                return;
+            }
 
-        // late-arrival: insert tick at correct sorted position, then rebuild observers
-        if (Cache.Count > 0 && result.Timestamp < Cache[^1].Timestamp)
-        {
-            Cache.Insert(index, result);
+            // a late trade: insert after any trades at its timestamp, then rebuild observers
+            Cache.Insert(end, item);
 
             if (notify)
             {
-                NotifyObserversOnRebuild(result.Timestamp);
+                NotifyObserversOnRebuild(item.Timestamp);
             }
-
-            return;
         }
-
-        // standard add behavior for new items
-        AppendCache(result, notify);
     }
 
     /// <summary>
@@ -195,18 +199,33 @@ public class TradeTickHub
         base.Rebuild(fromTimestamp);
     }
 
+    // the cache is a tick hub's only state; a subclass may hold more, so it does not inherit support
+    private protected override string? SnapshotIdentity
+        => GetType() == typeof(TradeTickHub) ? "TICKS" : null;
+
+    // ticks are written as the built-in TradeTick, so a custom ITradeTick type comes back as a TradeTick with its values
+    private protected override string SnapshotResultShape => SnapshotJson<TradeTick>.Shape;
+
+    private protected override byte[] WriteSnapshotResults(ITradeTick[] results)
+        => SnapshotJson<TradeTick>.Write(Array.ConvertAll(results, static t => t as TradeTick
+            ?? new TradeTick(t.Timestamp, t.Price, t.Volume, t.ExecutionId)));
+
+    private protected override ITradeTick[] ReadSnapshotResults(ReadOnlySpan<byte> json, int maxCount, string limit)
+        => [.. SnapshotJson<TradeTick>.Read(json, maxCount, limit)];
+
+    // several trades often share a timestamp
+    private protected override bool SharesTimestamps => true;
+
     /// <summary>
-    /// Removes the cached tick whose timestamp matches the supplied tick,
-    /// cascading the resulting rebuild to every dependent hub. This is a
-    /// convenience over <see cref="StreamHub{TIn, TOut}.RemoveAt(int)"/> that
-    /// locates the entry by timestamp.
+    /// Removes a cached tick at the supplied tick's timestamp, cascading the
+    /// resulting rebuild to every dependent hub. This is a convenience over
+    /// <see cref="StreamHub{TIn, TOut}.RemoveAt(int)"/> that locates the entry
+    /// by timestamp.
     /// </summary>
     /// <remarks>
-    /// The match is by timestamp. For root hubs, the cache holds at most one
-    /// entry per timestamp — when a new tick is added with the same timestamp as
-    /// an existing entry, the earlier entry is replaced — so <c>Remove</c>
-    /// unambiguously removes that single entry. If a custom derived hub stores
-    /// multiple entries per timestamp, use
+    /// A root hub keeps every trade at a timestamp, so among them this removes
+    /// the tick equal to <paramref name="tick"/>, else the one with its execution
+    /// ID, else the newest arrival. Use
     /// <see cref="StreamHub{TIn, TOut}.RemoveAt(int)"/> to target a specific
     /// positional entry.
     /// </remarks>
@@ -227,16 +246,38 @@ public class TradeTickHub
         // find-then-remove under one lock so the index can't shift in between
         lock (CacheLock)
         {
-            int index = Cache.IndexOf(tick.Timestamp, throwOnFail: false);
+            // the first tick at the timestamp: a binary search for it could land anywhere in the run
+            int start = Cache.IndexGte(tick.Timestamp);
 
-            if (index < 0)
+            if (start < 0 || Cache[start].Timestamp != tick.Timestamp)
             {
                 throw new ArgumentException(
                     $"No cached tick was found at timestamp {tick.Timestamp:O}.",
                     nameof(tick));
             }
 
-            RemoveAtCore(index);
+            int newest = start;
+            int sameId = -1;
+
+            for (int i = start; i < Cache.Count && Cache[i].Timestamp == tick.Timestamp; i++)
+            {
+                if (Cache[i].Equals(tick))
+                {
+                    RemoveAtCore(i);
+                    return;
+                }
+
+                if (sameId < 0
+                    && !string.IsNullOrEmpty(tick.ExecutionId)
+                    && string.Equals(Cache[i].ExecutionId, tick.ExecutionId, StringComparison.Ordinal))
+                {
+                    sameId = i;
+                }
+
+                newest = i;
+            }
+
+            RemoveAtCore(sameId >= 0 ? sameId : newest);
         }
     }
 }

@@ -42,6 +42,10 @@ public class ScalarMathHub
 
         return (new MathResult(item.Timestamp, _kernel.Apply(item.Value).NaN2Null()), i);
     }
+
+    /// <inheritdoc/>
+    private protected override string SnapshotIdentity
+        => string.Create(CultureInfo.InvariantCulture, $"SCALAR({Operation},{Operand})");
 }
 
 public static partial class IndyMath

@@ -7,7 +7,7 @@ internal static partial class DocsPage
 {
     // Every C# code block on the page, fences included.
     internal static IReadOnlyList<string> CSharpBlocks(string page) =>
-        [.. CSharpFence().Matches(Normalize(page)).Select(m => m.Value.Trim())];
+        [.. CSharpFence().Matches(Normalize(page)).Select(static m => m.Value.Trim())];
 
     // The body under the first heading titled heading, up to the next heading at its level or above.
     // A # line inside a code fence, such as a shell comment, is not a heading.

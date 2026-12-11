@@ -43,10 +43,10 @@ public class MamaList : BufferList<MamaResult>, IIncrementFromChain, IMama
         : this(fastLimit, slowLimit) => Add(values);
 
     /// <inheritdoc />
-    public double FastLimit { get; init; }
+    public double FastLimit { get; }
 
     /// <inheritdoc />
-    public double SlowLimit { get; init; }
+    public double SlowLimit { get; }
 
     /// <inheritdoc />
     public void Add(DateTime timestamp, double value)

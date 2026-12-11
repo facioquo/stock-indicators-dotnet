@@ -155,7 +155,7 @@ public class EmaCatalogTests : TestBase
 
         // Get default parameter value from catalog
         IndicatorParam lookbackParam = listing.Parameters.First(static p => p.ParameterName == "lookbackPeriods");
-        int lookbackValue = (int)lookbackParam.DefaultValue!;
+        int lookbackValue = (int)lookbackParam.DefaultValue;
 
         // Act - Call using catalog metadata (via method name)
         IReadOnlyList<EmaResult> catalogResults = bars.ToEma(lookbackValue);

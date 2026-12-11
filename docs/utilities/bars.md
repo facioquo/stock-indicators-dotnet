@@ -123,6 +123,8 @@ TradeTickHub tickHub = new();
 TradeTickAggregatorHub oneMinHub = tickHub.ToTradeTickAggregatorHub(BarInterval.OneMinute);
 ```
 
+`TradeTickHub` keeps every trade, including trades that share a timestamp, in the order they arrive. A tick with the execution ID of a trade already at its timestamp corrects that trade, and a tick equal to one already there is ignored.
+
 Both aggregator hubs accept a `GapFillMode` to control how silent buckets — periods with no upstream input — are handled:
 
 | value | behavior |
@@ -142,6 +144,8 @@ TradeTickAggregatorHub oneMinHub = tickHub.ToTradeTickAggregatorHub(BarInterval.
 An optional `fillGaps` boolean overload also remains for convenience: `fillGaps: false` (default) is equivalent to `GapFillMode.None`, and `fillGaps: true` is equivalent to `GapFillMode.ForwardFill`. Volume is always `0` on a synthesized bar, regardless of mode. `Interpolate` prices are not rounded; a quotient that does not terminate (e.g. two silent buckets, which divide the move into thirds) carries full `decimal` precision.
 
 `Interpolate` also looks ahead: each synthesized bar uses the next real bar's `Open`, so its value is not knowable at its own timestamp. A backtest that trades on interpolated bars acts on data it could not have had yet; use `ForwardFill` when look-ahead matters. When a late or revised input changes that next bar, the hub regenerates the affected gap bars, so revising the `Open` of the bar after a long gap costs time proportional to the gap length.
+
+When the source hub prunes the start of a period, the aggregator drops that period's bar and never rebuilds it from the inputs that remain, so a correction at the cache head cannot turn it into a partial bar. Both hubs support [persisting and restoring state](/guide/styles/stream/persistence) from their root `BarHub` or `TradeTickHub`.
 
 ## Extended candle properties
 

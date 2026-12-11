@@ -383,7 +383,7 @@ public class BarAggregatorHubTests : StreamHubTestBase, ITestBarObserver, ITestC
         IReadOnlyList<IBar> results = aggregator.Results;
         results.Should().NotBeEmpty();
 
-        results.Should().AllSatisfy(q => {
+        results.Should().AllSatisfy(static q => {
             q.Timestamp.Should().NotBe(default);
             q.Open.Should().BeGreaterThan(0);
             q.High.Should().BeGreaterThanOrEqualTo(q.Low);
@@ -1037,8 +1037,8 @@ public class BarAggregatorHubTests : StreamHubTestBase, ITestBarObserver, ITestC
         freshProvider.Add(first[0]);
         freshProvider.Add(revised);
 
-        aggregator.Results.Select(r => (r.Timestamp, r.Open, r.High, r.Low, r.Close, r.Volume))
-            .Should().Equal(fresh.Results.Select(r => (r.Timestamp, r.Open, r.High, r.Low, r.Close, r.Volume)));
+        aggregator.Results.Select(static r => (r.Timestamp, r.Open, r.High, r.Low, r.Close, r.Volume))
+            .Should().Equal(fresh.Results.Select(static r => (r.Timestamp, r.Open, r.High, r.Low, r.Close, r.Volume)));
         aggregator.Results[1].Close.Should().Be(105m);
         aggregator.Results[2].Close.Should().Be(108m);
 
@@ -1070,8 +1070,8 @@ public class BarAggregatorHubTests : StreamHubTestBase, ITestBarObserver, ITestC
         BarAggregatorHub fresh = freshProvider.ToBarAggregatorHub(BarInterval.FiveMinutes, GapFillMode.Interpolate);
         freshProvider.Add(ordered);
 
-        aggregator.Results.Select(r => (r.Timestamp, r.Open, r.High, r.Low, r.Close, r.Volume))
-            .Should().Equal(fresh.Results.Select(r => (r.Timestamp, r.Open, r.High, r.Low, r.Close, r.Volume)));
+        aggregator.Results.Select(static r => (r.Timestamp, r.Open, r.High, r.Low, r.Close, r.Volume))
+            .Should().Equal(fresh.Results.Select(static r => (r.Timestamp, r.Open, r.High, r.Low, r.Close, r.Volume)));
         aggregator.Results[1].Close.Should().Be(108m);
         aggregator.Results[2].Close.Should().Be(114m);
 
@@ -1101,8 +1101,8 @@ public class BarAggregatorHubTests : StreamHubTestBase, ITestBarObserver, ITestC
         BarAggregatorHub fresh = freshProvider.ToBarAggregatorHub(BarInterval.OneMinute, GapFillMode.Interpolate);
         freshProvider.Add(ordered);
 
-        aggregator.Results.Select(r => (r.Timestamp, r.Open, r.High, r.Low, r.Close, r.Volume))
-            .Should().Equal(fresh.Results.Select(r => (r.Timestamp, r.Open, r.High, r.Low, r.Close, r.Volume)));
+        aggregator.Results.Select(static r => (r.Timestamp, r.Open, r.High, r.Low, r.Close, r.Volume))
+            .Should().Equal(fresh.Results.Select(static r => (r.Timestamp, r.Open, r.High, r.Low, r.Close, r.Volume)));
 
         aggregator.Unsubscribe();
         provider.EndTransmission();
@@ -1120,7 +1120,7 @@ public class BarAggregatorHubTests : StreamHubTestBase, ITestBarObserver, ITestC
         provider.Add(new Bar(DateTime.Parse("2023-11-09 10:03", invariantCulture), 105m, 105m, 105m, 105m, 10m));
 
         aggregator.GapFillMode.Should().Be(GapFillMode.Interpolate);
-        aggregator.Results.Select(r => r.Close).Should().Equal(102m, 103m, 104m, 105m);
+        aggregator.Results.Select(static r => r.Close).Should().Equal(102m, 103m, 104m, 105m);
 
         aggregator.Unsubscribe();
         provider.EndTransmission();
@@ -1189,8 +1189,8 @@ public class BarAggregatorHubTests : StreamHubTestBase, ITestBarObserver, ITestC
         BarAggregatorHub fresh = freshProvider.ToBarAggregatorHub(BarInterval.OneMinute, mode);
         freshProvider.Add([bars[0], bars[1], bars[2], bars[4]]);
 
-        aggregator.Results.Select(r => (r.Timestamp, r.Open, r.High, r.Low, r.Close, r.Volume))
-            .Should().Equal(fresh.Results.Select(r => (r.Timestamp, r.Open, r.High, r.Low, r.Close, r.Volume)));
+        aggregator.Results.Select(static r => (r.Timestamp, r.Open, r.High, r.Low, r.Close, r.Volume))
+            .Should().Equal(fresh.Results.Select(static r => (r.Timestamp, r.Open, r.High, r.Low, r.Close, r.Volume)));
         aggregator.Results.Should().HaveCount(6);
 
         aggregator.Unsubscribe();
@@ -1244,8 +1244,8 @@ public class BarAggregatorHubTests : StreamHubTestBase, ITestBarObserver, ITestC
         BarAggregatorHub fresh = freshProvider.ToBarAggregatorHub(BarInterval.OneMinute, GapFillMode.Interpolate);
         freshProvider.Add([bars[0], revised, bars[2]]);
 
-        aggregator.Results.Select(r => (r.Timestamp, r.Open, r.High, r.Low, r.Close, r.Volume))
-            .Should().Equal(fresh.Results.Select(r => (r.Timestamp, r.Open, r.High, r.Low, r.Close, r.Volume)));
+        aggregator.Results.Select(static r => (r.Timestamp, r.Open, r.High, r.Low, r.Close, r.Volume))
+            .Should().Equal(fresh.Results.Select(static r => (r.Timestamp, r.Open, r.High, r.Low, r.Close, r.Volume)));
 
         aggregator.Unsubscribe();
         provider.EndTransmission();
@@ -1274,8 +1274,8 @@ public class BarAggregatorHubTests : StreamHubTestBase, ITestBarObserver, ITestC
         BarAggregatorHub fresh = freshProvider.ToBarAggregatorHub(BarInterval.OneMinute, GapFillMode.Interpolate);
         freshProvider.Add([bars[0], bars[2]]);
 
-        aggregator.Results.Select(r => (r.Timestamp, r.Open, r.High, r.Low, r.Close, r.Volume))
-            .Should().Equal(fresh.Results.Select(r => (r.Timestamp, r.Open, r.High, r.Low, r.Close, r.Volume)));
+        aggregator.Results.Select(static r => (r.Timestamp, r.Open, r.High, r.Low, r.Close, r.Volume))
+            .Should().Equal(fresh.Results.Select(static r => (r.Timestamp, r.Open, r.High, r.Low, r.Close, r.Volume)));
 
         aggregator.Unsubscribe();
         provider.EndTransmission();
@@ -1304,14 +1304,14 @@ public class BarAggregatorHubTests : StreamHubTestBase, ITestBarObserver, ITestC
         BarAggregatorHub fresh = freshProvider.ToBarAggregatorHub(BarInterval.OneMinute, mode);
         freshProvider.Add(first);
 
-        aggregator.Results.Select(r => (r.Timestamp, r.Open, r.High, r.Low, r.Close, r.Volume))
-            .Should().Equal(fresh.Results.Select(r => (r.Timestamp, r.Open, r.High, r.Low, r.Close, r.Volume)));
+        aggregator.Results.Select(static r => (r.Timestamp, r.Open, r.High, r.Low, r.Close, r.Volume))
+            .Should().Equal(fresh.Results.Select(static r => (r.Timestamp, r.Open, r.High, r.Low, r.Close, r.Volume)));
 
         provider.Add(next);
         freshProvider.Add(next);
 
-        aggregator.Results.Select(r => (r.Timestamp, r.Open, r.High, r.Low, r.Close, r.Volume))
-            .Should().Equal(fresh.Results.Select(r => (r.Timestamp, r.Open, r.High, r.Low, r.Close, r.Volume)));
+        aggregator.Results.Select(static r => (r.Timestamp, r.Open, r.High, r.Low, r.Close, r.Volume))
+            .Should().Equal(fresh.Results.Select(static r => (r.Timestamp, r.Open, r.High, r.Low, r.Close, r.Volume)));
 
         aggregator.Unsubscribe();
         provider.EndTransmission();
@@ -1341,12 +1341,27 @@ public class BarAggregatorHubTests : StreamHubTestBase, ITestBarObserver, ITestC
         BarAggregatorHub fresh = freshProvider.ToBarAggregatorHub(BarInterval.OneMinute, mode);
         freshProvider.Add(first);
 
-        aggregator.Results.Select(r => (r.Timestamp, r.Open, r.High, r.Low, r.Close, r.Volume))
-            .Should().Equal(fresh.Results.Select(r => (r.Timestamp, r.Open, r.High, r.Low, r.Close, r.Volume)));
+        aggregator.Results.Select(static r => (r.Timestamp, r.Open, r.High, r.Low, r.Close, r.Volume))
+            .Should().Equal(fresh.Results.Select(static r => (r.Timestamp, r.Open, r.High, r.Low, r.Close, r.Volume)));
 
         aggregator.Unsubscribe();
         provider.EndTransmission();
         fresh.Unsubscribe();
         freshProvider.EndTransmission();
+    }
+
+    [TestMethod]
+    public void CorrectionAtCacheHead_AfterPrune_KeepsThePrunedBarOut()
+    {
+        // the cache head falls inside a week the prune dropped; replaying its remaining bars would make a partial week
+        BarHub provider = new(20);
+        BarAggregatorHub aggregator = provider.ToBarAggregatorHub(BarInterval.Week);
+        provider.Add(Bars.Take(44).ToList());
+
+        IBar[] before = [.. aggregator.Results];
+        Bar head = (Bar)provider.Cache[0];
+        provider.Add(head with { Close = head.Close * 1.01m });
+
+        aggregator.Results.Should().Equal(before);
     }
 }

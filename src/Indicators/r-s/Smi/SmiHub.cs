@@ -8,6 +8,9 @@ public sealed class SmiHub
 {
     private readonly SmiState _state;
 
+    // state after the provider items pruned so far; a rollback replays from it
+    private readonly SmiState _boundary;
+
     internal SmiHub(
         IStreamObservable<IBar> provider,
         int lookbackPeriods = 13,
@@ -29,6 +32,7 @@ public sealed class SmiHub
         Name = $"SMI({lookbackPeriods},{firstSmoothPeriods},{secondSmoothPeriods},{signalPeriods})";
 
         _state = new SmiState(lookbackPeriods, K1, K2, KS);
+        _boundary = new SmiState(lookbackPeriods, K1, K2, KS);
 
         ValidateCacheSize(lookbackPeriods, Name);
 
@@ -36,25 +40,25 @@ public sealed class SmiHub
     }
 
     /// <inheritdoc/>
-    public int LookbackPeriods { get; init; }
+    public int LookbackPeriods { get; }
 
     /// <inheritdoc/>
-    public int FirstSmoothPeriods { get; init; }
+    public int FirstSmoothPeriods { get; }
 
     /// <inheritdoc/>
-    public int SecondSmoothPeriods { get; init; }
+    public int SecondSmoothPeriods { get; }
 
     /// <inheritdoc/>
-    public int SignalPeriods { get; init; }
+    public int SignalPeriods { get; }
 
     /// <inheritdoc/>
-    public double K1 { get; private init; }
+    public double K1 { get; }
 
     /// <inheritdoc/>
-    public double K2 { get; private init; }
+    public double K2 { get; }
 
     /// <inheritdoc/>
-    public double KS { get; private init; }
+    public double KS { get; }
 
     /// <inheritdoc/>
     protected override (SmiResult result, int index)
@@ -75,9 +79,18 @@ public sealed class SmiHub
     }
 
     /// <inheritdoc/>
+    private protected override void AdvanceBoundary(int providerCount)
+    {
+        for (int p = 0; p < providerCount; p++)
+        {
+            _ = _boundary.Increment((double)ProviderCache[p].High, (double)ProviderCache[p].Low, (double)ProviderCache[p].Close);
+        }
+    }
+
+    /// <inheritdoc/>
     protected override void RollbackState(int restoreIndex)
     {
-        _state.Reset();
+        _state.CopyFrom(_boundary);
 
         for (int p = 0; p <= restoreIndex; p++)
         {
@@ -85,6 +98,19 @@ public sealed class SmiHub
             _ = _state.Increment((double)bar.High, (double)bar.Low, (double)bar.Close);
         }
     }
+
+    // the state at the prune boundary, which the rebuild after a restore replays from
+    /// <inheritdoc/>
+    private protected override void WriteBoundaryState(BinaryWriter writer)
+        => _boundary.Write(writer);
+
+    /// <inheritdoc/>
+    private protected override Action ReadBoundaryState(BinaryReader reader)
+        => _boundary.Read(reader);
+
+    /// <inheritdoc/>
+    private protected override string SnapshotIdentity
+        => string.Create(CultureInfo.InvariantCulture, $"SMI({LookbackPeriods},{FirstSmoothPeriods},{SecondSmoothPeriods},{SignalPeriods})");
 }
 
 public static partial class Smi

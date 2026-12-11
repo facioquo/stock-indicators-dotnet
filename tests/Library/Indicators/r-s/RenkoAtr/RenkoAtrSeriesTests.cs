@@ -107,7 +107,7 @@ public class RenkoAtrSeriesTests : StaticSeriesTestBase
     [TestMethod]
     public void NullHistory_WithNullBars_ThrowsArgumentNullException()
         => FluentActions
-            .Invoking(static () => ((IReadOnlyList<IBar>)null!).ToRenkoAtr())
+            .Invoking(static () => ((IReadOnlyList<IBar>)null).ToRenkoAtr())
             .Should()
             .ThrowExactly<ArgumentNullException>();
 

@@ -584,13 +584,13 @@ public class ThreadSafetyTests : TestBase
             Process? process = Process.Start(startInfo);
             if (process is not null)
             {
-                process.OutputDataReceived += (_, e) => {
+                process.OutputDataReceived += static (_, e) => {
                     if (!string.IsNullOrEmpty(e.Data))
                     {
                         Console.WriteLine($"[SSE Server] {e.Data}");
                     }
                 };
-                process.ErrorDataReceived += (_, e) => {
+                process.ErrorDataReceived += static (_, e) => {
                     if (!string.IsNullOrEmpty(e.Data))
                     {
                         Console.WriteLine($"[SSE Server ERROR] {e.Data}");

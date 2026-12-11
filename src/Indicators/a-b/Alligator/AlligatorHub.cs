@@ -33,27 +33,28 @@ public class AlligatorHub
 
         // Validate guarantees the jaw has the longest warmup
         ValidateCacheSize(jawPeriods + jawOffset, Name);
+        KeepPruneBoundary(Math.Max(jawPeriods + jawOffset, Math.Max(teethPeriods + teethOffset, lipsPeriods + lipsOffset)));
 
         Reinitialize();
     }
 
     /// <inheritdoc/>
-    public int JawPeriods { get; init; }
+    public int JawPeriods { get; }
 
     /// <inheritdoc/>
-    public int JawOffset { get; init; }
+    public int JawOffset { get; }
 
     /// <inheritdoc/>
-    public int TeethPeriods { get; init; }
+    public int TeethPeriods { get; }
 
     /// <inheritdoc/>
-    public int TeethOffset { get; init; }
+    public int TeethOffset { get; }
 
     /// <inheritdoc/>
-    public int LipsPeriods { get; init; }
+    public int LipsPeriods { get; }
 
     /// <inheritdoc/>
-    public int LipsOffset { get; init; }
+    public int LipsOffset { get; }
 
     /// <inheritdoc/>
     protected override (AlligatorResult result, int index)
@@ -74,7 +75,7 @@ public class AlligatorHub
     /// <inheritdoc/>
     protected override void RollbackState(int restoreIndex)
     {
-        AlligatorResult? prior = restoreIndex >= 0 ? Cache[restoreIndex] : null;
+        AlligatorResult? prior = HasResultAt(restoreIndex) ? ResultAt(restoreIndex) : null;
 
         _prevJaw = prior?.Jaw ?? double.NaN;
         _prevTeeth = prior?.Teeth ?? double.NaN;
@@ -92,7 +93,7 @@ public class AlligatorHub
     /// <returns>The line value, or NaN while incalculable.</returns>
     private double Line(int i, int periods, int offset, ref double prior)
     {
-        if (i < periods + offset - 1)
+        if (i + ProviderPrunedCount < periods + offset - 1)
         {
             return double.NaN;
         }
@@ -102,19 +103,23 @@ public class AlligatorHub
             double sum = 0;
             for (int p = i - periods - offset + 1; p <= i - offset; p++)
             {
-                sum += ProviderCache[p].Hl2OrValue();
+                sum += ProviderAt(p).Hl2OrValue();
             }
 
             prior = sum / periods;
         }
         else
         {
-            double newVal = ProviderCache[i - offset].Hl2OrValue();
+            double newVal = ProviderAt(i - offset).Hl2OrValue();
             prior = ((prior * (periods - 1)) + newVal) / periods;
         }
 
         return prior;
     }
+
+    /// <inheritdoc/>
+    private protected override string SnapshotIdentity
+        => string.Create(CultureInfo.InvariantCulture, $"ALLIGATOR({JawPeriods},{JawOffset},{TeethPeriods},{TeethOffset},{LipsPeriods},{LipsOffset})");
 }
 
 public static partial class Alligator

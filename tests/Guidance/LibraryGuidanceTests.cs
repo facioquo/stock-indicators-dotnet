@@ -64,7 +64,7 @@ public sealed class TwoVersions : IDisposable
 
     internal static string PackageRoot =>
         typeof(TwoVersions).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
-            .Single(a => a.Key == "NuGetPackageRoot").Value!;
+            .Single(static a => a.Key == "NuGetPackageRoot").Value!;
 
     public void Dispose()
     {

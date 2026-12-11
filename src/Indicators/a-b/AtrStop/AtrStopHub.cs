@@ -8,6 +8,9 @@ public class AtrStopHub
 {
     private readonly AtrStopState _state;
 
+    // bands after the provider items pruned so far; a rollback replays from them
+    private readonly AtrStopState _boundary;
+
     // recent state snapshots for O(1) near-tail rollback
     private readonly RollbackRing<(bool IsBullish, double UpperBand, double LowerBand)> _rollback = new();
 
@@ -23,21 +26,23 @@ public class AtrStopHub
         Multiplier = multiplier;
         EndType = endType;
         _state = new AtrStopState(multiplier, endType);
+        _boundary = new AtrStopState(multiplier, endType);
         Name = $"ATR-STOP({lookbackPeriods},{multiplier},{endType.ToString().ToUpperInvariant()})";
 
         ValidateCacheSize(lookbackPeriods + 1, Name);
+        KeepPruneBoundary(lookbackPeriods);
 
         Reinitialize();
     }
 
     /// <inheritdoc/>
-    public int LookbackPeriods { get; init; }
+    public int LookbackPeriods { get; }
 
     /// <inheritdoc/>
-    public double Multiplier { get; init; }
+    public double Multiplier { get; }
 
     /// <inheritdoc/>
-    public EndType EndType { get; init; }
+    public EndType EndType { get; }
 
     /// <inheritdoc/>
     protected override (AtrStopResult result, int index)
@@ -46,14 +51,14 @@ public class AtrStopHub
         ArgumentNullException.ThrowIfNull(item);
         int i = indexHint ?? ProviderCache.IndexOf(item, true);
 
-        if (i < LookbackPeriods)
+        if (i + ProviderPrunedCount < LookbackPeriods)
         {
             return (new AtrStopResult(item.Timestamp), i);
         }
 
-        double prevAtr = Cache[i - 1].Atr.Null2NaN();
-        double atr = Atr.Increment(LookbackPeriods, ProviderCache, i, prevAtr);
-        AtrStopResult r = Increment(i, double.IsNaN(prevAtr), atr);
+        double prevAtr = ResultAt(i - 1).Atr.Null2NaN();
+        double atr = Atr.Increment(LookbackPeriods, ProviderHistory, ProviderHistoryIndex(i), prevAtr);
+        AtrStopResult r = Increment(_state, i, double.IsNaN(prevAtr), atr);
 
         _rollback.Add(item.Timestamp, _state.Capture());
 
@@ -63,9 +68,9 @@ public class AtrStopHub
     /// <inheritdoc/>
     protected override void RollbackState(int restoreIndex)
     {
-        _state.Reset();
+        _state.Restore(_boundary.Capture());
 
-        if (restoreIndex < LookbackPeriods)
+        if (restoreIndex < 0 || restoreIndex + ProviderPrunedCount < LookbackPeriods)
         {
             return;
         }
@@ -79,15 +84,66 @@ public class AtrStopHub
             return;
         }
 
-        // a result shows only the band of its trend, so replay both bands from the start
-        for (int p = LookbackPeriods; p <= restoreIndex; p++)
+        // a result shows only the band of its trend, so replay both bands from the boundary
+        for (int p = FirstCalculable(); p <= restoreIndex; p++)
         {
-            _ = Increment(p, Cache[p - 1].Atr is null, Cache[p].Atr.Null2NaN());
+            Advance(_state, p, IsFirst(p), Cache[p].Atr.Null2NaN());
         }
     }
 
-    private AtrStopResult Increment(int i, bool isFirst, double atr)
-        => _state.Increment(isFirst, ProviderCache[i].ToBarD(), (double)ProviderCache[i - 1].Close, atr);
+    /// <inheritdoc/>
+    private protected override void AdvanceBoundary(int providerCount)
+    {
+        for (int p = FirstCalculable(); p < providerCount; p++)
+        {
+            Advance(_boundary, p, IsFirst(p), Cache[p].Atr.Null2NaN());
+        }
+    }
+
+    // first cache index past the warmup
+    private int FirstCalculable()
+        => (int)Math.Max(0, LookbackPeriods - ProviderPrunedCount);
+
+    private bool IsFirst(int i)
+        => !HasResultAt(i - 1) || ResultAt(i - 1).Atr is null;
+
+    private AtrStopResult Increment(AtrStopState state, int i, bool isFirst, double atr)
+    {
+        IBar bar = ProviderAt(i);
+        return state.Increment(
+            isFirst, bar.Timestamp, (double)bar.High, (double)bar.Low, (double)bar.Close,
+            (double)ProviderAt(i - 1).Close, atr);
+    }
+
+    // replays build no result, so they allocate nothing per bar
+    private void Advance(AtrStopState state, int i, bool isFirst, double atr)
+    {
+        IBar bar = ProviderAt(i);
+        state.Advance(
+            isFirst, (double)bar.High, (double)bar.Low, (double)bar.Close,
+            (double)ProviderAt(i - 1).Close, atr);
+    }
+
+    // the state at the prune boundary, which the rebuild after a restore replays from
+    /// <inheritdoc/>
+    private protected override void WriteBoundaryState(BinaryWriter writer)
+    {
+        (bool isBullish, double upperBand, double lowerBand) = _boundary.Capture();
+        writer.Write(isBullish);
+        writer.Write(upperBand);
+        writer.Write(lowerBand);
+    }
+
+    /// <inheritdoc/>
+    private protected override Action ReadBoundaryState(BinaryReader reader)
+    {
+        (bool, double, double) boundary = (SnapshotCodec.ReadFlag(reader), reader.ReadDouble(), reader.ReadDouble());
+        return () => _boundary.Restore(boundary);
+    }
+
+    /// <inheritdoc/>
+    private protected override string SnapshotIdentity
+        => string.Create(CultureInfo.InvariantCulture, $"ATR-STOP({LookbackPeriods},{Multiplier},{EndType})");
 }
 
 public static partial class AtrStop

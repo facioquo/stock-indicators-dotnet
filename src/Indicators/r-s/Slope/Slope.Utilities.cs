@@ -47,7 +47,7 @@ public static partial class Slope
     internal static (double slope, double intercept, double stdDev, double rSquared) Increment(
         Queue<double> window,
         int lookbackPeriods,
-        int index)
+        long index)
     {
         // X values are the 1-based positions of the window, as in the static series
         double firstX = index - lookbackPeriods + 2d;

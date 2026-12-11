@@ -18,12 +18,13 @@ public class BollingerBandsHub
 
         // Validate cache size for warmup requirements
         ValidateCacheSize(lookbackPeriods, Name);
+        KeepPruneBoundary(Math.Max(1, lookbackPeriods - 1));
 
         Reinitialize();
     }
 
     /// <inheritdoc/>
-    public int LookbackPeriods { get; init; }
+    public int LookbackPeriods { get; }
 
     /// <inheritdoc/>
     public double StandardDeviations { get; }
@@ -36,14 +37,17 @@ public class BollingerBandsHub
 
         // candidate result using Increment method like SMA
         BollingerBandsResult r = BollingerBands.Increment(
-            ProviderCache,
+            ProviderHistory,
             LookbackPeriods,
             StandardDeviations,
-            i);
+            ProviderHistoryIndex(i));
 
         return (r, i);
     }
 
+    /// <inheritdoc/>
+    private protected override string SnapshotIdentity
+        => string.Create(CultureInfo.InvariantCulture, $"BB({LookbackPeriods},{StandardDeviations})");
 }
 
 public static partial class BollingerBands

@@ -26,18 +26,19 @@ public class KamaHub
         Name = $"KAMA({erPeriods},{fastPeriods},{slowPeriods})";
 
         ValidateCacheSize(erPeriods + 1, Name);
+        KeepPruneBoundary(erPeriods);
 
         Reinitialize();
     }
 
     /// <inheritdoc/>
-    public int ErPeriods { get; init; }
+    public int ErPeriods { get; }
 
     /// <inheritdoc/>
-    public int FastPeriods { get; init; }
+    public int FastPeriods { get; }
 
     /// <inheritdoc/>
-    public int SlowPeriods { get; init; }
+    public int SlowPeriods { get; }
 
     /// <inheritdoc/>
     protected override (KamaResult result, int index)
@@ -46,7 +47,7 @@ public class KamaHub
         ArgumentNullException.ThrowIfNull(item);
         int i = indexHint ?? ProviderCache.IndexOf(item, true);
 
-        if (i < ErPeriods - 1)
+        if (i + ProviderPrunedCount < ErPeriods - 1)
         {
             KamaResult r = new(item.Timestamp);
             return (r, i);
@@ -56,17 +57,17 @@ public class KamaHub
         double er = double.NaN;
         double kama = item.Value;
 
-        if (i > ErPeriods - 1 && Cache[i - 1].Kama is not null)
+        if (i + ProviderPrunedCount > ErPeriods - 1 && ResultAt(i - 1).Kama is not null)
         {
-            double change = Math.Abs(item.Value - ProviderCache[i - ErPeriods].Value);
+            double change = Math.Abs(item.Value - ProviderAt(i - ErPeriods).Value);
 
             double sumPv = 0;
             for (int p = i - ErPeriods + 1; p <= i; p++)
             {
-                sumPv += Math.Abs(ProviderCache[p].Value - ProviderCache[p - 1].Value);
+                sumPv += Math.Abs(ProviderAt(p).Value - ProviderAt(p - 1).Value);
             }
 
-            (er, kama) = Kama.Increment(_scFast, _scSlow, Cache[i - 1].Value, item.Value, change, sumPv);
+            (er, kama) = Kama.Increment(_scFast, _scSlow, ResultAt(i - 1).Value, item.Value, change, sumPv);
         }
 
         KamaResult result = new(

@@ -268,6 +268,24 @@ public class StochSeriesTests : StaticSeriesTestBase
     }
 
     [TestMethod]
+    public void Overloads_AnyCallForm_MatchesFullForm()
+    {
+        IReadOnlyList<StochResult> expected = Bars.ToStoch(14, 3, 3, 3, 2, MaType.SMA);
+
+        Func<IReadOnlyList<IBar>, int, int, int, IReadOnlyList<StochResult>> shortForm = Stoch.ToStoch;
+        Func<IReadOnlyList<IBar>, int, int, int, double, double, MaType, IReadOnlyList<StochResult>> fullForm = Stoch.ToStoch;
+
+        Bars.ToStoch().IsExactly(expected);
+        Bars.ToStoch(14).IsExactly(expected);
+        Bars.ToStoch(14, 3).IsExactly(expected);
+        Bars.ToStoch(14, 3, 3).IsExactly(expected);
+        Bars.ToStoch(14, 3, 3, 3).IsExactly(expected);
+        Bars.ToStoch(smoothPeriods: 3, kFactor: 3).IsExactly(expected);
+        shortForm(Bars, 14, 3, 3).IsExactly(expected);
+        fullForm(Bars, 14, 3, 3, 3, 2, MaType.SMA).IsExactly(expected);
+    }
+
+    [TestMethod]
     public void Exceptions_InvalidParameters_ThrowsArgumentOutOfRangeException()
     {
         // bad lookback period

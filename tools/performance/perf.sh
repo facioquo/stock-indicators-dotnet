@@ -13,10 +13,10 @@
 #
 # The BASELINE SET matches the no-argument `dotnet run -c Release` default in
 # Program.cs: SeriesIndicators, BufferIndicators, StreamIndicators,
-# StreamObserver, Utility, UtilityNullMath, UtilityStdDev. StyleComparison,
+# StreamPrunedIndicators, StreamObserver, Utility, UtilityNullMath, UtilityStdDev. StyleComparison,
 # StreamExternal, and ManualTestDirect are diagnostics and are NOT baselined.
 #
-# reset/evaluate run the full suite (~1 hour). spot is quick.
+# reset/evaluate run the full suite (over an hour). spot is quick.
 # evaluate/spot require jq (used by detect-regressions.sh).
 #
 # Examples:
@@ -36,6 +36,7 @@ BASELINE_CLASSES=(
   Performance.SeriesIndicators
   Performance.BufferIndicators
   Performance.StreamIndicators
+  Performance.StreamPrunedIndicators
   Performance.StreamObserver
   Performance.Utility
   Performance.UtilityNullMath
@@ -49,7 +50,7 @@ Usage:
   ./perf.sh evaluate
   ./perf.sh spot <indicator> [Series|Buffer|Stream|All]
 
-Baseline set: SeriesIndicators, BufferIndicators, StreamIndicators, StreamObserver, Utility, UtilityNullMath, UtilityStdDev
+Baseline set: SeriesIndicators, BufferIndicators, StreamIndicators, StreamPrunedIndicators, StreamObserver, Utility, UtilityNullMath, UtilityStdDev
 EOF
 }
 
@@ -141,8 +142,8 @@ cmd_spot() {
   case "$style" in
     Series) classes=(Performance.SeriesIndicators) ;;
     Buffer) classes=(Performance.BufferIndicators) ;;
-    Stream) classes=(Performance.StreamIndicators) ;;
-    All)    classes=(Performance.SeriesIndicators Performance.BufferIndicators Performance.StreamIndicators) ;;
+    Stream) classes=(Performance.StreamIndicators Performance.StreamPrunedIndicators) ;;
+    All)    classes=(Performance.SeriesIndicators Performance.BufferIndicators Performance.StreamIndicators Performance.StreamPrunedIndicators) ;;
     *) echo "Error: invalid style '$style' (Series|Buffer|Stream|All)." >&2; exit 2 ;;
   esac
 

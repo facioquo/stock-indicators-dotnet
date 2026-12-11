@@ -55,16 +55,16 @@ public class StochRsiList : BufferList<StochRsiResult>, IIncrementFromChain
         : this(rsiPeriods, stochPeriods, signalPeriods, smoothPeriods) => Add(values);
 
     /// <inheritdoc />
-    public int RsiPeriods { get; init; }
+    public int RsiPeriods { get; }
 
     /// <inheritdoc />
-    public int StochPeriods { get; init; }
+    public int StochPeriods { get; }
 
     /// <inheritdoc />
-    public int SignalPeriods { get; init; }
+    public int SignalPeriods { get; }
 
     /// <inheritdoc />
-    public int SmoothPeriods { get; init; }
+    public int SmoothPeriods { get; }
 
     /// <inheritdoc />
     public void Add(DateTime timestamp, double value)

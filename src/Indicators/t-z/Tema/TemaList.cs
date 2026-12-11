@@ -40,10 +40,10 @@ public class TemaList : BufferList<TemaResult>, IIncrementFromChain, ITema
         : this(lookbackPeriods) => Add(values);
 
     /// <inheritdoc />
-    public int LookbackPeriods { get; init; }
+    public int LookbackPeriods { get; }
 
     /// <inheritdoc />
-    public double K { get; private init; }
+    public double K { get; }
 
     /// <inheritdoc />
     public void Add(DateTime timestamp, double value)

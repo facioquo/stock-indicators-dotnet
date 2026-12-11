@@ -19,7 +19,7 @@ namespace FacioQuo.Stock.Indicators;
 /// </para>
 /// </remarks>
 internal sealed class PairHub
-    : ChainHub<IReusable, PairedValue>
+    : ChainHub<IReusable, PairedValue>, ITwoSeriesLink
 {
     private readonly IChainProvider<IReusable> _other;
     private readonly OtherObserver _otherObserver;
@@ -144,6 +144,21 @@ internal sealed class PairHub
         }
     }
 
+    /// <inheritdoc/>
+    public bool IsWithin(object root)
+        => ReferenceEquals(SnapshotRoot, root)
+        && _other is ISnapshotLineage other
+        && ReferenceEquals(other.SnapshotRoot, root);
+
+    /// <inheritdoc/>
+    /// <remarks>The other input's lineage stands in for its settings, so it must share this chain's root.</remarks>
+    private protected override string? SnapshotIdentity
+        => SnapshotRoot is object root
+        && IsWithin(root)
+        && ((ISnapshotLineage)_other).SnapshotLineage is string other
+            ? $"PAIR({other})"
+            : null;
+
     /// <summary>
     /// Stages a value from the other provider and pairs it.
     /// </summary>
@@ -204,7 +219,7 @@ internal sealed class PairHub
     /// Observes the other provider on behalf of a <see cref="PairHub"/>.
     /// </summary>
     /// <param name="hub">Hub that pairs the values.</param>
-    private sealed class OtherObserver(PairHub hub) : IStreamObserver<IReusable>
+    private sealed class OtherObserver(PairHub hub) : IStreamObserver<IReusable>, ITwoSeriesLink
     {
         /// <inheritdoc/>
         public bool IsSubscribed => hub._other.HasSubscriber(this);
@@ -226,6 +241,9 @@ internal sealed class PairHub
         {
             // no-op: keeping the staged values lets a later rebuild still pair them
         }
+
+        /// <inheritdoc/>
+        public bool IsWithin(object root) => hub.IsWithin(root);
 
         /// <inheritdoc/>
         public void OnError(Exception exception) => hub.OnError(exception);

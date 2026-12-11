@@ -88,7 +88,7 @@ public class PairHubTests : TestBase
 
         // the unmatched timestamp is skipped, not paired with a neighbor
         pair.Results.Should().HaveCount(TotalBars - 1);
-        pair.Results.Should().NotContain(x => x.Timestamp == Feed[SkipIndex].Timestamp);
+        pair.Results.Should().NotContain(static x => x.Timestamp == Feed[SkipIndex].Timestamp);
         pair.Results.IsExactly(Join(Feed.ToSma(5), withGap.ToEma(10)));
 
         // the late value is paired through the usual rebuild
@@ -228,11 +228,11 @@ public class PairHubTests : TestBase
         }
 
         other.Results[0].Timestamp.Should().BeAfter(Feed[lateIndex].Timestamp);
-        pair.Results.Should().NotContain(x => x.Timestamp == Feed[lateIndex].Timestamp);
+        pair.Results.Should().NotContain(static x => x.Timestamp == Feed[lateIndex].Timestamp);
 
         source.Add(Feed[lateIndex]);
 
-        pair.Results.Should().Contain(x => x.Timestamp == Feed[lateIndex].Timestamp);
+        pair.Results.Should().Contain(static x => x.Timestamp == Feed[lateIndex].Timestamp);
         pair.Results.Count.Should().BeInRange(pair.MaxCacheSize - 1, pair.MaxCacheSize);
         pair.Results[^1].Timestamp.Should().Be(Feed[^1].Timestamp);
         pair.Results.IsExactly(Join(Feed, Feed).TakeLast(pair.Results.Count));
@@ -344,7 +344,7 @@ public class PairHubTests : TestBase
     {
         BarHub source = new();
 
-        FluentActions.Invoking(() => new PairHub(source, null!))
+        FluentActions.Invoking(() => new PairHub(source, null))
             .Should().ThrowExactly<ArgumentNullException>()
             .WithParameterName("other");
     }

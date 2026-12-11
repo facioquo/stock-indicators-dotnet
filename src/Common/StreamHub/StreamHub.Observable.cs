@@ -84,6 +84,7 @@ public abstract partial class StreamHub<TIn, TOut> : IStreamObservable<TOut>
             if (_observers.Add(observer))
             {
                 _observersSnapshot = null;
+                AdvanceRevisionFor(observer);
             }
         }
 
@@ -103,6 +104,7 @@ public abstract partial class StreamHub<TIn, TOut> : IStreamObservable<TOut>
             if (removed)
             {
                 _observersSnapshot = null;
+                AdvanceRevisionFor(observer);
             }
         }
 
@@ -113,6 +115,19 @@ public abstract partial class StreamHub<TIn, TOut> : IStreamObservable<TOut>
         }
 
         return removed;
+    }
+
+    /// <summary>
+    /// Counts a hub joining or leaving the chain as a change to it, since a snapshot holds a record per hub.
+    /// </summary>
+    /// <param name="observer">Observer that subscribed or unsubscribed.</param>
+    private void AdvanceRevisionFor(IStreamObserver<TOut> observer)
+    {
+        // observers that are not hubs hold no chain state
+        if (observer is ISnapshotLineage)
+        {
+            Revision.Advance();
+        }
     }
 
     /// <summary>
@@ -149,6 +164,11 @@ public abstract partial class StreamHub<TIn, TOut> : IStreamObservable<TOut>
             snapshot = [.. _observers];
             _observers.Clear();
             _observersSnapshot = null;
+
+            foreach (IStreamObserver<TOut> observer in snapshot)
+            {
+                AdvanceRevisionFor(observer);
+            }
 
             // Reset to baseline when all subscribers are removed
             MinCacheSize = _minCacheSizeBaseline;

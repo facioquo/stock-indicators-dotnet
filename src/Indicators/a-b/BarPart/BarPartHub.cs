@@ -17,7 +17,7 @@ public class BarPartHub
     }
 
     /// <inheritdoc/>
-    public CandlePart CandlePartSelection { get; init; }
+    public CandlePart CandlePartSelection { get; }
 
     /// <inheritdoc/>
     public override void OnAdd(IBar item, bool notify, int? indexHint)
@@ -49,6 +49,10 @@ public class BarPartHub
     /// <inheritdoc/>
     public override string ToString()
         => $"BAR-PART({CandlePartSelection.ToString().ToUpperInvariant()})";
+
+    /// <inheritdoc/>
+    private protected override string SnapshotIdentity
+        => string.Create(CultureInfo.InvariantCulture, $"BAR-PART({CandlePartSelection})");
 }
 
 public static partial class BarParts

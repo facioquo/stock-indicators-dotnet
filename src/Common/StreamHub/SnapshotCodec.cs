@@ -9,6 +9,71 @@ namespace FacioQuo.Stock.Indicators;
 /// </remarks>
 internal static class SnapshotCodec
 {
+    private const long TicksMask = 0x3FFF_FFFF_FFFF_FFFF;
+
+    /// <summary>
+    /// Stores a timestamp as its ticks, with its kind in the top two bits.
+    /// </summary>
+    /// <remarks>
+    /// Unlike <see cref="DateTime.ToBinary"/>, a local time keeps its ticks rather than
+    /// converting through the current time zone, so it restores bit-exact on any machine.
+    /// </remarks>
+    /// <param name="timestamp">Timestamp to store.</param>
+    /// <returns>The stored value.</returns>
+    internal static long ToStored(DateTime timestamp)
+        => timestamp.Ticks | ((long)timestamp.Kind << 62);
+
+    /// <summary>
+    /// Reads a timestamp written by <see cref="ToStored"/>.
+    /// </summary>
+    /// <param name="stored">Stored value.</param>
+    /// <returns>The timestamp.</returns>
+    /// <exception cref="InvalidDataException">The kind or the ticks are out of range.</exception>
+    internal static DateTime FromStored(long stored)
+    {
+        long ticks = stored & TicksMask;
+        int kind = (int)((stored >> 62) & 0b11);
+
+        if (kind > (int)DateTimeKind.Local || ticks > DateTime.MaxValue.Ticks)
+        {
+            throw new InvalidDataException("Snapshot timestamp is out of range.");
+        }
+
+        return new DateTime(ticks, (DateTimeKind)kind);
+    }
+
+    /// <summary>
+    /// Reads a flag written by <see cref="BinaryWriter.Write(bool)"/>, which writes 0 or 1.
+    /// </summary>
+    /// <remarks>
+    /// <see cref="BinaryReader.ReadBoolean"/> takes any other byte as <c>true</c>, so a changed
+    /// byte would restore as a flag no hub ever wrote.
+    /// </remarks>
+    /// <param name="reader">Record reader.</param>
+    /// <returns>The flag.</returns>
+    /// <exception cref="InvalidDataException">The byte is not 0 or 1.</exception>
+    internal static bool ReadFlag(BinaryReader reader)
+        => reader.ReadByte() switch {
+            0 => false,
+            1 => true,
+            byte other => throw new InvalidDataException($"Snapshot flag byte {other} is not 0 or 1.")
+        };
+
+    /// <summary>
+    /// Reads a counter, which is never negative.
+    /// </summary>
+    /// <param name="reader">Record reader.</param>
+    /// <returns>The counter.</returns>
+    /// <exception cref="InvalidDataException">The counter is negative.</exception>
+    internal static int ReadCount(BinaryReader reader)
+    {
+        int count = reader.ReadInt32();
+
+        return count >= 0
+            ? count
+            : throw new InvalidDataException($"Snapshot counter {count} is negative.");
+    }
+
     /// <summary>
     /// Encodes state with a leading version.
     /// </summary>
@@ -70,75 +135,97 @@ internal static class SnapshotCodec
     }
 
     /// <summary>
-    /// Writes a rollback ring as an entry count, then each entry's timestamp ticks and state, oldest first.
+    /// Writes a window's count, then its items, oldest first.
     /// </summary>
-    /// <typeparam name="TState">Rollback state type.</typeparam>
-    /// <param name="writer">State writer.</param>
-    /// <param name="ring">Ring to write.</param>
-    /// <param name="writeState">Writes one entry's state.</param>
-    internal static void WriteRing<TState>(
-        BinaryWriter writer, RollbackRing<TState> ring, Action<BinaryWriter, TState> writeState)
+    /// <typeparam name="T">Item type.</typeparam>
+    /// <param name="writer">Record writer.</param>
+    /// <param name="window">Window to write.</param>
+    /// <param name="write">Writes one item.</param>
+    internal static void WriteWindow<T>(BinaryWriter writer, IReadOnlyCollection<T> window, Action<BinaryWriter, T> write)
     {
-        (DateTime Timestamp, TState State)[] entries = [.. ring.Entries()];
-        writer.Write(entries.Length);
+        writer.Write(window.Count);
 
-        foreach ((DateTime timestamp, TState state) in entries)
+        foreach (T item in window)
         {
-            writer.Write(timestamp.Ticks);
-            writeState(writer, state);
+            write(writer, item);
         }
     }
 
     /// <summary>
-    /// Reads rollback entries written by <see cref="WriteRing"/>.
+    /// Reads a window written by <see cref="WriteWindow"/>.
     /// </summary>
-    /// <typeparam name="TState">Rollback state type.</typeparam>
-    /// <param name="reader">State reader.</param>
-    /// <param name="capacity">Capacity of the ring the entries are restored into.</param>
-    /// <param name="readState">Reads one entry's state.</param>
-    /// <returns>The entries, oldest first, to load with <see cref="LoadRing"/> once the whole state decodes.</returns>
-    /// <exception cref="InvalidDataException">The entry count or a timestamp is out of range.</exception>
-    internal static List<(DateTime Timestamp, TState State)> ReadRing<TState>(
-        BinaryReader reader, int capacity, Func<BinaryReader, TState> readState)
+    /// <typeparam name="T">Item type.</typeparam>
+    /// <param name="reader">Record reader.</param>
+    /// <param name="capacity">Most items the window holds.</param>
+    /// <param name="read">Reads one item.</param>
+    /// <returns>The items, oldest first.</returns>
+    /// <exception cref="InvalidDataException">The count is negative or above <paramref name="capacity"/>.</exception>
+    internal static T[] ReadWindow<T>(BinaryReader reader, int capacity, Func<BinaryReader, T> read)
     {
         int count = reader.ReadInt32();
 
         if (count < 0 || count > capacity)
         {
-            throw new InvalidDataException($"Rollback entry count {count} is out of range.");
+            throw new InvalidDataException($"Window count {count} is out of range; the window holds at most {capacity}.");
         }
 
-        List<(DateTime Timestamp, TState State)> entries = [with(count)];
+        T[] items = new T[count];
 
         for (int i = 0; i < count; i++)
         {
-            long ticks = reader.ReadInt64();
-
-            if (ticks < DateTime.MinValue.Ticks || ticks > DateTime.MaxValue.Ticks)
-            {
-                throw new InvalidDataException("Rollback entry timestamp is out of range.");
-            }
-
-            entries.Add((new DateTime(ticks, DateTimeKind.Unspecified), readState(reader)));
+            items[i] = read(reader);
         }
 
-        return entries;
+        return items;
     }
 
     /// <summary>
-    /// Replaces a ring's entries with decoded ones.
+    /// Writes a window of values, as <see cref="WriteWindow"/> does.
     /// </summary>
-    /// <typeparam name="TState">Rollback state type.</typeparam>
-    /// <param name="ring">Ring to replace.</param>
-    /// <param name="entries">Entries from <see cref="ReadRing"/>, oldest first.</param>
-    internal static void LoadRing<TState>(
-        RollbackRing<TState> ring, List<(DateTime Timestamp, TState State)> entries)
-    {
-        ring.Clear();
+    /// <param name="writer">Record writer.</param>
+    /// <param name="window">Window to write.</param>
+    internal static void WriteWindow(BinaryWriter writer, IReadOnlyCollection<double> window)
+        => WriteWindow(writer, window, static (w, v) => w.Write(v));
 
-        foreach ((DateTime timestamp, TState state) in entries)
+    /// <summary>
+    /// Reads a window of values written by <see cref="WriteWindow(BinaryWriter, IReadOnlyCollection{double})"/>.
+    /// </summary>
+    /// <param name="reader">Record reader.</param>
+    /// <param name="capacity">Most values the window holds.</param>
+    /// <returns>The values, oldest first.</returns>
+    /// <exception cref="InvalidDataException">The count is negative or above <paramref name="capacity"/>.</exception>
+    internal static double[] ReadWindow(BinaryReader reader, int capacity)
+        => ReadWindow(reader, capacity, static r => r.ReadDouble());
+
+    /// <summary>
+    /// Replaces a window's items.
+    /// </summary>
+    /// <typeparam name="T">Item type.</typeparam>
+    /// <param name="window">Window to fill.</param>
+    /// <param name="items">Items, oldest first.</param>
+    internal static void LoadWindow<T>(Queue<T> window, T[] items)
+    {
+        window.Clear();
+
+        foreach (T item in items)
         {
-            ring.Add(timestamp, state);
+            window.Enqueue(item);
+        }
+    }
+
+    /// <summary>
+    /// Replaces a rolling window's items.
+    /// </summary>
+    /// <typeparam name="T">Item type.</typeparam>
+    /// <param name="window">Window to fill.</param>
+    /// <param name="items">Items, oldest first.</param>
+    internal static void LoadWindow<T>(RollingWindow<T> window, T[] items)
+    {
+        window.Clear();
+
+        foreach (T item in items)
+        {
+            window.Add(item);
         }
     }
 }

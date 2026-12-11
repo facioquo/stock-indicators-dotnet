@@ -23,7 +23,7 @@ public class MarubozuHub
     }
 
     /// <inheritdoc/>
-    public double MinBodyPercent { get; init; }
+    public double MinBodyPercent { get; }
 
     /// <inheritdoc/>
     protected override (CandleResult result, int index)
@@ -33,6 +33,10 @@ public class MarubozuHub
         int i = indexHint ?? ProviderCache.IndexOf(item, true);
         return (Marubozu.Increment(item, _minBodyFraction), i);
     }
+
+    /// <inheritdoc/>
+    private protected override string SnapshotIdentity
+        => string.Create(CultureInfo.InvariantCulture, $"MARUBOZU({MinBodyPercent})");
 }
 
 public static partial class Marubozu

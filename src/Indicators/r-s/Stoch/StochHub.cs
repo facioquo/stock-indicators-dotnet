@@ -15,16 +15,8 @@ public class StochHub
     // periods a rollback restores from kept bars, results, and the ring
     private readonly int _restoreSpan;
 
-    internal StochHub(
-        IStreamObservable<IBar> provider,
-        int lookbackPeriods,
-        int signalPeriods,
-        int smoothPeriods) : this(provider, lookbackPeriods, signalPeriods, smoothPeriods, 3, 2, MaType.SMA)
-    {
-    }
-
     /// <summary>
-    /// Initializes a new instance of the <see cref="StochHub"/> class with extended parameters.
+    /// Initializes a new instance of the <see cref="StochHub"/> class.
     /// </summary>
     /// <param name="provider">Bar provider.</param>
     /// <param name="lookbackPeriods">Lookback period for the oscillator.</param>
@@ -58,27 +50,28 @@ public class StochHub
         Name = $"STOCH({lookbackPeriods},{signalPeriods},{smoothPeriods})";
 
         ValidateCacheSize(Math.Max(Math.Max(lookbackPeriods, signalPeriods), smoothPeriods), Name);
+        KeepPruneBoundary(lookbackPeriods + smoothPeriods + signalPeriods);
 
         Reinitialize();
     }
 
     /// <inheritdoc />
-    public int LookbackPeriods { get; init; }
+    public int LookbackPeriods { get; }
 
     /// <inheritdoc />
-    public int SignalPeriods { get; init; }
+    public int SignalPeriods { get; }
 
     /// <inheritdoc />
-    public int SmoothPeriods { get; init; }
+    public int SmoothPeriods { get; }
 
     /// <inheritdoc />
-    public double KFactor { get; init; }
+    public double KFactor { get; }
 
     /// <inheritdoc />
-    public double DFactor { get; init; }
+    public double DFactor { get; }
 
     /// <inheritdoc />
-    public MaType MovingAverageType { get; init; }
+    public MaType MovingAverageType { get; }
 
     /// <inheritdoc/>
     protected override (StochResult result, int index)
@@ -106,11 +99,6 @@ public class StochHub
     {
         _state.Reset();
 
-        if (restoreIndex < 0)
-        {
-            return;
-        }
-
         if (TryRestoreFromRing(restoreIndex))
         {
             return;
@@ -118,14 +106,14 @@ public class StochHub
 
         // deeper than the ring: replay the windows that feed the signal; SMMA
         // carries only the prior oscillator and signal, which the kept results hold
-        int start = Math.Max(0, restoreIndex + 1 - (LookbackPeriods + SmoothPeriods + SignalPeriods));
-        _state.Reset(start);
+        int start = FirstProviderAt(restoreIndex + 1 - (LookbackPeriods + SmoothPeriods + SignalPeriods));
+        _state.Reset((int)(start + ProviderPrunedCount));
 
         for (int p = start; p <= restoreIndex; p++)
         {
             SetPrior(p - 1);
 
-            IBar bar = ProviderCache[p];
+            IBar bar = ProviderAt(p);
             _ = _state.Increment((double)bar.High, (double)bar.Low, (double)bar.Close);
         }
     }
@@ -171,12 +159,16 @@ public class StochHub
 
     private void SetPrior(int index)
     {
-        if (index >= 0)
+        if (HasResultAt(index))
         {
-            StochResult prior = Cache[index];
+            StochResult prior = ResultAt(index);
             _state.SetPrior(prior.Oscillator.Null2NaN(), prior.Signal.Null2NaN());
         }
     }
+
+    /// <inheritdoc/>
+    private protected override string SnapshotIdentity
+        => string.Create(CultureInfo.InvariantCulture, $"STOCH({LookbackPeriods},{SignalPeriods},{SmoothPeriods},{KFactor},{DFactor},{MovingAverageType})");
 }
 
 public static partial class Stoch
@@ -193,10 +185,12 @@ public static partial class Stoch
     /// <exception cref="ArgumentOutOfRangeException">Thrown when parameters are invalid.</exception>
     public static StochHub ToStochHub(
         this IStreamObservable<IBar> barProvider,
-        int lookbackPeriods = 14,
-        int signalPeriods = 3,
-        int smoothPeriods = 3)
-             => new(barProvider, lookbackPeriods, signalPeriods, smoothPeriods);
+        int lookbackPeriods,
+        int signalPeriods,
+        int smoothPeriods)
+        => barProvider.ToStochHub(
+            lookbackPeriods, signalPeriods, smoothPeriods,
+            kFactor: 3, dFactor: 2, movingAverageType: MaType.SMA);
 
     /// <summary>
     /// Converts the bar provider to a Stochastic Oscillator hub with extended parameters.
@@ -213,9 +207,9 @@ public static partial class Stoch
     /// <exception cref="ArgumentOutOfRangeException">Thrown when parameters are invalid.</exception>
     public static StochHub ToStochHub(
         this IStreamObservable<IBar> barProvider,
-        int lookbackPeriods,
-        int signalPeriods,
-        int smoothPeriods,
+        int lookbackPeriods = 14,
+        int signalPeriods = 3,
+        int smoothPeriods = 3,
         double kFactor = 3,
         double dFactor = 2,
         MaType movingAverageType = MaType.SMA)

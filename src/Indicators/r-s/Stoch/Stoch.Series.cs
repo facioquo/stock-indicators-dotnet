@@ -15,15 +15,12 @@ public static partial class Stoch
     /// <returns>A list of StochResult containing the oscillator values.</returns>
     public static IReadOnlyList<StochResult> ToStoch(
         this IReadOnlyList<IBar> bars,
-        int lookbackPeriods = 14,
-        int signalPeriods = 3,
-        int smoothPeriods = 3)
-        => bars
-            .ToBarDList()
-            .CalcStoch(
-                lookbackPeriods,
-                signalPeriods,
-                smoothPeriods, 3, 2, MaType.SMA);
+        int lookbackPeriods,
+        int signalPeriods,
+        int smoothPeriods)
+        => bars.ToStoch(
+            lookbackPeriods, signalPeriods, smoothPeriods,
+            kFactor: 3, dFactor: 2, movingAverageType: MaType.SMA);
 
     /// <summary>
     /// Calculates the Stochastic Oscillator for a series of bars with specified factors and moving average type.
@@ -38,9 +35,9 @@ public static partial class Stoch
     /// <returns>A list of StochResult containing the oscillator values.</returns>
     public static IReadOnlyList<StochResult> ToStoch(
         this IReadOnlyList<IBar> bars,
-        int lookbackPeriods,
-        int signalPeriods,
-        int smoothPeriods,
+        int lookbackPeriods = 14,
+        int signalPeriods = 3,
+        int smoothPeriods = 3,
         double kFactor = 3,
         double dFactor = 2,
         MaType movingAverageType = MaType.SMA)
@@ -64,10 +61,12 @@ public static partial class Stoch
     /// <returns>A StochList instance initialized with the provided bars.</returns>
     public static StochList ToStochList(
         this IReadOnlyList<IBar> bars,
-        int lookbackPeriods = 14,
-        int signalPeriods = 3,
-        int smoothPeriods = 3)
-        => new(lookbackPeriods, signalPeriods, smoothPeriods) { bars };
+        int lookbackPeriods,
+        int signalPeriods,
+        int smoothPeriods)
+        => bars.ToStochList(
+            lookbackPeriods, signalPeriods, smoothPeriods,
+            kFactor: 3, dFactor: 2, movingAverageType: MaType.SMA);
 
     /// <summary>
     /// Creates a buffer list for Stochastic Oscillator calculations with extended parameters.
@@ -82,9 +81,9 @@ public static partial class Stoch
     /// <returns>A StochList instance initialized with the provided bars and extended parameters.</returns>
     public static StochList ToStochList(
         this IReadOnlyList<IBar> bars,
-        int lookbackPeriods,
-        int signalPeriods,
-        int smoothPeriods,
+        int lookbackPeriods = 14,
+        int signalPeriods = 3,
+        int smoothPeriods = 3,
         double kFactor = 3,
         double dFactor = 2,
         MaType movingAverageType = MaType.SMA)

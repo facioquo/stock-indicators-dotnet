@@ -20,15 +20,16 @@ public class AwesomeHub
         _window = new Queue<double>(slowPeriods);
 
         ValidateCacheSize(slowPeriods, Name);
+        KeepPruneBoundary(slowPeriods);
 
         Reinitialize();
     }
 
     /// <inheritdoc/>
-    public int FastPeriods { get; init; }
+    public int FastPeriods { get; }
 
     /// <inheritdoc/>
-    public int SlowPeriods { get; init; }
+    public int SlowPeriods { get; }
 
     /// <inheritdoc/>
     protected override (AwesomeResult result, int index)
@@ -48,11 +49,15 @@ public class AwesomeHub
     {
         _window.Clear();
 
-        for (int p = Math.Max(0, restoreIndex + 1 - SlowPeriods); p <= restoreIndex; p++)
+        for (int p = FirstProviderAt(restoreIndex + 1 - SlowPeriods); p <= restoreIndex; p++)
         {
-            _window.Update(SlowPeriods, ProviderCache[p].Hl2OrValue());
+            _window.Update(SlowPeriods, ProviderAt(p).Hl2OrValue());
         }
     }
+
+    /// <inheritdoc/>
+    private protected override string SnapshotIdentity
+        => string.Create(CultureInfo.InvariantCulture, $"AWESOME({FastPeriods},{SlowPeriods})");
 }
 
 public static partial class Awesome

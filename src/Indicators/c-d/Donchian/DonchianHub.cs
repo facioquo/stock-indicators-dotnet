@@ -38,12 +38,13 @@ public class DonchianHub
         _lowBuffer = new CircularDoubleBuffer(lookbackPeriods);
 
         ValidateCacheSize(lookbackPeriods, Name);
+        KeepPruneBoundary(lookbackPeriods);
 
         Reinitialize();
     }
 
     /// <inheritdoc/>
-    public int LookbackPeriods { get; init; }
+    public int LookbackPeriods { get; }
 
     /// <inheritdoc/>
     protected override (DonchianResult result, int index)
@@ -69,11 +70,15 @@ public class DonchianHub
         _highBuffer.Clear();
         _lowBuffer.Clear();
 
-        for (int p = Math.Max(0, restoreIndex + 1 - LookbackPeriods); p <= restoreIndex; p++)
+        for (int p = FirstProviderAt(restoreIndex + 1 - LookbackPeriods); p <= restoreIndex; p++)
         {
-            IBar bar = ProviderCache[p];
+            IBar bar = ProviderAt(p);
             _highBuffer.Add((double)bar.High);
             _lowBuffer.Add((double)bar.Low);
         }
     }
+
+    /// <inheritdoc/>
+    private protected override string SnapshotIdentity
+        => string.Create(CultureInfo.InvariantCulture, $"DONCHIAN({LookbackPeriods})");
 }

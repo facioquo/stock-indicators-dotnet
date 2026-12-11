@@ -1050,8 +1050,8 @@ public class TradeTickAggregatorHubTests : StreamHubTestBase, ITestBarObserver, 
         TradeTickAggregatorHub fresh = freshProvider.ToTradeTickAggregatorHub(BarInterval.OneMinute, GapFillMode.Interpolate);
         freshProvider.Add(ordered);
 
-        aggregator.Results.Select(r => (r.Timestamp, r.Open, r.High, r.Low, r.Close, r.Volume))
-            .Should().Equal(fresh.Results.Select(r => (r.Timestamp, r.Open, r.High, r.Low, r.Close, r.Volume)));
+        aggregator.Results.Select(static r => (r.Timestamp, r.Open, r.High, r.Low, r.Close, r.Volume))
+            .Should().Equal(fresh.Results.Select(static r => (r.Timestamp, r.Open, r.High, r.Low, r.Close, r.Volume)));
         aggregator.Results[1].Close.Should().BeApproximately(106.6666666667m, 0.0000001m);
 
         aggregator.Unsubscribe();
@@ -1070,7 +1070,7 @@ public class TradeTickAggregatorHubTests : StreamHubTestBase, ITestBarObserver, 
         provider.Add(new TradeTick(DateTime.Parse("2023-11-09 10:03:00", invariantCulture), 105m, 10m, null));
 
         aggregator.GapFillMode.Should().Be(GapFillMode.Interpolate);
-        aggregator.Results.Select(r => r.Close).Should().Equal(102m, 103m, 104m, 105m);
+        aggregator.Results.Select(static r => r.Close).Should().Equal(102m, 103m, 104m, 105m);
 
         aggregator.Unsubscribe();
         provider.EndTransmission();
@@ -1093,8 +1093,8 @@ public class TradeTickAggregatorHubTests : StreamHubTestBase, ITestBarObserver, 
     }
 
     private static void AssertMatchesFresh(TradeTickAggregatorHub actual, TradeTickAggregatorHub fresh)
-        => actual.Results.Select(r => (r.Timestamp, r.Open, r.High, r.Low, r.Close, r.Volume))
-            .Should().Equal(fresh.Results.Select(r => (r.Timestamp, r.Open, r.High, r.Low, r.Close, r.Volume)));
+        => actual.Results.Select(static r => (r.Timestamp, r.Open, r.High, r.Low, r.Close, r.Volume))
+            .Should().Equal(fresh.Results.Select(static r => (r.Timestamp, r.Open, r.High, r.Low, r.Close, r.Volume)));
 
     [TestMethod]
     public void Interpolate_LateTickInLaterGapBucket_MatchesFreshStream()
@@ -1294,5 +1294,27 @@ public class TradeTickAggregatorHubTests : StreamHubTestBase, ITestBarObserver, 
         provider.EndTransmission();
         fresh.Unsubscribe();
         freshProvider.EndTransmission();
+    }
+
+    [TestMethod]
+    public void RepeatedExecution_OlderThanCacheHead_AfterCorrectionAtHead_IsSkipped()
+    {
+        // a correction at the cache head replays only the cached ticks, so it keeps the executions before them
+        DateTime open = DateTime.Parse("2023-11-09 10:00", invariantCulture);
+        TradeTickHub provider = new(5);
+        TradeTickAggregatorHub aggregator = provider.ToTradeTickAggregatorHub(BarInterval.OneMinute);
+
+        for (int i = 0; i < 10; i++)
+        {
+            provider.Add(new TradeTick(open.AddMinutes(i), 100m + i, 10m, $"x{i}"));
+        }
+
+        TradeTick head = (TradeTick)provider.Cache[0];
+        provider.Add(head with { Price = head.Price + 1m });
+        IBar newest = aggregator.Results[^1];
+
+        provider.Add(new TradeTick(open.AddMinutes(9).AddSeconds(30), 500m, 10m, "x0"));
+
+        aggregator.Results[^1].Should().Be(newest);
     }
 }

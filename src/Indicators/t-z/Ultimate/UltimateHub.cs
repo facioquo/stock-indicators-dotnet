@@ -23,18 +23,19 @@ public class UltimateHub
 
         // the oscillator needs a prior close for each bar of the long window
         ValidateCacheSize(longPeriods + 1, Name);
+        KeepPruneBoundary(longPeriods + 1);
 
         Reinitialize();
     }
 
     /// <inheritdoc/>
-    public int ShortPeriods { get; init; }
+    public int ShortPeriods { get; }
 
     /// <inheritdoc/>
-    public int MiddlePeriods { get; init; }
+    public int MiddlePeriods { get; }
 
     /// <inheritdoc/>
-    public int LongPeriods { get; init; }
+    public int LongPeriods { get; }
 
     /// <inheritdoc/>
     protected override (UltimateResult result, int index)
@@ -53,12 +54,16 @@ public class UltimateHub
     {
         _state.Reset();
 
-        for (int p = Math.Max(0, restoreIndex - LongPeriods); p <= restoreIndex; p++)
+        for (int p = FirstProviderAt(restoreIndex - LongPeriods); p <= restoreIndex; p++)
         {
-            IBar bar = ProviderCache[p];
+            IBar bar = ProviderAt(p);
             _ = _state.Increment((double)bar.High, (double)bar.Low, (double)bar.Close);
         }
     }
+
+    /// <inheritdoc/>
+    private protected override string SnapshotIdentity
+        => string.Create(CultureInfo.InvariantCulture, $"UO({ShortPeriods},{MiddlePeriods},{LongPeriods})");
 }
 
 public static partial class Ultimate

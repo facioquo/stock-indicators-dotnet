@@ -41,7 +41,7 @@ public class TradeTickHubTests : StreamHubTestBase, ITestTradeTickObserver
     }
 
     [TestMethod]
-    public void SameTimestamp_WithoutExecutionId_ReplacesAndNotifiesAsAddition()
+    public void SameTimestamp_WithoutExecutionId_KeepsBothAndNotifiesAsAddition()
     {
         TradeTickHub hub = new();
         int addCount = 0;
@@ -64,10 +64,8 @@ public class TradeTickHubTests : StreamHubTestBase, ITestTradeTickObserver
             105m, 15m, null);
         hub.Add(tick2);
 
-        // Cache should have only one tick (the latest)
-        hub.Cache.Should().HaveCount(1);
-        hub.Cache[0].Price.Should().Be(105m);
-        hub.Cache[0].Volume.Should().Be(15m);
+        // Cache keeps both trades, in arrival order
+        hub.Cache.Should().Equal(tick1, tick2);
 
         // Both ticks should be notified as additions for aggregators to process
         addCount.Should().Be(2);
@@ -136,7 +134,8 @@ public class TradeTickHubTests : StreamHubTestBase, ITestTradeTickObserver
             105m, 15m, "EXEC-002");
         hub.Add(tick2);
 
-        // Both ticks should be notified to observers (not dropped)
+        // Both ticks are kept and notified to observers (not dropped)
+        hub.Cache.Should().Equal(tick1, tick2);
         addCount.Should().Be(2);
 
         observer.Unsubscribe();
@@ -264,6 +263,147 @@ public class TradeTickHubTests : StreamHubTestBase, ITestTradeTickObserver
     }
 
     [TestMethod]
+    [DataRow(true, DisplayName = "execution IDs")]
+    [DataRow(false, DisplayName = "no execution IDs")]
+    public void SharedTimestamps_RebuildAndRestore_MatchLiveAggregates(bool withIds)
+    {
+        TradeTickHub provider = new();
+        TradeTickAggregatorHub aggregator = provider.ToTradeTickAggregatorHub(TimeSpan.FromMinutes(5));
+        DateTime start = DateTime.Parse("2023-11-09 10:00", invariantCulture);
+
+        // three trades a minute, 10 + 11 + 12 = 33 volume each, so 165 for a 5-minute bar
+        for (int minute = 0; minute < 20; minute++)
+        {
+            for (int trade = 0; trade < 3; trade++)
+            {
+                provider.Add(new TradeTick(
+                    start.AddMinutes(minute), 100m + trade, 10m + trade, withIds ? $"E{minute}-{trade}" : null));
+            }
+        }
+
+        List<IBar> live = [.. aggregator.Results];
+        live.Select(static b => b.Volume).Should().Equal(165m, 165m, 165m, 165m);
+        provider.Cache.Should().HaveCount(60);
+
+        aggregator.Rebuild();
+        aggregator.Results.IsExactly(live);
+
+#pragma warning disable FQSI0001 // experimental snapshot members, exercised on purpose
+        TradeTickHub restored = new();
+        TradeTickAggregatorHub restoredAggregator = restored.ToTradeTickAggregatorHub(TimeSpan.FromMinutes(5));
+        restored.RestoreSnapshot(provider.CaptureSnapshot());
+#pragma warning restore FQSI0001
+
+        restored.Cache.Should().Equal(provider.Cache);
+        restoredAggregator.Results.IsExactly(live);
+
+        restoredAggregator.Unsubscribe();
+        restored.EndTransmission();
+        aggregator.Unsubscribe();
+        provider.EndTransmission();
+    }
+
+    [TestMethod]
+    public void SameTimestamp_CorrectionAmongSharedTrades_ReplacesOnlyThatTrade()
+    {
+        TradeTickHub provider = new();
+        TradeTickAggregatorHub aggregator = provider.ToTradeTickAggregatorHub(BarInterval.OneMinute);
+        DateTime t = DateTime.Parse("2023-11-09 10:00:00", invariantCulture);
+
+        TradeTick a = new(t, 100m, 10m, "A");
+        TradeTick b = new(t, 101m, 11m, "B");
+        TradeTick c = new(t, 102m, 12m, "C");
+        provider.Add([a, b, c]);
+
+        // correct the middle trade by its execution ID
+        TradeTick bFixed = new(t, 99m, 21m, "B");
+        provider.Add(bFixed);
+
+        provider.Cache.Should().Equal(a, bFixed, c);
+
+        IBar bar = aggregator.Results.Single();
+        bar.Low.Should().Be(99m);
+        bar.Close.Should().Be(102m);
+        bar.Volume.Should().Be(43m);
+
+        aggregator.Unsubscribe();
+        provider.EndTransmission();
+    }
+
+    [TestMethod]
+    public void SameTimestamp_RepeatOfAnEarlierSharedTrade_IsIgnored()
+    {
+        TradeTickHub provider = new();
+        TradeTickAggregatorHub aggregator = provider.ToTradeTickAggregatorHub(BarInterval.OneMinute);
+        DateTime t = DateTime.Parse("2023-11-09 10:00:00", invariantCulture);
+
+        TradeTick a = new(t, 100m, 10m);
+        TradeTick b = new(t, 101m, 11m);
+        provider.Add(a);
+        provider.Add(b);
+        provider.Add(a);
+
+        provider.Cache.Should().Equal(a, b);
+        aggregator.Results.Single().Volume.Should().Be(21m);
+
+        aggregator.Unsubscribe();
+        provider.EndTransmission();
+    }
+
+    [TestMethod]
+    public void Remove_AmongSharedTrades_RemovesTheMatchingTrade()
+    {
+        TradeTickHub provider = new();
+        TradeTickAggregatorHub aggregator = provider.ToTradeTickAggregatorHub(BarInterval.OneMinute);
+        DateTime t = DateTime.Parse("2023-11-09 10:00:00", invariantCulture);
+
+        TradeTick a = new(t, 100m, 10m, "A");
+        TradeTick b = new(t, 101m, 11m, "B");
+        TradeTick c = new(t, 102m, 12m, "C");
+        provider.Add([a, b, c]);
+
+        // equal tick first
+        provider.Remove(b);
+        provider.Cache.Should().Equal(a, c);
+        aggregator.Results.Single().Volume.Should().Be(22m);
+
+        // then by execution ID
+        provider.Remove(new TradeTick(t, 0m, 0m, "A"));
+        provider.Cache.Should().Equal(c);
+
+        // otherwise the newest arrival at the timestamp
+        provider.Add(new TradeTick(t, 103m, 13m, "D"));
+        provider.Remove(new TradeTick(t, 0m, 0m));
+        provider.Cache.Should().Equal(c);
+        aggregator.Results.Single().Volume.Should().Be(12m);
+
+        aggregator.Unsubscribe();
+        provider.EndTransmission();
+    }
+
+    [TestMethod]
+    public void Prune_KeepsEveryTradeAtATimestampTogether()
+    {
+        TradeTickHub provider = new(maxCacheSize: 5);
+        DateTime t = DateTime.Parse("2023-11-09 10:00:00", invariantCulture);
+
+        // three trades at each of three timestamps
+        for (int i = 0; i < 9; i++)
+        {
+            provider.Add(new TradeTick(t.AddMinutes(i / 3), 100m + i, 10m, $"E{i}"));
+
+            // the oldest timestamp leaves whole, never splitting its trades
+            int head = provider.Cache.Count(x => x.Timestamp == provider.Cache[0].Timestamp);
+            head.Should().Be(provider.Cache[0].Timestamp == provider.Cache[^1].Timestamp ? provider.Cache.Count : 3);
+        }
+
+        provider.Cache.Should().HaveCount(3);
+        provider.Cache.Should().OnlyContain(x => x.Timestamp == t.AddMinutes(2));
+
+        provider.EndTransmission();
+    }
+
+    [TestMethod]
     public void TradeTickObserver_WithWarmupAndMultipleSameTimestamp_WorksCorrectly()
     {
         TradeTickHub provider = new();
@@ -322,7 +462,7 @@ public class TradeTickHubTests : StreamHubTestBase, ITestTradeTickObserver
         }
 
         // Verify content validity for final results
-        afterSecondAdd.Should().AllSatisfy(t => {
+        afterSecondAdd.Should().AllSatisfy(static t => {
             t.Timestamp.Should().NotBe(default);
             t.Price.Should().BeGreaterThan(0);
             t.Volume.Should().BeGreaterThan(0);
@@ -385,8 +525,8 @@ public class TradeTickHubTests : StreamHubTestBase, ITestTradeTickObserver
     /// </summary>
     private class TestTradeTickObserver : IStreamObserver<ITradeTick>
     {
-        public Action<ITradeTick, bool, int?> OnAddAction { get; set; } = (_, _, _) => { };
-        public Action<DateTime> OnRebuildAction { get; set; } = _ => { };
+        public Action<ITradeTick, bool, int?> OnAddAction { get; set; } = static (_, _, _) => { };
+        public Action<DateTime> OnRebuildAction { get; set; } = static _ => { };
         public bool IsSubscribed { get; private set; } = true;
 
         public void OnAdd(ITradeTick item, bool notify, int? indexHint)

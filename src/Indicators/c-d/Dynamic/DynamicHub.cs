@@ -17,15 +17,16 @@ public class DynamicHub
         Name = $"DYNAMIC({lookbackPeriods},{kFactor})";
 
         ValidateCacheSize(lookbackPeriods, Name);
+        KeepPruneBoundary(1);
 
         Reinitialize();
     }
 
     /// <inheritdoc/>
-    public int LookbackPeriods { get; init; }
+    public int LookbackPeriods { get; }
 
     /// <inheritdoc/>
-    public double KFactor { get; init; }
+    public double KFactor { get; }
 
     /// <inheritdoc/>
     protected override (DynamicResult result, int index)
@@ -34,13 +35,13 @@ public class DynamicHub
         ArgumentNullException.ThrowIfNull(item);
         int i = indexHint ?? ProviderCache.IndexOf(item, true);
 
-        double dyn = i == 0
+        double dyn = !HasProviderAt(i - 1)
             ? double.NaN
             : MgDynamic.Increment(
                 LookbackPeriods,
                 KFactor,
                 newVal: item.Value,
-                prevDyn: Cache[i - 1].Dynamic ?? ProviderCache[i - 1].Value);
+                prevDyn: ResultAt(i - 1).Dynamic ?? ProviderAt(i - 1).Value);
 
         DynamicResult r = new(
             Timestamp: item.Timestamp,

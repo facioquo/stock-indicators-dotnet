@@ -59,7 +59,7 @@ public class CatalogMetadataTests : TestBase
             }
 
             listing.Results.Should().NotBeNullOrEmpty();
-            foreach (IndicatorResult result in listing.Results!)
+            foreach (IndicatorResult result in listing.Results)
             {
                 result.DataName.Should().NotBeNullOrWhiteSpace();
                 result.DisplayName.Should().NotBeNullOrWhiteSpace();
@@ -79,11 +79,11 @@ public class CatalogMetadataTests : TestBase
             listing.MethodName.Should().StartWith("To");
             string cleanUiid = listing.Uiid.Replace("-", "", StringComparison.OrdinalIgnoreCase).Replace("_", "", StringComparison.OrdinalIgnoreCase);
 
-            bool isRelated = listing.MethodName!.Contains(cleanUiid, StringComparison.OrdinalIgnoreCase) ||
-                             (cleanUiid.Equals("BB", StringComparison.OrdinalIgnoreCase) && listing.MethodName!.Contains("BOLLINGER", StringComparison.OrdinalIgnoreCase)) ||
-                             (cleanUiid.Equals("CHEXIT", StringComparison.OrdinalIgnoreCase) && listing.MethodName!.Contains("CHANDELIER", StringComparison.OrdinalIgnoreCase)) ||
-                             listing.MethodName!.EndsWith(cleanUiid, StringComparison.OrdinalIgnoreCase) ||
-                             listing.MethodName!.Contains(cleanUiid[..Math.Min(3, cleanUiid.Length)], StringComparison.OrdinalIgnoreCase);
+            bool isRelated = listing.MethodName.Contains(cleanUiid, StringComparison.OrdinalIgnoreCase) ||
+                             (cleanUiid.Equals("BB", StringComparison.OrdinalIgnoreCase) && listing.MethodName.Contains("BOLLINGER", StringComparison.OrdinalIgnoreCase)) ||
+                             (cleanUiid.Equals("CHEXIT", StringComparison.OrdinalIgnoreCase) && listing.MethodName.Contains("CHANDELIER", StringComparison.OrdinalIgnoreCase)) ||
+                             listing.MethodName.EndsWith(cleanUiid, StringComparison.OrdinalIgnoreCase) ||
+                             listing.MethodName.Contains(cleanUiid[..Math.Min(3, cleanUiid.Length)], StringComparison.OrdinalIgnoreCase);
 
             if (!isRelated)
             {

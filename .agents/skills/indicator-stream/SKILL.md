@@ -44,6 +44,7 @@ public class EmaHub
         Name = $"EMA({lookbackPeriods})";
 
         ValidateCacheSize(lookbackPeriods, Name);
+        KeepPruneBoundary(Math.Max(1, lookbackPeriods - 1));
         Reinitialize();
     }
 
@@ -52,7 +53,7 @@ public class EmaHub
     {
         ArgumentNullException.ThrowIfNull(item);
         int i = indexHint ?? ProviderCache.IndexOf(item, true);
-        // compute from ProviderCache[i], Cache[i - 1], and incremental state
+        // compute from item, ResultAt(i - 1), and incremental state
         // ...
         return (result, i);
     }
@@ -60,7 +61,9 @@ public class EmaHub
 ```
 
 - The constructor is `internal`; the public entry point is a `To{Name}Hub(this IChainProvider<IReusable> …)` or `(this IBarProvider<IBar> …)` extension in the indicator's static partial class. IndyMath hubs are the exception: they reuse the Series operator name, such as `Minus(this IChainProvider<IReusable> …)`.
+- `To{Name}Hub()` overloads follow the overload and default value rules in the indicator-series skill.
 - Initialize every field `ToIndicator` reads before calling `Reinitialize()`, and call it last: it replays the provider's existing history through `ToIndicator`.
+- Declare every constructor-set property, and every value derived from one such as `K`, as `{ get; }`, on the hub and in `I{Name}`; the constructor is the only way to set configuration.
 - Set `Name` in the constructor; the base `ToString()` returns it and the hub test asserts it.
 - Call `ValidateCacheSize(warmupPeriods, Name)` with the indicator's warmup length so a too-small `MaxCacheSize` fails at construction.
 
@@ -88,7 +91,29 @@ protected override void RollbackState(int restoreIndex)
 
 When the hub and the list use the same `{Name}State` class (`TsiHub`), each holds its own instance; what they share is the step code, so the math exists once. How far back `RollbackState` must replay through that step depends on the state; the [rollback patterns](references/rollback-patterns.md) reference covers each case.
 
-A hub whose `ToIndicator` reads only `ProviderCache` and `Cache` (like `EmaHub`) needs no override.
+A hub whose `ToIndicator` reads only prior items and results, through `ProviderAt` and `ResultAt` (like `EmaHub`), needs no override.
+
+## Prune boundary
+
+Once the provider prunes, `ProviderCache[0]` is no longer the first bar the hub saw. A rollback to the head must still rebuild the results a hub fed every bar in order would hold. The framework keeps what the hub needs (invariants in `src/Common/AGENTS.md`); the hub reads it:
+
+- Read prior items with `ProviderAt(i - k)` and `ResultAt(i - k)` instead of indexing the caches, and call `KeepPruneBoundary(depth)` in the constructor with the deepest `k` that `ToIndicator` reads. A negative index reads the kept pruned items; `HasProviderAt` and `HasResultAt` say whether one is held.
+- Test warmup against `i + ProviderPrunedCount`, the position in the hub's whole timeline, not against the cache index `i`.
+- Pass a window to a kernel that takes an `IReadOnlyList` (`Sma.Increment`, `Atr.Increment`) as `ProviderHistory` at `ProviderHistoryIndex(i)`, never as `ProviderCache` at `i`, so the kernel reads across the cache head.
+- A `RollbackState` that replays from `ProviderCache[0]` starts from a copy of its state that `AdvanceBoundary(providerCount)` advanced through each departing `ProviderCache[0..providerCount - 1]`, not from its initial state. `restoreIndex` -1 then means that copy. Give the `{Name}State` class a `CopyFrom(other)` for it (`PvoHub`, `TsiHub`).
+- A state that keeps a history of steps and reads `n` of them back (`MamaHub` 6, `HtTrendlineHub` 50) keeps `n` steps past the cache head instead of a copy: `PruneState` keeps the last `Cache.Count + n` steps, and `RollbackState` keeps the first `_state.Count - Cache.Count + restoreIndex + 1` instead of replaying.
+
+## State snapshots
+
+A chain snapshot holds the root's bars and each hub's prune boundary, and a restore rebuilds every hub from them; the contract is in `src/Common/AGENTS.md`. A hub joins once it overrides `SnapshotIdentity`, and its identity decides which record it takes, so get it complete:
+
+- the hub's kind and every constructor parameter, in the constructor's order;
+- formatted in the invariant culture, never through `Name`, which follows the current culture and can leave a parameter out;
+- an enum by its name, a `DateTime` as its ticks.
+
+The record carries the prune boundary the base keeps. A hub with its own boundary state, from `AdvanceBoundary` or kept step history, also overrides `WriteBoundaryState` and `ReadBoundaryState` for that state alone (`RsiHub`, `ParabolicSarHub`). A state class with windows gets its own `Write` and `Read` (`PmoState`), writing scalars first and each window through `SnapshotCodec.WriteWindow`, whose `ReadWindow` rejects a count above the window's capacity. Read flags with `SnapshotCodec.ReadFlag` and counters with `SnapshotCodec.ReadCount`, never `ReadBoolean` or a bare `ReadInt32`, so a value the hub could never hold is rejected before the restore changes anything. Its current state and rollback ring need nothing: the rebuild recreates them. A hub whose `ToIndicator` reads a result member that the result's JSON leaves out, through `ResultAt`, overrides `WritePrunedResultState` and `ReadPrunedResultState` to carry it (`KeltnerHub`'s ATR).
+
+Add the hub's class to `StateSnapshotCases` with one `Variants` factory for each constructor parameter, and its `BoundaryMembers` in the order `WriteBoundaryState` writes them; it fails when two variants share an identity. Take the hub out of the `Unsupported` list in `SnapshotCoverage`, which restores every prune-harness row from real snapshot bytes. On each covered indicator page, add the stream bullet that the documentation skill gives.
 
 ## Tests
 
@@ -97,9 +122,10 @@ A hub whose `ToIndicator` reads only `ProviderCache` and `Cache` (like `EmaHub`)
 ## Hub-specific completion items
 
 - `src/Indicators/{range}/{Name}/{Name}Hub.cs` holds the hub class and its `To{Name}Hub` extension.
-- Every stateful field is restored by `RollbackState` and, if it tracks absolute positions, adjusted by `PruneState`.
+- Every stateful field is restored by `RollbackState`, and absolute positions come from `i + ProviderPrunedCount`.
+- A correction at the head of a pruned cache rebuilds exactly, per [Prune boundary](#prune-boundary).
 - `tests/Library/Indicators/{range}/{Name}/{Name}HubTests.cs` passes, including late-arrival, removal, and pruning parity.
-- `tools/performance/Perf.Stream.cs` has a benchmark for the hub.
+- `tools/performance/Perf.Stream.cs` and `Perf.StreamPruned.cs` have a benchmark for the hub.
 
 ## Do not do these
 

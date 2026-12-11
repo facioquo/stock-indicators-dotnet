@@ -80,9 +80,12 @@ internal static partial class VersionHandoff
             UseShellExecute = false,
         };
 
-        // --yes skips the download prompt, which nothing here could answer.
+        // --yes skips the download prompt, which nothing here could answer. --verbosity quiet keeps dnx's own
+        // messages, such as macOS's note that it skips package signature verification, off the relayed stdout.
         start.ArgumentList.Add("dnx");
         start.ArgumentList.Add("--yes");
+        start.ArgumentList.Add("--verbosity");
+        start.ArgumentList.Add("quiet");
         start.ArgumentList.Add($"{ToolPackageId}@{version}");
         start.Environment[NoHandoffVariable] = "1";
 

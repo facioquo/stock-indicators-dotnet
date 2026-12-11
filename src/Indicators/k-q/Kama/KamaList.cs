@@ -55,13 +55,13 @@ public class KamaList : BufferList<KamaResult>, IIncrementFromChain, IKama
         : this(erPeriods, fastPeriods, slowPeriods) => Add(values);
 
     /// <inheritdoc />
-    public int ErPeriods { get; init; }
+    public int ErPeriods { get; }
 
     /// <inheritdoc />
-    public int FastPeriods { get; init; }
+    public int FastPeriods { get; }
 
     /// <inheritdoc />
-    public int SlowPeriods { get; init; }
+    public int SlowPeriods { get; }
 
     /// <inheritdoc />
     public void Add(DateTime timestamp, double value)

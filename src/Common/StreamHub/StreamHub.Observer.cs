@@ -125,6 +125,11 @@ public abstract partial class StreamHub<TIn, TOut> : IStreamObserver<TIn>, IRele
     protected virtual bool ShouldPruneOnProviderPrune => true;
 
     /// <inheritdoc/>
+    /// <remarks>
+    /// The provider calls this before it removes the pruned items, and this hub
+    /// notifies its own observers before removing its results, so every hub in a
+    /// chain can record its prune boundary while both of its caches still hold it.
+    /// </remarks>
     public void OnPrune(DateTime toTimestamp)
     {
         lock (CacheLock)
@@ -134,37 +139,34 @@ public abstract partial class StreamHub<TIn, TOut> : IStreamObserver<TIn>, IRele
             // Only prune if this hub participates in provider-driven pruning
             if (ShouldPruneOnProviderPrune)
             {
-                // count, then remove in one operation: per-item RemoveAt(0)
-                // shifts the whole backing array on every removal
                 while (removedCount < Cache.Count
                     && Cache[removedCount].Timestamp <= toTimestamp)
                 {
                     removedCount++;
                 }
-
-                if (removedCount > 0)
-                {
-                    Cache.RemoveRange(0, removedCount);
-
-                    // provider-driven prune drops history here too
-                    MarkPruned(toTimestamp);
-                }
             }
 
-            // Call PruneState only when this hub participates in pruning and items were removed
-            if (ShouldPruneOnProviderPrune && removedCount > 0)
+            CapturePruneBoundary(CountProviderPruned(toTimestamp), removedCount);
+
+            // notify observers (inside lock to ensure cache consistency)
+            NotifyObserversOnPrune(toTimestamp, removedCount);
+
+            if (removedCount > 0)
             {
+                // one operation: per-item RemoveAt(0) shifts the whole backing array
+                Cache.RemoveRange(0, removedCount);
+
+                // provider-driven prune drops history here too
+                MarkPruned(toTimestamp);
+
                 PruneState(toTimestamp);
             }
             else if (!ShouldPruneOnProviderPrune)
             {
                 // Call OnProviderPrune for hubs that don't prune their own cache
-                // but need to track upstream pruning (e.g., Slope tracking itemsProcessed)
+                // but need to track upstream pruning (Renko keeps its bricks)
                 OnProviderPrune(toTimestamp);
             }
-
-            // notify observers (inside lock to ensure cache consistency)
-            NotifyObserversOnPrune(toTimestamp);
         }
     }
 

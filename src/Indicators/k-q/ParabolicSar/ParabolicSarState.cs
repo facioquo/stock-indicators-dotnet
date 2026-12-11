@@ -27,7 +27,7 @@ internal sealed class ParabolicSarState
         Reset();
     }
 
-    // mutable scalar state, as the stream hub records it for rollback and warm-start snapshots
+    // mutable scalar state, as the stream hub records it for rollback and state snapshots
     internal readonly record struct Snapshot(
         double AccelerationFactor,
         double ExtremePoint,

@@ -109,7 +109,7 @@ public class CatalogExecutionTests : TestBase
         a1.Should().Throw<InvalidOperationException>().WithMessage("*not found in catalog*");
 
         // null bars
-        IEnumerable<IBar> nullBars = null!;
+        IEnumerable<IBar> nullBars = null;
         Action a2 = () => nullBars.ExecuteById<RsiResult>("RSI", Style.Series);
         a2.Should().Throw<ArgumentNullException>().WithMessage("*bars*");
 
@@ -226,14 +226,14 @@ public class CatalogExecutionTests : TestBase
         Action a1 = () => bars.ExecuteFromJson<object>("{ invalid json }");
         a1.Should().Throw<ArgumentException>().WithMessage("*Invalid JSON configuration*");
 
-        const string nullJson = null!;
+        const string nullJson = null;
         Action a2 = () => bars.ExecuteFromJson<object>(nullJson);
         a2.Should().Throw<ArgumentNullException>().WithMessage("*json*");
 
         Action a3 = () => bars.ExecuteFromJson<object>(string.Empty);
         a3.Should().Throw<ArgumentException>().WithMessage("*JSON configuration cannot be null or empty*");
 
-        IEnumerable<IBar> nullBars = null!;
+        IEnumerable<IBar> nullBars = null;
         IndicatorConfig cfg = new() { Id = "RSI", Style = Style.Series };
         string json = JsonSerializer.Serialize(cfg);
         Action a4 = () => nullBars.ExecuteFromJson<object>(json);
@@ -286,7 +286,7 @@ public class CatalogExecutionTests : TestBase
     [TestMethod]
     public void ExecuteByIdNullValueThrows()
     {
-        Dictionary<string, object> parameters = new() { ["lookbackPeriods"] = null! };
+        Dictionary<string, object> parameters = new() { ["lookbackPeriods"] = null };
 
         Action act = () => Bars.ExecuteById<EmaResult>("EMA", Style.Series, parameters);
 
@@ -300,7 +300,7 @@ public class CatalogExecutionTests : TestBase
         // enum parameters take their underlying integer; a name fails at the reflection call
         const string json = /*lang=json,strict*/ """{ "Id": "PIVOTS", "Style": "Series", "Parameters": { "endType": "Close" } }""";
 
-        Action act = () => Bars.ExecuteFromJson<PivotsResult>(json);
+        Action act = static () => Bars.ExecuteFromJson<PivotsResult>(json);
 
         act.Should().Throw<ArgumentException>()
             .WithMessage("Arguments assembled for indicator 'PIVOTS' (Series) do not bind to 'ToPivots': *")
@@ -446,7 +446,7 @@ public class CatalogExecutionTests : TestBase
             .FromSource((IEnumerable<IBar>)Bars)
             .Execute<CorrResult>();
 
-        IReadOnlyList<CorrResult> direct = ((IReadOnlyList<IReusable>)Bars).ToCorrelation(OtherBars, 20);
+        IReadOnlyList<CorrResult> direct = Bars.ToCorrelation(OtherBars, 20);
 
         viaCatalog.Should().HaveCount(direct.Count);
         viaCatalog[^1].Correlation.Should().Be(direct[^1].Correlation);
@@ -470,7 +470,7 @@ public class CatalogExecutionTests : TestBase
             .FromSource((IEnumerable<IBar>)Bars)
             .Execute<PrsResult>();
 
-        IReadOnlyList<PrsResult> direct = ((IReadOnlyList<IReusable>)Bars).ToPrs(OtherBars, 20);
+        IReadOnlyList<PrsResult> direct = Bars.ToPrs(OtherBars, 20);
 
         viaCatalog.Should().HaveCount(direct.Count);
         viaCatalog[^1].Prs.Should().Be(direct[^1].Prs);
@@ -489,7 +489,7 @@ public class CatalogExecutionTests : TestBase
             .FromSource((IEnumerable<IBar>)Bars)
             .Execute<BetaResult>();
 
-        IReadOnlyList<BetaResult> direct = ((IReadOnlyList<IReusable>)Bars).ToBeta(OtherBars, 50);
+        IReadOnlyList<BetaResult> direct = Bars.ToBeta(OtherBars, 50);
 
         viaCatalog.Should().HaveCount(direct.Count);
         viaCatalog[^1].Beta.Should().Be(direct[^1].Beta);
@@ -521,7 +521,7 @@ public class CatalogExecutionTests : TestBase
             .FromSource((IEnumerable<IBar>)Bars)
             .Execute<PrsResult>();
 
-        IReadOnlyList<PrsResult> direct = ((IReadOnlyList<IReusable>)OtherBars).ToPrs(Bars, 20);
+        IReadOnlyList<PrsResult> direct = OtherBars.ToPrs(Bars, 20);
 
         viaCatalog.Should().HaveCount(direct.Count);
         viaCatalog[^1].Prs.Should().Be(direct[^1].Prs);

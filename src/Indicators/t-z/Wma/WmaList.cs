@@ -36,7 +36,7 @@ public class WmaList : BufferList<WmaResult>, IIncrementFromChain, IWma
         : this(lookbackPeriods) => Add(values);
 
     /// <inheritdoc />
-    public int LookbackPeriods { get; init; }
+    public int LookbackPeriods { get; }
 
     /// <inheritdoc />
     public void Add(DateTime timestamp, double value)

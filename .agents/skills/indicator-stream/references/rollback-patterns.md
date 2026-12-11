@@ -2,7 +2,7 @@
 
 Use this when adding a field that carries state between `ToIndicator` calls, or when a hub test fails Series parity after late arrival, removal, or rebuild.
 
-The base class computes `restoreIndex` as the last `ProviderCache` index before the rollback timestamp (`-1` when none), calls `RollbackState`, then removes later results and replays from `restoreIndex + 1` through `ToIndicator`. Restore state to exactly what it was after processing `ProviderCache[restoreIndex]`, reading only `ProviderCache[0..restoreIndex]`.
+The base class computes `restoreIndex` as the last `ProviderCache` index before the rollback timestamp (`-1` when none), calls `RollbackState`, then removes later results and replays from `restoreIndex + 1` through `ToIndicator`. Restore state to exactly what it was after processing `ProviderCache[restoreIndex]`, reading only items up to `restoreIndex` and, after a prune, the kept boundary that the skill's *Prune boundary* section describes.
 
 ## When to override
 
@@ -11,10 +11,10 @@ The base class computes `restoreIndex` as the last `ProviderCache` index before 
 | Window buffer (`CircularDoubleBuffer`, `Queue<double>`) | Yes | `DonchianHub`, `SmaHub` |
 | Smoothed average (Wilder, EMA kept in a field) | Yes | `TsiHub`, `RsiHub` |
 | Previous-value scalar (`_prevClose`) | Yes | `ChandelierHub` |
-| Counter or position tracker | Yes, plus `PruneState` | `EpmaHub` |
-| Only reads `ProviderCache` and `Cache[i - 1]` | No | `EmaHub`, `GatorHub` |
+| Absolute position | No: add `ProviderPrunedCount` to the cache index | `EpmaHub`, `SlopeHub` |
+| Only reads prior items and results through `ProviderAt` and `ResultAt` | No | `EmaHub`, `GatorHub` |
 
-Prefer reading `Cache[i - 1]` inside `ToIndicator` over storing a copy of the previous result; it removes the need for an override.
+Prefer reading `ResultAt(i - 1)` inside `ToIndicator` over storing a copy of the previous result; it removes the need for an override, and it reads the kept boundary after a prune.
 
 ## Pattern: window buffer
 
@@ -47,7 +47,7 @@ When later stages smooth computed values, replay the chained windows (`LookbackP
 
 Wilder and EMA smoothing carry every value since the seed, so a replay that starts a lookback window or more before `restoreIndex` does not reproduce the Series: a TSI replay starting three times its combined periods back still drifts in the fourth decimal. Restore the smoothed state without a full replay where it is available:
 
-1. The result at `restoreIndex` holds every smoothed value the next step reads: read it back from `Cache` (`AtrStopHub` restores its bands; `EmaHub` reads `Cache[i - 1]` in `ToIndicator` and needs no override).
+1. The result at `restoreIndex` holds every smoothed value the next step reads: read it back from `Cache` (`AtrStopHub` restores its bands; `EmaHub` reads `ResultAt(i - 1)` in `ToIndicator` and needs no override).
 2. Otherwise, a snapshot ring holds the state for recent timestamps (`RsiHub`, `AdxHub`, below).
 3. Otherwise, reset the hub's `{Name}State` instance and replay from the first bar, since the seed itself averages the first periods (`TsiHub`):
 
@@ -108,7 +108,7 @@ _prevClose = restoreIndex >= 0
 
 ## Pattern: position trackers and pruning
 
-`ProviderCache` indexes shift when the cache front is pruned. A hub that tracks absolute positions sets its counters from `restoreIndex` in `RollbackState` (`itemsAdded = restoreIndex + 1`) and accumulates the pruned offset in `PruneState(DateTime)`. `RollbackState` must not reset the pruning offset; `EpmaHub` is the reference.
+`ProviderCache` indexes shift when the cache front is pruned. A hub that needs an item's absolute position takes it as `i + ProviderPrunedCount`, which the base class keeps, rather than counting pruned items itself (`EpmaHub`, `SlopeHub`).
 
 ## Compound hubs
 

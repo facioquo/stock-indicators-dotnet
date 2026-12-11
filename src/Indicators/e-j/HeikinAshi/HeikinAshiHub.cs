@@ -14,6 +14,7 @@ public class HeikinAshiHub
     {
         Name = "HEIKINASHI";
         ValidateCacheSize(1, Name);
+        KeepPruneBoundary(1);
 
         Reinitialize();
     }
@@ -24,7 +25,7 @@ public class HeikinAshiHub
         ArgumentNullException.ThrowIfNull(item);
         int i = indexHint ?? ProviderCache.IndexOf(item, true);
 
-        if (i == 0)
+        if (!HasResultAt(i - 1))
         {
             _prevOpen = item.Open;
             _prevClose = item.Close;
@@ -60,6 +61,15 @@ public class HeikinAshiHub
             }
         }
 
+        // continue from the newest pruned result, if the head was pruned
+        if (HasResultAt(-1))
+        {
+            HeikinAshiResult c = ResultAt(-1);
+            _prevOpen = c.Open;
+            _prevClose = c.Close;
+            return;
+        }
+
         // no result to continue from: seed from the first bar
         if (ProviderCache.Count > 0)
         {
@@ -67,6 +77,10 @@ public class HeikinAshiHub
             _prevClose = ProviderCache[0].Close;
         }
     }
+
+    /// <inheritdoc/>
+    private protected override string SnapshotIdentity
+        => "HEIKIN-ASHI";
 }
 
 public static partial class HeikinAshi

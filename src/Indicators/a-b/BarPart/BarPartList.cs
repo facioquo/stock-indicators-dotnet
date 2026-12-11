@@ -18,12 +18,7 @@ public class BarPartList(CandlePart candlePart) : BufferList<TimeValue>, IIncrem
         : this(candlePart) => Add(bars);
 
     /// <inheritdoc />
-    /// <exception cref="ArgumentOutOfRangeException">Thrown when the assigned value is invalid.</exception>
-    public CandlePart CandlePartSelection
-    {
-        get;
-        init => field = BarParts.Validate(value);
-    } = BarParts.Validate(candlePart);
+    public CandlePart CandlePartSelection { get; } = BarParts.Validate(candlePart);
 
     /// <inheritdoc />
     public void Add(IBar bar)

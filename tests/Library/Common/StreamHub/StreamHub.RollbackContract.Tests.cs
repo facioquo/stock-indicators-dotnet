@@ -53,9 +53,11 @@ public class StreamHubRollbackContractTests : TestBase
                 case Verdict.Skip:
                     skipped.Add(entry);
                     break;
-                default:
+                case Verdict.Fail:
                     failures.Add(entry);
                     break;
+                default:
+                    throw new InvalidOperationException($"Unknown verdict {outcome.Verdict}.");
             }
         }
 

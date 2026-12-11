@@ -47,7 +47,7 @@ internal static class ServerManager
                 Console.WriteLine($"[ServerManager] SSE server started on port {port} (PID: {process.Id})");
 
                 // Give the process a moment and check if it's still running
-                System.Threading.Thread.Sleep(500);
+                Thread.Sleep(500);
                 if (process.HasExited)
                 {
                     Console.WriteLine($"[ServerManager] WARNING: Server process exited immediately with code {process.ExitCode}");

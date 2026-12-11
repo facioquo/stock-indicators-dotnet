@@ -25,21 +25,22 @@ public class ChaikinOscHub
         Name = $"CHAIKIN_OSC({fastPeriods},{slowPeriods})";
 
         ValidateCacheSize(slowPeriods, Name);
+        KeepPruneBoundary(slowPeriods);
 
         Reinitialize();
     }
 
     /// <inheritdoc/>
-    public int FastPeriods { get; init; }
+    public int FastPeriods { get; }
 
     /// <inheritdoc/>
-    public int SlowPeriods { get; init; }
+    public int SlowPeriods { get; }
 
     /// <inheritdoc/>
-    public double FastK { get; private init; }
+    public double FastK { get; }
 
     /// <inheritdoc/>
-    public double SlowK { get; private init; }
+    public double SlowK { get; }
 
     /// <inheritdoc/>
     protected override (ChaikinOscResult result, int index)
@@ -52,17 +53,24 @@ public class ChaikinOscHub
         // only the seed windows need more than the prior result
         _state.Reset();
 
-        int start = i > 0 && Cache[i - 1].SlowEma is null
-            ? Math.Max(0, i - SlowPeriods)
-            : Math.Max(0, i - 1);
+        int start = HasResultAt(i - 1) && ResultAt(i - 1).SlowEma is null
+            ? i - SlowPeriods
+            : i - 1;
 
         for (int p = start; p < i; p++)
         {
-            _state.Restore(Cache[p]);
+            if (HasResultAt(p))
+            {
+                _state.Restore(ResultAt(p));
+            }
         }
 
         return (_state.Increment(item), i);
     }
+
+    /// <inheritdoc/>
+    private protected override string SnapshotIdentity
+        => string.Create(CultureInfo.InvariantCulture, $"CHAIKIN-OSC({FastPeriods},{SlowPeriods})");
 }
 
 public static partial class ChaikinOsc
