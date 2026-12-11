@@ -56,7 +56,7 @@ bars.ToEma(20).ToRsi(14).RemoveWarmupPeriods(300);
 
 ## Find by date
 
-`results.Find(lookupDate)` looks up a single indicator result by date, using a binary search over the time-sorted series. It returns the matching result, or the default value (`null` for reference types) when no result has that exact timestamp.
+`results.Find(lookupDate)` returns the result with that exact timestamp, or `null` when there is none. The results must be in time order, as built-in indicators return them.
 
 ```csharp
 IReadOnlyList<SmaResult> results = bars.ToSma(20);
@@ -105,7 +105,7 @@ IReadOnlyList<CandleResult> results =
 Condensed results contain fewer records than the input and may have gaps in the timeline. This is intentional — use it when you only care about specific events or signals, not the continuous time series.
 :::
 
-## Write as text
+## Export to CSV, JSON, or console
 
 `results.ToStringOut()` writes bars or results as text: a fixed-width table by default, or CSV or JSON when you pass an `OutType`.
 
@@ -123,7 +123,7 @@ string json = results.ToStringOut(OutType.Json);  // or results.ToJson()
 | CSV | open results in a spreadsheet or another tool | Full precision |
 | JSON | send or store results | Full precision |
 
-### Table
+### Console table
 
 ```plaintext
 i   Timestamp          Ema
@@ -178,10 +178,6 @@ IReadOnlyList<Bar> bars = JsonSerializer.Deserialize(
 ```
 
 `OutType.Json` throws `NotSupportedException` for a custom result type, or for a list typed as an interface such as `IReadOnlyList<IReusable>`. Serialize a list of a built-in type instead, or use your own `JsonSerializerContext`.
-
-::: info Why some values show extra digits
-Indicators calculate in `double`, which stores most decimal values as the nearest binary fraction. The first `ToEma(20)` value above is the average of 20 closing prices, exactly `214.525`, but it is stored as `214.52499999999995`. CSV and JSON write that stored value exactly, so it reads back unchanged, while the table rounds it to `214.525000`. The difference is about 5 × 10⁻¹⁴, far below any price increment.
-:::
 
 ## Sort results
 
