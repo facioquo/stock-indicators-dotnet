@@ -1,6 +1,4 @@
 using System.Diagnostics.CodeAnalysis;
-using System.Security.Cryptography;
-using System.Text;
 
 namespace FacioQuo.Stock.Indicators;
 
@@ -293,11 +291,7 @@ public abstract partial class StreamHub<TIn, TOut> : IChainSnapshotNode, IPersis
     /// See <see cref="SupportsSnapshots"/>.
     /// </exception>
     [Experimental(SnapshotApi.DiagnosticId, UrlFormat = SnapshotApi.DiagnosticUrl)]
-    public byte[] CaptureSnapshot() => CaptureChain(out _);
-
-    /// <inheritdoc cref="CaptureSnapshot()"/>
-    /// <param name="fingerprint">Fingerprint of the hubs the snapshot holds, taken with it.</param>
-    internal byte[] CaptureChain(out string fingerprint)
+    public byte[] CaptureSnapshot()
     {
         string lineage = RequireRootLineage();
 
@@ -315,8 +309,6 @@ public abstract partial class StreamHub<TIn, TOut> : IChainSnapshotNode, IPersis
             items = Cache.ToArray();
             prunedThrough = PrunedThrough;
         }
-
-        fingerprint = ChainFingerprint(lineage, records.Select(static r => r.Lineage));
 
         // encoded outside the locks: the copies do not change, and writing them is the slow part
         return new ChainSnapshot(
@@ -460,31 +452,32 @@ public abstract partial class StreamHub<TIn, TOut> : IChainSnapshotNode, IPersis
     /// </summary>
     /// <remarks>
     /// <para>
-    /// Build every hub of the chain first, then open persistence, then start adding items: a restore
-    /// replaces the chain's state, as <see cref="RestoreSnapshot"/> does. When the store holds no
-    /// snapshot for this stream and chain, the chain starts as built; add the source's history as
-    /// usual. When it holds one, add the source's items from <see cref="ChainPersistence.ResumeAfter"/> on.
+    /// Build every hub of the chain, open persistence, then start adding items: opening restores the
+    /// chain, so it refuses a chain that already holds items. When the store holds nothing for the
+    /// stream, the chain starts empty; add the source's history as usual. When it holds a snapshot,
+    /// add the source's items from <see cref="ChainPersistence.ResumeAfter"/> on.
     /// </para>
     /// <para>
-    /// Records are keyed by <paramref name="stream"/> and a fingerprint of the chain's hubs and their
-    /// settings, so a chain built with other settings starts cold rather than restoring another
-    /// chain's state. A saved snapshot this library version cannot read, or one that does not fit the
-    /// chain, is refused: the chain starts as built, <see cref="ChainPersistence.RestoreRejection"/>
-    /// says why, and the next save replaces it.
+    /// A stream has one record. A saved snapshot that does not fit the chain, such as one from a chain
+    /// with other hubs or settings, or one this library version cannot read, is refused as
+    /// <see cref="RestoreSnapshot"/> refuses it: the chain starts empty,
+    /// <see cref="ChainPersistence.RestoreRejection"/> names why, and the next save replaces it.
     /// </para>
     /// <para>
     /// One persistence at a time: dispose the open one before opening the next. An error the store
-    /// raises while loading surfaces here, and the chain stays as built.
+    /// raises while loading surfaces here, and the chain stays empty.
     /// </para>
     /// </remarks>
     /// <param name="store">Where snapshots are kept.</param>
-    /// <param name="stream">Your name for the stream, such as a symbol and interval. A snapshot cannot
-    /// tell which source fed it, so give each stream its own name.</param>
+    /// <param name="stream">Your name for the stream, such as a symbol and interval: the key of its
+    /// record. A snapshot cannot tell which source fed it, so give each stream its own name.</param>
     /// <param name="options">Settings, or <c>null</c> for the defaults.</param>
     /// <param name="cancellationToken">Cancels the load.</param>
     /// <returns>The open persistence, which keeps saving until it is disposed.</returns>
     /// <exception cref="ArgumentException"><paramref name="stream"/> is empty, or an option is out of range.</exception>
-    /// <exception cref="InvalidOperationException">A persistence for this chain is still open.</exception>
+    /// <exception cref="InvalidOperationException">
+    /// The chain already holds items, or a persistence for it is still open.
+    /// </exception>
     /// <exception cref="NotSupportedException">
     /// This hub is not a root hub, or the chain cannot be captured; see <see cref="SupportsSnapshots"/>.
     /// </exception>
@@ -506,30 +499,24 @@ public abstract partial class StreamHub<TIn, TOut> : IChainSnapshotNode, IPersis
         return ChainPersistence.OpenAsync(this, store, stream, options, cancellationToken);
     }
 
-    /// <summary>
-    /// Fingerprints the chain as it is built now. See <see cref="SnapshotKey.Chain"/>.
-    /// </summary>
-    /// <returns>Lowercase hexadecimal SHA-256 of the root's identity and every subscribed hub's lineage.</returns>
-    /// <exception cref="NotSupportedException">The chain cannot be captured.</exception>
-    internal string SnapshotFingerprint()
-    {
-        string lineage = RequireRootLineage();
-
-        lock (CacheLock)
-        {
-            return ChainFingerprint(lineage, RequireSnapshotDescendants().Select(static n => n.SnapshotLineage!));
-        }
-    }
-
     /// <inheritdoc/>
-    string IPersistableChain.SnapshotFingerprint() => SnapshotFingerprint();
-
-    /// <inheritdoc/>
-    byte[] IPersistableChain.CaptureChain(out string fingerprint) => CaptureChain(out fingerprint);
+    [Experimental(SnapshotApi.DiagnosticId, UrlFormat = SnapshotApi.DiagnosticUrl)]
+    byte[] IPersistableChain.CaptureSnapshot() => CaptureSnapshot();
 
     /// <inheritdoc/>
     [Experimental(SnapshotApi.DiagnosticId, UrlFormat = SnapshotApi.DiagnosticUrl)]
     void IPersistableChain.RestoreSnapshot(ReadOnlySpan<byte> snapshot) => RestoreSnapshot(snapshot);
+
+    /// <inheritdoc/>
+    void IPersistableChain.ThrowIfNotPersistable()
+    {
+        _ = RequireRootLineage();
+
+        lock (CacheLock)
+        {
+            _ = RequireSnapshotDescendants();
+        }
+    }
 
     /// <inheritdoc/>
     DateTime? IPersistableChain.NewestTimestamp
@@ -544,25 +531,6 @@ public abstract partial class StreamHub<TIn, TOut> : IChainSnapshotNode, IPersis
 
     /// <inheritdoc/>
     void IPersistableChain.ReleasePersistence() => Volatile.Write(ref _activePersistence, 0);
-
-    /// <summary>
-    /// Hashes the root's identity and the subscribed hubs' lineages, in ordinal order so the order
-    /// hubs subscribed in does not matter. Each part is written after its length, so no two chains
-    /// share an input.
-    /// </summary>
-    /// <param name="rootLineage">The root hub's identity.</param>
-    /// <param name="lineages">Every subscribed hub's lineage.</param>
-    /// <returns>Lowercase hexadecimal SHA-256.</returns>
-    private static string ChainFingerprint(string rootLineage, IEnumerable<string> lineages)
-    {
-        StringBuilder text = new();
-        foreach (string part in lineages.Order(StringComparer.Ordinal).Prepend(rootLineage))
-        {
-            text.Append(part.Length.ToString(CultureInfo.InvariantCulture)).Append(':').Append(part);
-        }
-
-        return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(text.ToString())));
-    }
 
     /// <inheritdoc/>
     IEnumerable<object> IChainSnapshotNode.SnapshotSubscribers => SnapshotObservers();

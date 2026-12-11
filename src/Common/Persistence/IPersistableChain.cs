@@ -6,11 +6,6 @@ namespace FacioQuo.Stock.Indicators;
 internal interface IPersistableChain
 {
     /// <summary>
-    /// Gets the display name, for errors.
-    /// </summary>
-    string Name { get; }
-
-    /// <summary>
     /// Gets the counter that changes whenever anything a snapshot holds changes.
     /// </summary>
     long ChainRevision { get; }
@@ -21,19 +16,11 @@ internal interface IPersistableChain
     DateTime? NewestTimestamp { get; }
 
     /// <summary>
-    /// Fingerprints the chain as it is built now.
+    /// Captures the chain.
     /// </summary>
-    /// <returns>The fingerprint a <see cref="SnapshotKey"/> carries.</returns>
-    /// <exception cref="NotSupportedException">The chain cannot be captured.</exception>
-    string SnapshotFingerprint();
-
-    /// <summary>
-    /// Captures the chain with the fingerprint of the hubs captured.
-    /// </summary>
-    /// <param name="fingerprint">Fingerprint of the hubs the snapshot holds.</param>
     /// <returns>The snapshot.</returns>
     /// <exception cref="NotSupportedException">The chain cannot be captured.</exception>
-    byte[] CaptureChain(out string fingerprint);
+    byte[] CaptureSnapshot();
 
     /// <summary>
     /// Replaces the chain's state with a snapshot's.
@@ -41,6 +28,12 @@ internal interface IPersistableChain
     /// <param name="snapshot">The snapshot.</param>
     /// <exception cref="InvalidDataException">The snapshot does not fit the chain.</exception>
     void RestoreSnapshot(ReadOnlySpan<byte> snapshot);
+
+    /// <summary>
+    /// Checks that the chain can be captured.
+    /// </summary>
+    /// <exception cref="NotSupportedException">The chain cannot be captured; the message names every hub in the way.</exception>
+    void ThrowIfNotPersistable();
 
     /// <summary>
     /// Releases the chain for another <see cref="ChainPersistence"/>.

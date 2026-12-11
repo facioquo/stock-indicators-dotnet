@@ -62,7 +62,7 @@ public sealed class ChainPersistence : IAsyncDisposable
     }
 
     /// <summary>
-    /// Gets your name for the stream, the <see cref="SnapshotKey.Stream"/> of every record saved.
+    /// Gets your name for the stream: the key of its record in the store.
     /// </summary>
     public string Stream { get; }
 
@@ -79,9 +79,9 @@ public sealed class ChainPersistence : IAsyncDisposable
     public DateTime? ResumeAfter { get; }
 
     /// <summary>
-    /// Gets why the saved snapshot was refused, or <c>null</c>. A refused snapshot, such as one from a
-    /// library version with another snapshot format, leaves the chain as built, and the next save
-    /// replaces it.
+    /// Gets why the saved snapshot was refused, or <c>null</c>: the message names each hub that did not
+    /// match, or the format that could not be read. A refused snapshot leaves the chain empty, and the
+    /// next save replaces it.
     /// </summary>
     public InvalidDataException? RestoreRejection { get; }
 
@@ -114,10 +114,16 @@ public sealed class ChainPersistence : IAsyncDisposable
             ArgumentNullException.ThrowIfNull(options.TimeProvider, nameof(options));
             ArgumentOutOfRangeException.ThrowIfLessThan(options.Interval, ChainPersistenceOptions.MinInterval, nameof(options));
 
-            string fingerprint = chain.SnapshotFingerprint();
-            byte[]? saved = await store
-                .LoadAsync(new SnapshotKey(stream, fingerprint), cancellationToken)
-                .ConfigureAwait(false);
+            chain.ThrowIfNotPersistable();
+
+            // a restore replaces what the chain holds, so items added before opening would be lost
+            if (chain.NewestTimestamp is not null)
+            {
+                throw new InvalidOperationException(
+                    "The chain already holds items. Open persistence before adding any, so a saved snapshot can restore it.");
+            }
+
+            byte[]? saved = await store.LoadAsync(stream, cancellationToken).ConfigureAwait(false);
 
             DateTime? resumeAfter = null;
             InvalidDataException? rejection = null;
@@ -135,12 +141,8 @@ public sealed class ChainPersistence : IAsyncDisposable
                 }
             }
 
-            // a chain that holds items nothing saved yet, or that replaced a refused record, saves on the first interval
-            long revision = chain.ChainRevision;
-            bool unsaved = resumeAfter is null && (rejection is not null || chain.NewestTimestamp is not null);
-
             ChainPersistence persistence = new(
-                chain, store, stream, options, unsaved ? revision - 1 : revision, resumeAfter, rejection);
+                chain, store, stream, options, chain.ChainRevision, resumeAfter, rejection);
 
             persistence._saver = persistence.RunSaver(persistence._stop.Token);
             return persistence;
@@ -259,11 +261,9 @@ public sealed class ChainPersistence : IAsyncDisposable
                 return;
             }
 
-            byte[] snapshot = _chain.CaptureChain(out string fingerprint);
+            byte[] snapshot = _chain.CaptureSnapshot();
 
-            await _store
-                .SaveAsync(new SnapshotKey(Stream, fingerprint), snapshot, cancellationToken)
-                .ConfigureAwait(false);
+            await _store.SaveAsync(Stream, snapshot, cancellationToken).ConfigureAwait(false);
 
             _savedRevision = revision;
             _lastSaveError = null;

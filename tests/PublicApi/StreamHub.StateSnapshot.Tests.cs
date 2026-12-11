@@ -102,7 +102,6 @@ public class StateSnapshotTests : TestBase
     [DataRow(typeof(ChainPersistence))]
     [DataRow(typeof(ChainPersistenceOptions))]
     [DataRow(typeof(ISnapshotStore))]
-    [DataRow(typeof(SnapshotKey))]
     [DataRow(typeof(FileSnapshotStore))]
     public void PersistenceType_IsExperimental_WithTheDocumentedDiagnosticAndPage(Type type)
     {

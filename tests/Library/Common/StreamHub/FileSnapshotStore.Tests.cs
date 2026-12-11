@@ -8,8 +8,6 @@ namespace Observables;
 [TestClass]
 public class FileSnapshotStoreTests
 {
-    private static readonly string Chain = new('a', 64);
-
     public TestContext TestContext { get; set; }
 
     private static string NewDirectory()
@@ -20,7 +18,7 @@ public class FileSnapshotStoreTests
     {
         string directory = NewDirectory();
         FileSnapshotStore store = new(directory);
-        SnapshotKey key = new("AAPL:1m", Chain);
+        const string key = "AAPL:1m";
 
         (await store.LoadAsync(key, TestContext.CancellationToken).ConfigureAwait(true)).Should().BeNull("nothing is saved yet, not even the directory");
 
@@ -28,7 +26,7 @@ public class FileSnapshotStoreTests
         await store.SaveAsync(key, new byte[] { 4, 5 }, TestContext.CancellationToken).ConfigureAwait(true);
         (await store.LoadAsync(key, TestContext.CancellationToken).ConfigureAwait(true)).Should().Equal(4, 5);
 
-        Directory.GetFiles(directory).Should().ContainSingle().Which.Should().EndWith($".{Chain}.fqhs");
+        Path.GetFileName(Directory.GetFiles(directory).Should().ContainSingle().Which).Should().MatchRegex("^AAPL_1m-[0-9a-f]{12}\\.fqhs$");
 
         await store.DeleteAsync(key, TestContext.CancellationToken).ConfigureAwait(true);
         await store.DeleteAsync(key, TestContext.CancellationToken).ConfigureAwait(true);
@@ -42,16 +40,16 @@ public class FileSnapshotStoreTests
     {
         string directory = NewDirectory();
         FileSnapshotStore store = new(directory);
-        string[] streams = ["spy", "SPY", "../SPY", "CON", "a/b:c*?"];
+        string[] streams = ["spy", "SPY", "../SPY", "CON", "a/b:c*?", "a:b", "a/b", new string('x', 300)];
 
         for (int i = 0; i < streams.Length; i++)
         {
-            await store.SaveAsync(new SnapshotKey(streams[i], Chain), new[] { (byte)i }, TestContext.CancellationToken).ConfigureAwait(true);
+            await store.SaveAsync(streams[i], new[] { (byte)i }, TestContext.CancellationToken).ConfigureAwait(true);
         }
 
         for (int i = 0; i < streams.Length; i++)
         {
-            (await store.LoadAsync(new SnapshotKey(streams[i], Chain), TestContext.CancellationToken).ConfigureAwait(true)).Should().Equal((byte)i);
+            (await store.LoadAsync(streams[i], TestContext.CancellationToken).ConfigureAwait(true)).Should().Equal((byte)i);
         }
 
         Directory.GetFiles(directory).Should().HaveCount(streams.Length);
@@ -63,7 +61,7 @@ public class FileSnapshotStoreTests
     {
         string directory = NewDirectory();
         FileSnapshotStore store = new(directory);
-        SnapshotKey key = new("QQQ", Chain);
+        const string key = "QQQ";
 
         await store.SaveAsync(key, new byte[] { 7 }, TestContext.CancellationToken).ConfigureAwait(true);
 
@@ -79,16 +77,11 @@ public class FileSnapshotStoreTests
     }
 
     [TestMethod]
-    public async Task Keys_NotAFingerprintOrNoStream_Throw()
+    public async Task Streams_NoName_Throw()
     {
         FileSnapshotStore store = new(NewDirectory());
 
-        Func<Task> upper = async () => await store.LoadAsync(new SnapshotKey("X", new string('A', 64)), TestContext.CancellationToken).ConfigureAwait(true);
-        Func<Task> path = async () => await store.LoadAsync(new SnapshotKey("X", "../x"), TestContext.CancellationToken).ConfigureAwait(true);
-        Func<Task> empty = async () => await store.LoadAsync(new SnapshotKey("", Chain), TestContext.CancellationToken).ConfigureAwait(true);
-
-        await upper.Should().ThrowExactlyAsync<ArgumentException>().ConfigureAwait(true);
-        await path.Should().ThrowExactlyAsync<ArgumentException>().ConfigureAwait(true);
+        Func<Task> empty = async () => await store.LoadAsync("", TestContext.CancellationToken).ConfigureAwait(true);
         await empty.Should().ThrowExactlyAsync<ArgumentException>().ConfigureAwait(true);
 
         Action blank = static () => _ = new FileSnapshotStore(" ");

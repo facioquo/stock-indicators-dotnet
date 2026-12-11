@@ -215,32 +215,30 @@ public class Persistence : TestBase
     }
 
     [TestMethod]
-    public async Task PersistAsync_RecordRefused_StartsColdAndReplacesIt()
+    public async Task PersistAsync_RecordUnreadable_StartsEmptyAndReplacesIt()
     {
         MemoryStore store = new();
-        Chain chain = new();
-        string fingerprint = chain.Root.SnapshotFingerprint();
-        store.Records[new SnapshotKey(Stream, fingerprint)] = [.. "FQHS"u8, 99];
+        store.Records[Stream] = [.. "FQHS"u8, 99];
 
+        Chain chain = new();
         ChainPersistence persistence = await chain.Root.PersistAsync(store, Stream, Options(), TestContext.CancellationToken).ConfigureAwait(true);
         await using (persistence.ConfigureAwait(true))
         {
             persistence.Restored.Should().BeFalse();
-            persistence.RestoreRejection.Should().NotBeNull();
             persistence.RestoreRejection.Message.Should().Contain("format 99");
             chain.Root.Results.Should().BeEmpty();
+            chain.Root.Add(History.Take(60).ToList());
         }
-
-        store.Saves.Should().Be(1, "the refused record is replaced even before any bar arrives");
 
         Chain restarted = new();
         ChainPersistence resumed = await restarted.Root.PersistAsync(store, Stream, Options(), TestContext.CancellationToken).ConfigureAwait(true);
         await using ConfiguredAsyncDisposable disposeResumed = resumed.ConfigureAwait(true);
         resumed.RestoreRejection.Should().BeNull();
+        resumed.ResumeAfter.Should().Be(History[59].Timestamp);
     }
 
     [TestMethod]
-    public async Task PersistAsync_ChainWithOtherSettings_StartsColdAndKeepsTheOtherRecord()
+    public async Task PersistAsync_ChainWithOtherSettings_NamesTheMismatchAndReplacesTheRecord()
     {
         MemoryStore store = new();
 
@@ -252,32 +250,40 @@ public class Persistence : TestBase
         }
 
         Chain changed = new(emaPeriods: 21);
-        changed.Root.SnapshotFingerprint().Should().NotBe(first.Root.SnapshotFingerprint());
-
         ChainPersistence cold = await changed.Root.PersistAsync(store, Stream, Options(), TestContext.CancellationToken).ConfigureAwait(true);
         await using (cold.ConfigureAwait(true))
         {
             cold.Restored.Should().BeFalse();
-            cold.RestoreRejection.Should().BeNull();
+            cold.RestoreRejection.Message.Should().Contain("does not match the chain").And.Contain("EMA(21");
+            changed.Root.Results.Should().BeEmpty();
             changed.Root.Add(History.Take(100).ToList());
         }
 
-        store.Records.Should().HaveCount(2);
+        store.Records.Should().ContainSingle("a stream keeps one record, now the changed chain's");
+
+        Chain restarted = new(emaPeriods: 21);
+        ChainPersistence resumed = await restarted.Root.PersistAsync(store, Stream, Options(), TestContext.CancellationToken).ConfigureAwait(true);
+        await using ConfiguredAsyncDisposable disposeResumed = resumed.ConfigureAwait(true);
+        resumed.Restored.Should().BeTrue();
     }
 
     [TestMethod]
-    public void SnapshotFingerprint_SameHubsInAnotherOrder_IsTheSame()
+    public async Task PersistAsync_ChainAlreadyHoldsItems_Throws()
     {
-        BarHub a = new();
-        a.ToEmaHub(20);
-        a.ToRsiHub(14);
+        MemoryStore store = new();
+        Chain chain = new();
+        chain.Root.Add(History.Take(10).ToList());
 
-        BarHub b = new();
-        b.ToRsiHub(14);
-        b.ToEmaHub(20);
+        Func<Task> open = () => chain.Root.PersistAsync(store, Stream, Options(), TestContext.CancellationToken);
+        await open.Should().ThrowExactlyAsync<InvalidOperationException>().WithMessage("*already holds items*").ConfigureAwait(true);
 
-        a.SnapshotFingerprint().Should().Be(b.SnapshotFingerprint()).And.MatchRegex("^[0-9a-f]{64}$");
-        new BarHub().SnapshotFingerprint().Should().NotBe(a.SnapshotFingerprint());
+        store.Loads.Should().Be(0);
+        chain.Root.Results.Should().HaveCount(10);
+
+        // and the chain is free for persistence once it is rebuilt empty
+        BarHub empty = new();
+        ChainPersistence persistence = await empty.PersistAsync(store, Stream, Options(), TestContext.CancellationToken).ConfigureAwait(true);
+        await using ConfiguredAsyncDisposable disposePersistence = persistence.ConfigureAwait(true);
     }
 
     [TestMethod]
@@ -424,7 +430,7 @@ public class Persistence : TestBase
         private int _saves;
         private int _loads;
 
-        public ConcurrentDictionary<SnapshotKey, byte[]> Records { get; } = new();
+        public ConcurrentDictionary<string, byte[]> Records { get; } = new();
 
         public int Saves => Volatile.Read(ref _saves);
 
@@ -437,7 +443,7 @@ public class Persistence : TestBase
         public MemoryStore Copy()
         {
             MemoryStore copy = new();
-            foreach (KeyValuePair<SnapshotKey, byte[]> record in Records)
+            foreach (KeyValuePair<string, byte[]> record in Records)
             {
                 copy.Records[record.Key] = record.Value;
             }
@@ -445,15 +451,15 @@ public class Persistence : TestBase
             return copy;
         }
 
-        public ValueTask<byte[]> LoadAsync(SnapshotKey key, CancellationToken cancellationToken)
+        public ValueTask<byte[]> LoadAsync(string stream, CancellationToken cancellationToken)
         {
             Interlocked.Increment(ref _loads);
             return FailLoad
                 ? throw new IOException("load failed")
-                : ValueTask.FromResult(Records.TryGetValue(key, out byte[] bytes) ? bytes : null);
+                : ValueTask.FromResult(Records.TryGetValue(stream, out byte[] bytes) ? bytes : null);
         }
 
-        public ValueTask SaveAsync(SnapshotKey key, ReadOnlyMemory<byte> snapshot, CancellationToken cancellationToken)
+        public ValueTask SaveAsync(string stream, ReadOnlyMemory<byte> snapshot, CancellationToken cancellationToken)
         {
             if (FailSaves > 0)
             {
@@ -461,14 +467,14 @@ public class Persistence : TestBase
                 throw new IOException("save failed");
             }
 
-            Records[key] = snapshot.ToArray();
+            Records[stream] = snapshot.ToArray();
             Interlocked.Increment(ref _saves);
             return ValueTask.CompletedTask;
         }
 
-        public ValueTask DeleteAsync(SnapshotKey key, CancellationToken cancellationToken)
+        public ValueTask DeleteAsync(string stream, CancellationToken cancellationToken)
         {
-            Records.TryRemove(key, out _);
+            Records.TryRemove(stream, out _);
             return ValueTask.CompletedTask;
         }
     }

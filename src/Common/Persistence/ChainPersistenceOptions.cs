@@ -14,13 +14,15 @@ public sealed record ChainPersistenceOptions
     public static readonly TimeSpan MinInterval = TimeSpan.FromSeconds(1);
 
     /// <summary>
-    /// Gets how often the chain is checked and, when it changed, saved. Defaults to 30 seconds;
+    /// Gets how often the chain is checked and, when it changed, saved. Defaults to 5 minutes;
     /// at least <see cref="MinInterval"/>.
     /// </summary>
     /// <remarks>
-    /// An unplanned stop loses what changed since the last save: about one interval.
+    /// Each save writes the whole chain, about 230 bytes per cached item, so a shorter interval
+    /// writes that much more often. An unplanned stop loses what changed since the last save, about
+    /// one interval, which the source's items after <see cref="ChainPersistence.ResumeAfter"/> fill in.
     /// </remarks>
-    public TimeSpan Interval { get; init; } = TimeSpan.FromSeconds(30);
+    public TimeSpan Interval { get; init; } = TimeSpan.FromMinutes(5);
 
     /// <summary>
     /// Gets a callback for each background save that fails, or <c>null</c>. The save is retried on

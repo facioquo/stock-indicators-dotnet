@@ -8,10 +8,12 @@ namespace FacioQuo.Stock.Indicators;
 /// Keeps chain snapshots as files in one directory.
 /// </summary>
 /// <remarks>
-/// Each record is one file named from its key: the SHA-256 of <see cref="SnapshotKey.Stream"/>, then
-/// <see cref="SnapshotKey.Chain"/>, so any stream name is a safe file name on every platform and two
-/// names that differ only in case stay apart. A save writes a temporary file beside the record, then
-/// moves it over the record, so a failure part way through leaves the previous snapshot readable.
+/// Each stream's record is one file, named for the stream: its letters, digits, <c>-</c>, and <c>_</c>,
+/// with any other character as <c>_</c>, then a short hash of the whole name, such as
+/// <c>MSFT_1m-3f2a9c41d0b7.fqhs</c> for <c>MSFT:1m</c>. Any name is a safe file name on every platform,
+/// and names that differ only in case or punctuation stay apart. A save writes a temporary file
+/// beside the record, then moves it over the record, so a failure part way through leaves the
+/// previous snapshot readable.
 /// </remarks>
 /// <param name="directory">Directory for the snapshot files, created on the first save.</param>
 [Experimental(SnapshotApi.DiagnosticId, UrlFormat = SnapshotApi.DiagnosticUrl)]
@@ -28,11 +30,11 @@ public sealed class FileSnapshotStore(string directory) : ISnapshotStore
             : directory);
 
     /// <inheritdoc/>
-    public async ValueTask<byte[]?> LoadAsync(SnapshotKey key, CancellationToken cancellationToken)
+    public async ValueTask<byte[]?> LoadAsync(string stream, CancellationToken cancellationToken)
     {
         try
         {
-            return await File.ReadAllBytesAsync(PathOf(key), cancellationToken).ConfigureAwait(false);
+            return await File.ReadAllBytesAsync(PathOf(stream), cancellationToken).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException)
         {
@@ -41,9 +43,9 @@ public sealed class FileSnapshotStore(string directory) : ISnapshotStore
     }
 
     /// <inheritdoc/>
-    public async ValueTask SaveAsync(SnapshotKey key, ReadOnlyMemory<byte> snapshot, CancellationToken cancellationToken)
+    public async ValueTask SaveAsync(string stream, ReadOnlyMemory<byte> snapshot, CancellationToken cancellationToken)
     {
-        string path = PathOf(key);
+        string path = PathOf(stream);
         string temporary = string.Create(CultureInfo.InvariantCulture, $"{path}.{Guid.NewGuid():N}.tmp");
 
         System.IO.Directory.CreateDirectory(Directory);
@@ -71,29 +73,35 @@ public sealed class FileSnapshotStore(string directory) : ISnapshotStore
     }
 
     /// <inheritdoc/>
-    public ValueTask DeleteAsync(SnapshotKey key, CancellationToken cancellationToken)
+    public ValueTask DeleteAsync(string stream, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        File.Delete(PathOf(key));
+        File.Delete(PathOf(stream));
         return ValueTask.CompletedTask;
     }
 
     /// <summary>
-    /// Gets the file a key's record is in.
+    /// Gets the file a stream's record is in.
     /// </summary>
-    /// <param name="key">Key of the record.</param>
+    /// <param name="stream">Name of the stream.</param>
     /// <returns>Full path of the file.</returns>
-    /// <exception cref="ArgumentException">The key has no stream, or its chain is not a fingerprint.</exception>
-    private string PathOf(SnapshotKey key)
+    /// <exception cref="ArgumentException">The stream has no name.</exception>
+    private string PathOf(string stream)
     {
-        ArgumentException.ThrowIfNullOrEmpty(key.Stream, nameof(key));
+        ArgumentException.ThrowIfNullOrEmpty(stream);
 
-        if (key.Chain is not { Length: 64 } chain || !chain.All(char.IsAsciiHexDigitLower))
+        const int maxReadable = 64;
+        StringBuilder name = new(maxReadable + 20);
+
+        foreach (char c in stream.Length > maxReadable ? stream[..maxReadable] : stream)
         {
-            throw new ArgumentException("The chain fingerprint must be 64 lowercase hexadecimal digits.", nameof(key));
+            name.Append(char.IsAsciiLetterOrDigit(c) || c is '-' or '_' ? c : '_');
         }
 
-        string stream = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(key.Stream)));
-        return Path.Combine(Directory, string.Create(CultureInfo.InvariantCulture, $"{stream}.{chain}{Extension}"));
+        // the readable part alone could collide ("a:b" and "a/b"), the hash of the whole name cannot
+        string hash = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(stream)))[..12];
+        name.Append('-').Append(hash).Append(Extension);
+
+        return Path.Combine(Directory, name.ToString());
     }
 }

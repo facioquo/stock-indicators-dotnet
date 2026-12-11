@@ -54,31 +54,32 @@ else
 }
 ```
 
-- **Order.** Build every hub first, open persistence, then add bars. Opening it restores the chain, which replaces what it holds.
+- **Order.** Build every hub, open persistence, then add bars. Opening restores the chain, so it throws `InvalidOperationException` for a chain that already holds bars.
 - **Resume point.** `ResumeAfter` is the newest restored bar. Add the source's bars from it on, that bar included: a bar equal to the cached one changes nothing, and a corrected one replaces it.
-- **Saving.** Every 30 seconds by default (`ChainPersistenceOptions.Interval`, at least 1 second), the saver compares `ChainRevision` with the revision it last saved and captures only when they differ. Adding bars does no extra work.
+- **Saving.** Every 5 minutes by default (`ChainPersistenceOptions.Interval`, at least 1 second), the saver compares `ChainRevision` with the revision it last saved and captures only when they differ. Adding bars does no extra work: the capture holds the chain's lock only to copy references, and encodes the copy outside it.
+- **Size.** Each save writes the whole chain, about 230 bytes per cached bar: about 2.3 MB for 10,000 bars. A shorter interval writes that much more often, and loses less on a crash.
 - **Shutdown.** Dispose the `StreamFeed` first, so its queued bars reach the chain, then the persistence. Disposing saves what changed since the last save. `FlushAsync()` saves on demand, such as before a deploy.
 - **Loss.** An unplanned stop loses what changed since the last save, about one interval. The restored chain resumes from `ResumeAfter`, and your source fills in the rest.
 - **One at a time.** A chain has one open persistence. Opening a second throws until the first is disposed.
 
-### Keys
+### One record per stream
 
-Each record is saved under a `SnapshotKey`: your stream name, such as the symbol and interval, and a fingerprint of the chain's hubs and their settings. A chain built with other settings, such as `EMA(21)` where `EMA(20)` was saved, reads and writes its own record. It starts cold rather than refusing the other chain's snapshot, and the old record stays until you delete it from the store.
+The store keeps one record for each stream name you give, such as the symbol and interval. Opening persistence restores it with the same checks as `RestoreSnapshot()`. When you change the chain between runs, such as `EMA(21)` where `EMA(20)` was saved, the record no longer fits: the chain starts empty, `RestoreRejection` names each hub that did not match, and the next save replaces the record with the new chain's. Add the history again in that case, as for a stream with nothing saved.
 
 ### When something fails
 
 | What happens | Persistence |
 | --- | --- |
-| Nothing saved under the key | Starts with the chain as built |
-| The saved snapshot is refused, such as one from a library version with another snapshot format | Starts with the chain as built, names the reason in `RestoreRejection`, and replaces the record on the next save |
-| The store fails to load | `PersistAsync()` throws, and the chain stays as built |
+| Nothing saved for the stream | Starts with the chain empty |
+| The saved snapshot does not fit the chain, or comes from a library version with another snapshot format | Starts with the chain empty, names why in `RestoreRejection`, and replaces the record on the next save |
+| The store fails to load | `PersistAsync()` throws, and the chain stays empty |
 | A background save fails | Reports it to `ChainPersistenceOptions.SaveFailed`, keeps it in `LastSaveError`, and retries on the next interval; the chain keeps streaming |
 | The last save, when disposing, fails | `DisposeAsync()` throws |
 | The chain does not support snapshots | `PersistAsync()` throws `NotSupportedException` naming each hub in the way |
 
 ### Stores
 
-`FileSnapshotStore` keeps one file per record in a directory. It writes each save to a temporary file and moves it over the old one, so a failed save leaves the previous snapshot readable. For a database or blob storage, implement `ISnapshotStore`: load, save, and delete bytes by key, replacing a record whole. One process writes a stream's records at a time.
+`FileSnapshotStore` keeps one file per stream in a directory, named for the stream, such as `MSFT_1m-3f2a9c41d0b7.fqhs`. It writes each save to a temporary file and moves it over the old one, so a failed save leaves the previous snapshot readable. For a database or blob storage, implement `ISnapshotStore`: load, save, and delete bytes by stream name, replacing a record whole. One process writes a stream's record at a time.
 
 ## Capture before stopping
 
