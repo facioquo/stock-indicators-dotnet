@@ -21,6 +21,8 @@ public class FileSnapshotStoreTests
         const string key = "AAPL:1m";
 
         (await store.LoadAsync(key, TestContext.CancellationToken).ConfigureAwait(true)).Should().BeNull("nothing is saved yet, not even the directory");
+        await store.DeleteAsync(key, TestContext.CancellationToken).ConfigureAwait(true);
+        Directory.Exists(directory).Should().BeFalse();
 
         await store.SaveAsync(key, new byte[] { 1, 2, 3 }, TestContext.CancellationToken).ConfigureAwait(true);
         await store.SaveAsync(key, new byte[] { 4, 5 }, TestContext.CancellationToken).ConfigureAwait(true);

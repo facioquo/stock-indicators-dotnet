@@ -76,7 +76,14 @@ public sealed class FileSnapshotStore(string directory) : ISnapshotStore
     public ValueTask DeleteAsync(string stream, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        File.Delete(PathOf(stream));
+        string path = PathOf(stream);
+
+        // the directory is created on the first save, so a store that never saved has nothing to delete
+        if (System.IO.Directory.Exists(Directory))
+        {
+            File.Delete(path);
+        }
+
         return ValueTask.CompletedTask;
     }
 
