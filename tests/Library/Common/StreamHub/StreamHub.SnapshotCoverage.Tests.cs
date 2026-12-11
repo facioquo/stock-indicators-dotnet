@@ -109,11 +109,28 @@ public class SnapshotCoverage : TestBase
     public void Restore_TickChain_Unpruned_MatchesAnUninterruptedChain(string name, Func<TradeTickHub, IReadOnlyList<ISeries>> attach)
         => AssertTickRestore(name, attach, null);
 
-    private static void AssertTickRestore(string name, Func<TradeTickHub, IReadOnlyList<ISeries>> attach, int? cacheSize)
+    [TestMethod]
+    [DynamicData(nameof(TickHubs))]
+    public void Restore_TickChain_SharedTimestamps_Pruned_MatchesAnUninterruptedChain(string name, Func<TradeTickHub, IReadOnlyList<ISeries>> attach)
+    {
+        AssertTickRestore(name, attach, CacheSize, Ticks(Total + LaterBars, SharedTrades, withIds: true));
+        AssertTickRestore($"{name}, no execution IDs", attach, CacheSize, Ticks(Total + LaterBars, SharedTrades, withIds: false));
+    }
+
+    [TestMethod]
+    [DynamicData(nameof(TickHubs))]
+    public void Restore_TickChain_SharedTimestamps_Unpruned_MatchesAnUninterruptedChain(string name, Func<TradeTickHub, IReadOnlyList<ISeries>> attach)
+    {
+        AssertTickRestore(name, attach, null, Ticks(Total + LaterBars, SharedTrades, withIds: true));
+        AssertTickRestore($"{name}, no execution IDs", attach, null, Ticks(Total + LaterBars, SharedTrades, withIds: false));
+    }
+
+    private static void AssertTickRestore(
+        string name, Func<TradeTickHub, IReadOnlyList<ISeries>> attach, int? cacheSize, List<TradeTick> ticks = null)
     {
         ArgumentNullException.ThrowIfNull(attach);
 
-        List<TradeTick> ticks = Ticks(Total + LaterBars);
+        ticks ??= Ticks(Total + LaterBars);
         int split = cacheSize is null ? 300 : Total;
 
         TradeTickHub uninterruptedTicks = new(cacheSize);
@@ -161,8 +178,12 @@ public class SnapshotCoverage : TestBase
         }
     }
 
-    // a tick a minute from the bars' closes, with a quiet gap now and then for the gap fills
-    private static List<TradeTick> Ticks(int count)
+    // trades at each timestamp in the shared-timestamp cases
+    private const int SharedTrades = 3;
+
+    // a minute apart from the bars' closes, with a quiet gap now and then for the gap fills;
+    // the trades at one timestamp differ in price and volume, so none repeats another
+    private static List<TradeTick> Ticks(int count, int tradesPerTimestamp = 1, bool withIds = true)
     {
         DateTime open = new(2024, 1, 2, 9, 30, 0, DateTimeKind.Utc);
         List<TradeTick> ticks = [];
@@ -170,9 +191,15 @@ public class SnapshotCoverage : TestBase
 
         for (int i = 0; i < count; i++)
         {
-            minute += i % 37 == 0 ? 12 : 1;
+            int slot = i / tradesPerTimestamp;
+
+            if (i % tradesPerTimestamp == 0)
+            {
+                minute += slot % 37 == 0 ? 12 : 1;
+            }
+
             IBar bar = Bars[i];
-            ticks.Add(new TradeTick(open.AddMinutes(minute), bar.Close, bar.Volume, $"x{i}"));
+            ticks.Add(new TradeTick(open.AddMinutes(minute), bar.Close, bar.Volume, withIds ? $"x{i}" : null));
         }
 
         return ticks;
