@@ -297,14 +297,29 @@ export default defineConfig({
               link: "/utilities/results",
               collapsed: true,
               items: [
-                { text: "Remove warmup periods", link: "/utilities/results#remove-warmup-periods" },
-                { text: "Find by date", link: "/utilities/results#find-by-date" },
-                { text: "Condense", link: "/utilities/results#condense" },
+                {
+                  text: "Trim results",
+                  link: "/utilities/results#trim-results",
+                  items: [
+                    {
+                      text: "Remove warmup periods",
+                      link: "/utilities/results#remove-warmup-periods"
+                    },
+                    { text: "Condense", link: "/utilities/results#condense" }
+                  ]
+                },
+                {
+                  text: "Find and sort",
+                  link: "/utilities/results#find-and-sort",
+                  items: [
+                    { text: "Find by date", link: "/utilities/results#find-by-date" },
+                    { text: "Sort results", link: "/utilities/results#sort-results" }
+                  ]
+                },
                 {
                   text: "Export to CSV, JSON, or console",
                   link: "/utilities/results#export-to-csv-json-or-console"
-                },
-                { text: "Sort results", link: "/utilities/results#sort-results" }
+                }
               ]
             },
             {

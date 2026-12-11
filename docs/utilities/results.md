@@ -7,7 +7,11 @@ description: Utilities for working with indicator results after calculation and 
 
 Utilities for working with indicator results after calculation and analysis.
 
-## Remove warmup periods
+## Trim results
+
+Drop results you don't need before analyzing or charting them.
+
+### Remove warmup periods
 
 `results.RemoveWarmupPeriods()` trims the initial warmup periods from indicator results. An overload `.RemoveWarmupPeriods(removePeriods)` lets you specify the exact amount.
 
@@ -54,7 +58,33 @@ bars.ToEma(20).ToRsi(14).RemoveWarmupPeriods(300);
 
 :::
 
-## Find by date
+### Condense
+
+`results.Condense()` removes non-essential results so only meaningful records remain. For example, on [candlestick patterns](/indicators/doji) it returns only the dates where a signal occurs. It is a lightweight filter — it does not recalculate the indicator.
+
+```csharp
+// only the dates with Marubozu signals
+IReadOnlyList<CandleResult> results =
+  bars.ToMarubozu().Condense();
+```
+
+`.Condense()` removes results where the value is `null` or `NaN`; for candlestick patterns it removes records with no match (`Match.None`). Behavior varies by indicator type:
+
+| Indicator type | Condensed behavior |
+| -------------- | ------------------ |
+| Candlestick patterns | Returns only pattern matches |
+| Signal-based indicators | Returns only signal points |
+| Continuous indicators | Removes warmup-period nulls |
+
+::: warning 🚩 Data reduction
+Condensed results contain fewer records than the input and may have gaps in the timeline. This is intentional — use it when you only care about specific events or signals, not the continuous time series.
+:::
+
+## Find and sort
+
+Look up a result by date, or put results in time order.
+
+### Find by date
 
 `results.Find(lookupDate)` returns the result with that exact timestamp, or `null` when there is none. The results must be in time order, as built-in indicators return them.
 
@@ -83,26 +113,17 @@ var result = results.FirstOrDefault(r => r.Timestamp.Date == target);
 
 For range queries or filtering by value, use LINQ `.Where()` rather than repeated `.Find()` calls.
 
-## Condense
+### Sort results
 
-`results.Condense()` removes non-essential results so only meaningful records remain. For example, on [candlestick patterns](/indicators/doji) it returns only the dates where a signal occurs. It is a lightweight filter — it does not recalculate the indicator.
+`results.ToSortedList()` returns the results as an `IReadOnlyList` in ascending `Timestamp` order.
 
 ```csharp
-// only the dates with Marubozu signals
-IReadOnlyList<CandleResult> results =
-  bars.ToMarubozu().Condense();
+// ensure chronological order before returning custom results
+return customResults.ToSortedList();
 ```
 
-`.Condense()` removes results where the value is `null` or `NaN`; for candlestick patterns it removes records with no match (`Match.None`). Behavior varies by indicator type:
-
-| Indicator type | Condensed behavior |
-| -------------- | ------------------ |
-| Candlestick patterns | Returns only pattern matches |
-| Signal-based indicators | Returns only signal points |
-| Continuous indicators | Removes warmup-period nulls |
-
-::: warning 🚩 Data reduction
-Condensed results contain fewer records than the input and may have gaps in the timeline. This is intentional — use it when you only care about specific events or signals, not the continuous time series.
+::: info When to use: custom indicators only
+Built-in indicators return results in the same order as their input bars, so sorted bars give sorted results. Use `.ToSortedList()` in [custom indicators](/guide/customization), or after merging or re-timestamping results. To sort price data, see [Sort bars](/utilities/bars#sort-bars).
 :::
 
 ## Export to CSV, JSON, or console
@@ -178,19 +199,6 @@ IReadOnlyList<Bar> bars = JsonSerializer.Deserialize(
 ```
 
 `OutType.Json` throws `NotSupportedException` for a custom result type, or for a list typed as an interface such as `IReadOnlyList<IReusable>`. Serialize a list of a built-in type instead, or use your own `JsonSerializerContext`.
-
-## Sort results
-
-`results.ToSortedList()` returns the results as an `IReadOnlyList` in ascending `Timestamp` order.
-
-```csharp
-// ensure chronological order before returning custom results
-return customResults.ToSortedList();
-```
-
-::: info When to use: custom indicators only
-Built-in indicators return results in the same order as their input bars, so sorted bars give sorted results. Use `.ToSortedList()` in [custom indicators](/guide/customization), or after merging or re-timestamping results. To sort price data, see [Sort bars](/utilities/bars#sort-bars).
-:::
 
 ## See also
 
