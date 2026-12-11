@@ -254,7 +254,7 @@ public abstract partial class StreamHub<TIn, TOut> : IPruneSource, ISnapshotItem
     /// Writes the kept pruned provider items as the provider writes its own results.
     /// </summary>
     /// <param name="inputs">Kept pruned provider items, oldest first.</param>
-    /// <returns>UTF-8 JSON, or no bytes when none are kept.</returns>
+    /// <returns>The encoded items, or no bytes when none are kept.</returns>
     private byte[] WritePrunedInputs(TIn[] inputs)
         => inputs.Length == 0 ? [] : ProviderItemCodec.WriteSnapshotItems(inputs);
 
@@ -262,7 +262,7 @@ public abstract partial class StreamHub<TIn, TOut> : IPruneSource, ISnapshotItem
     /// Writes the kept pruned results.
     /// </summary>
     /// <param name="results">Kept pruned results, oldest first.</param>
-    /// <returns>UTF-8 JSON, or no bytes when none are kept.</returns>
+    /// <returns>The encoded results, or no bytes when none are kept.</returns>
     private byte[] WritePrunedResults(TOut[] results)
         => results.Length == 0 ? [] : WriteSnapshotResults(results);
 
@@ -270,7 +270,7 @@ public abstract partial class StreamHub<TIn, TOut> : IPruneSource, ISnapshotItem
     /// Reads a snapshot record's prune boundary, checking it fits this hub, without changing anything.
     /// </summary>
     /// <param name="prunedCount">Provider items pruned since the hub subscribed.</param>
-    /// <param name="inputJson">Kept pruned provider items, as the provider writes its results.</param>
+    /// <param name="inputItems">Kept pruned provider items, as the provider writes its results.</param>
     /// <param name="resultJson">Kept pruned results.</param>
     /// <returns>The kept pruned provider items and results, oldest first.</returns>
     /// <exception cref="InvalidDataException">
@@ -278,7 +278,7 @@ public abstract partial class StreamHub<TIn, TOut> : IPruneSource, ISnapshotItem
     /// keeps, which is its depth or every one pruned when fewer; it keeps more results than the depth;
     /// or it holds items out of order.
     /// </exception>
-    private (TIn[] Inputs, TOut[] Results) ReadPruneBoundary(long prunedCount, byte[] inputJson, byte[] resultJson)
+    private (TIn[] Inputs, TOut[] Results) ReadPruneBoundary(long prunedCount, byte[] inputItems, byte[] resultJson)
     {
         if (prunedCount < 0)
         {
@@ -288,10 +288,10 @@ public abstract partial class StreamHub<TIn, TOut> : IPruneSource, ISnapshotItem
         // every prune hands the ring its departing items, so it holds the newest of them up to its depth
         int keptInputs = (int)Math.Min(_boundaryDepth, prunedCount);
 
-        TIn[] inputs = inputJson.Length == 0
+        TIn[] inputs = inputItems.Length == 0
             ? []
             : ProviderItemCodec.ReadSnapshotItems<TIn>(
-                inputJson, keptInputs, $"the {keptInputs} pruned provider items {Name} keeps");
+                inputItems, keptInputs, $"the {keptInputs} pruned provider items {Name} keeps");
 
         TOut[] results = resultJson.Length == 0
             ? []
@@ -378,8 +378,8 @@ public abstract partial class StreamHub<TIn, TOut> : IPruneSource, ISnapshotItem
         => WriteSnapshotResults(Array.ConvertAll(items, static item => (TOut)(object)item!));
 
     /// <inheritdoc/>
-    T[] ISnapshotItemCodec.ReadSnapshotItems<T>(ReadOnlySpan<byte> json, int maxCount, string limit)
-        => Array.ConvertAll(ReadSnapshotResults(json, maxCount, limit), static result => (T)(object)result);
+    T[] ISnapshotItemCodec.ReadSnapshotItems<T>(ReadOnlySpan<byte> items, int maxCount, string limit)
+        => Array.ConvertAll(ReadSnapshotResults(items, maxCount, limit), static result => (T)(object)result);
 
     private static void ThrowIfNotAscending<T>(T[] items, string what, bool sharesTimestamps = false)
         where T : ISeries
@@ -420,19 +420,19 @@ internal interface ISnapshotItemCodec
     /// </summary>
     /// <typeparam name="T">The subscriber's input type, which this hub's results implement.</typeparam>
     /// <param name="items">Items from this hub's cache, oldest first.</param>
-    /// <returns>UTF-8 JSON.</returns>
+    /// <returns>The encoded items.</returns>
     byte[] WriteSnapshotItems<T>(T[] items);
 
     /// <summary>
     /// Reads items written by <see cref="WriteSnapshotItems"/>.
     /// </summary>
     /// <typeparam name="T">The subscriber's input type, which this hub's results implement.</typeparam>
-    /// <param name="json">UTF-8 JSON.</param>
-    /// <param name="maxCount">Most items the JSON may hold; more fail before any item is built.</param>
+    /// <param name="items">Encoded items.</param>
+    /// <param name="maxCount">Most items the input may hold; more fail before any item is built.</param>
     /// <param name="limit">Names the limit for the error.</param>
     /// <returns>The items.</returns>
     /// <exception cref="InvalidDataException">
-    /// The JSON is not complete results with no other members, or holds more than <paramref name="maxCount"/>.
+    /// The input is not complete items and nothing else, or holds more than <paramref name="maxCount"/>.
     /// </exception>
-    T[] ReadSnapshotItems<T>(ReadOnlySpan<byte> json, int maxCount, string limit);
+    T[] ReadSnapshotItems<T>(ReadOnlySpan<byte> items, int maxCount, string limit);
 }
