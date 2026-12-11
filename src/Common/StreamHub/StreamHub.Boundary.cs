@@ -106,7 +106,9 @@ public abstract partial class StreamHub<TIn, TOut> : IPruneSource, ISnapshotItem
     /// cache head. Pass it <see cref="ProviderHistoryIndex"/> of a cache index.
     /// </summary>
     private protected IReadOnlyList<TIn> ProviderHistory
-        => _providerHistory ??= new ProviderHistoryView(this);
+        => _prunedInputs is null
+            ? ProviderCache // nothing pruned yet, so the view would only add indirection
+            : _providerHistory ??= new ProviderHistoryView(this);
 
     /// <summary>
     /// Converts a <see cref="ProviderCache"/> index to its <see cref="ProviderHistory"/> index.
