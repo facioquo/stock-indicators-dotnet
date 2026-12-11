@@ -86,3 +86,5 @@ These are optimization targets, not merge gates; current implementations vary by
 - Do not run `perf.sh reset` except to record an intended, verified performance change, and commit the refreshed baselines with that change.
 - Do not compare baselines across machines or gate merges on CI timings; the committed baselines come from a developer machine, and the `test-performance*.yml` workflows are manual and informational.
 - Do not add LINQ, boxing, or per-period allocations other than the result itself to an indicator's per-period loop.
+- Do not convert a `decimal` price to `double` inside a lookback loop. Convert each bar once, with `ToBarDList` or per-field arrays, before scanning windows.
+- Do not vectorize an order-dependent sum with `Vector<T>`: it changes rounding, so the Series stops matching its BufferList and StreamHub bit for bit. Order-independent min and max stay exact but gain under 2x at typical lookbacks once prices are `double`, which does not pay for the harder code.
