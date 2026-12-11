@@ -207,11 +207,10 @@ public class TradeTickHub
     private protected override string SnapshotResultShape => SnapshotJson<TradeTick>.Shape;
 
     private protected override byte[] WriteSnapshotResults(ITradeTick[] results)
-        => SnapshotJson<TradeTick>.Write(Array.ConvertAll(results, static t => t as TradeTick
-            ?? new TradeTick(t.Timestamp, t.Price, t.Volume, t.ExecutionId)));
+        => SnapshotItems.WriteTicks(results);
 
-    private protected override ITradeTick[] ReadSnapshotResults(ReadOnlySpan<byte> json, int maxCount, string limit)
-        => [.. SnapshotJson<TradeTick>.Read(json, maxCount, limit)];
+    private protected override ITradeTick[] ReadSnapshotResults(ReadOnlySpan<byte> items, int maxCount, string limit)
+        => SnapshotItems.ReadTicks(items, maxCount, limit);
 
     // several trades often share a timestamp
     private protected override bool SharesTimestamps => true;

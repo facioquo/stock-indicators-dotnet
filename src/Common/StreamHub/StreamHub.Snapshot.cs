@@ -155,26 +155,26 @@ public abstract partial class StreamHub<TIn, TOut> : IChainSnapshotNode, IPersis
     private protected virtual TOut ReadPrunedResultState(BinaryReader reader, TOut result) => result;
 
     /// <summary>
-    /// Writes items for a snapshot.
+    /// Writes items for a snapshot: as UTF-8 JSON, or in a root hub's binary layout.
     /// </summary>
     /// <param name="results">Copied items.</param>
-    /// <returns>UTF-8 JSON.</returns>
+    /// <returns>The encoded items.</returns>
     private protected virtual byte[] WriteSnapshotResults(TOut[] results)
         => SnapshotJson<TOut>.Write(results);
 
     /// <summary>
     /// Reads items written by <see cref="WriteSnapshotResults"/>.
     /// </summary>
-    /// <param name="json">UTF-8 JSON.</param>
-    /// <param name="maxCount">Most items the JSON may hold; more fail before any item is built.</param>
+    /// <param name="items">Encoded items.</param>
+    /// <param name="maxCount">Most items the input may hold; more fail before any item is built.</param>
     /// <param name="limit">Names the limit for the error, such as "the cache limit of 150".</param>
     /// <returns>The items.</returns>
     /// <exception cref="InvalidDataException">
-    /// The JSON is not complete items with no other members, holds more than <paramref name="maxCount"/>,
-    /// or holds an enum value its type does not define.
+    /// The input is not complete items and nothing else, holds more than <paramref name="maxCount"/>,
+    /// or holds a value its type cannot hold, such as an undefined enum value.
     /// </exception>
-    private protected virtual TOut[] ReadSnapshotResults(ReadOnlySpan<byte> json, int maxCount, string limit)
-        => SnapshotJson<TOut>.Read(json, maxCount, limit);
+    private protected virtual TOut[] ReadSnapshotResults(ReadOnlySpan<byte> items, int maxCount, string limit)
+        => SnapshotJson<TOut>.Read(items, maxCount, limit);
 
     /// <inheritdoc/>
     string? ISnapshotLineage.SnapshotLineage => SnapshotLineage;
@@ -357,7 +357,8 @@ public abstract partial class StreamHub<TIn, TOut> : IChainSnapshotNode, IPersis
     {
         string lineage = RequireRootLineage();
 
-        ChainSnapshot envelope = ChainSnapshot.Read(snapshot);
+        // items and records stay in the input: nothing is copied before the items are decoded
+        ChainSnapshot.View envelope = ChainSnapshot.Open(snapshot);
 
         if (!string.Equals(envelope.RootLineage, lineage, StringComparison.Ordinal))
         {
@@ -383,24 +384,24 @@ public abstract partial class StreamHub<TIn, TOut> : IChainSnapshotNode, IPersis
 
         lock (CacheLock)
         {
-            Dictionary<string, Queue<ChainSnapshot.Record>> records = new(StringComparer.Ordinal);
-            foreach (ChainSnapshot.Record record in envelope.Records)
+            Dictionary<string, Queue<Range>> records = new(StringComparer.Ordinal);
+            foreach ((string recordLineage, Range bytes) in envelope.Records)
             {
-                if (!records.TryGetValue(record.Lineage, out Queue<ChainSnapshot.Record>? queue))
+                if (!records.TryGetValue(recordLineage, out Queue<Range>? queue))
                 {
-                    records[record.Lineage] = queue = new();
+                    records[recordLineage] = queue = new();
                 }
 
-                queue.Enqueue(record);
+                queue.Enqueue(bytes);
             }
 
             // pair every hub with its record before anything changes, so a mismatch leaves the chain as it was
-            List<(IChainSnapshotNode Node, ChainSnapshot.Record Record)> pairs = [];
+            List<(IChainSnapshotNode Node, Range Record)> pairs = [];
             List<string> missing = [];
             foreach (IChainSnapshotNode node in RequireSnapshotDescendants())
             {
-                if (records.TryGetValue(node.SnapshotLineage!, out Queue<ChainSnapshot.Record>? queue)
-                    && queue.TryDequeue(out ChainSnapshot.Record? record))
+                if (records.TryGetValue(node.SnapshotLineage!, out Queue<Range>? queue)
+                    && queue.TryDequeue(out Range record))
                 {
                     pairs.Add((node, record));
                 }
@@ -410,10 +411,14 @@ public abstract partial class StreamHub<TIn, TOut> : IChainSnapshotNode, IPersis
                 }
             }
 
-            ThrowIfChainMismatch(missing, [.. records.Values.SelectMany(static q => q).Select(static r => r.Lineage)]);
+            ThrowIfChainMismatch(missing, [.. records.SelectMany(static r => Enumerable.Repeat(r.Key, r.Value.Count))]);
 
             // decode every record before anything changes, so a rejected snapshot leaves the chain as it was
-            List<Action> apply = [.. pairs.Select(p => p.Node.PrepareSnapshotRecord(p.Record.Bytes, head))];
+            List<Action> apply = new(pairs.Count);
+            foreach ((IChainSnapshotNode node, Range record) in pairs)
+            {
+                apply.Add(node.PrepareSnapshotRecord(envelope.Body[record], head));
+            }
 
             Cache.Clear();
 
@@ -591,10 +596,10 @@ public abstract partial class StreamHub<TIn, TOut> : IChainSnapshotNode, IPersis
             bool hasPrunedThrough = SnapshotCodec.ReadFlag(r);
             long stored = r.ReadInt64();
             prunedThrough = hasPrunedThrough ? SnapshotCodec.FromStored(stored) : null;
-            byte[] inputJson = ReadBlock(r);
+            byte[] inputItems = ReadBlock(r);
             byte[] resultJson = ReadBlock(r);
             leadingJson = ReadBlock(r);
-            (inputs, results) = ReadPruneBoundary(prunedCount, inputJson, resultJson);
+            (inputs, results) = ReadPruneBoundary(prunedCount, inputItems, resultJson);
             applyState = ReadBoundaryState(r);
 
             for (int i = 0; i < results.Length; i++)
