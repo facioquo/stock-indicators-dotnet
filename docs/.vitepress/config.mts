@@ -300,7 +300,10 @@ export default defineConfig({
                 { text: "Remove warmup periods", link: "/utilities/results#remove-warmup-periods" },
                 { text: "Condense", link: "/utilities/results#condense" },
                 { text: "Find by date", link: "/utilities/results#find-by-date" },
-                { text: "Sort results", link: "/utilities/results#sort-results" }
+                { text: "Sort results", link: "/utilities/results#sort-results" },
+                { text: "Print as a table", link: "/utilities/results#print-as-a-table" },
+                { text: "Write as CSV or JSON", link: "/utilities/results#write-as-csv-or-json" },
+                { text: "Serialize to JSON", link: "/utilities/results#serialize-to-json" }
               ]
             },
             {

@@ -44,7 +44,7 @@ if (result is not null)
 }
 ```
 
-The comparison is exact, so a timestamp with a time component (e.g. `09:30:00`) will not match a date-only entry.
+The comparison is exact, so a timestamp with a time component (such as `09:30:00`) will not match a date-only entry.
 
 ::: tip Date-only comparison
 To match on date only (ignoring time), use LINQ instead:
@@ -107,7 +107,7 @@ bars.ToEma(20).ToRsi(14).RemoveWarmupPeriods(300);
 
 ## Sort results
 
-`results.ToSortedList()` sorts any collection of indicator results and returns an `IReadOnlyList` ordered by ascending `Timestamp`. Results from the built-in library indicators are already sorted, so you only need this when building [custom indicators](/guide/customization) or after manually manipulating timestamps.
+`results.ToSortedList()` returns the results as an `IReadOnlyList` in ascending `Timestamp` order.
 
 ```csharp
 // ensure chronological order before returning custom results
@@ -115,12 +115,12 @@ return customResults.ToSortedList();
 ```
 
 ::: info When to use: custom indicators only
-Built-in indicators preserve the chronological order of the input bars, so their results are already sorted. Reach for `.ToSortedList()` only in custom implementations or after merging or re-timestamping results. For raw price data, see [Sort bars](/utilities/bars#sort-bars).
+Built-in indicators return results in the same order as their input bars, so sorted bars give sorted results. Use `.ToSortedList()` in [custom indicators](/guide/customization), or after merging or re-timestamping results. To sort price data, see [Sort bars](/utilities/bars#sort-bars).
 :::
 
 ## Print as a table
 
-`results.ToStringOut()` writes bars or results as a fixed-width table for reading in a console or a debugger: an index column `i`, then one column per property. `results.ToConsole()` writes the same table to the console and returns it; it takes a `filter`, optionally with `limitQty`, and `args`, but not a `limitQty` alone or an index range.
+`results.ToStringOut()` formats bars or results as a fixed-width table that is easy to read in a console or debugger.
 
 ```csharp
 IReadOnlyList<EmaResult> results = bars.ToEma(20);
@@ -137,23 +137,42 @@ i   Timestamp          Ema
 22  2017-02-03  214.827517
 ```
 
-Choose the rows with an overload:
+The first column, `i`, is each row's position in the list. Choose which rows to include:
 
-| Call | Rows written |
-| ---- | ------------ |
-| `ToStringOut()` | All |
-| `ToStringOut(limitQty)` | The first `limitQty` |
-| `ToStringOut(startIndex, endIndex)` | From `startIndex` through `endIndex`, inclusive |
-| `ToStringOut(filter)` | Those matching the `filter` predicate, with their original index |
-| `ToStringOut(filter, limitQty)` | The first `limitQty` that match the `filter` predicate |
+| Call | Rows included |
+| ---- | ------------- |
+| `ToStringOut()` | All rows |
+| `ToStringOut(limitQty)` | The first `limitQty` rows |
+| `ToStringOut(startIndex, endIndex)` | Rows `startIndex` through `endIndex` |
+| `ToStringOut(filter)` | Rows that match `filter` |
+| `ToStringOut(filter, limitQty)` | The first `limitQty` rows that match `filter` |
 
-The table rounds values for reading: `double` and `float` values to six decimal places, `decimal` values to the most decimal places in the column, and `Timestamp` to the precision its values need. Every overload takes an optional `args` dictionary of format strings, keyed by a type name or a property name, where a property name wins over a type name. The format `unset` writes a value with its own `ToString()`.
+```csharp
+// the first three rows with an EMA above 250
+Console.Write(results.ToStringOut(r => r.Ema > 250, limitQty: 3));
+```
+
+`results.ToConsole()` writes the table to the console. It accepts `args`, a `filter`, or a `filter` followed by `limitQty`.
+
+### Change number and date formats
+
+The table rounds values to keep columns readable. These are the default formats:
+
+| Values | Default format | Example |
+| ------ | -------------- | ------- |
+| `double`, `float` | Six decimal places (`F6`) | `214.525000` |
+| `decimal` | As many decimal places as the column's values use | `212.61` |
+| `int`, `long`, `short` | No decimal places (`F0`) | `96708880` |
+| `Timestamp` | Only the date and time parts that vary | `2017-01-31` |
+| Other dates | Date and time to the second | `2017-01-31 09:30:00` |
+
+To change a format, pass `args`: a dictionary of [.NET format strings](https://learn.microsoft.com/dotnet/standard/base-types/formatting-types) keyed by a type name or a property name. A property name takes precedence over a type name. The special format `unset` writes a value with no format string, so a `double` shows every digit.
 
 ```csharp
 Dictionary<string, string> args = new()
 {
-    { "Double", "F2" },  // every double column
-    { "Ema", "N4" }      // only the Ema column
+  { "Double", "F2" },  // every double column
+  { "Ema", "unset" }   // the Ema column, every digit
 };
 
 Console.Write(results.ToStringOut(limitQty: 30, args: args));
@@ -163,13 +182,13 @@ To write values without rounding, use [CSV](#write-as-csv-or-json).
 
 ## Write as CSV or JSON
 
-`results.ToStringOut(outType)` writes bars or results as text in the `OutType` format you choose: `OutType.Csv`, `OutType.Json`, or `OutType.FixedWidth` for the default console table. `ToCsv()` and `ToJson()` are shorthands for the first two.
+Pass an `OutType` to `ToStringOut()` to choose the format, or use the `ToCsv()` and `ToJson()` shorthands.
 
 ```csharp
 IReadOnlyList<EmaResult> results = bars.ToEma(20);
 
-string csv = results.ToStringOut(OutType.Csv);   // or results.ToCsv()
-string json = results.ToStringOut(OutType.Json); // or results.ToJson()
+string csv = results.ToCsv();    // same as results.ToStringOut(OutType.Csv)
+string json = results.ToJson();  // same as results.ToStringOut(OutType.Json)
 ```
 
 ```plaintext
@@ -181,20 +200,32 @@ Timestamp,Ema
 2018-12-31T00:00:00,249.35189668034732
 ```
 
-`OutType.Csv` writes the same columns as the console table, without the nested candle of candlestick results: a header row, then one comma-separated line per result, using the invariant culture at full precision with ISO 8601 dates. Null and `NaN` values are empty fields, infinity is the text `Infinity` or `-Infinity`, and a field with a comma, double quote, or line break is quoted. Each line ends with `Environment.NewLine`. `OutType.Json` gives the same output as [serializing with `IndicatorJsonContext`](#serialize-to-json), and throws `NotSupportedException` for an element type the context does not cover, such as a custom result type or a list typed as an interface like `IReadOnlyList<IReusable>`.
+CSV output has the same columns as the table, with:
+
+- a header row, then one line per result, each ending with `Environment.NewLine`
+- every value at full precision, using the invariant culture
+- ISO 8601 dates
+- an empty field for `null` and `NaN`, and the text `Infinity` or `-Infinity` for infinite values
+- double quotes around any field that contains a comma, double quote, or line break
+
+Candlestick pattern results leave out the nested `Candle` column, so each row stays flat.
+
+JSON output matches [serializing with `IndicatorJsonContext`](#serialize-to-json). It works for bars and the built-in result lists. For a custom result type, or a list typed as an interface such as `IReadOnlyList<IReusable>`, it throws `NotSupportedException`.
+
+`OutType.FixedWidth` returns the same table as [`ToStringOut()`](#print-as-a-table).
 
 ## Serialize to JSON
 
-`IndicatorJsonContext` is a source-generated `System.Text.Json` context for bar lists and every Series result list, so trimmed and NativeAOT apps can read bars and serialize results without reflection.
+`IndicatorJsonContext` is a source-generated `System.Text.Json` context for bar lists and every built-in result list. Use it to read and write JSON without reflection, including in trimmed and NativeAOT apps.
 
 ```csharp
 IReadOnlyList<Bar> bars = JsonSerializer.Deserialize(
-    json: barsJson,
-    jsonTypeInfo: IndicatorJsonContext.Default.IReadOnlyListBar);
+  json: barsJson,
+  jsonTypeInfo: IndicatorJsonContext.Default.IReadOnlyListBar) ?? [];
 
 string json = JsonSerializer.Serialize(
-    value: bars.ToEma(20),
-    jsonTypeInfo: IndicatorJsonContext.Default.IReadOnlyListEmaResult);
+  value: bars.ToEma(20),
+  jsonTypeInfo: IndicatorJsonContext.Default.IReadOnlyListEmaResult);
 ```
 
 ## See also
