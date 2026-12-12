@@ -80,21 +80,10 @@ public static partial class Vwma
     /// </summary>
     /// <param name="barProvider">Bar provider.</param>
     /// <param name="lookbackPeriods">Quantity of periods in lookback window.</param>
-    /// <returns>A VWMA hub.</returns>
-    /// <exception cref="ArgumentNullException">Thrown when the bar provider is null.</exception>
-    /// <exception cref="ArgumentOutOfRangeException">Thrown when the lookback periods are invalid.</exception>
-    public static VwmaHub ToVwmaHub(
-        this IBarProvider<IBar> barProvider,
-        int lookbackPeriods)
-        => barProvider.ToVwmaHub(lookbackPeriods, CandlePart.Close);
-
-    /// <summary>
-    /// Converts the provider to a VWMA hub using the selected bar component.
-    /// </summary>
-    /// <param name="barProvider">Bar provider.</param>
-    /// <param name="lookbackPeriods">Quantity of periods in lookback window.</param>
     /// <param name="candlePart">Bar component to weight by volume. Default is Close.</param>
     /// <returns>A VWMA hub.</returns>
+    /// <exception cref="ArgumentNullException">Thrown when the bar provider is null.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when the lookback periods or the bar component are invalid.</exception>
     public static VwmaHub ToVwmaHub(
         this IBarProvider<IBar> barProvider,
         int lookbackPeriods,

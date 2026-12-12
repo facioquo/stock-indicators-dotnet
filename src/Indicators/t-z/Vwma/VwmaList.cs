@@ -11,16 +11,8 @@ public class VwmaList : BufferList<VwmaResult>, IIncrementFromBar, IVwma
     /// Initializes a new instance of the <see cref="VwmaList"/> class.
     /// </summary>
     /// <param name="lookbackPeriods">Quantity of periods in lookback window.</param>
-    /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="lookbackPeriods"/> is invalid.</exception>
-    public VwmaList(
-        int lookbackPeriods
-    ) : this(lookbackPeriods, CandlePart.Close) { }
-
-    /// <summary>
-    /// Initializes a VWMA buffer using the selected component of each bar.
-    /// </summary>
-    /// <param name="lookbackPeriods">Quantity of periods in lookback window.</param>
     /// <param name="candlePart">Bar component to weight by volume. Default is Close.</param>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="lookbackPeriods"/> or <paramref name="candlePart"/> is invalid.</exception>
     public VwmaList(int lookbackPeriods, CandlePart candlePart = CandlePart.Close)
     {
         Vwma.Validate(lookbackPeriods, candlePart);
@@ -43,7 +35,7 @@ public class VwmaList : BufferList<VwmaResult>, IIncrementFromBar, IVwma
         int lookbackPeriods,
         IReadOnlyList<IBar> bars
     )
-        : this(lookbackPeriods) => Add(bars);
+        : this(lookbackPeriods, CandlePart.Close) => Add(bars);
 
     /// <summary>
     /// Initializes a VWMA buffer with initial bars and a selected component.
@@ -122,16 +114,6 @@ public static partial class Vwma
 {
     /// <summary>
     /// Creates a buffer list for Volume Weighted Moving Average (VWMA) calculations.
-    /// </summary>
-    /// <param name="bars">Aggregate OHLCV price bars, time sorted.</param>
-    /// <param name="lookbackPeriods">Quantity of periods in lookback window.</param>
-    public static VwmaList ToVwmaList(
-        this IReadOnlyList<IBar> bars,
-        int lookbackPeriods)
-        => bars.ToVwmaList(lookbackPeriods, CandlePart.Close);
-
-    /// <summary>
-    /// Creates a VWMA buffer using the selected component of each bar.
     /// </summary>
     /// <param name="bars">Aggregate OHLCV price bars, time sorted.</param>
     /// <param name="lookbackPeriods">Quantity of periods in lookback window.</param>

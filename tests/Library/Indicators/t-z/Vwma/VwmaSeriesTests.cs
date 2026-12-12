@@ -126,7 +126,7 @@ public class VwmaSeriesTests : StaticSeriesTestBase
     }
 
     [TestMethod]
-    public void ToVwma_ExplicitClose_PreservesExistingOverload()
+    public void ToVwma_ExplicitClose_MatchesDefaultExactly()
         => Bars.ToVwma(14, CandlePart.Close).IsExactly(Bars.ToVwma(14));
 
     [TestMethod]

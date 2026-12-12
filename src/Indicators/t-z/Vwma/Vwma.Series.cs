@@ -10,20 +10,9 @@ public static partial class Vwma
     /// </summary>
     /// <param name="bars">Aggregate OHLCV price bars, time sorted.</param>
     /// <param name="lookbackPeriods">Quantity of periods in lookback window.</param>
-    /// <returns>A list of VwmaResult containing the VWMA values.</returns>
-    /// <exception cref="ArgumentNullException">Thrown when <paramref name="bars"/> is null.</exception>
-    public static IReadOnlyList<VwmaResult> ToVwma(
-        this IReadOnlyList<IBar> bars,
-        int lookbackPeriods)
-        => bars.ToVwma(lookbackPeriods, CandlePart.Close);
-
-    /// <summary>
-    /// Calculates VWMA using the selected component of each bar.
-    /// </summary>
-    /// <param name="bars">Aggregate OHLCV price bars, time sorted.</param>
-    /// <param name="lookbackPeriods">Quantity of periods in lookback window.</param>
     /// <param name="candlePart">Bar component to weight by volume. Default is Close.</param>
     /// <returns>A list of VwmaResult containing the VWMA values.</returns>
+    /// <exception cref="ArgumentNullException">Thrown when <paramref name="bars"/> is null.</exception>
     public static IReadOnlyList<VwmaResult> ToVwma(
         this IReadOnlyList<IBar> bars,
         int lookbackPeriods,

@@ -113,7 +113,7 @@ public class VwmaBufferListTests : BufferListTestBase, ITestBarBufferList
         VwmaList list = new(2, CandlePart.High);
         list.Add(day, 10, 2);
         list.Add(day.AddDays(1), 20, 1);
-        list[1].Vwma.Should().BeApproximately(40d / 3d, 0.000000000001);
+        list[1].Vwma.Should().BeApproximately(40d / 3d, Money12);
     }
 
     [TestMethod]
