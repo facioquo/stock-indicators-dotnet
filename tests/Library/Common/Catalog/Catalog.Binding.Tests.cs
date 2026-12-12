@@ -365,6 +365,11 @@ public class CatalogBindingTests : TestBase
                         static v => Convert.ToInt32(v, CultureInfo.InvariantCulture),
                         static v => v.ToString());
 
+                if (listing.Uiid == "VWMA" && param.ParameterName == "candlePart")
+                {
+                    expected.Remove((int)CandlePart.Volume);
+                }
+
                 if (param.DataType != "enum"
                  || param.EnumOptions?.OrderBy(static kv => kv.Key)
                         .SequenceEqual(expected.OrderBy(static kv => kv.Key)) != true)

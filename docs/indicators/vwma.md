@@ -19,6 +19,10 @@ Volume Weighted Moving Average is the volume adjusted average price over a lookb
 // C# usage syntax
 IReadOnlyList<VwmaResult> results =
   bars.ToVwma(lookbackPeriods);
+
+// select a different bar component
+IReadOnlyList<VwmaResult> hl2Results =
+  bars.ToVwma(lookbackPeriods, CandlePart.HL2);
 ```
 
 :::
@@ -41,6 +45,8 @@ IReadOnlyList<VwmaResult> results = vwmaList;
 
 **Note:** VWMA requires both price and volume data, so it only supports methods that accept `IBar` or direct price/volume parameters.
 
+Use `new VwmaList(lookbackPeriods, CandlePart.HL2)` to select another component.  When calling `Add(timestamp, price, volume)` directly, `price` is already selected and is not transformed again.
+
 See [Buffer lists](/guide/styles/buffer) for the full usage guide.
 :::
 
@@ -59,6 +65,8 @@ IReadOnlyList<VwmaResult> results = observer.Results;
 ```
 
 See [Stream hubs](/guide/styles/stream) for the full usage guide.
+
+Use `barHub.ToVwmaHub(lookbackPeriods, CandlePart.HL2)` to select another component.
 :::
 
 ## Parameters
@@ -66,6 +74,9 @@ See [Stream hubs](/guide/styles/stream) for the full usage guide.
 | param | description |
 | ----- | ----------- |
 | `lookbackPeriods`<br>_`int`_ | Number of periods (`N`) in the moving average.  Must be greater than 0. |
+| `candlePart`<br>_`CandlePart`_ | Optional bar component to weight by volume.  Default is `CandlePart.Close`; for example, `CandlePart.HL2` uses `(High+Low)/2`.  Volume supplies the weight and cannot be selected as the price. |
+
+<!--@include: ../shared/enum-candlepart.md-->
 
 ### Historical price bars requirements
 

@@ -11,17 +11,19 @@ public class VwmaList : BufferList<VwmaResult>, IIncrementFromBar, IVwma
     /// Initializes a new instance of the <see cref="VwmaList"/> class.
     /// </summary>
     /// <param name="lookbackPeriods">Quantity of periods in lookback window.</param>
-    /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="lookbackPeriods"/> is invalid.</exception>
-    public VwmaList(
-        int lookbackPeriods
-    )
+    /// <param name="candlePart">Bar component to weight by volume. Default is Close.</param>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="lookbackPeriods"/> or <paramref name="candlePart"/> is invalid.</exception>
+    public VwmaList(int lookbackPeriods, CandlePart candlePart = CandlePart.Close)
     {
-        Vwma.Validate(lookbackPeriods);
+        Vwma.Validate(lookbackPeriods, candlePart);
         LookbackPeriods = lookbackPeriods;
+        CandlePart = candlePart;
 
         _buffer = new Queue<(double, double)>(lookbackPeriods);
 
-        Name = $"VWMA({lookbackPeriods})";
+        Name = candlePart == CandlePart.Close
+            ? $"VWMA({lookbackPeriods})"
+            : $"VWMA({lookbackPeriods},{candlePart})";
     }
 
     /// <summary>
@@ -33,16 +35,28 @@ public class VwmaList : BufferList<VwmaResult>, IIncrementFromBar, IVwma
         int lookbackPeriods,
         IReadOnlyList<IBar> bars
     )
-        : this(lookbackPeriods) => Add(bars);
+        : this(lookbackPeriods, CandlePart.Close) => Add(bars);
+
+    /// <summary>
+    /// Initializes a VWMA buffer with initial bars and a selected component.
+    /// </summary>
+    /// <param name="lookbackPeriods">Quantity of periods in lookback window.</param>
+    /// <param name="candlePart">Bar component to weight by volume.</param>
+    /// <param name="bars">Aggregate OHLCV price bars, time sorted.</param>
+    public VwmaList(int lookbackPeriods, CandlePart candlePart, IReadOnlyList<IBar> bars)
+        : this(lookbackPeriods, candlePart) => Add(bars);
 
     /// <inheritdoc />
-    public int LookbackPeriods { get; init; }
+    public int LookbackPeriods { get; }
+
+    /// <inheritdoc />
+    public CandlePart CandlePart { get; }
 
     /// <inheritdoc />
     public void Add(IBar bar)
     {
         ArgumentNullException.ThrowIfNull(bar);
-        Add(bar.Timestamp, (double)bar.Close, (double)bar.Volume);
+        Add(bar.Timestamp, bar.ToBarPartValue(CandlePart), (double)bar.Volume);
     }
 
     /// <inheritdoc />
@@ -60,7 +74,7 @@ public class VwmaList : BufferList<VwmaResult>, IIncrementFromBar, IVwma
     /// Apply new price and volume values for calculating incremental VWMA values.
     /// </summary>
     /// <param name="timestamp">Date context.</param>
-    /// <param name="price">Price value (typically close price).</param>
+    /// <param name="price">Preselected price value. CandlePart applies only to bar inputs.</param>
     /// <param name="volume">Volume value.</param>
     public void Add(DateTime timestamp, double price, double volume)
     {
@@ -103,8 +117,10 @@ public static partial class Vwma
     /// </summary>
     /// <param name="bars">Aggregate OHLCV price bars, time sorted.</param>
     /// <param name="lookbackPeriods">Quantity of periods in lookback window.</param>
+    /// <param name="candlePart">Bar component to weight by volume. Default is Close.</param>
     public static VwmaList ToVwmaList(
         this IReadOnlyList<IBar> bars,
-        int lookbackPeriods)
-        => new(lookbackPeriods) { bars };
+        int lookbackPeriods,
+        CandlePart candlePart = CandlePart.Close)
+        => new(lookbackPeriods, candlePart) { bars };
 }
