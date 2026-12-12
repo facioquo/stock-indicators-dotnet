@@ -37,6 +37,21 @@ public class BarPartUtilitiesTests : TestBaseWithPrecision
     }
 
     [TestMethod]
+    [DataRow(CandlePart.HL2)]
+    [DataRow(CandlePart.HLC3)]
+    [DataRow(CandlePart.OC2)]
+    [DataRow(CandlePart.OHL3)]
+    [DataRow(CandlePart.OHLC4)]
+    public void ToBarPart_PricesNearDecimalMax_AveragesWithoutOverflow(CandlePart candlePart)
+    {
+        // Two of these prices sum past decimal.MaxValue; their mean is the price itself.
+        const decimal price = 39614081257132168796771975168m;
+        Bar bar = new(new DateTime(2026, 1, 1), price, price, price, price, 1m);
+
+        bar.ToBarPart(candlePart).Value.Should().Be((double)price);
+    }
+
+    [TestMethod]
     public void ToBarPart_BarList_ConvertsAllCandleParts()
     {
         // compose data

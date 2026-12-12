@@ -146,6 +146,22 @@ public class VwmaHubTests : StreamHubTestBase, ITestBarObserver, ITestChainProvi
     }
 
     [TestMethod]
+    public void SelectedPart_PricesNearDecimalMax_AveragesWithoutOverflow()
+    {
+        // Two of these prices sum past decimal.MaxValue; their mean is the price itself.
+        const decimal price = 39614081257132168796771975168m;
+        BarHub barHub = new();
+        VwmaHub observer = barHub.ToVwmaHub(1, CandlePart.HL2);
+
+        barHub.Add(new Bar(new DateTime(2026, 1, 1), price, price, price, price, 1m));
+
+        observer.Results[0].Vwma.Should().Be((double)price);
+
+        observer.Unsubscribe();
+        barHub.EndTransmission();
+    }
+
+    [TestMethod]
     public void EmptyProvider_NoBars_ReturnsEmptyResults()
     {
         BarHub barHub = new();

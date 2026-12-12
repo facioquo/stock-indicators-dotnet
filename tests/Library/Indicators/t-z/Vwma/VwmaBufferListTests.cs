@@ -121,6 +121,18 @@ public class VwmaBufferListTests : BufferListTestBase, ITestBarBufferList
         => Bars.ToVwmaList(14, CandlePart.Close).IsExactly(Bars.ToVwma(14));
 
     [TestMethod]
+    public void SelectedPart_PricesNearDecimalMax_AveragesWithoutOverflow()
+    {
+        // Two of these prices sum past decimal.MaxValue; their mean is the price itself.
+        const decimal price = 39614081257132168796771975168m;
+        VwmaList list = new(1, CandlePart.HL2) {
+            new Bar(new DateTime(2026, 1, 1), price, price, price, price, 1m)
+        };
+
+        list[0].Vwma.Should().Be((double)price);
+    }
+
+    [TestMethod]
     public void SelectedPart_NameIncludesNonDefaultPrice()
         => new VwmaList(14, CandlePart.HL2).Name.Should().Be("VWMA(14,HL2)");
 

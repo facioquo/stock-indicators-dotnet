@@ -130,6 +130,21 @@ public class VwmaSeriesTests : StaticSeriesTestBase
         => Bars.ToVwma(14, CandlePart.Close).IsExactly(Bars.ToVwma(14));
 
     [TestMethod]
+    [DataRow(CandlePart.HL2)]
+    [DataRow(CandlePart.HLC3)]
+    [DataRow(CandlePart.OC2)]
+    [DataRow(CandlePart.OHL3)]
+    [DataRow(CandlePart.OHLC4)]
+    public void ToVwma_PricesNearDecimalMax_AveragesWithoutOverflow(CandlePart candlePart)
+    {
+        // Two of these prices sum past decimal.MaxValue; their mean is the price itself.
+        const decimal price = 39614081257132168796771975168m;
+        IReadOnlyList<Bar> bars = [new(new DateTime(2026, 1, 1), price, price, price, price, 1m)];
+
+        bars.ToVwma(1, candlePart)[0].Vwma.Should().Be((double)price);
+    }
+
+    [TestMethod]
     [DataRow(CandlePart.Volume)]
     [DataRow((CandlePart)(-1))]
     public void ToVwma_InvalidCandlePart_ThrowsArgumentOutOfRangeException(CandlePart candlePart)

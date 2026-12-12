@@ -31,23 +31,34 @@ public static partial class BarParts
     /// <returns>Value of bar part</returns>
     /// <exception cref="ArgumentOutOfRangeException">Thrown when a parameter is out of the valid range</exception>
     internal static double ToBarPartValue(this IBar q, CandlePart candlePart)
+    {
+        try
+        {
+            return candlePart switch {
 
-        => candlePart switch {
+                CandlePart.Open => (double)q.Open,
+                CandlePart.High => (double)q.High,
+                CandlePart.Low => (double)q.Low,
+                CandlePart.Close => (double)q.Close,
+                CandlePart.Volume => (double)q.Volume,
+                CandlePart.HL2 => (double)(q.High + q.Low) / 2,
+                CandlePart.HLC3 => (double)(q.High + q.Low + q.Close) / 3,
+                CandlePart.OC2 => (double)(q.Open + q.Close) / 2,
+                CandlePart.OHL3 => (double)(q.Open + q.High + q.Low) / 3,
+                CandlePart.OHLC4 => (double)(q.Open + q.High + q.Low + q.Close) / 4,
 
-            CandlePart.Open => (double)q.Open,
-            CandlePart.High => (double)q.High,
-            CandlePart.Low => (double)q.Low,
-            CandlePart.Close => (double)q.Close,
-            CandlePart.Volume => (double)q.Volume,
-            CandlePart.HL2 => (double)(q.High + q.Low) / 2,
-            CandlePart.HLC3 => (double)(q.High + q.Low + q.Close) / 3,
-            CandlePart.OC2 => (double)(q.Open + q.Close) / 2,
-            CandlePart.OHL3 => (double)(q.Open + q.High + q.Low) / 3,
-            CandlePart.OHLC4 => (double)(q.Open + q.High + q.Low + q.Close) / 4,
-
-            _ => throw new ArgumentOutOfRangeException(
-                nameof(candlePart), candlePart, "Invalid candlePart provided.")
-        };
+                _ => throw new ArgumentOutOfRangeException(
+                    nameof(candlePart), candlePart, "Invalid candlePart provided.")
+            };
+        }
+        catch (OverflowException)
+        {
+            // Only a composite part adds prices.  These are near decimal.MaxValue: their mean
+            // fits, but their sum does not, so average the halved prices and double the result.
+            Bar half = new(q.Timestamp, q.Open / 2, q.High / 2, q.Low / 2, q.Close / 2, q.Volume);
+            return 2 * half.ToBarPartValue(candlePart);
+        }
+    }
 
     /// <summary>
     /// conditional HL2 value if IBar type
