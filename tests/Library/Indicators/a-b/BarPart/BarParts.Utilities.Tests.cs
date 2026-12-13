@@ -4,6 +4,42 @@ namespace Utilities;
 public class BarPartUtilitiesTests : TestBaseWithPrecision
 {
     [TestMethod]
+    [DataRow(CandlePart.HL2)]
+    [DataRow(CandlePart.HLC3)]
+    [DataRow(CandlePart.OC2)]
+    [DataRow(CandlePart.OHL3)]
+    [DataRow(CandlePart.OHLC4)]
+    public void ToBarPart_CompositeSumExceedsDecimalRange_ReturnsAverage(CandlePart candlePart)
+    {
+        const decimal price = 39614081257132168796771975168m;
+        IReadOnlyList<Bar> bars = [
+            new(DateTime.UnixEpoch, price, price, price, price, 1),
+            new(DateTime.UnixEpoch.AddDays(1), decimal.MinValue, decimal.MinValue, decimal.MinValue, decimal.MinValue, 1)
+        ];
+
+        IReadOnlyList<TimeValue> results = bars.ToBarPart(candlePart);
+
+        results[0].Value.Should().Be((double)price);
+        results[1].Value.Should().Be((double)decimal.MinValue);
+    }
+
+    [TestMethod]
+    public void ToBarPart_IntermediateOverflowWithCancellation_PreservesRemainder()
+    {
+        Bar bar = new(DateTime.UnixEpoch, decimal.MaxValue, decimal.MaxValue, decimal.MinValue, decimal.MinValue + 1, 1);
+
+        bar.ToBarPart(CandlePart.OHLC4).Value.Should().Be(0.25);
+    }
+
+    [TestMethod]
+    public void ToBarPart_LargeOffsettingPrices_RoundsAfterAddingFractions()
+    {
+        Bar bar = new(DateTime.UnixEpoch, 9007199254740993m, decimal.MaxValue, decimal.MinValue, 0.75m, 1);
+
+        bar.ToBarPart(CandlePart.OHLC4).Value.Should().Be(2251799813685248.5);
+    }
+
+    [TestMethod]
     public void ToBarPart_SingleBar_ConvertsAllCandleParts()
     {
         // compose basic data

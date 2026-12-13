@@ -39,15 +39,53 @@ public static partial class BarParts
             CandlePart.Low => (double)q.Low,
             CandlePart.Close => (double)q.Close,
             CandlePart.Volume => (double)q.Volume,
-            CandlePart.HL2 => (double)(q.High + q.Low) / 2,
-            CandlePart.HLC3 => (double)(q.High + q.Low + q.Close) / 3,
-            CandlePart.OC2 => (double)(q.Open + q.Close) / 2,
-            CandlePart.OHL3 => (double)(q.Open + q.High + q.Low) / 3,
-            CandlePart.OHLC4 => (double)(q.Open + q.High + q.Low + q.Close) / 4,
+            CandlePart.HL2 => AveragePrice(q.High, q.Low),
+            CandlePart.HLC3 => AveragePrice(q.High, q.Low, q.Close),
+            CandlePart.OC2 => AveragePrice(q.Open, q.Close),
+            CandlePart.OHL3 => AveragePrice(q.Open, q.High, q.Low),
+            CandlePart.OHLC4 => AveragePrice(q.Open, q.High, q.Low, q.Close),
 
             _ => throw new ArgumentOutOfRangeException(
                 nameof(candlePart), candlePart, "Invalid candlePart provided.")
         };
+
+    // Keep the original decimal addition and double division for ordinary prices.
+    private static double AveragePrice(params ReadOnlySpan<decimal> prices)
+    {
+        decimal sum = 0;
+        foreach (decimal price in prices)
+        {
+            // A nonzero scale limits the magnitude to decimal.MaxValue / 10.
+            if (price.Scale == 0 && decimal.Abs(price) > 1e28m)
+            {
+                return AverageLargePrices(prices);
+            }
+
+            sum += price;
+        }
+
+        return (double)sum / prices.Length;
+    }
+
+    private static double AverageLargePrices(ReadOnlySpan<decimal> prices)
+    {
+        // Four 96-bit integer parts fit in Int128. Add them before converting
+        // to double so that opposite signs can cancel without losing low bits.
+        Int128 whole = 0;
+        decimal fraction = 0;
+        foreach (decimal price in prices)
+        {
+            whole += (Int128)price;
+            fraction += price % 1;
+        }
+
+        // Recombine before rounding when there is room for all four fractions.
+        double sum = Int128.Abs(whole) <= (Int128)decimal.MaxValue - prices.Length
+            ? (double)((decimal)whole + fraction)
+            : (double)whole;
+
+        return sum / prices.Length;
+    }
 
     /// <summary>
     /// conditional HL2 value if IBar type
