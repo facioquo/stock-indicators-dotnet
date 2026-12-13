@@ -11,6 +11,27 @@ public class Utility
 
     private static readonly Bar bar = bars[0];
 
+    private static readonly Bar largeBar = new(
+        DateTime.UnixEpoch, decimal.MaxValue, decimal.MaxValue, decimal.MinValue, decimal.MinValue + 1, 1);
+
+    [Benchmark]
+    public double ToBarPartValueHl2() => bar.ToBarPartValue(CandlePart.HL2);
+
+    [Benchmark]
+    public double ToBarPartValueHlc3() => bar.ToBarPartValue(CandlePart.HLC3);
+
+    [Benchmark]
+    public double ToBarPartValueOc2() => bar.ToBarPartValue(CandlePart.OC2);
+
+    [Benchmark]
+    public double ToBarPartValueOhl3() => bar.ToBarPartValue(CandlePart.OHL3);
+
+    [Benchmark]
+    public double ToBarPartValueOhlc4() => bar.ToBarPartValue(CandlePart.OHLC4);
+
+    [Benchmark]
+    public double ToBarPartValueLarge() => largeBar.ToBarPartValue(CandlePart.OHLC4);
+
     [Benchmark]
     public object ToSortedList() => bars.ToSortedList();
 
