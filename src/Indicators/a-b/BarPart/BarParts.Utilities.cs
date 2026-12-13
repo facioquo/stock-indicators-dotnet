@@ -80,11 +80,17 @@ public static partial class BarParts
         }
 
         // Recombine before rounding when there is room for all four fractions.
-        double sum = Int128.Abs(whole) <= (Int128)decimal.MaxValue - prices.Length
-            ? (double)((decimal)whole + fraction)
-            : (double)whole;
+        if (Int128.Abs(whole) <= (Int128)decimal.MaxValue - prices.Length)
+        {
+            return (double)((decimal)whole + fraction) / prices.Length;
+        }
 
-        return sum / prices.Length;
+        // At this magnitude every midpoint between doubles is an integer.
+        // Keep the side of the midpoint by encoding a nonzero fractional
+        // remainder as a signed half unit before the cast.
+        whole += (Int128)fraction;
+        Int128 twiceSum = (2 * whole) + decimal.Sign(fraction % 1);
+        return (double)twiceSum / (2 * prices.Length);
     }
 
     /// <summary>

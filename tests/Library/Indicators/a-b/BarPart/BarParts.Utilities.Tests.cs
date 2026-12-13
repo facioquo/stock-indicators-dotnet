@@ -40,6 +40,20 @@ public class BarPartUtilitiesTests : TestBaseWithPrecision
     }
 
     [TestMethod]
+    [DataRow(1)]
+    [DataRow(-1)]
+    public void ToBarPart_FractionBeyondMidpoint_RoundsAwayFromMidpoint(int sign)
+    {
+        // MaxValue + (2^43 + 1) is halfway between 2^96 and the next double.
+        decimal large = sign * decimal.MaxValue;
+        Bar bar = new(DateTime.UnixEpoch, sign * 8796093022209m,
+            decimal.Max(large, 0), decimal.Min(large, 0), sign * 0.5m, 1);
+
+        double expected = sign * Math.BitIncrement(Math.ScaleB(1, 94));
+        bar.ToBarPart(CandlePart.OHLC4).Value.Should().Be(expected);
+    }
+
+    [TestMethod]
     public void ToBarPart_SingleBar_ConvertsAllCandleParts()
     {
         // compose basic data
