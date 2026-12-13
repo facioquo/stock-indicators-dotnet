@@ -24,6 +24,15 @@ public class BarPartUtilitiesTests : TestBaseWithPrecision
     }
 
     [TestMethod]
+    public void ToBarPart_LargeFinalOperand_AvoidsOverflow()
+    {
+        Bar bar = new(DateTime.UnixEpoch, -1, -1, decimal.MinValue, decimal.MinValue, 1);
+
+        bar.ToBarPart(CandlePart.OC2).Value.Should().Be((double)decimal.MinValue / 2);
+        bar.ToBarPart(CandlePart.OHL3).Value.Should().Be((double)decimal.MinValue / 3);
+    }
+
+    [TestMethod]
     public void ToBarPart_IntermediateOverflowWithCancellation_PreservesRemainder()
     {
         Bar bar = new(DateTime.UnixEpoch, decimal.MaxValue, decimal.MaxValue, decimal.MinValue, decimal.MinValue + 1, 1);

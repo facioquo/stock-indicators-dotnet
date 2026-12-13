@@ -49,25 +49,27 @@ public static partial class BarParts
                 nameof(candlePart), candlePart, "Invalid candlePart provided.")
         };
 
-    // Keep the original decimal addition and double division for ordinary prices.
-    private static double AveragePrice(params ReadOnlySpan<decimal> prices)
-    {
-        decimal sum = 0;
-        foreach (decimal price in prices)
-        {
-            // A nonzero scale limits the magnitude to decimal.MaxValue / 10.
-            if (price.Scale == 0 && decimal.Abs(price) > 1e28m)
-            {
-                return AverageLargePrices(prices);
-            }
+    // A nonzero scale limits the magnitude to decimal.MaxValue / 10.
+    // Four prices of at most 1e28 each also fit in a decimal sum.
+    private static bool IsLarge(decimal price)
+        => price.Scale == 0 && decimal.Abs(price) > 1e28m;
 
-            sum += price;
-        }
+    private static double AveragePrice(decimal a, decimal b)
+        => IsLarge(a) || IsLarge(b)
+            ? AverageLargePrices(a, b)
+            : (double)(a + b) / 2;
 
-        return (double)sum / prices.Length;
-    }
+    private static double AveragePrice(decimal a, decimal b, decimal c)
+        => IsLarge(a) || IsLarge(b) || IsLarge(c)
+            ? AverageLargePrices(a, b, c)
+            : (double)(a + b + c) / 3;
 
-    private static double AverageLargePrices(ReadOnlySpan<decimal> prices)
+    private static double AveragePrice(decimal a, decimal b, decimal c, decimal d)
+        => IsLarge(a) || IsLarge(b) || IsLarge(c) || IsLarge(d)
+            ? AverageLargePrices(a, b, c, d)
+            : (double)(a + b + c + d) / 4;
+
+    private static double AverageLargePrices(params ReadOnlySpan<decimal> prices)
     {
         // Four 96-bit integer parts fit in Int128. Add them before converting
         // to double so that opposite signs can cancel without losing low bits.
