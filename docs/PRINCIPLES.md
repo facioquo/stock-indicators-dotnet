@@ -47,7 +47,7 @@ Low allocation, cache-friendly, single-pass O(n) computations.
 **Rules:**
 
 - No per-iteration heap allocations in hot loops; avoid LINQ, prefer `for` loops and `Span<T>`/`ReadOnlySpan<T>`
-- Benchmarks MUST accompany algorithmic changes; regressions >2% mean or >5% p95 require justification or revert
+- Benchmarks MUST accompany algorithmic changes; a regression past the thresholds in [REVIEW.md](../REVIEW.md) requires justification or revert
 - Prove optimizations via BenchmarkDotNet before merging
 - Memory growth bounded by input length; no unbounded collections
 - Streaming MUST not exceed batch complexity or add >5% overhead
@@ -97,16 +97,10 @@ Source: [Discussion #648](https://github.com/facioquo/stock-indicators-dotnet/di
 
 ## Pull request requirements
 
-- Title: Conventional Commits format; link spec/issue
-- Resolve all analyzer warnings or suppress with justification
-- New/changed indicators: warmup guidance, parameter constraints, example snippet
-- Performance changes: benchmark delta summary (mean, alloc)
-- Streaming indicators: prove batch vs streaming parity in tests
-
-Quality gates are enforced via the code-completion skill - agents execute all gates before yielding.
+Agents run every quality gate in the code-completion skill before yielding. [REVIEW.md](../REVIEW.md) holds what a pull request review checks.
 
 ## Governance
 
 - **Authority**: Supersedes ad-hoc conventions
 - **Review**: Quarterly (Jan/Apr/Jul/Oct); deviations >1 release require escalation
-- **Enforcement**: PR reviewers cite specific principles; violations require immediate follow-up
+- **Enforcement**: Violations a review finds require immediate follow-up

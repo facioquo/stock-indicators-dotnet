@@ -22,7 +22,7 @@ Agents are the primary contributors; humans set direction, make architectural de
 - Infer and proceed autonomously; state the assumptions you made.
 - Deliver code, tests, and docs together in one pass, and run the quality gates before yielding.
 
-[PRINCIPLES.md](docs/PRINCIPLES.md) holds the six project principles and their rationale; this file holds the operating rules.
+[PRINCIPLES.md](docs/PRINCIPLES.md) holds the six project principles and their rationale, [REVIEW.md](REVIEW.md) holds what a pull request review checks, and this file holds the operating rules.
 
 During discovery and planning, read this repository's [Discussions](https://github.com/facioquo/stock-indicators-dotnet/discussions) alongside the roadmap, Issues, and other sources: they hold indicator requests, ideas, and concepts the roadmap does not carry yet, or carries with less detail. Read them only; the community and maintainers post there, not agents.
 
@@ -78,6 +78,8 @@ Read a folder's AGENTS.md before working in it:
 ## Pull requests
 
 PR titles follow Conventional Commits: `type: Subject`, ≤ 65 characters, subject starting uppercase — for example `feat: Add RSI indicator`.
+
+Link the Issue or spec a pull request implements in its description.
 
 Types: feat, fix, docs, style, refactor, perf, test, build, ci, chore, revert, plan.
 
