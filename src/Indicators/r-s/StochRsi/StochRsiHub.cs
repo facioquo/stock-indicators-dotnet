@@ -12,6 +12,7 @@ public sealed class StochRsiHub
     /// Rolling window for %K smoothing
     /// </summary>
     private readonly Queue<double> kBuffer;
+
     /// <summary>
     /// Rolling window for signal line calculation
     /// </summary>

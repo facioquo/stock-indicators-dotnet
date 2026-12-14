@@ -48,6 +48,7 @@ public class AtrStopCatalogTests : TestBase
         atrResult3?.DisplayName.Should().Be("ATR");
         atrResult3.IsReusable.Should().Be(false);
     }
+
     [TestMethod]
     public void AtrStopStream_InCatalog_ReturnsAllVariants()
     {
@@ -90,6 +91,7 @@ public class AtrStopCatalogTests : TestBase
         atrResult3?.DisplayName.Should().Be("ATR");
         atrResult3.IsReusable.Should().Be(false);
     }
+
     [TestMethod]
     public void AtrStopBuffer_InCatalog_ReturnsAllVariants()
     {

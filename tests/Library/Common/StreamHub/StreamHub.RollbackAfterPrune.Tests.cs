@@ -35,7 +35,11 @@ public class RollbackAfterPrune : TestBase
         int headIndex = 0;
         for (int j = 0; j < originals.Count; j++)
         {
-            if (originals[j].Timestamp == head.Timestamp) { headIndex = j; break; }
+            if (originals[j].Timestamp == head.Timestamp)
+            {
+                headIndex = j;
+                break;
+            }
         }
 
         Bar corrected = head with {

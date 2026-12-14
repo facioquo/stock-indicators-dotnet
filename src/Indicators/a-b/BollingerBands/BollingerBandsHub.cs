@@ -28,6 +28,7 @@ public class BollingerBandsHub
 
     /// <inheritdoc/>
     public double StandardDeviations { get; }
+
     /// <inheritdoc/>
     protected override (BollingerBandsResult result, int index)
         ToIndicator(IReusable item, int? indexHint)

@@ -32,6 +32,7 @@ public class TrixHub
 
     /// <inheritdoc/>
     public double K { get; }
+
     /// <inheritdoc/>
     protected override (TrixResult result, int index)
         ToIndicator(IReusable item, int? indexHint)

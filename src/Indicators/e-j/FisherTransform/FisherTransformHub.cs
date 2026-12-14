@@ -6,7 +6,6 @@ namespace FacioQuo.Stock.Indicators;
 public class FisherTransformHub
     : ChainHub<IReusable, FisherTransformResult>, IFisherTransform
 {
-
     private readonly List<double> xv = []; // value transform (intermediate state)
     private CircularDoubleBuffer _priceBuffer;
     private bool _afterNaN; // the window restarted at a NaN price, so it must fill again
@@ -30,6 +29,7 @@ public class FisherTransformHub
 
     /// <inheritdoc/>
     public int LookbackPeriods { get; }
+
     /// <inheritdoc/>
     protected override (FisherTransformResult result, int index)
         ToIndicator(IReusable item, int? indexHint)

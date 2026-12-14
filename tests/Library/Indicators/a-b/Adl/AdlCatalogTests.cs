@@ -31,6 +31,7 @@ public class AdlCatalogTests : TestBase
         adlResult?.DisplayName.Should().Be("ADL");
         adlResult.IsReusable.Should().Be(true);
     }
+
     [TestMethod]
     public void AdlStream_InCatalog_ReturnsAllVariants()
     {

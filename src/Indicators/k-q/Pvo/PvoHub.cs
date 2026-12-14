@@ -54,6 +54,7 @@ public class PvoHub
 
     /// <inheritdoc/>
     public double SignalK { get; }
+
     /// <inheritdoc/>
     protected override (PvoResult result, int index)
         ToIndicator(IReusable item, int? indexHint)

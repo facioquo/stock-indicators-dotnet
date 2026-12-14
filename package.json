@@ -15,7 +15,8 @@
     }
   },
   "scripts": {
-    "lint": "pnpm run lint:ts && pnpm run lint:prettier && pnpm run lint:md && pnpm run typecheck && pnpm run lint:dotnet",
+    "lint": "pnpm run lint:web && pnpm run lint:dotnet",
+    "lint:web": "pnpm run lint:ts && pnpm run lint:prettier && pnpm run lint:md && pnpm run typecheck",
     "lint:fix": "pnpm run lint:ts:fix && pnpm run lint:prettier:fix && pnpm run lint:md:fix && pnpm run lint:dotnet:fix",
     "lint:dotnet": "dotnet format --severity hidden --verify-no-changes",
     "lint:dotnet:fix": "dotnet format --severity hidden && dotnet format whitespace",

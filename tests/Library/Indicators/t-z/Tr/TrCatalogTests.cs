@@ -31,6 +31,7 @@ public class TrCatalogTests : TestBase
         trResult?.DisplayName.Should().Be("True Range");
         trResult.IsReusable.Should().Be(true);
     }
+
     [TestMethod]
     public void TrStream_InCatalog_ReturnsAllVariants()
     {

@@ -101,6 +101,7 @@ public class AtrStopList : BufferList<AtrStopResult>, IIncrementFromBar, IAtrSto
         _state.Reset();
         _prevClose = double.NaN;
     }
+
     /// <inheritdoc />
     protected override void PruneList()
     {

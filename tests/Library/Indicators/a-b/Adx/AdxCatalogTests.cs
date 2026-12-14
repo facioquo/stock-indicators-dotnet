@@ -50,6 +50,7 @@ public class AdxCatalogTests : TestBase
         adxrResult4?.DisplayName.Should().Be("ADXR");
         adxrResult4.IsReusable.Should().Be(false);
     }
+
     [TestMethod]
     public void AdxStream_InCatalog_ReturnsAllVariants()
     {
@@ -94,6 +95,7 @@ public class AdxCatalogTests : TestBase
         adxrResult4?.DisplayName.Should().Be("ADXR");
         adxrResult4.IsReusable.Should().Be(false);
     }
+
     [TestMethod]
     public void AdxBuffer_InCatalog_ReturnsAllVariants()
     {

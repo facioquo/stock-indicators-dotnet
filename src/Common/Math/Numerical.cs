@@ -210,7 +210,6 @@ public static class Numerical
     /// <returns>True if numeric type.</returns>
     internal static bool IsNumeric(this Type type)
     {
-
         if (type == typeof(DateTime) ||
             type == typeof(DateTimeOffset) ||
             type == typeof(DateOnly))

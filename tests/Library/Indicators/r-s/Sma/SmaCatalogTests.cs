@@ -34,6 +34,7 @@ public class SmaCatalogTests : TestBase
         smaResult?.DisplayName.Should().Be("SMA");
         smaResult.IsReusable.Should().Be(true);
     }
+
     [TestMethod]
     public void SmaStream_InCatalog_ReturnsAllVariants()
     {

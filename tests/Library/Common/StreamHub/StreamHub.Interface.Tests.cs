@@ -9,7 +9,6 @@ namespace TestOfTests;
 [TestClass]
 public class TestCompliance
 {
-
     [TestMethod]
     public void AllStreamHubTests_ImplementCorrectInterfaces()
     {

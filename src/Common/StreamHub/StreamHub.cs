@@ -890,7 +890,4 @@ public abstract partial class StreamHub<TIn, TOut> : IStreamHub<TIn, TOut>
         LastItem = item;
         return false;
     }
-
-
-
 }

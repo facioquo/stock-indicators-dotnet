@@ -52,6 +52,7 @@ public class AlligatorCatalogTests : TestBase
         lipsResult2?.DisplayName.Should().Be("Lips");
         lipsResult2.IsReusable.Should().Be(true);
     }
+
     [TestMethod]
     public void AlligatorStream_InCatalog_ReturnsAllVariants()
     {
@@ -98,6 +99,7 @@ public class AlligatorCatalogTests : TestBase
         lipsResult2?.DisplayName.Should().Be("Lips");
         lipsResult2.IsReusable.Should().Be(true);
     }
+
     [TestMethod]
     public void AlligatorBuffer_InCatalog_ReturnsAllVariants()
     {

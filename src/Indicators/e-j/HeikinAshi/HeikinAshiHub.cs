@@ -18,6 +18,7 @@ public class HeikinAshiHub
 
         Reinitialize();
     }
+
     /// <inheritdoc/>
     protected override (HeikinAshiResult result, int index)
         ToIndicator(IBar item, int? indexHint)

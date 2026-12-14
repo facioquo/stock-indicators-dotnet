@@ -44,6 +44,7 @@ public class TsiHub
 
     /// <inheritdoc/>
     public int SignalPeriods { get; }
+
     /// <inheritdoc/>
     protected override (TsiResult result, int index)
         ToIndicator(IReusable item, int? indexHint)
