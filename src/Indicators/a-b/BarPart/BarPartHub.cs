@@ -65,6 +65,7 @@ public static partial class BarParts
     /// <returns>An new <see cref="BarPartHub"/> instance.</returns>
     /// <exception cref="ArgumentNullException">Thrown when the bar provider is null.</exception>
     /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="candlePart"/> is invalid.</exception>
+    /// <exception cref="OverflowException">Thrown when the bar prices that a composite <paramref name="candlePart"/> averages sum outside the <see cref="decimal"/> range.</exception>
     public static BarPartHub ToBarPartHub(
         this IBarProvider<IBar> barProvider,
         CandlePart candlePart)

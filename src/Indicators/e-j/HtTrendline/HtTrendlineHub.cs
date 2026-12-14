@@ -59,6 +59,7 @@ public static partial class HtTrendline
     /// <param name="chainProvider">Chain provider.</param>
     /// <returns>An HtTrendline hub.</returns>
     /// <exception cref="ArgumentNullException">Thrown when the chain provider is null.</exception>
+    /// <exception cref="OverflowException">Thrown when a bar's High and Low prices sum outside the <see cref="decimal"/> range.</exception>
     public static HtTrendlineHub ToHtTrendlineHub(
         this IChainProvider<IReusable> chainProvider)
     {

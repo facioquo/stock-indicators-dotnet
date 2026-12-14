@@ -28,6 +28,7 @@
 ## Do not report
 
 - Formatting, analyzer, and Markdown lint findings; CI enforces them.
+- An `OverflowException` from `decimal` arithmetic on prices no financial market produces, such as a composite bar price near 10²⁸; the library lets it throw by design.
 
 ## Org review preferences
 

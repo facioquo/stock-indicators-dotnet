@@ -8,11 +8,12 @@ Six core principles govern engineering decisions ([Discussion #648](https://gith
 
 All indicators MUST be mathematically correct, deterministic, and reproducible across net10.0 and net11.0.
 
-Performance-sensitive calculations must prioritize correctness and efficiency within realistic financial data ranges. Supporting extreme numeric boundary conditions must not materially degrade ordinary workloads unless those conditions represent a credible use case or an explicit API guarantee.
+Performance-sensitive calculations MUST prioritize correctness and efficiency within realistic financial data ranges. Supporting extreme numeric boundary conditions MUST NOT materially degrade ordinary workloads unless those conditions represent a credible use case or an explicit API guarantee.
 
 **Rules:**
 
 - No silent rounding or implicit unit conversions; use explicit casting when required.
+- Let `decimal` arithmetic outside its range throw `OverflowException`, as a composite price such as HL2 does for bar prices near 10²⁸. Never slow ordinary workloads with guards, wider-type fallbacks, or NaN results for such values; document the exception on each public member that can throw it.
 - Default numeric type is double; decimal ONLY when price-sensitive rounding would materially change output.
 - Results MUST match validated reference data (published examples, academic definitions, or vetted calculators).
 - All implementation styles (Series/batch, BufferList/streaming, StreamHub/streaming) MUST produce bit-for-bit identical final values for deterministic calculations; Series serves as the validated baseline and streaming implementations must match it precisely.

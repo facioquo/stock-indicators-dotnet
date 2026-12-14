@@ -13,6 +13,7 @@ public static partial class FisherTransform
     /// <returns>A list of Fisher Transform results.</returns>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="source"/> is null.</exception>
     /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="lookbackPeriods"/> is invalid.</exception>
+    /// <exception cref="OverflowException">Thrown when a bar's High and Low prices sum outside the <see cref="decimal"/> range.</exception>
     public static IReadOnlyList<FisherTransformResult> ToFisherTransform(
         this IReadOnlyList<IReusable> source,
         int lookbackPeriods = 10)

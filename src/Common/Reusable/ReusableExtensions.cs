@@ -11,6 +11,7 @@ public static class ReusableExtensions
     /// <param name="bars">Aggregate OHLCV price bars, time sorted.</param>
     /// <param name="candlePart">The <see cref="CandlePart" /> element.</param>
     /// <returns>A list of reusable types.</returns>
+    /// <exception cref="OverflowException">Thrown when the bar prices that a composite <paramref name="candlePart"/> averages sum outside the <see cref="decimal"/> range.</exception>
     public static IReadOnlyList<IReusable> ToReusable(
         this IReadOnlyList<IBar> bars,
         CandlePart candlePart)
