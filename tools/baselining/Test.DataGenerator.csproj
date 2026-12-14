@@ -18,10 +18,6 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Roslynator.Analyzers" PrivateAssets="all" />
-  </ItemGroup>
-
-  <ItemGroup>
     <ProjectReference Include="..\..\src\Indicators.csproj" />
     <ProjectReference Include="..\..\tests\Library\Tests.Indicators.csproj" />
   </ItemGroup>
