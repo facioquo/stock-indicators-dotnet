@@ -107,7 +107,7 @@ if (revision != saved)
 
 Read the revision before you capture, as above. A bar that arrives between the two is then in the snapshot and still counts as a change on your next check, so it is never missed.
 
-The revision advances whenever anything a snapshot holds changes: a bar added, corrected, or removed, a rebuild, a prune, a restore, or a hub subscribing to or leaving the chain. Reading results, checking support, capturing, and a bar equal to the cached one leave it as it is. Every hub in the chain reads the same revision. It starts at zero in each process, so compare it only with values from the same process.
+The revision advances whenever anything a snapshot holds changes: a bar added, corrected, or removed, a rebuild, a prune, a restore, or a hub subscribing to or leaving the chain. Reading results, checking support, capturing, and a bar equal to the cached one leave it as it is. Every hub in the chain reads the same revision. It is 1 on its first read in each process, so compare it only with values from the same process. A chain counts changes only once something reads its revision, so streaming a chain you never save costs nothing extra.
 
 ## Restore after restarting
 
