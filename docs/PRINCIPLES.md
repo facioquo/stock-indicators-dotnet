@@ -8,6 +8,8 @@ Six core principles govern engineering decisions ([Discussion #648](https://gith
 
 All indicators MUST be mathematically correct, deterministic, and reproducible across net10.0 and net11.0.
 
+Performance-sensitive calculations must prioritize correctness and efficiency within realistic financial data ranges. Supporting extreme numeric boundary conditions must not materially degrade ordinary workloads unless those conditions represent a credible use case or an explicit API guarantee.
+
 **Rules:**
 
 - No silent rounding or implicit unit conversions; use explicit casting when required.
