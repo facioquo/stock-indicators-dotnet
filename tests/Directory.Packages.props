@@ -26,6 +26,11 @@
     <PackageVersion Include="ModelContextProtocol.Core" Version="2.4.1" />
     <PackageVersion Include="MSTest.TestAdapter" Version="4.5.3" />
     <PackageVersion Include="MSTest.TestFramework" Version="4.5.3" />
-    <PackageVersion Include="Roslynator.Analyzers" Version="5.0.1" />
   </ItemGroup>
+
+  <ItemGroup>
+    <GlobalPackageReference Include="Roslynator.Analyzers" Version="5.1.0" />
+    <GlobalPackageReference Include="Roslynator.Formatting.Analyzers" Version="5.1.0" />
+  </ItemGroup>
+
 </Project>

@@ -5,7 +5,6 @@ namespace FacioQuo.Stock.Indicators;
 /// </summary>
 public static partial class Prs
 {
-
     /// <inheritdoc cref="ToPrs(IReadOnlyList{IReusable}, IReadOnlyList{IReusable}, int)" />
     public static IReadOnlyList<PrsResult> ToPrs(
         this IReadOnlyList<IReusable> sourceEval,

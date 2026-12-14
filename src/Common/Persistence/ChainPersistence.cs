@@ -32,11 +32,13 @@ public sealed class ChainPersistence : IAsyncDisposable
     private readonly IPersistableChain _chain;
     private readonly ISnapshotStore _store;
     private readonly ChainPersistenceOptions _options;
+
     [SuppressMessage("Usage", "CA2213:Disposable fields should be disposed", Justification = "DisposeCore disposes it, once.")]
     private readonly CancellationTokenSource _stop = new();
 
     [SuppressMessage("Usage", "CA2213:Disposable fields should be disposed", Justification = "DisposeCore disposes it, once.")]
     private readonly SemaphoreSlim _saving = new(1, 1);
+
     private readonly Lazy<Task> _disposal;
     private Task _saver = Task.CompletedTask;
     private long _savedRevision;

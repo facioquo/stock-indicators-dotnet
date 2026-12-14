@@ -98,7 +98,6 @@ dotnet_style_predefined_type_for_locals_parameters_members = true:suggestion  # 
 
 # Collection expression preferences
 dotnet_style_prefer_collection_expression = true:suggestion
-dotnet_diagnostic.IDE0305.severity = none  # Exclude collection expression for fluent APIs
 
 csharp_space_between_square_brackets = false
 csharp_space_between_empty_square_brackets = false
@@ -122,19 +121,12 @@ csharp_preserve_single_line_statements = true
 # Field preferences
 dotnet_style_readonly_field = true
 
-# Assignment preferences
-dotnet_code_quality_unused_parameters = warning
-dotnet_code_quality_unused_value = warning
-
-# Suppression preferences
-dotnet_remove_unnecessary_suppression_exclusions = suggestion
-
-# Naming conventions
-dotnet_naming_style.pascal_case.capitalization = pascal_case
-dotnet_naming_style.begins_with_i.required_prefix = I
-dotnet_naming_style.begins_with_i.capitalization = pascal_case
-dotnet_code_quality_explicit_tuple_names = true:suggestion
-dotnet_style_predefined_type_for_locals_parameters_members = true:suggestion
+# Unused parameter and suppression preferences
+dotnet_code_quality_unused_parameters = all
+dotnet_diagnostic.IDE0060.severity = warning     # Remove unused parameter
+dotnet_remove_unnecessary_suppression_exclusions = none
+dotnet_diagnostic.IDE0079.severity = warning     # Remove unnecessary suppression
+dotnet_diagnostic.IDE1006.severity = warning     # Enforce the default naming rules in builds
 
 # Diagnostic analyzer suppressions
 dotnet_diagnostic.IDE0058.severity = none        # Unused expression value, use _ discard variable
@@ -143,10 +135,7 @@ dotnet_diagnostic.IDE0305.severity = none        # Use collection expression for
 dotnet_diagnostic.IDE0306.severity = none        # Use collection expression for new, new(foo)→[..foo]
 dotnet_diagnostic.IDE0330.severity = warning     # Prefer 'System.Threading.Lock'
 
-# Roslynator analyzers: report every enabled rule as a build warning, so builds with -warnAsError enforce them
-dotnet_analyzer_diagnostic.category-roslynator.severity = warning
-
-# Roslynator analyzer suppressions
+# IDE rule severities
 dotnet_diagnostic.IDE0008.severity = suggestion  # Use explicit type
 dotnet_diagnostic.IDE0028.severity = none        # Simplify collection initialization (flakey)
 dotnet_diagnostic.IDE0045.severity = none        # Use conditional expression for assignment
@@ -156,15 +145,46 @@ dotnet_diagnostic.IDE0054.severity = none        # Use '++' operator
 dotnet_diagnostic.IDE0055.severity = warning     # Fix formatting
 dotnet_diagnostic.IDE2003.severity = suggestion  # Blank line required between block and subsequent statement
 
-dotnet_diagnostic.RCS1181.severity = none        # Convert comment to documentation comment (superflous, inconsistent need)
+#### Roslynator ####
+# https://josefpihrt.github.io/docs/roslynator/configuration
+
+# Every analyzer that is on by default reports as a warning, so builds with -warnAsError enforce it
+dotnet_analyzer_diagnostic.category-roslynator.severity = warning
+
+# Analyzer suppressions
+dotnet_diagnostic.RCS1181.severity = none        # Convert comment to documentation comment (superfluous)
 dotnet_diagnostic.RCS1228.severity = suggestion  # Unused element in documentation comment
 dotnet_diagnostic.RCS1238.severity = none        # Avoid nested ?: operators (conflicts with IDE0045)
 
-# Member ordering preferences
-dotnet_diagnostic.RCS1213.severity = warning     # Members should be ordered by kind (field, property, method, etc.)
-dotnet_diagnostic.RCS1214.severity = warning     # Members should be ordered by access level (public → internal → protected → private)
-dotnet_diagnostic.RCS1215.severity = suggestion  # Partial class members should be grouped together
-dotnet_diagnostic.RCS1021.severity = suggestion  # Remove unnecessary region directives (helps avoid noise around ordering)
+# Formatting rules are off by default, so only those in force are listed.
+# Left off deliberately, as they fight the single-line style kept below:
+# RCS0021 (block braces), RCS0029 (constructor initializer), RCS0030 (embedded statement),
+# RCS0039 (base list), RCS0013 (blank line between single-line declarations)
+roslynator_accessor_braces_style = single_line_when_expression_is_on_single_line
+roslynator_blank_line_between_closing_brace_and_switch_section = true
+
+dotnet_diagnostic.RCS0001.severity = warning     # Blank line after embedded statement
+dotnet_diagnostic.RCS0002.severity = warning     # Blank line after #region
+dotnet_diagnostic.RCS0003.severity = warning     # Blank line after using list
+dotnet_diagnostic.RCS0005.severity = warning     # Blank line before #endregion
+dotnet_diagnostic.RCS0006.severity = warning     # Blank line before using list
+dotnet_diagnostic.RCS0007.severity = warning     # Blank line between accessors
+dotnet_diagnostic.RCS0008.severity = warning     # Blank line between closing brace and next statement
+dotnet_diagnostic.RCS0009.severity = warning     # Blank line before documentation comment
+dotnet_diagnostic.RCS0010.severity = warning     # Blank line between declarations
+dotnet_diagnostic.RCS0020.severity = warning     # Accessor braces on one line or several
+dotnet_diagnostic.RCS0023.severity = warning     # Type declaration braces on own lines
+dotnet_diagnostic.RCS0024.severity = warning     # New line after switch label
+dotnet_diagnostic.RCS0025.severity = warning     # Full accessor on own line
+dotnet_diagnostic.RCS0031.severity = warning     # Enum member on own line
+dotnet_diagnostic.RCS0033.severity = warning     # Statement on own line
+dotnet_diagnostic.RCS0034.severity = warning     # Type parameter constraint on own line
+dotnet_diagnostic.RCS0041.severity = warning     # No line break between else and if
+dotnet_diagnostic.RCS0042.severity = warning     # Auto-accessors on one line
+dotnet_diagnostic.RCS0049.severity = warning     # Blank line after top comment
+dotnet_diagnostic.RCS0050.severity = warning     # Blank line before first declaration
+dotnet_diagnostic.RCS0057.severity = warning     # No whitespace at start of file
+dotnet_diagnostic.RCS0063.severity = warning     # No unnecessary blank lines
 
 #### C# Coding Conventions ####
 # https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/csharp-formatting-options
@@ -212,7 +232,6 @@ csharp_style_inlined_variable_declaration = true:suggestion
 csharp_style_unused_value_assignment_preference = unused_local_variable:suggestion
 
 # Modifier preferences
-csharp_prefer_static_local_function = true
 csharp_preferred_modifier_order = public,private,protected,internal,file,static,extern,new,virtual,abstract,sealed,override,readonly,unsafe,required,volatile,async
 csharp_style_prefer_readonly_struct = true
 csharp_style_prefer_readonly_struct_member = true

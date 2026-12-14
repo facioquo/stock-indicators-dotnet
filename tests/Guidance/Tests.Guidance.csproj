@@ -13,7 +13,7 @@
 
     <EnableNETAnalyzers>true</EnableNETAnalyzers>
     <AnalysisLevel>latest</AnalysisLevel>
-    <AnalysisMode>AllEnabledByDefault</AnalysisMode>
+    <AnalysisMode>all</AnalysisMode>
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
 
   </PropertyGroup>
@@ -24,7 +24,6 @@
     <PackageReference Include="ModelContextProtocol.Core" />
     <PackageReference Include="MSTest.TestAdapter" />
     <PackageReference Include="MSTest.TestFramework" />
-    <PackageReference Include="Roslynator.Analyzers" />
   </ItemGroup>
 
   <!-- Two published library versions, restored but not referenced: the server reads whichever version a project restores. -->

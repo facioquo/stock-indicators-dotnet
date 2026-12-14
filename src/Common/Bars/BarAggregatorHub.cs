@@ -343,6 +343,7 @@ public class BarAggregatorHub
                 Close: bar.Close,
                 Volume: bar.Volume);
         }
+
         // Update existing bar
         return new Bar(
             Timestamp: barTimestamp,

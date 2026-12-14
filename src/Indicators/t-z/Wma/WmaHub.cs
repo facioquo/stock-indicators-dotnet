@@ -24,7 +24,6 @@ public class WmaHub
     /// <inheritdoc/>
     public int LookbackPeriods { get; }
 
-
     /// <inheritdoc />
     public override string ToString() => Name;
 

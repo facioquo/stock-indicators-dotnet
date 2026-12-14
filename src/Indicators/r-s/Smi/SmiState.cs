@@ -125,7 +125,10 @@ internal sealed class SmiState
         writer.Write(_lastHlEma1);
         writer.Write(_lastHlEma2);
         writer.Write(_lastSignal);
-        SnapshotCodec.WriteWindow(writer, _window, static (w, bar) => { w.Write(bar.High); w.Write(bar.Low); });
+        SnapshotCodec.WriteWindow(writer, _window, static (w, bar) => {
+            w.Write(bar.High);
+            w.Write(bar.Low);
+        });
     }
 
     /// <summary>

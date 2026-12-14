@@ -133,6 +133,7 @@ public class StcList : BufferList<StcResult>, IIncrementFromChain, IStc
         _rawKBuffer.Clear();
         _index = 0;
     }
+
     /// <summary>
     /// Overrides list pruning to synchronize the nested child lists.
     /// </summary>

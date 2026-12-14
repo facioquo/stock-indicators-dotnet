@@ -32,8 +32,7 @@ During discovery and planning, read this repository's [Discussions](https://gith
 # Unit tests (excludes regression and integration categories)
 dotnet test tests/Library/Tests.Indicators.csproj --no-restore --settings tests/tests.unit.runsettings
 
-# Lint and fix: .NET analyzers, then ESLint, Prettier, and markdownlint (pnpm install once, from the repo root)
-dotnet format --severity hidden --no-restore
+# Lint and fix: ESLint, Prettier, markdownlint, then .NET analyzers (pnpm install once, from the repo root)
 pnpm run lint:fix
 ```
 

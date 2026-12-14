@@ -11,7 +11,6 @@ public record IndicatorParam
     /// </summary>
     internal const string SeriesDataType = "IReadOnlyList<T> where T : IReusable";
 
-
     /// <summary>
     /// Gets or sets the display name of the parameter.
     /// </summary>

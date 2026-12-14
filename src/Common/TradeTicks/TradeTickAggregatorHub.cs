@@ -356,6 +356,7 @@ public class TradeTickAggregatorHub
                 Close: tick.Price,
                 Volume: tick.Volume);
         }
+
         // Update existing bar
         return new Bar(
             Timestamp: barTimestamp,

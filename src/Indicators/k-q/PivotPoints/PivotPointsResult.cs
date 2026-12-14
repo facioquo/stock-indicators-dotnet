@@ -67,19 +67,25 @@ public record PivotPointsResult : IPivotPoint, IReusable
 
     /// <inheritdoc/>
     public double? S1 { get; init; }
+
     /// <inheritdoc/>
     public double? S2 { get; init; }
+
     /// <inheritdoc/>
     public double? S3 { get; init; }
+
     /// <inheritdoc/>
     public double? S4 { get; init; }
 
     /// <inheritdoc/>
     public double? R1 { get; init; }
+
     /// <inheritdoc/>
     public double? R2 { get; init; }
+
     /// <inheritdoc/>
     public double? R3 { get; init; }
+
     /// <inheritdoc/>
     public double? R4 { get; init; }
 
@@ -98,19 +104,25 @@ internal record WindowPoint : IPivotPoint
 
     /// <inheritdoc/>
     public double? S1 { get; init; }
+
     /// <inheritdoc/>
     public double? S2 { get; init; }
+
     /// <inheritdoc/>
     public double? S3 { get; init; }
+
     /// <inheritdoc/>
     public double? S4 { get; init; }
 
     /// <inheritdoc/>
     public double? R1 { get; init; }
+
     /// <inheritdoc/>
     public double? R2 { get; init; }
+
     /// <inheritdoc/>
     public double? R3 { get; init; }
+
     /// <inheritdoc/>
     public double? R4 { get; init; }
 }

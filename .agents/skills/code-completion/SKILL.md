@@ -22,11 +22,10 @@ CI builds `src/Indicators.csproj` and `tests/Library/Tests.Indicators.csproj` wi
 Run the fixers:
 
 ```bash
-dotnet format --severity hidden --no-restore
 pnpm run lint:fix
 ```
 
-VS Code task: `Lint: All (fix)` (it builds first). `pnpm run lint:fix` runs ESLint, Prettier, and markdownlint fixers from the repository root; run `pnpm install` there once first. `dotnet format` applies the available code fixes for analyzer rules, Roslynator's included. `.editorconfig` raises enabled Roslynator rules to warnings, so a finding with no code fix is left for you; the Step 3 build reports it.
+VS Code task: `Lint: All (fix)` (it builds first). `pnpm run lint:fix` runs the ESLint, Prettier, markdownlint, and `dotnet format` fixers from the repository root; run `pnpm install` there once first. `dotnet format` applies the available code fixes for analyzer rules, Roslynator's included. `.editorconfig` raises enabled Roslynator rules to warnings, so a finding with no code fix is left for you; the Step 3 build reports it.
 
 ### Step 3: Build
 
@@ -53,11 +52,10 @@ When a public API or indicator behavior changes:
 Run the read-only checks CI runs, and confirm each exits clean:
 
 ```bash
-dotnet format --verify-no-changes --severity hidden --no-restore
 pnpm run lint
 ```
 
-VS Code task: `Verify: Quick checks (build + lint + unit test)` runs both commands after the build, then the StreamHub audit (`bash tools/scripts/audit-streamhub.sh`), the unit tests, and the guidance server tests, as CI does.
+VS Code task: `Verify: Quick checks (build + lint + unit test)` runs this command after the build, then the StreamHub audit (`bash tools/scripts/audit-streamhub.sh`), the unit tests, and the guidance server tests, as CI does.
 
 ### Step 7: Test the docs site
 

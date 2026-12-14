@@ -61,9 +61,8 @@ pnpm install          # install Node.js tooling and the docs site; see docs/READ
 Run these from the repository root before you submit changes. CI runs the same checks, and a warning fails them.
 
 ```bash
-dotnet format --verify-no-changes --severity hidden --no-restore   # .NET analyzers and formatting
-pnpm run lint       # ESLint, Prettier, markdownlint, then the TypeScript type check
-pnpm run lint:fix   # apply ESLint, Prettier, and markdownlint fixes
+pnpm run lint       # ESLint, Prettier, markdownlint, TypeScript type check, then dotnet format
+pnpm run lint:fix   # apply ESLint, Prettier, markdownlint, and dotnet format fixes
 ```
 
 ## Testing

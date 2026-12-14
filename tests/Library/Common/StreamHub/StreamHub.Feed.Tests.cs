@@ -17,6 +17,7 @@ public class Feed : TestBase
 
         public bool IsSubscribed => true;
         public void Unsubscribe() { }
+
         public void OnAdd(IBar item, bool notify, int? indexHint)
         {
             _entered.Set();

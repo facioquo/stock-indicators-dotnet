@@ -42,6 +42,7 @@ public class AtrCatalogTests : TestBase
         atrpResult2?.DisplayName.Should().Be("ATR %");
         atrpResult2.IsReusable.Should().Be(true);
     }
+
     [TestMethod]
     public void AtrStream_InCatalog_ReturnsAllVariants()
     {

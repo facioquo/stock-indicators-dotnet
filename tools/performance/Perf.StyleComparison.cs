@@ -15,7 +15,6 @@ public class StyleComparison
     private readonly BarHub barHub = new();
     private readonly BarHub barHubOther = new();
 
-
     [GlobalSetup]
     public void Setup()
     {
@@ -32,7 +31,6 @@ public class StyleComparison
         barHubOther.EndTransmission();
         barHubOther.Cache.Clear();
     }
-
 
     [BenchmarkCategory("Adl")]
     [Benchmark(Baseline = true)]
