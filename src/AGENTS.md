@@ -18,6 +18,7 @@ This folder holds the library source. Load the matching skill from the root AGEN
 - Throw `ArgumentOutOfRangeException` for an invalid numeric parameter and `ArgumentException` for semantic misuse such as insufficient history.
 - Include the parameter name and the offending value in the message.
 - Never swallow an exception; wrap one only to add context.
+- Let `decimal` arithmetic outside its range throw `OverflowException`, and document it with `<exception cref="OverflowException">` on each public member that can throw it. Never guard it, catch it, or turn it into NaN at a cost to ordinary workloads; see [PRINCIPLES.md](../docs/PRINCIPLES.md).
 
 ## NaN handling
 

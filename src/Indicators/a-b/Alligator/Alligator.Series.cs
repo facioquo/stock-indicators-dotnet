@@ -19,6 +19,7 @@ public static partial class Alligator
     /// <exception cref="ArgumentOutOfRangeException">
     /// Invalid parameter value provided.
     /// </exception>
+    /// <exception cref="OverflowException">Thrown when a bar's High and Low prices sum outside the <see cref="decimal"/> range.</exception>
     public static IReadOnlyList<AlligatorResult> ToAlligator(
         this IReadOnlyList<IReusable> source,
         int jawPeriods = 13,

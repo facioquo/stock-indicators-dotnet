@@ -157,6 +157,7 @@ public static partial class FisherTransform
     /// <returns>A Fisher Transform hub.</returns>
     /// <exception cref="ArgumentNullException">Thrown when the chain provider is null.</exception>
     /// <exception cref="ArgumentOutOfRangeException">Thrown when the lookback periods are invalid.</exception>
+    /// <exception cref="OverflowException">Thrown when a bar's High and Low prices sum outside the <see cref="decimal"/> range.</exception>
     public static FisherTransformHub ToFisherTransformHub(
         this IChainProvider<IReusable> chainProvider,
         int lookbackPeriods = 10)
