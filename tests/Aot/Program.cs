@@ -13,8 +13,8 @@ DateTime start = new(2020, 1, 1, 0, 0, 0, DateTimeKind.Utc);
 
 for (int i = 0; i < 500; i++)
 {
-    decimal close = 100m + (decimal)Math.Round(10 * Math.Sin(i / 7d) + i / 25d, 4);
-    bars.Add(new Bar(start.AddDays(i), close - 0.5m, close + 1.25m, close - 1.5m, close, 1000m + (i % 17 * 50)));
+    decimal close = 100m + (decimal)Math.Round((10 * Math.Sin(i / 7d)) + (i / 25d), 4);
+    bars.Add(new Bar(start.AddDays(i), close - 0.5m, close + 1.25m, close - 1.5m, close, 1000m + ((i % 17) * 50)));
 }
 
 IEnumerable<IBar> source = bars;
