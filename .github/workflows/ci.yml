@@ -19,9 +19,6 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
-env:
-  NODE_VERSION: 26
-
 jobs:
   quick-check:
     name: quick check
@@ -77,7 +74,6 @@ jobs:
         with:
           cache: true
           save-cache: ${{ github.ref == 'refs/heads/main' }}
-          runtime: node@${{ env.NODE_VERSION }}
           install: false
 
       - name: Configure pnpm registry auth

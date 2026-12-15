@@ -20,9 +20,6 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
-env:
-  NODE_VERSION: 26
-
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -40,7 +37,6 @@ jobs:
         uses: pnpm/setup@v3
         with:
           cache: true
-          runtime: node@${{ env.NODE_VERSION }}
           install: false
 
       - name: Configure pnpm registry auth
