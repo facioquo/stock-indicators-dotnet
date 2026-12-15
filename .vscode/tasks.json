@@ -126,9 +126,9 @@
     },
     {
       "label": "Update: .NET tools",
-      "detail": "Update .NET Tools in manifest (except GitVersion)",
+      "detail": "Update .NET Tools in manifest",
       "type": "shell",
-      "command": "dotnet tool update --all && dotnet tool install gitversion.tool@6.6.0 --allow-downgrade"
+      "command": "dotnet tool update --all"
     },
     {
       "label": "Install: All code dependencies",
