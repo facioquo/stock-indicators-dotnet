@@ -8,7 +8,7 @@
       "rollForward": true
     },
     "gitversion.tool": {
-      "version": "6.6.0",
+      "version": "7.0.1",
       "commands": ["dotnet-gitversion"],
       "rollForward": false
     }
