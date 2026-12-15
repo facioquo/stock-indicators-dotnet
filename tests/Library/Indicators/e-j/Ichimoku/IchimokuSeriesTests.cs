@@ -118,4 +118,89 @@ public class IchimokuSeriesTests : StaticSeriesTestBase
         Assert.ThrowsExactly<ArgumentOutOfRangeException>(
             static () => Bars.ToIchimoku(9, 26, 52, 12, -1));
     }
+
+    [TestMethod]
+    public void Forward_DefaultParameters_ReturnsProjectedCloud()
+    {
+        TimeSpan interval = TimeSpan.FromDays(1);
+
+        IReadOnlyList<IchimokuResult> sut = Bars
+            .ToIchimokuForward(interval);
+
+        // one result per forward period
+        sut.Should().HaveCount(26);
+        sut.Should().AllSatisfy(static x => {
+            x.TenkanSen.Should().BeNull();
+            x.KijunSen.Should().BeNull();
+            x.ChikouSpan.Should().BeNull();
+            x.SenkouSpanA.Should().NotBeNull();
+            x.SenkouSpanB.Should().NotBeNull();
+        });
+
+        // extrapolated timestamps
+        DateTime last = Bars[^1].Timestamp;
+        sut[0].Timestamp.Should().Be(last + interval);
+        sut[25].Timestamp.Should().Be(last + (26 * interval));
+
+        // first forward value is projected from the last 26 bars
+        IReadOnlyList<IchimokuResult> series = Bars.ToIchimoku();
+        IchimokuResult s = series[501 - 25];
+        sut[0].SenkouSpanA.Should().Be((s.TenkanSen + s.KijunSen) / 2);
+    }
+
+    [TestMethod]
+    public void Forward_MatchesSeriesOnLaterBars()
+    {
+        // forward values from a truncated history must equal the
+        // Series Senkou values once those later bars exist
+        const int offset = 26;
+        int cut = Bars.Count - offset;
+        IReadOnlyList<IBar> truncated = Bars.Take(cut).ToList();
+
+        IReadOnlyList<IchimokuResult> sut = truncated
+            .ToIchimokuForward(TimeSpan.FromDays(1), 9, 26, 52, offset);
+
+        IReadOnlyList<IchimokuResult> series = Bars
+            .ToIchimoku(9, 26, 52, offset);
+
+        sut.Should().HaveCount(offset);
+
+        for (int j = 0; j < offset; j++)
+        {
+            sut[j].SenkouSpanA.Should().Be(series[cut + j].SenkouSpanA);
+            sut[j].SenkouSpanB.Should().Be(series[cut + j].SenkouSpanB);
+        }
+    }
+
+    [TestMethod]
+    public void Forward_InsufficientOrNoBars_ReturnsNullsOrEmpty()
+    {
+        Nobars.ToIchimokuForward(TimeSpan.FromDays(1))
+            .Should().BeEmpty();
+
+        IReadOnlyList<IchimokuResult> r1 = Onebar
+            .ToIchimokuForward(TimeSpan.FromDays(1));
+
+        r1.Should().HaveCount(26);
+        r1.Should().AllSatisfy(static x => {
+            x.SenkouSpanA.Should().BeNull();
+            x.SenkouSpanB.Should().BeNull();
+        });
+
+        Bars.ToIchimokuForward(TimeSpan.FromDays(1), 9, 26, 52, 0)
+            .Should().BeEmpty();
+    }
+
+    [TestMethod]
+    public void Forward_InvalidArguments_ThrowsArgumentOutOfRangeException()
+    {
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(
+            static () => Bars.ToIchimokuForward(TimeSpan.Zero));
+
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(
+            static () => Bars.ToIchimokuForward(TimeSpan.FromDays(1), 0));
+
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(
+            static () => Bars.ToIchimokuForward(TimeSpan.FromDays(1), 9, 26, 52, -1));
+    }
 }
