@@ -50,6 +50,13 @@ McpServerOptions options = new() {
         Name = "stock-indicators-guidance",
         Title = "FaciōQuō Stock Indicators developer guidance",
         Version = version,
+        Description = "Answers questions about FacioQuo.Stock.Indicators for the version a project restores.",
+        WebsiteUrl = "https://dotnet.stockindicators.dev/guide/guidance-server",
+        // PNG first: clients that show icons must support PNG, while SVG is optional.
+        Icons = [
+            new() { Source = "https://dotnet.stockindicators.dev/assets/logo.png", MimeType = "image/png", Sizes = ["512x512"] },
+            new() { Source = "https://dotnet.stockindicators.dev/assets/logo.svg", MimeType = "image/svg+xml", Sizes = ["any"] },
+        ],
     },
     ServerInstructions = GuidanceTools.Instructions,
     ToolCollection = [],
