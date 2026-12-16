@@ -49,6 +49,18 @@ public class HtTrendlineHub
     protected override void PruneState(DateTime toTimestamp)
         // keep the steps a rollback to the head reads back through
         => _state.KeepLast(Cache.Count + PrunedStepsKept);
+
+    /// <inheritdoc/>
+    private protected override void WriteBoundaryState(BinaryWriter writer)
+        => _state.WriteFirst(writer, _state.Count - Cache.Count);
+
+    /// <inheritdoc/>
+    private protected override Action ReadBoundaryState(BinaryReader reader)
+        => _state.ReadFirst(reader, PrunedStepsKept);
+
+    /// <inheritdoc/>
+    private protected override string SnapshotIdentity
+        => "HTL";
 }
 
 public static partial class HtTrendline

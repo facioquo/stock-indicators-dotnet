@@ -42,6 +42,10 @@ public class WmaHub
 
         return (result, index);
     }
+
+    /// <inheritdoc/>
+    private protected override string SnapshotIdentity
+        => string.Create(CultureInfo.InvariantCulture, $"WMA({LookbackPeriods})");
 }
 
 public static partial class Wma

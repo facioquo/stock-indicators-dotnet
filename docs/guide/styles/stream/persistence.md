@@ -24,7 +24,7 @@ Persisting state pays off when the history is expensive to fetch again, or when 
 
 A snapshot covers a whole chain, so you capture and restore it from the chain's root: a `BarHub`, or a `TradeTickHub` for a chain that aggregates trade ticks. Check `SupportsSnapshots` on that hub when you build the chain, not when you stop. It returns `false` when any hub in the chain cannot be restored:
 
-- a hub whose indicator does not support snapshots yet, or a hub chained after one;
+- a hub of your own, such as a `ChainHub` subclass, or a hub chained after one;
 - a two-series hub, such as correlation, that reads this chain and another;
 - a subclass of `BarHub` or `TradeTickHub`.
 

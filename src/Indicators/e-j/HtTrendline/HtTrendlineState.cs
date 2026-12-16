@@ -123,6 +123,72 @@ internal sealed class HtTrendlineState
     }
 
     /// <summary>
+    /// Writes the count of dropped steps and the oldest steps for a snapshot record.
+    /// </summary>
+    /// <param name="writer">Record writer.</param>
+    /// <param name="count">Steps to write, from the oldest.</param>
+    internal void WriteFirst(BinaryWriter writer, int count)
+    {
+        writer.Write(_offset);
+        SnapshotCodec.WriteWindow(writer, _steps.GetRange(0, count), static (w, step) => {
+            w.Write(step.Pr);
+            w.Write(step.Sp);
+            w.Write(step.Dt);
+            w.Write(step.Pd);
+            w.Write(step.Q1);
+            w.Write(step.I1);
+            w.Write(step.Q2);
+            w.Write(step.I2);
+            w.Write(step.Re);
+            w.Write(step.Im);
+            w.Write(step.Sd);
+            w.Write(step.It);
+        });
+    }
+
+    /// <summary>
+    /// Reads steps written by <see cref="WriteFirst"/>, changing nothing.
+    /// </summary>
+    /// <param name="reader">Record reader.</param>
+    /// <param name="capacity">Most steps the record may hold, all of which it holds once any were dropped.</param>
+    /// <returns>Replaces every step with the ones read.</returns>
+    /// <exception cref="InvalidDataException">
+    /// The dropped count is negative, or the record holds more than <paramref name="capacity"/> steps,
+    /// or fewer once any were dropped.
+    /// </exception>
+    internal Action ReadFirst(BinaryReader reader, int capacity)
+    {
+        int offset = SnapshotCodec.ReadCount(reader);
+        Step[] steps = SnapshotCodec.ReadWindow(reader, capacity, static r => new Step {
+            Pr = r.ReadDouble(),
+            Sp = r.ReadDouble(),
+            Dt = r.ReadDouble(),
+            Pd = r.ReadDouble(),
+            Q1 = r.ReadDouble(),
+            I1 = r.ReadDouble(),
+            Q2 = r.ReadDouble(),
+            I2 = r.ReadDouble(),
+            Re = r.ReadDouble(),
+            Im = r.ReadDouble(),
+            Sd = r.ReadDouble(),
+            It = r.ReadDouble()
+        });
+
+        // steps are dropped only past the full window, which the steps then read back through
+        if (offset > 0 && steps.Length != capacity)
+        {
+            throw new InvalidDataException(
+                $"HTL kept {steps.Length} steps after dropping {offset}; it keeps {capacity} once any are dropped.");
+        }
+
+        return () => {
+            _steps.Clear();
+            _steps.AddRange(steps);
+            _offset = offset;
+        };
+    }
+
+    /// <summary>
     /// Returns the state to before the first period.
     /// </summary>
     internal void Reset()

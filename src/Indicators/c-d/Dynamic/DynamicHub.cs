@@ -49,6 +49,10 @@ public class DynamicHub
 
         return (r, i);
     }
+
+    /// <inheritdoc/>
+    private protected override string SnapshotIdentity
+        => string.Create(CultureInfo.InvariantCulture, $"DYNAMIC({LookbackPeriods},{KFactor})");
 }
 
 public static partial class MgDynamic
