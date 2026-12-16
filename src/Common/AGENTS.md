@@ -91,6 +91,15 @@ How a hub uses the boundary is in the indicator-stream skill.
 
 `BufferList<TResult>` (`BufferLists/BufferList.cs`) is a standalone `IReadOnlyList` for synchronous incremental compute; `MaxListSize` prunes it for long-running use. `IIncrementFromChain` adds `Add(DateTime, double)` and `Add(IReusable)` overloads for chainable single-value indicators; `IIncrementFromBar` adds `Add(IBar)` for indicators that need OHLCV.
 
+### List snapshots
+
+`BufferLists/BufferList.Snapshot.cs` captures and restores one list, under the experimental diagnostic `FQSI0002`. A list keeps its results, not its inputs, so it cannot replay as a hub does: its snapshot holds its results, `PrunedCount`, and its state.
+
+- The source generator (`src/Generators/`, an analyzer reference only, never shipped) writes each `[ListSnapshot]` list's state and result code at compile time. It saves every field that can change after construction: mutable fields, settable auto-properties, and read-only collections; a read-only value is constructor configuration, which `SnapshotIdentity` carries. Nothing is hand-written, so a new field cannot be left out, and no reflection runs.
+- Results are written by column: timestamps, then one block per constructor parameter of the result type, with a bitmap for each nullable one. A result member the constructor does not take is a compile error, since it would come back as its default.
+- The envelope holds the identity, the generated state and result shapes, the counts, both blocks, and a SHA-256 checksum. A restore rejects another identity, another shape (a field or member changed), another format version, a window over its `[SnapshotWindow]` capacity, a NaN result value, and results out of timestamp order, and checks all of it before changing the list. A change to the envelope bumps `ListSnapshotFormatVersion`; a change to a list's fields or result members changes its shape, so no per-list version is needed.
+- A subclass of a supported list is unsupported, since it may add state of its own.
+
 ## Catalog
 
 `PopulateCatalog()` in `Catalog/Catalog.Listings.cs` registers every listing into the private `_listings` field. Two tests in `tests/Library/Common/Catalog/` pin the result:

@@ -21,7 +21,7 @@ namespace FacioQuo.Stock.Indicators;
 /// </para>
 /// </remarks>
 /// <inheritdoc/>
-public abstract class BufferList<TResult> : IReadOnlyList<TResult>
+public abstract partial class BufferList<TResult> : IReadOnlyList<TResult>
     where TResult : ISeries
 {
     private readonly PruningList<TResult> _internalList = [];

@@ -66,6 +66,15 @@ public static partial class Ema
 - After a NaN input, restart a window by clearing it, never by counting periods since the NaN.
 - When the list keeps history outside a capacity-bounded `Queue<T>` (a `List<T>` cache, for example), override `PruneList()` so that history shrinks with the list.
 
+## State snapshots
+
+A list joins snapshots with two changes; the contract is in `src/Common/AGENTS.md`:
+
+- Mark the class `[ListSnapshot]` and `partial`. The source generator in `src/Generators/` then writes its state from every field that can change after construction, and its results by column. Never write a list's snapshot code by hand.
+- Override `SnapshotIdentity` with the list's kind and every constructor parameter, in the invariant culture, as a hub's identity does.
+
+Give each `Queue` field `[SnapshotWindow(nameof(...))]` naming the int member that bounds it, so a restore rejects a larger window. A field or result member of a type the generator cannot write is a compile error (`FQSG001` to `FQSG005`); extend the generator rather than working around it. Add the list to `tests/Library/Common/BufferLists/BufferList.StateSnapshot.Tests.cs` with one `Variants` factory per constructor parameter, and add the buffer bullet that the documentation skill gives.
+
 ## Tests
 
 `{Name}BufferListTests` inherits `BufferListTestBase` and implements `ITestChainBufferList` for `IIncrementFromChain` or `ITestBarBufferList` for `IIncrementFromBar`, plus `ITestCustomBufferListCache` for a custom cache. Every test that produces results asserts `IsExactly` against the Series output. The testing-standards skill lists the required methods.
