@@ -503,8 +503,8 @@ internal sealed class Emitter
         foreach (StateMember m in config)
         {
             Line(m.Scalar!.IsNullable
-                ? $"        writer.Write(this.{m.Name}.HasValue); {WriteValue("writer", $"this.{m.Name}.GetValueOrDefault()", m.Scalar)};"
-                : $"        {WriteValue("writer", $"this.{m.Name}", m.Scalar)};");
+                ? $"        writer.Write(this.@{m.Name}.HasValue); {WriteValue("writer", $"this.@{m.Name}.GetValueOrDefault()", m.Scalar)};"
+                : $"        {WriteValue("writer", $"this.@{m.Name}", m.Scalar)};");
         }
 
         Line("    }");
@@ -520,12 +520,12 @@ internal sealed class Emitter
         {
             if (m.Scalar is { IsNullable: true } nullable)
             {
-                Line($"        writer.Write(this.{m.Name}.HasValue);");
-                Line($"        {WriteValue("writer", $"this.{m.Name}.GetValueOrDefault()", nullable)};");
+                Line($"        writer.Write(this.@{m.Name}.HasValue);");
+                Line($"        {WriteValue("writer", $"this.@{m.Name}.GetValueOrDefault()", nullable)};");
             }
             else if (m.Scalar is { } scalar)
             {
-                Line($"        {WriteValue("writer", $"this.{m.Name}", scalar)};");
+                Line($"        {WriteValue("writer", $"this.@{m.Name}", scalar)};");
             }
             else
             {
@@ -533,7 +533,7 @@ internal sealed class Emitter
                     ? $"{WriteValue("w", "e", m.Elements[0])}; "
                     : string.Concat(m.Elements.Select(static (k, i) => $"{WriteValue("w", $"e.Item{i + 1}", k)}; "));
 
-                Line($"        {Codec}.WriteWindow(writer, this.{m.Name}, static (w, e) => {{ {write}}});");
+                Line($"        {Codec}.WriteWindow(writer, this.@{m.Name}, static (w, e) => {{ {write}}});");
             }
         }
 
@@ -562,7 +562,7 @@ internal sealed class Emitter
                     ? ReadValue("r", m.Elements[0])
                     : $"({string.Join(", ", m.Elements.Select(static k => ReadValue("r", k)))})";
 
-                Line($"        var __s{i} = {Codec}.ReadWindow(reader, this.{m.Capacity}, static r => {element});");
+                Line($"        var __s{i} = {Codec}.ReadWindow(reader, this.@{m.Capacity}, static r => {element});");
             }
         }
 
@@ -573,8 +573,8 @@ internal sealed class Emitter
         {
             StateMember m = state[i];
             Line(m.Scalar is null
-                ? $"            {Codec}.LoadWindow(this.{m.Name}, __s{i});"
-                : $"            this.{m.Name} = __s{i};");
+                ? $"            {Codec}.LoadWindow(this.@{m.Name}, __s{i});"
+                : $"            this.@{m.Name} = __s{i};");
         }
 
         Line("        };");

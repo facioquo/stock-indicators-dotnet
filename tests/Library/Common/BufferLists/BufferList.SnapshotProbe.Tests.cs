@@ -29,6 +29,7 @@ public class BufferListSnapshotProbe : TestBase
 
         restored.Describe().Should().Be(source.Describe());
         restored.Should().Equal(source);
+        restored[5].Real.Should().Be(double.NaN);
         restored.CaptureSnapshot().Should().Equal(snapshot);
 
         source.Add(9);
@@ -160,8 +161,9 @@ internal sealed partial class ProbeList : BufferList<ProbeResult>
         _maybeFlag = step % 3 == 0 ? null : step % 2 == 0;
         Total += step * _factor;
 
+        // a NaN result value, as an infinite input can give, must come back as written
         AddInternal(new ProbeResult(
-            t, Total, _maybeReal, _whole, _maybeWhole, _big, _maybeBig, _money, _maybeMoney, _flag, _maybeFlag, _maybeTime));
+            t, step == 5 ? double.NaN : Total, _maybeReal, _whole, _maybeWhole, _big, _maybeBig, _money, _maybeMoney, _flag, _maybeFlag, _maybeTime));
     }
 
     internal string Describe() => string.Join(

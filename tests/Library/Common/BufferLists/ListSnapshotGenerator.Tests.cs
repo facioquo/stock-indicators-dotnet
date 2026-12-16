@@ -89,7 +89,7 @@ public class ListSnapshotGeneratorTests
         // read-only values come from the constructor, so the identity carries them
         source.Should().Contain("SnapshotStateShape => \"LookbackPeriods:int;_k:double|_window:Queue<(double,int)>;_last:double;_seen:bool?;_at:DateTime;Total:long\"");
         source.Should().Contain("SnapshotResultShape => \"TestResult(Timestamp:DateTime,Value:double?,Count:int,Price:decimal?,Flag:bool)\"");
-        source.Should().Contain("ReadWindow(reader, this.LookbackPeriods,");
+        source.Should().Contain("ReadWindow(reader, this.@LookbackPeriods,");
         source.Should().Contain("((long)count * 37) + (2L * ");
     }
 
@@ -103,8 +103,8 @@ public class ListSnapshotGeneratorTests
 
         diagnostics.Should().BeEmpty();
         string source = sources.Should().ContainSingle().Subject;
-        source.Should().Contain("writer.Write(this.writer);");
-        source.Should().Contain("this.s0 = __s0;");
+        source.Should().Contain("writer.Write(this.@writer);");
+        source.Should().Contain("this.@s0 = __s0;");
     }
 
     [TestMethod]

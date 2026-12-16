@@ -208,6 +208,7 @@ public abstract class BufferListStateSnapshotCases<TList, TResult> : TestBase
             ("pruned count overflow", (parsed with { PrunedCount = int.MaxValue }).Write()),
             ("count past results", (parsed with { Count = parsed.Count + 1 }).Write()),
             ("results cut", (parsed with { Results = parsed.Results[..^1] }).Write()),
+            ("results extended", (parsed with { Results = [.. parsed.Results, 0] }).Write()),
             ("timestamp kind", (parsed with { Results = BadTimestampKind(parsed.Results) }).Write()),
             ("bitmap padding", (parsed with { Results = PaddingBitSet(parsed.Results, odd) }).Write()),
             ("state cut", (parsed with { State = parsed.State[..^1] }).Write()),
@@ -431,26 +432,6 @@ public class RsiListStateSnapshot : BufferListStateSnapshotCases<RsiList, RsiRes
 
     // the window holds a gain and a loss per item
     private protected override int WindowElementSize => 2 * sizeof(double);
-
-    [TestMethod]
-    public void Restore_NaNResultFromAnInfiniteInput_RestoresAsCaptured()
-    {
-        // an infinite input gives a NaN RSI, which a capture writes and a restore must take back
-        RsiList list = new(2);
-        DateTime t = new(2020, 1, 1, 0, 0, 0, DateTimeKind.Utc);
-        double[] values = [1, 3, 2, double.PositiveInfinity, 5, 6];
-        for (int i = 0; i < values.Length; i++)
-        {
-            list.Add(t.AddDays(i), values[i]);
-        }
-
-        list.Should().Contain(static r => r.Rsi.HasValue && double.IsNaN(r.Rsi.Value));
-
-        RsiList restored = new(2);
-        restored.RestoreSnapshot(list.CaptureSnapshot());
-
-        restored.Should().Equal(list);
-    }
 
     [TestMethod]
     public void Restore_FlagNeitherZeroNorOne_Throws()
