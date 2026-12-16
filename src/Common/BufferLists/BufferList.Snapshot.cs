@@ -22,8 +22,8 @@ internal static class ListSnapshotApi
 }
 
 // A snapshot is laid out as: magic, format version, then the identity, state shape and result shape
-// as length-prefixed UTF-8, the pruned count, the result count, the result columns block, the state
-// block, and a SHA-256 checksum of every byte before it. Integers are little-endian.
+// as length-prefixed UTF-8, the configuration block, the pruned count, the result count, the result
+// columns block, the state block, and a SHA-256 checksum of every byte before it. Integers are little-endian.
 // A change to this layout bumps ListSnapshotFormatVersion; a restore rejects every other version and
 // never converts an older snapshot.
 public abstract partial class BufferList<TResult>
@@ -87,6 +87,15 @@ public abstract partial class BufferList<TResult>
         => throw new NotSupportedException();
 
     /// <summary>
+    /// Writes every read-only value, which a restore compares with the list's own.
+    /// </summary>
+    /// <param name="writer">Configuration writer.</param>
+    private protected virtual void WriteSnapshotConfig(BinaryWriter writer)
+    {
+        // no configuration by default
+    }
+
+    /// <summary>
     /// Writes every state field that can change after construction.
     /// </summary>
     /// <param name="writer">State writer.</param>
@@ -127,22 +136,14 @@ public abstract partial class BufferList<TResult>
     /// </remarks>
     /// <returns>The snapshot, which does not change as the list keeps adding.</returns>
     /// <exception cref="NotSupportedException">The list does not support snapshots; see <see cref="SupportsSnapshots"/>.</exception>
+    /// <exception cref="OverflowException">The snapshot would be larger than an array can hold; keep fewer results with <see cref="MaxListSize"/>.</exception>
     [Experimental(ListSnapshotApi.DiagnosticId, UrlFormat = ListSnapshotApi.DiagnosticUrl)]
     public byte[] CaptureSnapshot()
     {
         string identity = RequireSnapshotIdentity();
         TResult[] results = _internalList.ToArray();
-
-        byte[] state;
-        using (MemoryStream stream = new())
-        {
-            using (BinaryWriter writer = new(stream, StrictUtf8, leaveOpen: true))
-            {
-                WriteSnapshotState(writer);
-            }
-
-            state = stream.ToArray();
-        }
+        byte[] config = Encode(WriteSnapshotConfig);
+        byte[] state = Encode(WriteSnapshotState);
 
         byte[] identityBytes = StrictUtf8.GetBytes(identity);
         byte[] stateShape = StrictUtf8.GetBytes(SnapshotStateShape);
@@ -152,6 +153,7 @@ public abstract partial class BufferList<TResult>
         // sized up front, so the snapshot is written once into its final array
         int length = checked(ListMagic.Length + 1
             + BlockLength(identityBytes.Length) + BlockLength(stateShape.Length) + BlockLength(resultShape.Length)
+            + BlockLength(config.Length)
             + (2 * sizeof(int))
             + BlockLength(resultsLength) + BlockLength(state.Length)
             + ChecksumLength);
@@ -166,6 +168,7 @@ public abstract partial class BufferList<TResult>
         PutBlock(ref output, identityBytes);
         PutBlock(ref output, stateShape);
         PutBlock(ref output, resultShape);
+        PutBlock(ref output, config);
         PutInt32(ref output, PrunedCount);
         PutInt32(ref output, results.Length);
         PutInt32(ref output, resultsLength);
@@ -208,6 +211,12 @@ public abstract partial class BufferList<TResult>
             throw new InvalidDataException($"Snapshot of {identity} was written with another state or result layout.");
         }
 
+        // the identity is written by hand; the configuration catches a value it leaves out
+        if (!TakeBlock(ref input).SequenceEqual(Encode(WriteSnapshotConfig)))
+        {
+            throw new InvalidDataException($"Snapshot of {identity} was captured from a list configured differently.");
+        }
+
         int prunedCount = TakeInt32(ref input);
         int count = TakeInt32(ref input);
 
@@ -227,8 +236,8 @@ public abstract partial class BufferList<TResult>
             throw new InvalidDataException("Snapshot result columns do not match the result count.");
         }
 
+        // a list keeps whatever order it was given, so a restore takes the results as captured
         TResult[] results = ReadSnapshotResults(resultBlock, count);
-        ThrowIfNotAscending(results);
 
         ReadOnlySpan<byte> stateBlock = TakeBlock(ref input);
         if (!input.IsEmpty)
@@ -271,18 +280,15 @@ public abstract partial class BufferList<TResult>
             ? SnapshotIdentity!
             : throw new NotSupportedException($"{(string.IsNullOrEmpty(Name) ? GetType().Name : Name)} does not support snapshots.");
 
-    private void ThrowIfNotAscending(TResult[] results)
+    private static byte[] Encode(Action<BinaryWriter> write)
     {
-        for (int i = 1; i < results.Length; i++)
+        using MemoryStream stream = new();
+        using (BinaryWriter writer = new(stream, StrictUtf8, leaveOpen: true))
         {
-            DateTime prior = results[i - 1].Timestamp;
-            DateTime current = results[i].Timestamp;
-
-            if (current < prior || (current == prior && !AllowsRepeatedTimestamps))
-            {
-                throw new InvalidDataException("Snapshot results are not in timestamp order.");
-            }
+            write(writer);
         }
+
+        return stream.ToArray();
     }
 
     private static ReadOnlySpan<byte> OpenListSnapshot(ReadOnlySpan<byte> snapshot)

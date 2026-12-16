@@ -48,6 +48,7 @@ public sealed class ListSnapshotGenerator : IIncrementalGenerator
     {
         List<Diagnostic> diagnostics = [];
         Location location = list.Locations.FirstOrDefault() ?? Location.None;
+        string hintName = $"{list.ToDisplayString().Replace('.', '_')}.Snapshot.g.cs";
 
         if (list.ContainingType is not null
             || list.IsGenericType
@@ -57,7 +58,13 @@ public sealed class ListSnapshotGenerator : IIncrementalGenerator
             || !IsType(baseType, IndicatorsNamespace, "BufferList`1"))
         {
             diagnostics.Add(Diagnostic.Create(Diagnostics.NotAPartialList, location, list.Name));
-            return new ListModel(list.Name, null, diagnostics);
+            return new ListModel(hintName, null, diagnostics);
+        }
+
+        // a primary constructor parameter is captured state that is not a member, so nothing could save it
+        if (list.DeclaringSyntaxReferences.Any(static r => r.GetSyntax() is ClassDeclarationSyntax { ParameterList: not null }))
+        {
+            diagnostics.Add(Diagnostic.Create(Diagnostics.PrimaryConstructor, location, list.Name));
         }
 
         if (!list.GetMembers("SnapshotIdentity").OfType<IPropertySymbol>().Any(static p => p.IsOverride))
@@ -65,77 +72,81 @@ public sealed class ListSnapshotGenerator : IIncrementalGenerator
             diagnostics.Add(Diagnostic.Create(Diagnostics.NoIdentity, location, list.Name));
         }
 
-        List<StateMember> state = ReadState(list, diagnostics);
+        (List<StateMember> config, List<StateMember> state) = ReadMembers(list, diagnostics);
         ResultModel? result = ReadResult((INamedTypeSymbol)baseType.TypeArguments[0], location, diagnostics);
 
         return diagnostics.Count > 0 || result is null
-            ? new ListModel(list.Name, null, diagnostics)
-            : new ListModel(list.Name, Emitter.Emit(list, state, result), diagnostics);
+            ? new ListModel(hintName, null, diagnostics)
+            : new ListModel(hintName, Emitter.Emit(list, config, state, result), diagnostics);
     }
 
-    // fields in declaration order, then settable auto-properties: everything that can change after construction
-    private static List<StateMember> ReadState(INamedTypeSymbol list, List<Diagnostic> diagnostics)
+    // every instance field, including the compiler's backing fields, in declaration order: a read-only value
+    // is configuration, which a restore compares; everything else is state, which a restore replaces
+    private static (List<StateMember> Config, List<StateMember> State) ReadMembers(INamedTypeSymbol list, List<Diagnostic> diagnostics)
     {
-        List<StateMember> members = [];
+        List<StateMember> config = [];
+        List<StateMember> state = [];
 
-        IEnumerable<ISymbol> candidates = list.GetMembers()
-            .Where(static m => !m.IsStatic && !m.IsImplicitlyDeclared)
-            .OrderBy(static m => m.Locations.FirstOrDefault()?.SourceSpan.Start ?? 0);
+        IEnumerable<(IFieldSymbol Field, ISymbol Owner)> fields = list.GetMembers()
+            .OfType<IFieldSymbol>()
+            .Where(static f => !f.IsStatic && !f.IsConst)
+            .Select(static f => (Field: f, Owner: f.AssociatedSymbol ?? f))
+            .OrderBy(static m => m.Owner.Locations.FirstOrDefault()?.SourceTree?.FilePath ?? string.Empty, StringComparer.Ordinal)
+            .ThenBy(static m => m.Owner.Locations.FirstOrDefault()?.SourceSpan.Start ?? 0);
 
-        foreach (ISymbol member in candidates)
+        foreach ((IFieldSymbol field, ISymbol owner) in fields)
         {
-            ITypeSymbol type;
-            bool isReadOnly;
+            Location location = owner.Locations.FirstOrDefault() ?? Location.None;
+            ITypeSymbol type = field.Type;
 
-            switch (member)
+            // a property whose accessors use the field keyword or another body is not a plain value
+            if (owner is IPropertySymbol property && !IsAutoProperty(property))
             {
-                case IFieldSymbol { IsConst: false } field:
-                    type = field.Type;
-                    isReadOnly = field.IsReadOnly;
-                    break;
-
-                case IPropertySymbol property when IsAutoProperty(property):
-                    type = property.Type;
-                    isReadOnly = property.SetMethod?.IsInitOnly != false;
-                    break;
-
-                default:
-                    continue;
-            }
-
-            Location location = member.Locations.FirstOrDefault() ?? Location.None;
-
-            // a read-only value is set once from the constructor, which the identity carries
-            if (isReadOnly && type.IsValueType)
-            {
+                diagnostics.Add(Diagnostic.Create(
+                    Diagnostics.UnsupportedState, location, owner.Name, list.Name, "a property with an accessor body"));
                 continue;
             }
 
-            if (Kinds.Scalar(type) is { } scalar)
+            if (field.IsReadOnly && type.IsValueType)
             {
-                members.Add(StateMember.ForScalar(member.Name, scalar));
+                if (Kinds.Scalar(type) is { } value)
+                {
+                    config.Add(StateMember.ForScalar(owner.Name, value));
+                }
+                else
+                {
+                    diagnostics.Add(Diagnostic.Create(
+                        Diagnostics.UnsupportedState, location, owner.Name, list.Name, $"of type '{type.ToDisplayString()}'"));
+                }
+
+                continue;
+            }
+
+            if (!field.IsReadOnly && Kinds.Scalar(type) is { } scalar)
+            {
+                state.Add(StateMember.ForScalar(owner.Name, scalar));
                 continue;
             }
 
             if (Kinds.Window(type) is { } elements)
             {
-                if (WindowCapacity(member, list) is { } capacity)
+                if (WindowCapacity(owner, list) is { } capacity)
                 {
-                    members.Add(StateMember.ForWindow(member.Name, elements, capacity));
+                    state.Add(StateMember.ForWindow(owner.Name, elements, capacity));
                 }
                 else
                 {
-                    diagnostics.Add(Diagnostic.Create(Diagnostics.WindowWithoutCapacity, location, member.Name, list.Name));
+                    diagnostics.Add(Diagnostic.Create(Diagnostics.WindowWithoutCapacity, location, owner.Name, list.Name));
                 }
 
                 continue;
             }
 
             diagnostics.Add(Diagnostic.Create(
-                Diagnostics.UnsupportedState, location, member.Name, list.Name, type.ToDisplayString()));
+                Diagnostics.UnsupportedState, location, owner.Name, list.Name, $"of type '{type.ToDisplayString()}'"));
         }
 
-        return members;
+        return (config, state);
     }
 
     private static string? WindowCapacity(ISymbol member, INamedTypeSymbol list)
@@ -215,7 +226,14 @@ public sealed class ListSnapshotGenerator : IIncrementalGenerator
             columns.Add(new ResultColumn(parameter.Name, scalar));
         }
 
-        // a member the constructor does not take would come back as its default
+        // a field, or a member the constructor does not take, would come back as its default
+        if (AllFields(result).FirstOrDefault() is { } resultField)
+        {
+            diagnostics.Add(Diagnostic.Create(
+                Diagnostics.UnsupportedResult, location, result.Name, $"field {resultField.Name} is not a constructor parameter"));
+            return null;
+        }
+
         foreach (IPropertySymbol property in settable)
         {
             if (!columns.Any(c => c.Name == property.Name))
@@ -228,6 +246,20 @@ public sealed class ListSnapshotGenerator : IIncrementalGenerator
         }
 
         return new ResultModel(result.ToDisplayString(FullyQualified), result.Name, columns);
+    }
+
+    private static IEnumerable<IFieldSymbol> AllFields(INamedTypeSymbol type)
+    {
+        for (INamedTypeSymbol? t = type; t is not null && t.SpecialType != SpecialType.System_Object; t = t.BaseType)
+        {
+            foreach (IFieldSymbol field in t.GetMembers().OfType<IFieldSymbol>())
+            {
+                if (!field.IsStatic && !field.IsConst && !field.IsImplicitlyDeclared)
+                {
+                    yield return field;
+                }
+            }
+        }
     }
 
     private static IEnumerable<IPropertySymbol> AllProperties(INamedTypeSymbol type)
@@ -243,9 +275,9 @@ public sealed class ListSnapshotGenerator : IIncrementalGenerator
 
     internal static readonly SymbolDisplayFormat FullyQualified = SymbolDisplayFormat.FullyQualifiedFormat;
 
-    private sealed class ListModel(string name, string? source, List<Diagnostic> diagnostics)
+    private sealed class ListModel(string hintName, string? source, List<Diagnostic> diagnostics)
     {
-        internal string HintName { get; } = $"{name}.Snapshot.g.cs";
+        internal string HintName { get; } = hintName;
 
         internal string? Source { get; } = source;
 
@@ -429,7 +461,7 @@ internal sealed class Emitter
 
     private readonly StringBuilder _source = new();
 
-    internal static string Emit(INamedTypeSymbol list, List<StateMember> state, ResultModel result)
+    internal static string Emit(INamedTypeSymbol list, List<StateMember> config, List<StateMember> state, ResultModel result)
     {
         Emitter e = new();
         string ns = list.ContainingNamespace.IsGlobalNamespace ? string.Empty : list.ContainingNamespace.ToDisplayString();
@@ -448,10 +480,11 @@ internal sealed class Emitter
         e.Line("{");
         e.Line($"    private protected override global::System.Type SnapshotType => typeof({list.Name});");
         e.Line();
-        e.Line($"    private protected override string SnapshotStateShape => \"{string.Join(";", state.Select(static m => m.Shape))}\";");
+        e.Line($"    private protected override string SnapshotStateShape => \"{string.Join(";", config.Select(static m => m.Shape))}|{string.Join(";", state.Select(static m => m.Shape))}\";");
         e.Line();
         e.Line($"    private protected override string SnapshotResultShape => \"{result.Shape}\";");
         e.Line();
+        e.EmitConfig(config);
         e.EmitState(state);
         e.EmitResults(result);
         e.Line("}");
@@ -460,6 +493,23 @@ internal sealed class Emitter
     }
 
     private void Line(string text = "") => _source.Append(text).Append('\n');
+
+    // read-only values, compared on restore so a snapshot never resumes a list configured differently
+    private void EmitConfig(List<StateMember> config)
+    {
+        Line("    private protected override void WriteSnapshotConfig(global::System.IO.BinaryWriter writer)");
+        Line("    {");
+
+        foreach (StateMember m in config)
+        {
+            Line(m.Scalar!.IsNullable
+                ? $"        writer.Write(this.{m.Name}.HasValue); {WriteValue("writer", $"this.{m.Name}.GetValueOrDefault()", m.Scalar)};"
+                : $"        {WriteValue("writer", $"this.{m.Name}", m.Scalar)};");
+        }
+
+        Line("    }");
+        Line();
+    }
 
     private void EmitState(List<StateMember> state)
     {
@@ -470,12 +520,12 @@ internal sealed class Emitter
         {
             if (m.Scalar is { IsNullable: true } nullable)
             {
-                Line($"        writer.Write({m.Name}.HasValue);");
-                Line($"        {WriteValue("writer", $"{m.Name}.GetValueOrDefault()", nullable)};");
+                Line($"        writer.Write(this.{m.Name}.HasValue);");
+                Line($"        {WriteValue("writer", $"this.{m.Name}.GetValueOrDefault()", nullable)};");
             }
             else if (m.Scalar is { } scalar)
             {
-                Line($"        {WriteValue("writer", m.Name, scalar)};");
+                Line($"        {WriteValue("writer", $"this.{m.Name}", scalar)};");
             }
             else
             {
@@ -483,7 +533,7 @@ internal sealed class Emitter
                     ? $"{WriteValue("w", "e", m.Elements[0])}; "
                     : string.Concat(m.Elements.Select(static (k, i) => $"{WriteValue("w", $"e.Item{i + 1}", k)}; "));
 
-                Line($"        {Codec}.WriteWindow(writer, {m.Name}, static (w, e) => {{ {write}}});");
+                Line($"        {Codec}.WriteWindow(writer, this.{m.Name}, static (w, e) => {{ {write}}});");
             }
         }
 
@@ -498,13 +548,13 @@ internal sealed class Emitter
 
             if (m.Scalar is { IsNullable: true } nullable)
             {
-                Line($"        bool h{i} = {Codec}.ReadFlag(reader);");
-                Line($"        {nullable.State} v{i} = {ReadValue("reader", nullable)};");
-                Line($"        {nullable.State}? s{i} = h{i} ? v{i} : null;");
+                Line($"        bool __h{i} = {Codec}.ReadFlag(reader);");
+                Line($"        {nullable.State} __v{i} = {ReadValue("reader", nullable)};");
+                Line($"        {nullable.State}? __s{i} = __h{i} ? __v{i} : null;");
             }
             else if (m.Scalar is { } scalar)
             {
-                Line($"        {scalar.State} s{i} = {ReadValue("reader", scalar)};");
+                Line($"        {scalar.State} __s{i} = {ReadValue("reader", scalar)};");
             }
             else
             {
@@ -512,7 +562,7 @@ internal sealed class Emitter
                     ? ReadValue("r", m.Elements[0])
                     : $"({string.Join(", ", m.Elements.Select(static k => ReadValue("r", k)))})";
 
-                Line($"        var s{i} = {Codec}.ReadWindow(reader, {m.Capacity}, static r => {element});");
+                Line($"        var __s{i} = {Codec}.ReadWindow(reader, this.{m.Capacity}, static r => {element});");
             }
         }
 
@@ -523,8 +573,8 @@ internal sealed class Emitter
         {
             StateMember m = state[i];
             Line(m.Scalar is null
-                ? $"            {Codec}.LoadWindow({m.Name}, s{i});"
-                : $"            {m.Name} = s{i};");
+                ? $"            {Codec}.LoadWindow(this.{m.Name}, __s{i});"
+                : $"            this.{m.Name} = __s{i};");
         }
 
         Line("        };");
@@ -649,7 +699,7 @@ internal static class Diagnostics
     internal static readonly DiagnosticDescriptor UnsupportedState = new(
         "FQSG002",
         "Snapshot list state member has an unsupported type",
-        "'{0}' in '{1}' has type '{2}', which a list snapshot cannot write",
+        "'{0}' in '{1}' is {2}, which a list snapshot cannot write",
         Category, DiagnosticSeverity.Error, isEnabledByDefault: true);
 
     internal static readonly DiagnosticDescriptor WindowWithoutCapacity = new(
@@ -662,6 +712,12 @@ internal static class Diagnostics
         "FQSG004",
         "Snapshot list result type is not supported",
         "Result type '{0}' cannot be written to a list snapshot: {1}",
+        Category, DiagnosticSeverity.Error, isEnabledByDefault: true);
+
+    internal static readonly DiagnosticDescriptor PrimaryConstructor = new(
+        "FQSG006",
+        "Snapshot list cannot have a primary constructor",
+        "'{0}' is marked [ListSnapshot] but has a primary constructor, whose captured parameters a snapshot cannot save; use a regular constructor and fields",
         Category, DiagnosticSeverity.Error, isEnabledByDefault: true);
 
     internal static readonly DiagnosticDescriptor NoIdentity = new(

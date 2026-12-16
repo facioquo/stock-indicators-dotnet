@@ -14,7 +14,7 @@ internal static class SnapshotColumns
     /// </summary>
     /// <param name="count">Number of results.</param>
     /// <returns>The bitmap length.</returns>
-    internal static int BitmapLength(int count) => (count + 7) / 8;
+    internal static int BitmapLength(int count) => (int)((count + 7L) / 8);
 
     /// <summary>
     /// Marks the result at <paramref name="index"/> as holding a value.
@@ -58,21 +58,9 @@ internal static class SnapshotColumns
     internal static void WriteDouble(Span<byte> column, int index, double value)
         => BinaryPrimitives.WriteDoubleLittleEndian(column[(index * sizeof(double))..], value);
 
-    /// <summary>
-    /// Reads a result value, which is never NaN: a result holds null where a value is incalculable.
-    /// </summary>
-    /// <param name="column">The member's value block.</param>
-    /// <param name="index">Result index.</param>
-    /// <returns>The value.</returns>
-    /// <exception cref="InvalidDataException">The value is NaN.</exception>
+    // kept as written, NaN included: a result can hold one from an infinite input
     internal static double ReadDouble(ReadOnlySpan<byte> column, int index)
-    {
-        double value = BinaryPrimitives.ReadDoubleLittleEndian(column[(index * sizeof(double))..]);
-
-        return double.IsNaN(value)
-            ? throw new InvalidDataException("Snapshot result value is NaN, which a result never holds.")
-            : value;
-    }
+        => BinaryPrimitives.ReadDoubleLittleEndian(column[(index * sizeof(double))..]);
 
     internal static void WriteInt32(Span<byte> column, int index, int value)
         => BinaryPrimitives.WriteInt32LittleEndian(column[(index * sizeof(int))..], value);

@@ -34,13 +34,17 @@ public class ListSnapshotGeneratorTests
         }
         """;
 
-    private static (ImmutableArray<Diagnostic> Diagnostics, string[] Sources) Run(string list)
+    // preview, for the field keyword
+    private static SyntaxTree Parse(string source)
+        => CSharpSyntaxTree.ParseText(source, new CSharpParseOptions(LanguageVersion.Preview));
+
+    private static (ImmutableArray<Diagnostic> Diagnostics, string[] Sources) Run(params string[] lists)
     {
         string[] references = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")).Split(Path.PathSeparator);
 
         CSharpCompilation compilation = CSharpCompilation.Create(
             "Probe",
-            [CSharpSyntaxTree.ParseText(Library), CSharpSyntaxTree.ParseText(list)],
+            [Parse(Library), .. lists.Select(Parse)],
             references.Select(static r => MetadataReference.CreateFromFile(r)),
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable));
 
@@ -83,10 +87,35 @@ public class ListSnapshotGeneratorTests
         string source = sources.Should().ContainSingle().Subject;
 
         // read-only values come from the constructor, so the identity carries them
-        source.Should().Contain("SnapshotStateShape => \"_window:Queue<(double,int)>;_last:double;_seen:bool?;_at:DateTime;Total:long\"");
+        source.Should().Contain("SnapshotStateShape => \"LookbackPeriods:int;_k:double|_window:Queue<(double,int)>;_last:double;_seen:bool?;_at:DateTime;Total:long\"");
         source.Should().Contain("SnapshotResultShape => \"TestResult(Timestamp:DateTime,Value:double?,Count:int,Price:decimal?,Flag:bool)\"");
-        source.Should().Contain("ReadWindow(reader, LookbackPeriods,");
+        source.Should().Contain("ReadWindow(reader, this.LookbackPeriods,");
         source.Should().Contain("((long)count * 37) + (2L * ");
+    }
+
+    [TestMethod]
+    public void FieldNamedLikeAGeneratedLocal_IsWrittenThroughThis()
+    {
+        (ImmutableArray<Diagnostic> diagnostics, string[] sources) = Run(List("""
+                private double s0;
+                private double writer;
+            """));
+
+        diagnostics.Should().BeEmpty();
+        string source = sources.Should().ContainSingle().Subject;
+        source.Should().Contain("writer.Write(this.writer);");
+        source.Should().Contain("this.s0 = __s0;");
+    }
+
+    [TestMethod]
+    public void ListsWithOneNameInTwoNamespaces_EachGetCode()
+    {
+        string other = List(string.Empty).Replace("namespace FacioQuo.Stock.Indicators;", "namespace Other;\nusing FacioQuo.Stock.Indicators;", StringComparison.Ordinal);
+
+        (ImmutableArray<Diagnostic> diagnostics, string[] sources) = Run(List(string.Empty), other);
+
+        diagnostics.Should().BeEmpty();
+        sources.Should().HaveCount(2);
     }
 
     [TestMethod]
@@ -94,8 +123,17 @@ public class ListSnapshotGeneratorTests
         => Ids(List(string.Empty, "public class ProbeList : BufferList<TestResult>")).Should().Equal("FQSG001");
 
     [TestMethod]
-    public void UnsupportedFieldType_IsFQSG002()
-        => Ids(List("    private readonly List<double> _values = [];")).Should().Equal("FQSG002");
+    public void UnsupportedState_IsFQSG002()
+    {
+        // a list, a read-only struct that holds a reference, and a property with an accessor body
+        Ids(List("    private readonly List<double> _values = [];")).Should().Equal("FQSG002");
+        Ids(List("    private readonly (Queue<double> Window, int Count) _pair = (new(), 0);")).Should().Equal("FQSG002");
+        Ids(List("    public int Seen { get; private set { field = value; } }")).Should().Equal("FQSG002");
+    }
+
+    [TestMethod]
+    public void PrimaryConstructor_IsFQSG006()
+        => Ids(List(string.Empty, "public partial class ProbeList(int start) : BufferList<TestResult>")).Should().Equal("FQSG006");
 
     [TestMethod]
     public void WindowWithoutCapacity_IsFQSG003()
@@ -119,6 +157,16 @@ public class ListSnapshotGeneratorTests
             """;
 
         Ids(list).Should().Equal("FQSG004");
+
+        string withField = List(string.Empty, "public partial class ProbeList : BufferList<FieldResult>") + """
+
+            public record FieldResult(System.DateTime Timestamp)
+            {
+                public double Hidden;
+            }
+            """;
+
+        Ids(withField).Should().Equal("FQSG004");
     }
 
     [TestMethod]

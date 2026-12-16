@@ -12,7 +12,7 @@ internal sealed class ListSnapshotAttribute : Attribute;
 /// member named here holds.
 /// </summary>
 /// <param name="capacity">Name of the list member that holds the window's capacity.</param>
-[AttributeUsage(AttributeTargets.Field, Inherited = false)]
+[AttributeUsage(AttributeTargets.Field | AttributeTargets.Property, Inherited = false)]
 internal sealed class SnapshotWindowAttribute(string capacity) : Attribute
 {
     /// <summary>

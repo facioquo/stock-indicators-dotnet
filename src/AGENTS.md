@@ -1,6 +1,6 @@
 # Library source
 
-This folder holds the library source. Load the matching skill from the root AGENTS.md before changing an indicator; read [Common/AGENTS.md](Common/AGENTS.md) before changing the streaming, buffer, or catalog framework. `Guidance/` is the developer guidance server, a project of its own that the library never compiles in or references, packed as its own .NET tool package; read [Guidance/AGENTS.md](Guidance/AGENTS.md) before changing it.
+This folder holds the library source. Load the matching skill from the root AGENTS.md before changing an indicator; read [Common/AGENTS.md](Common/AGENTS.md) before changing the streaming, buffer, or catalog framework. `Guidance/` is the developer guidance server, a project of its own that the library never compiles in or references, packed as its own .NET tool package; read [Guidance/AGENTS.md](Guidance/AGENTS.md) before changing it. `Generators/` is the buffer list snapshot source generator, a netstandard2.0 project the library references as an analyzer only, so it runs at compile time and never ships; [Common/AGENTS.md](Common/AGENTS.md) holds its contract.
 
 ## Technical constraints
 

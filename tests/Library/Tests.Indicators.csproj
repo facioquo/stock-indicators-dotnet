@@ -30,8 +30,8 @@
 
   <ItemGroup>
     <ProjectReference Include="../../src/Indicators.csproj" />
-    <!-- referenced as an assembly too, to test the snapshot generator directly -->
-    <ProjectReference Include="../../src/Generators/Generators.csproj" />
+    <!-- as an assembly, to test the snapshot generator directly, and as an analyzer, to compile a probe list with it -->
+    <ProjectReference Include="../../src/Generators/Generators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="true" />
   </ItemGroup>
 
   <ItemGroup>
