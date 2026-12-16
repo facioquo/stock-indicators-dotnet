@@ -57,6 +57,26 @@ public sealed class GuidanceServerTests : IDisposable
     }
 
     [TestMethod]
+    public async Task Connect_ServerInfoCarriesWebsiteAndIcons()
+    {
+        CancellationToken cancel = TestContext.CancellationToken;
+        StdioClientTransport transport = new(new StdioClientTransportOptions {
+            Name = "stock-indicators-guidance",
+            Command = Executable,
+            WorkingDirectory = _workspace.Root,
+        });
+        McpClient client = await McpClient.CreateAsync(transport, cancellationToken: cancel).ConfigureAwait(false);
+        await using ConfiguredAsyncDisposable disposeClient = client.ConfigureAwait(false);
+
+        ModelContextProtocol.Protocol.Implementation? info = client.ServerInfo;
+        Assert.IsNotNull(info);
+        Assert.AreEqual("stock-indicators-guidance", info.Name);
+        Assert.IsFalse(string.IsNullOrWhiteSpace(info.Description));
+        Assert.AreEqual("https://dotnet.stockindicators.dev/guide/guidance-server", info.WebsiteUrl);
+        Assert.AreEqual("image/png", info.Icons?[0].MimeType);
+    }
+
+    [TestMethod]
     public async Task ListTools_MatchesTheBlessedContract()
     {
         CancellationToken cancel = TestContext.CancellationToken;
