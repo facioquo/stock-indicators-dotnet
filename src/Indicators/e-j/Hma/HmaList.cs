@@ -3,14 +3,21 @@ namespace FacioQuo.Stock.Indicators;
 /// <summary>
 /// Hull Moving Average (HMA) from incremental reusable values.
 /// </summary>
-public class HmaList : BufferList<HmaResult>, IIncrementFromChain, IHma
+public partial class HmaList : BufferList<HmaResult>, IIncrementFromChain, IHma
 {
     private readonly int wmaN1Periods;
     private readonly int wmaN2Periods;
     private readonly int sqrtPeriods;
+
+    [SnapshotWindow(nameof(wmaN1Periods))]
     private readonly Queue<double> bufferN1;
+
+    [SnapshotWindow(nameof(wmaN2Periods))]
     private readonly Queue<double> bufferN2;
+
+    [SnapshotWindow(nameof(sqrtPeriods))]
     private readonly Queue<double> synthBuffer;
+
     private readonly double divisorN1;
     private readonly double divisorN2;
     private readonly double divisorSqrt;

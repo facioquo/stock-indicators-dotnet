@@ -26,13 +26,13 @@ public class BufferListStateSnapshotTests : TestBase
     [TestMethod]
     public void CaptureSnapshot_UnsupportedList_ThrowsNotSupportedException()
     {
-        WmaList wma = new(20) { Bars.Take(50).ToList() };
+        AdxList adx = new(14) { Bars.Take(50).ToList() };
 
-        wma.SupportsSnapshots.Should().BeFalse();
+        adx.SupportsSnapshots.Should().BeFalse();
 
-        Action capture = () => wma.CaptureSnapshot();
+        Action capture = () => adx.CaptureSnapshot();
 
-        capture.Should().ThrowExactly<NotSupportedException>().WithMessage("*WMA(20)*");
+        capture.Should().ThrowExactly<NotSupportedException>().WithMessage("*ADX(14)*");
     }
 
     [TestMethod]

@@ -35,7 +35,7 @@ public abstract class BufferListStateSnapshotCases<TList, TResult> : TestBase
     private protected abstract int[] WarmupSplits { get; }
 
     /// <summary>
-    /// Gets the capacity of the window that leads the list's state.
+    /// Gets the capacity of the window that leads the list's state, or 0 when its state has no window first.
     /// </summary>
     private protected abstract int WindowCapacity { get; }
 
@@ -196,7 +196,7 @@ public abstract class BufferListStateSnapshotCases<TList, TResult> : TestBase
 
         parsed.Config.Should().NotBeEmpty("every list has a constructor parameter");
 
-        (string Label, byte[] Bytes)[] bad = [
+        List<(string Label, byte[] Bytes)> bad = [
             ("version", (parsed with { Version = 2 }).Write()),
             ("state shape", (parsed with { StateShape = parsed.StateShape + "x" }).Write()),
             ("result shape", (parsed with { ResultShape = parsed.ResultShape + "x" }).Write()),
@@ -213,9 +213,13 @@ public abstract class BufferListStateSnapshotCases<TList, TResult> : TestBase
             ("bitmap padding", (parsed with { Results = PaddingBitSet(parsed.Results, odd) }).Write()),
             ("state cut", (parsed with { State = parsed.State[..^1] }).Write()),
             ("state extended", (parsed with { State = [.. parsed.State, 0] }).Write()),
-            ("window over capacity", (parsed with { State = OverfullWindow(parsed.State) }).Write()),
             ("bytes after the state", (parsed with { Trailing = [0] }).Write()),
             ("negative block length", ListSnapshot.Seal([.. "FQLS"u8, 1, .. BitConverter.GetBytes(-1)]))];
+
+        if (WindowCapacity > 0)
+        {
+            bad.Add(("window over capacity", (parsed with { State = OverfullWindow(parsed.State) }).Write()));
+        }
 
         foreach ((string label, byte[] bytes) in bad)
         {
@@ -456,15 +460,15 @@ public class BufferListStateSnapshot : TestBase
     [TestMethod]
     public void UnsupportedList_Throws()
     {
-        WmaList wma = new(10);
+        AdxList adx = new(14);
 
-        wma.SupportsSnapshots.Should().BeFalse();
+        adx.SupportsSnapshots.Should().BeFalse();
 
-        Action capture = () => wma.CaptureSnapshot();
-        Action restore = () => wma.RestoreSnapshot([]);
+        Action capture = () => adx.CaptureSnapshot();
+        Action restore = () => adx.RestoreSnapshot([]);
 
-        capture.Should().ThrowExactly<NotSupportedException>().WithMessage("*WMA(10)*");
-        restore.Should().ThrowExactly<NotSupportedException>().WithMessage("*WMA(10)*");
+        capture.Should().ThrowExactly<NotSupportedException>().WithMessage("*ADX(14)*");
+        restore.Should().ThrowExactly<NotSupportedException>().WithMessage("*ADX(14)*");
     }
 
     [TestMethod]
@@ -515,4 +519,117 @@ public class BufferListStateSnapshot : TestBase
             base.Add(timestamp, value);
         }
     }
+}
+
+[TestClass]
+public class WmaListStateSnapshot : BufferListStateSnapshotCases<WmaList, WmaResult>
+{
+    private const int Lookback = 10;
+
+    private protected override WmaList Create() => new(Lookback);
+
+    private protected override void Add(WmaList list, IReadOnlyList<Bar> bars) => list.Add(bars);
+
+    private protected override IReadOnlyList<WmaResult> Series(IReadOnlyList<Bar> bars) => bars.ToWma(Lookback);
+
+    private protected override Func<WmaList>[] Variants => [static () => new(Lookback + 1)];
+
+    // empty list, one bar, the last bar before the window fills, the first window, the first slide
+    private protected override int[] WarmupSplits => [0, 1, Lookback - 1, Lookback, Lookback + 1];
+
+    private protected override int WindowCapacity => Lookback;
+
+    // the window holds one value per item
+    private protected override int WindowElementSize => sizeof(double);
+}
+
+[TestClass]
+public class SmmaListStateSnapshot : BufferListStateSnapshotCases<SmmaList, SmmaResult>
+{
+    private const int Lookback = 14;
+
+    private protected override SmmaList Create() => new(Lookback);
+
+    private protected override void Add(SmmaList list, IReadOnlyList<Bar> bars) => list.Add(bars);
+
+    private protected override IReadOnlyList<SmmaResult> Series(IReadOnlyList<Bar> bars) => bars.ToSmma(Lookback);
+
+    private protected override Func<SmmaList>[] Variants => [static () => new(Lookback + 1)];
+
+    // empty list, one bar, the last bar before the SMA seed, the seed, the first increment
+    private protected override int[] WarmupSplits => [0, 1, Lookback - 1, Lookback, Lookback + 1];
+
+    private protected override int WindowCapacity => Lookback;
+
+    // the window holds one value per item
+    private protected override int WindowElementSize => sizeof(double);
+}
+
+[TestClass]
+public class VwmaListStateSnapshot : BufferListStateSnapshotCases<VwmaList, VwmaResult>
+{
+    private const int Lookback = 10;
+
+    private protected override VwmaList Create() => new(Lookback);
+
+    private protected override void Add(VwmaList list, IReadOnlyList<Bar> bars) => list.Add(bars);
+
+    private protected override IReadOnlyList<VwmaResult> Series(IReadOnlyList<Bar> bars) => bars.ToVwma(Lookback);
+
+    private protected override Func<VwmaList>[] Variants => [static () => new(Lookback + 1)];
+
+    // empty list, one bar, the last bar before the window fills, the first window, the first slide
+    private protected override int[] WarmupSplits => [0, 1, Lookback - 1, Lookback, Lookback + 1];
+
+    private protected override int WindowCapacity => Lookback;
+
+    // the window holds a price and a volume per item
+    private protected override int WindowElementSize => 2 * sizeof(double);
+}
+
+[TestClass]
+public class HmaListStateSnapshot : BufferListStateSnapshotCases<HmaList, HmaResult>
+{
+    private const int Lookback = 16;
+
+    private protected override HmaList Create() => new(Lookback);
+
+    private protected override void Add(HmaList list, IReadOnlyList<Bar> bars) => list.Add(bars);
+
+    private protected override IReadOnlyList<HmaResult> Series(IReadOnlyList<Bar> bars) => bars.ToHma(Lookback);
+
+    private protected override Func<HmaList>[] Variants => [static () => new(Lookback + 1)];
+
+    // empty list, one bar, around the full WMA window, around the first HMA (the square-root window after it)
+    private protected override int[] WarmupSplits => [0, 1, Lookback - 1, Lookback, Lookback + 2, Lookback + 3, Lookback + 4];
+
+    // the full-length WMA window leads the state
+    private protected override int WindowCapacity => Lookback;
+
+    private protected override int WindowElementSize => sizeof(double);
+}
+
+[TestClass]
+public class DynamicListStateSnapshot : BufferListStateSnapshotCases<DynamicList, DynamicResult>
+{
+    private const int Lookback = 14;
+    private const double KFactor = 0.6;
+
+    private protected override DynamicList Create() => new(Lookback, KFactor);
+
+    private protected override void Add(DynamicList list, IReadOnlyList<Bar> bars) => list.Add(bars);
+
+    private protected override IReadOnlyList<DynamicResult> Series(IReadOnlyList<Bar> bars) => bars.ToDynamic(Lookback, KFactor);
+
+    private protected override Func<DynamicList>[] Variants => [
+        static () => new(Lookback + 1, KFactor),
+        static () => new(Lookback, 0.7)];
+
+    // empty list, the seed bar, the first increments, around the lookback
+    private protected override int[] WarmupSplits => [0, 1, 2, Lookback - 1, Lookback, Lookback + 1];
+
+    // two running values and no window
+    private protected override int WindowCapacity => 0;
+
+    private protected override int WindowElementSize => 0;
 }
