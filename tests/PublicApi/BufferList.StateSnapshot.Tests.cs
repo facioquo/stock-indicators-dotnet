@@ -26,13 +26,14 @@ public class BufferListStateSnapshotTests : TestBase
     [TestMethod]
     public void CaptureSnapshot_UnsupportedList_ThrowsNotSupportedException()
     {
-        AdxList adx = new(14) { Bars.Take(50).ToList() };
+        // a list of an app's own, which has no snapshot support
+        PlainList plain = new();
 
-        adx.SupportsSnapshots.Should().BeFalse();
+        plain.SupportsSnapshots.Should().BeFalse();
 
-        Action capture = () => adx.CaptureSnapshot();
+        Action capture = () => plain.CaptureSnapshot();
 
-        capture.Should().ThrowExactly<NotSupportedException>().WithMessage("*ADX(14)*");
+        capture.Should().ThrowExactly<NotSupportedException>().WithMessage("*PLAIN*");
     }
 
     [TestMethod]
@@ -48,5 +49,10 @@ public class BufferListStateSnapshotTests : TestBase
         experimental.Should().NotBeNull();
         experimental.DiagnosticId.Should().Be("FQSI0002");
         experimental.UrlFormat.Should().Be("https://dotnet.stockindicators.dev/guide/styles/buffer#persist-and-restore");
+    }
+
+    private sealed class PlainList : BufferList<EmaResult>
+    {
+        public PlainList() => Name = "PLAIN";
     }
 }

@@ -35,14 +35,10 @@ public abstract class BufferListStateSnapshotCases<TList, TResult> : TestBase
     private protected abstract int[] WarmupSplits { get; }
 
     /// <summary>
-    /// Gets the capacity of the window that leads the list's state, or 0 when its state has no window first.
+    /// Gets the windows that lead the list's state, in state order: each one's capacity and the bytes
+    /// one item takes. Empty when its state has no window first.
     /// </summary>
-    private protected abstract int WindowCapacity { get; }
-
-    /// <summary>
-    /// Gets the bytes one item of that window takes.
-    /// </summary>
-    private protected abstract int WindowElementSize { get; }
+    private protected abstract (int Capacity, int ItemSize)[] Windows { get; }
 
     private static List<Bar> Prefix(int count) => [.. Bars.Take(count)];
 
@@ -216,9 +212,9 @@ public abstract class BufferListStateSnapshotCases<TList, TResult> : TestBase
             ("bytes after the state", (parsed with { Trailing = [0] }).Write()),
             ("negative block length", ListSnapshot.Seal([.. "FQLS"u8, 1, .. BitConverter.GetBytes(-1)]))];
 
-        if (WindowCapacity > 0)
+        for (int w = 0; w < Windows.Length; w++)
         {
-            bad.Add(("window over capacity", (parsed with { State = OverfullWindow(parsed.State) }).Write()));
+            bad.Add(($"window {w} over capacity", (parsed with { State = OverfullWindow(parsed.State, w) }).Write()));
         }
 
         foreach ((string label, byte[] bytes) in bad)
@@ -228,15 +224,33 @@ public abstract class BufferListStateSnapshotCases<TList, TResult> : TestBase
             target.Should().Equal(before, label);
         }
 
-        // the window leads every list's state here: one item over its capacity, with that item's bytes
-        byte[] OverfullWindow(byte[] state)
+        // one window one item over its capacity, with that item's bytes; the windows before and after it stay
+        byte[] OverfullWindow(byte[] state, int target)
         {
-            int count = BinaryPrimitives.ReadInt32LittleEndian(state);
-            byte[] rest = state[(sizeof(int) + (count * WindowElementSize))..];
-            return [
-                .. BitConverter.GetBytes(WindowCapacity + 1),
-                .. new byte[(WindowCapacity + 1) * WindowElementSize],
-                .. rest];
+            List<byte> changed = [];
+            int offset = 0;
+
+            for (int w = 0; w < Windows.Length; w++)
+            {
+                (int capacity, int itemSize) = Windows[w];
+                int count = BinaryPrimitives.ReadInt32LittleEndian(state.AsSpan(offset));
+                int length = sizeof(int) + (count * itemSize);
+
+                if (w == target)
+                {
+                    changed.AddRange(BitConverter.GetBytes(capacity + 1));
+                    changed.AddRange(new byte[(capacity + 1) * itemSize]);
+                }
+                else
+                {
+                    changed.AddRange(state.AsSpan(offset, length).ToArray());
+                }
+
+                offset += length;
+            }
+
+            changed.AddRange(state[offset..]);
+            return [.. changed];
         }
 
         // the timestamp column leads the results: a kind of 3 is no DateTimeKind
@@ -388,10 +402,8 @@ public class EmaListStateSnapshot : BufferListStateSnapshotCases<EmaList, EmaRes
     // empty list, mid-warmup, the last bar before the SMA seed, the seed, the first increment
     private protected override int[] WarmupSplits => [0, 1, 10, Lookback - 1, Lookback, Lookback + 1];
 
-    private protected override int WindowCapacity => Lookback;
-
     // the window holds one value per item
-    private protected override int WindowElementSize => sizeof(double);
+    private protected override (int Capacity, int ItemSize)[] Windows => [(Lookback, sizeof(double))];
 }
 
 [TestClass]
@@ -410,10 +422,8 @@ public class SmaListStateSnapshot : BufferListStateSnapshotCases<SmaList, SmaRes
     // empty list, one bar, the last bar before the window fills, the first window, the first slide
     private protected override int[] WarmupSplits => [0, 1, Lookback - 1, Lookback, Lookback + 1];
 
-    private protected override int WindowCapacity => Lookback;
-
     // the window holds one value per item
-    private protected override int WindowElementSize => sizeof(double);
+    private protected override (int Capacity, int ItemSize)[] Windows => [(Lookback, sizeof(double))];
 }
 
 [TestClass]
@@ -432,10 +442,8 @@ public class RsiListStateSnapshot : BufferListStateSnapshotCases<RsiList, RsiRes
     // empty list, the first value, the first change, around the seed, the first smoothed value
     private protected override int[] WarmupSplits => [0, 1, 2, Lookback - 1, Lookback, Lookback + 1, Lookback + 2];
 
-    private protected override int WindowCapacity => Lookback;
-
     // the window holds a gain and a loss per item
-    private protected override int WindowElementSize => 2 * sizeof(double);
+    private protected override (int Capacity, int ItemSize)[] Windows => [(Lookback, 2 * sizeof(double))];
 
     [TestMethod]
     public void Restore_FlagNeitherZeroNorOne_Throws()
@@ -460,15 +468,16 @@ public class BufferListStateSnapshot : TestBase
     [TestMethod]
     public void UnsupportedList_Throws()
     {
-        AdxList adx = new(14);
+        // a list of its own, so the test does not move each time a library list joins
+        PlainList plain = new();
 
-        adx.SupportsSnapshots.Should().BeFalse();
+        plain.SupportsSnapshots.Should().BeFalse();
 
-        Action capture = () => adx.CaptureSnapshot();
-        Action restore = () => adx.RestoreSnapshot([]);
+        Action capture = () => plain.CaptureSnapshot();
+        Action restore = () => plain.RestoreSnapshot([]);
 
-        capture.Should().ThrowExactly<NotSupportedException>().WithMessage("*ADX(14)*");
-        restore.Should().ThrowExactly<NotSupportedException>().WithMessage("*ADX(14)*");
+        capture.Should().ThrowExactly<NotSupportedException>().WithMessage("*PLAIN*");
+        restore.Should().ThrowExactly<NotSupportedException>().WithMessage("*PLAIN*");
     }
 
     [TestMethod]
@@ -509,6 +518,11 @@ public class BufferListStateSnapshot : TestBase
         restore.Should().ThrowExactly<InvalidDataException>().WithMessage("*not a buffer list snapshot*");
     }
 
+    private sealed class PlainList : BufferList<EmaResult>
+    {
+        public PlainList() => Name = "PLAIN";
+    }
+
     private sealed class CountingEmaList() : EmaList(20)
     {
         public int Seen { get; private set; }
@@ -537,10 +551,8 @@ public class WmaListStateSnapshot : BufferListStateSnapshotCases<WmaList, WmaRes
     // empty list, one bar, the last bar before the window fills, the first window, the first slide
     private protected override int[] WarmupSplits => [0, 1, Lookback - 1, Lookback, Lookback + 1];
 
-    private protected override int WindowCapacity => Lookback;
-
     // the window holds one value per item
-    private protected override int WindowElementSize => sizeof(double);
+    private protected override (int Capacity, int ItemSize)[] Windows => [(Lookback, sizeof(double))];
 }
 
 [TestClass]
@@ -559,10 +571,8 @@ public class SmmaListStateSnapshot : BufferListStateSnapshotCases<SmmaList, Smma
     // empty list, one bar, the last bar before the SMA seed, the seed, the first increment
     private protected override int[] WarmupSplits => [0, 1, Lookback - 1, Lookback, Lookback + 1];
 
-    private protected override int WindowCapacity => Lookback;
-
     // the window holds one value per item
-    private protected override int WindowElementSize => sizeof(double);
+    private protected override (int Capacity, int ItemSize)[] Windows => [(Lookback, sizeof(double))];
 }
 
 [TestClass]
@@ -581,10 +591,8 @@ public class VwmaListStateSnapshot : BufferListStateSnapshotCases<VwmaList, Vwma
     // empty list, one bar, the last bar before the window fills, the first window, the first slide
     private protected override int[] WarmupSplits => [0, 1, Lookback - 1, Lookback, Lookback + 1];
 
-    private protected override int WindowCapacity => Lookback;
-
     // the window holds a price and a volume per item
-    private protected override int WindowElementSize => 2 * sizeof(double);
+    private protected override (int Capacity, int ItemSize)[] Windows => [(Lookback, 2 * sizeof(double))];
 }
 
 [TestClass]
@@ -600,13 +608,15 @@ public class HmaListStateSnapshot : BufferListStateSnapshotCases<HmaList, HmaRes
 
     private protected override Func<HmaList>[] Variants => [static () => new(Lookback + 1)];
 
-    // empty list, one bar, around the full WMA window, around the first HMA (the square-root window after it)
-    private protected override int[] WarmupSplits => [0, 1, Lookback - 1, Lookback, Lookback + 2, Lookback + 3, Lookback + 4];
+    // empty list, one bar, around the half and full WMA windows, around the first HMA (the square-root window after it)
+    private protected override int[] WarmupSplits => [
+        0, 1, Lookback / 2, (Lookback / 2) + 1, Lookback - 1, Lookback, Lookback + 2, Lookback + 3, Lookback + 4];
 
-    // the full-length WMA window leads the state
-    private protected override int WindowCapacity => Lookback;
-
-    private protected override int WindowElementSize => sizeof(double);
+    // the full-length and half-length WMA windows, then the square-root window of their difference
+    private protected override (int Capacity, int ItemSize)[] Windows => [
+        (Lookback, sizeof(double)),
+        (Lookback / 2, sizeof(double)),
+        ((int)Math.Sqrt(Lookback), sizeof(double))];
 }
 
 [TestClass]
@@ -629,7 +639,5 @@ public class DynamicListStateSnapshot : BufferListStateSnapshotCases<DynamicList
     private protected override int[] WarmupSplits => [0, 1, 2, Lookback - 1, Lookback, Lookback + 1];
 
     // two running values and no window
-    private protected override int WindowCapacity => 0;
-
-    private protected override int WindowElementSize => 0;
+    private protected override (int Capacity, int ItemSize)[] Windows => [];
 }
