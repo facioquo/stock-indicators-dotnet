@@ -19,6 +19,12 @@ internal static class ListSnapshotApi
     /// Page that explains the diagnostic.
     /// </summary>
     internal const string DiagnosticUrl = "https://dotnet.stockindicators.dev/guide/styles/buffer#persist-and-restore";
+
+    /// <summary>
+    /// Encoding of the snapshot text, which rejects invalid UTF-8 instead of replacing it.
+    /// Held here, not in the generic list, so every list type shares one instance.
+    /// </summary>
+    internal static readonly UTF8Encoding StrictUtf8 = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
 }
 
 // A snapshot is laid out as: magic, format version, then the identity, state shape and result shape
@@ -31,8 +37,6 @@ public abstract partial class BufferList<TResult>
     private const byte ListSnapshotFormatVersion = 1;
 
     private const int ChecksumLength = SHA256.HashSizeInBytes;
-
-    private static readonly UTF8Encoding StrictUtf8 = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
 
     private static ReadOnlySpan<byte> ListMagic => "FQLS"u8;
 
@@ -145,9 +149,9 @@ public abstract partial class BufferList<TResult>
         byte[] config = Encode(WriteSnapshotConfig);
         byte[] state = Encode(WriteSnapshotState);
 
-        byte[] identityBytes = StrictUtf8.GetBytes(identity);
-        byte[] stateShape = StrictUtf8.GetBytes(SnapshotStateShape);
-        byte[] resultShape = StrictUtf8.GetBytes(SnapshotResultShape);
+        byte[] identityBytes = ListSnapshotApi.StrictUtf8.GetBytes(identity);
+        byte[] stateShape = ListSnapshotApi.StrictUtf8.GetBytes(SnapshotStateShape);
+        byte[] resultShape = ListSnapshotApi.StrictUtf8.GetBytes(SnapshotResultShape);
         int resultsLength = checked((int)SnapshotResultsLength(results.Length));
 
         // sized up front, so the snapshot is written once into its final array
@@ -192,7 +196,8 @@ public abstract partial class BufferList<TResult>
     /// <exception cref="InvalidDataException">
     /// The input is not a list snapshot, has another format version, does not match its checksum,
     /// was captured from another list type or configuration or library layout, holds more results than
-    /// <see cref="MaxListSize"/>, or holds a value the list could never hold.
+    /// <see cref="MaxListSize"/>, holds a count its blocks cannot hold, or holds a window over its capacity or a flag
+    /// that is neither 0 nor 1. The checksum catches damage, not a deliberate change: restore only bytes you stored.
     /// </exception>
     [Experimental(ListSnapshotApi.DiagnosticId, UrlFormat = ListSnapshotApi.DiagnosticUrl)]
     public void RestoreSnapshot(ReadOnlySpan<byte> snapshot)
@@ -247,7 +252,7 @@ public abstract partial class BufferList<TResult>
 
         Action applyState;
         using (MemoryStream stream = new(stateBlock.ToArray(), writable: false))
-        using (BinaryReader reader = new(stream, StrictUtf8))
+        using (BinaryReader reader = new(stream, ListSnapshotApi.StrictUtf8))
         {
             try
             {
@@ -283,7 +288,7 @@ public abstract partial class BufferList<TResult>
     private static byte[] Encode(Action<BinaryWriter> write)
     {
         using MemoryStream stream = new();
-        using (BinaryWriter writer = new(stream, StrictUtf8, leaveOpen: true))
+        using (BinaryWriter writer = new(stream, ListSnapshotApi.StrictUtf8, leaveOpen: true))
         {
             write(writer);
         }
@@ -367,7 +372,7 @@ public abstract partial class BufferList<TResult>
 
         try
         {
-            return StrictUtf8.GetString(bytes);
+            return ListSnapshotApi.StrictUtf8.GetString(bytes);
         }
         catch (DecoderFallbackException ex)
         {

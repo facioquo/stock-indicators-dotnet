@@ -109,6 +109,21 @@ public abstract class BufferListStateSnapshotCases<TList, TResult> : TestBase
     }
 
     [TestMethod]
+    public void Capture_AfterRestoringAPrunedList_IsTheSameBytes()
+    {
+        // the snapshot holds the pruned count, so the same bytes show it came back
+        const int maxListSize = 50;
+        byte[] snapshot = Filled(Split, maxListSize).CaptureSnapshot();
+        ListSnapshot.Parse(snapshot).PrunedCount.Should().Be(Split - maxListSize);
+
+        TList restored = Create();
+        restored.MaxListSize = maxListSize;
+        restored.RestoreSnapshot(snapshot);
+
+        restored.CaptureSnapshot().Should().Equal(snapshot);
+    }
+
+    [TestMethod]
     public void Restore_IntoAUsedList_ReplacesItsResultsAndState()
     {
         TList restored = Filled(Split + 30);
