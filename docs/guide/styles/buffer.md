@@ -197,7 +197,7 @@ emaList.RestoreSnapshot(await File.ReadAllBytesAsync("ema.snapshot"));
 - **Check support.** `SupportsSnapshots` is `true` for a list that supports snapshots; an indicator page says so in its buffer section. A subclass of a list is not supported, since a restore would drop any state it adds.
 - **Same parameters.** A snapshot is bound to the list type and every constructor parameter. Restoring it into another configuration throws `InvalidDataException`. `MaxListSize` and `ThrowOnOutOfOrder` are not part of it, but a snapshot with more results than `MaxListSize` is rejected.
 - **Nothing changes on failure.** A snapshot that is damaged, cut short, from another list, or from a library version with another layout throws `InvalidDataException` and leaves the list as it was.
-- **Store the bytes as they are.** The format belongs to the library. A snapshot from another library version may be rejected; it is never converted.
+- **Store the bytes as they are.** The format belongs to the library. A snapshot from another library version may be rejected; it is never converted. Its checksum catches damage, not a deliberate change, so restore only snapshots you stored yourself.
 
 ## See also
 
