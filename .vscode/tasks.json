@@ -534,16 +534,24 @@
       "problemMatcher": "$msCompile"
     },
     {
-      "label": "Perf: Evaluate against baselines",
-      "detail": "Run the full baseline suite and report regressions/improvements vs committed baselines (~1 hour)",
+      "label": "Perf: Check allocations against baselines",
+      "detail": "Run the full baseline suite and compare bytes allocated per operation with committed baselines (~1 hour)",
+      "type": "shell",
+      "command": "bash tools/performance/perf.sh memory",
+      "group": "test",
+      "problemMatcher": "$msCompile"
+    },
+    {
+      "label": "Perf: Evaluate cohort against latest release",
+      "detail": "Time the default cohort in this checkout against the latest release tag, in one paired session",
       "type": "shell",
       "command": "bash tools/performance/perf.sh evaluate",
       "group": "test",
       "problemMatcher": "$msCompile"
     },
     {
-      "label": "Perf: Spot check (indicator vs baseline)",
-      "detail": "Run one indicator across styles and compare to baselines (e.g., Ema, Adx, Macd)",
+      "label": "Perf: Spot check (indicator vs base commit)",
+      "detail": "Time one indicator in this checkout against where the branch left main (e.g., Ema, Adx, Macd)",
       "type": "shell",
       "command": "bash tools/performance/perf.sh spot ${input:perfIndicator} ${input:perfStyle}",
       "group": "test",
