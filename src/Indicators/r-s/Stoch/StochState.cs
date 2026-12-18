@@ -11,7 +11,10 @@ internal sealed class StochState
     private readonly int _smoothPeriods;
     private readonly MaType _movingAverageType;
 
-    private readonly RollingWindow<(double High, double Low, double Close)> _bars;
+    // highs and lows in their own windows keep each scan to plain doubles;
+    // a bar with any NaN price stores a NaN high, so the scan checks one value
+    private readonly RollingWindow<double> _highs;
+    private readonly RollingWindow<double> _lows;
     private readonly RollingWindow<double> _rawKs;
     private readonly RollingWindow<double> _smoothKs;
 
@@ -29,7 +32,8 @@ internal sealed class StochState
         _smoothPeriods = smoothPeriods;
         _movingAverageType = movingAverageType;
 
-        _bars = new(lookbackPeriods);
+        _highs = new(lookbackPeriods);
+        _lows = new(lookbackPeriods);
         _rawKs = new(smoothPeriods);
         _smoothKs = new(signalPeriods);
 
@@ -58,9 +62,9 @@ internal sealed class StochState
         // the period count, not a cache index, gates each warmup, since a pruned cache stops growing
         int i = Periods++;
 
-        _bars.Add((high, low, close));
+        AddBar(high, low, close);
 
-        double rawK = _bars.Count == _lookbackPeriods
+        double rawK = _highs.Count == _lookbackPeriods
             ? CalculateRawK(close)
             : double.NaN;
 
@@ -121,7 +125,7 @@ internal sealed class StochState
     /// <param name="oscillator">Smoothed oscillator (%K) of the period.</param>
     internal void Restore(int periods, double high, double low, double close, double rawK, double oscillator)
     {
-        _bars.Add((high, low, close));
+        AddBar(high, low, close);
 
         if (_smoothPeriods > 1)
         {
@@ -143,7 +147,8 @@ internal sealed class StochState
     /// <param name="periods">Number of periods already taken in, when a replay starts past the first.</param>
     internal void Reset(int periods = 0)
     {
-        _bars.Clear();
+        _highs.Clear();
+        _lows.Clear();
         _rawKs.Clear();
         _smoothKs.Clear();
         _prevSmoothK = double.NaN;
@@ -152,26 +157,39 @@ internal sealed class StochState
         RawK = double.NaN;
     }
 
+    private void AddBar(double high, double low, double close)
+    {
+        _highs.Add(double.IsNaN(low) || double.IsNaN(close) ? double.NaN : high);
+        _lows.Add(low);
+    }
+
     private double CalculateRawK(double close)
     {
         double highHigh = double.MinValue;
         double lowLow = double.MaxValue;
 
-        foreach ((double High, double Low, double Close) in _bars)
+        ReadOnlySpan<double> highs = _highs.Span;
+        ReadOnlySpan<double> lows = _lows.Span[..highs.Length];
+
+        for (int i = 0; i < highs.Length; i++)
         {
-            if (double.IsNaN(High) || double.IsNaN(Low) || double.IsNaN(Close))
+            double high = highs[i];
+
+            if (double.IsNaN(high))
             {
                 return double.NaN;
             }
 
-            if (High > highHigh)
+            if (high > highHigh)
             {
-                highHigh = High;
+                highHigh = high;
             }
 
-            if (Low < lowLow)
+            double low = lows[i];
+
+            if (low < lowLow)
             {
-                lowLow = Low;
+                lowLow = low;
             }
         }
 
