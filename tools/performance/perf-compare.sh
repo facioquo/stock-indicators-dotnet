@@ -4,7 +4,8 @@
 #
 #   ./perf-compare.sh [options] <reference> <ref> [<ref> ...]
 #
-# Builds each ref in its own temporary worktree, then runs the same benchmarks
+# Builds each ref in its own temporary worktree (a ref of "." is this checkout
+# as it stands, uncommitted changes included), then runs the same benchmarks
 # for every ref in alternating rounds within one session. Each ref is compared
 # with the reference from the same round, so machine drift between rounds
 # cancels. Stored result files play no part.
@@ -35,6 +36,7 @@
 #
 # Examples:
 #   ./perf-compare.sh 3.1.1 HEAD
+#   ./perf-compare.sh --filter '*Indicators.*Ema*' origin/main .
 #   ./perf-compare.sh --rounds 3 --filter '*Indicators.ToStochBatch' 3.1.0 3.1.1 HEAD
 
 set -euo pipefail
@@ -67,7 +69,7 @@ COHORT=(
 )
 
 usage() {
-  sed -n '2,41p' "$SCRIPT_PATH" | sed 's/^# \{0,1\}//'
+  sed -n '2,43p' "$SCRIPT_PATH" | sed 's/^# \{0,1\}//'
 }
 
 while [[ $# -gt 0 ]]; do
@@ -147,10 +149,15 @@ fi
 LABELS=()
 DIRS=()
 for ref in "${REFS[@]}"; do
-  sha="$(git -C "$REPO_ROOT" rev-parse --short=8 "$ref^{commit}")" || { echo "Unknown ref: $ref" >&2; exit 2; }
-  dir="$WORK/$sha"
-  if [[ ! -d "$dir" ]]; then
-    git -C "$REPO_ROOT" worktree add --detach "$dir" "$sha" >/dev/null 2>&1
+  if [[ "$ref" == "." ]]; then
+    sha="worktree"
+    dir="$REPO_ROOT"
+  else
+    sha="$(git -C "$REPO_ROOT" rev-parse --short=8 "$ref^{commit}")" || { echo "Unknown ref: $ref" >&2; exit 2; }
+    dir="$WORK/$sha"
+  fi
+  if [[ ! -f "$OUT/build-$sha.log" ]]; then
+    [[ "$ref" == "." ]] || git -C "$REPO_ROOT" worktree add --detach "$dir" "$sha" >/dev/null 2>&1
     echo "Building $ref ($sha) ..."
     if ! ( cd "$dir/tools/performance" && dotnet build -c Release --nologo -v quiet ) >"$OUT/build-$sha.log" 2>&1; then
       echo "Build failed for $ref; see $OUT/build-$sha.log" >&2
