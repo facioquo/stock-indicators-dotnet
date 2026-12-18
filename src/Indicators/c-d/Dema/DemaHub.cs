@@ -29,6 +29,7 @@ public class DemaHub
 
     /// <inheritdoc/>
     public double K { get; }
+
     /// <inheritdoc/>
     protected override (DemaResult result, int index)
         ToIndicator(IReusable item, int? indexHint)

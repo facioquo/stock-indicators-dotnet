@@ -5,6 +5,7 @@ public class VolatilityStopBufferListTests : BufferListTestBase, ITestBarBufferL
 {
     private const int lookbackPeriods = 14;
     private const double multiplier = 3;
+
     private static readonly IReadOnlyList<VolatilityStopResult> expected
         = Bars.ToVolatilityStop(lookbackPeriods, multiplier);
 

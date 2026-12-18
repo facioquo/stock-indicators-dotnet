@@ -12,6 +12,7 @@ public static partial class Awesome
     /// <param name="fastPeriods">Number of periods for the fast moving average. Default is 5.</param>
     /// <param name="slowPeriods">Number of periods for the slow moving average. Default is 34.</param>
     /// <returns>A list of Awesome Oscillator results.</returns>
+    /// <exception cref="OverflowException">Thrown when a bar's High and Low prices sum outside the <see cref="decimal"/> range.</exception>
     public static IReadOnlyList<AwesomeResult> ToAwesome(
         this IReadOnlyList<IReusable> source,
         int fastPeriods = 5,

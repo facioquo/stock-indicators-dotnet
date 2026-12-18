@@ -13,5 +13,10 @@ shellEmulator: true
 minimumReleaseAge: 0
 minimumReleaseAgeStrict: false
 
+# micromark-extension-math, which markdownlint and @eslint/markdown load, still
+# declares katex ^0.16; katex 0.18.2 closes a prototype pollution advisory.
+overrides:
+  katex: ^0.19.1
+
 patchedDependencies:
   vitepress-plugin-llms@1.15.0: patches/vitepress-plugin-llms@1.15.0.patch

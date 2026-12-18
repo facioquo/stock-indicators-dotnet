@@ -31,7 +31,6 @@ public class VwmaHub
     /// <inheritdoc />
     public CandlePart CandlePart { get; }
 
-
     /// <inheritdoc />
     public override string ToString() => Name;
 
@@ -95,6 +94,9 @@ public static partial class Vwma
     /// <param name="lookbackPeriods">Quantity of periods in lookback window.</param>
     /// <param name="candlePart">Bar component to weight by volume. Default is Close.</param>
     /// <returns>A VWMA hub.</returns>
+    /// <exception cref="ArgumentNullException">Thrown when <paramref name="barProvider"/> is null.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when the lookback periods or the bar component are invalid.</exception>
+    /// <exception cref="OverflowException">Thrown when the bar prices that a composite <paramref name="candlePart"/> averages sum outside the <see cref="decimal"/> range.</exception>
     public static VwmaHub ToVwmaHub(
         this IBarProvider<IBar> barProvider,
         int lookbackPeriods,

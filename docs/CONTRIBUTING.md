@@ -61,9 +61,8 @@ pnpm install          # install Node.js tooling and the docs site; see docs/READ
 Run these from the repository root before you submit changes. CI runs the same checks, and a warning fails them.
 
 ```bash
-dotnet format --verify-no-changes --severity hidden --no-restore   # .NET analyzers and formatting
-pnpm run lint       # ESLint, Prettier, markdownlint, then the TypeScript type check
-pnpm run lint:fix   # apply ESLint, Prettier, and markdownlint fixes
+pnpm run lint       # ESLint, Prettier, markdownlint, TypeScript type check, then dotnet format
+pnpm run lint:fix   # apply ESLint, Prettier, markdownlint, and dotnet format fixes
 ```
 
 ## Testing
@@ -100,7 +99,7 @@ dotnet run --project tools/baselining -- --indicator SMA
 
 Regenerate baselines after intentional algorithm changes, .NET upgrades, or test data changes. Use the [Regenerate Baselines workflow](https://github.com/facioquo/stock-indicators-dotnet/actions/workflows/regenerate-baselines.yml) for automated regeneration via GitHub Actions.
 
-When reviewing PRs with baseline changes, verify the reason is documented, review numeric differences, and ensure no unexpected indicators were affected.
+Explain every changed baseline value in the pull request description; [REVIEW.md](https://github.com/facioquo/stock-indicators-dotnet/blob/main/REVIEW.md) holds what a review checks.
 
 ### Performance benchmarking
 

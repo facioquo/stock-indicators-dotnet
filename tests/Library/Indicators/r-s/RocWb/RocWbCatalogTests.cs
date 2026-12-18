@@ -141,4 +141,3 @@ public class RocWbCatalogTests : TestBase
         lowerbandResult3?.IsReusable.Should().Be(false);
     }
 }
-

@@ -10,6 +10,7 @@ public static partial class Gator
     /// </summary>
     /// <param name="source">List of time-series values to transform.</param>
     /// <returns>A list of Gator Oscillator results.</returns>
+    /// <exception cref="OverflowException">Thrown when a bar's High and Low prices sum outside the <see cref="decimal"/> range.</exception>
     public static IReadOnlyList<GatorResult> ToGator(
         this IReadOnlyList<IReusable> source)
         => source

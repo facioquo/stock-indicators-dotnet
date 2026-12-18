@@ -24,6 +24,9 @@ public static partial class Vwma
     /// <param name="lookbackPeriods">Quantity of periods in lookback window.</param>
     /// <param name="candlePart">Bar component to weight by volume. Default is Close.</param>
     /// <returns>A list of VwmaResult containing the VWMA values.</returns>
+    /// <exception cref="ArgumentNullException">Thrown when <paramref name="bars"/> is null.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when the lookback periods or the bar component are invalid.</exception>
+    /// <exception cref="OverflowException">Thrown when the bar prices that a composite <paramref name="candlePart"/> averages sum outside the <see cref="decimal"/> range.</exception>
     public static IReadOnlyList<VwmaResult> ToVwma(
         this IReadOnlyList<IBar> bars,
         int lookbackPeriods,

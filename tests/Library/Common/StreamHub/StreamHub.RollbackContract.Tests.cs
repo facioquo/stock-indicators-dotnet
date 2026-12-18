@@ -257,7 +257,12 @@ public class StreamHubRollbackContractTests : TestBase
         return null;
     }
 
-    private enum Verdict { Pass, Skip, Fail }
+    private enum Verdict
+    {
+        Pass,
+        Skip,
+        Fail
+    }
 
     private readonly record struct ContractOutcome(Verdict Verdict, string Detail);
 

@@ -210,7 +210,6 @@ public abstract partial class StreamHub<TIn, TOut> : IStreamObserver<TIn>, IRele
         Unsubscribe();
         EndTransmission();
     }
-
 }
 
 /// <summary>

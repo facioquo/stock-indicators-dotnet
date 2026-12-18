@@ -25,7 +25,6 @@ public class GatorCatalogTests : TestBase
 
         listing.Results.Should().NotBeNull();
         listing.Results.Should().HaveCount(4);
-
     }
 
     [TestMethod]

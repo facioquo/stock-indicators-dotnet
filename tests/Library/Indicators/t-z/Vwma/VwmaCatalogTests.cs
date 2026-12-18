@@ -7,6 +7,21 @@ namespace Catalogging;
 public class VwmaCatalogTests : TestBase
 {
     [TestMethod]
+    public void OriginalSignatures_AreAvailableToCompiledCallers()
+    {
+        // Calls compiled before CandlePart was added still bind to these exact signatures.
+        Type[] barsAndLookback = [typeof(IReadOnlyList<IBar>), typeof(int)];
+        typeof(Vwma).GetMethod(nameof(Vwma.ToVwma), barsAndLookback)
+            .Should().NotBeNull();
+        typeof(Vwma).GetMethod(nameof(Vwma.ToVwmaList), barsAndLookback)
+            .Should().NotBeNull();
+        typeof(Vwma).GetMethod(nameof(Vwma.ToVwmaHub), [typeof(IBarProvider<IBar>), typeof(int)])
+            .Should().NotBeNull();
+        typeof(VwmaList).GetConstructor([typeof(int)])
+            .Should().NotBeNull();
+    }
+
+    [TestMethod]
     public void VwmaSeries_InCatalog_ReturnsAllVariants()
     {
         // Act

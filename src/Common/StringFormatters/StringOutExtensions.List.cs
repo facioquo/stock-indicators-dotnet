@@ -590,7 +590,6 @@ public static partial class StringOutExtensions
         {
             return "yyyy-MM-dd";
         }
-
         else if (propertyType == typeof(DateTime) || propertyType == typeof(DateTimeOffset))
         {
             List<string> dateValues = list

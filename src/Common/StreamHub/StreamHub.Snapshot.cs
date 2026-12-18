@@ -209,8 +209,11 @@ public abstract partial class StreamHub<TIn, TOut> : IChainSnapshotNode, IPersis
     /// A process that saves snapshots in the background keeps the revision of its last capture and
     /// captures again only when the revision differs, skipping a chain that has not changed. Read the
     /// revision before capturing: a change between the two then shows up as a new revision on the next
-    /// check, rather than being missed. Compare for equality only: the value starts at zero in every process, so it says nothing
-    /// about a snapshot from another process.
+    /// check, rather than being missed. Compare for equality only: the value is 1 on the first read in every process, so it says
+    /// nothing about a snapshot from another process.
+    /// </para>
+    /// <para>
+    /// A chain counts changes only once its revision has been read, so a chain nobody saves pays nothing to keep it.
     /// </para>
     /// </remarks>
     [Experimental(SnapshotApi.DiagnosticId, UrlFormat = SnapshotApi.DiagnosticUrl)]

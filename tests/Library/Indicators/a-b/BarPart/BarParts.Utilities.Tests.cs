@@ -37,6 +37,22 @@ public class BarPartUtilitiesTests : TestBaseWithPrecision
     }
 
     [TestMethod]
+    [DataRow(CandlePart.HL2)]
+    [DataRow(CandlePart.HLC3)]
+    [DataRow(CandlePart.OC2)]
+    [DataRow(CandlePart.OHL3)]
+    [DataRow(CandlePart.OHLC4)]
+    public void ToBarPart_CompositePriceSumBeyondDecimalRange_ThrowsOverflowException(CandlePart candlePart)
+    {
+        const decimal price = 39614081257132168796771975168m;
+        Bar bar = new(new DateTime(2025, 1, 2), price, price, price, price, 1000m);
+
+        Action act = () => bar.ToBarPart(candlePart);
+
+        act.Should().Throw<OverflowException>();
+    }
+
+    [TestMethod]
     public void ToBarPart_BarList_ConvertsAllCandleParts()
     {
         // compose data

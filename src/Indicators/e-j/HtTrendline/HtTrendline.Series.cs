@@ -11,6 +11,7 @@ public static partial class HtTrendline
     /// <param name="source">List of time-series values to transform.</param>
     /// <returns>A list of HTL results and smoothed price.</returns>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="source"/> is null.</exception>
+    /// <exception cref="OverflowException">Thrown when a bar's High and Low prices sum outside the <see cref="decimal"/> range.</exception>
     public static IReadOnlyList<HtlResult> ToHtTrendline(
         this IReadOnlyList<IReusable> source)
     {

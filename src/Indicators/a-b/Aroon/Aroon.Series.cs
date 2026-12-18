@@ -78,7 +78,6 @@ public static partial class Aroon
                 Oscillator: aroonUp - aroonDown);
 
             results.Add(r);
-
         }
 
         return results;

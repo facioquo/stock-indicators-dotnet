@@ -71,6 +71,7 @@ public static partial class Awesome
     /// <returns>An Awesome Oscillator hub.</returns>
     /// <exception cref="ArgumentNullException">Thrown when the chain provider is null.</exception>
     /// <exception cref="ArgumentOutOfRangeException">Thrown when the periods are invalid.</exception>
+    /// <exception cref="OverflowException">Thrown when a bar's High and Low prices sum outside the <see cref="decimal"/> range.</exception>
     public static AwesomeHub ToAwesomeHub(
         this IChainProvider<IReusable> chainProvider,
         int fastPeriods = 5,

@@ -93,6 +93,21 @@ public class SnapshotRevision : TestBase
     }
 
     [TestMethod]
+    public void ChainRevision_ChangesBeforeTheFirstRead_StartsAtOneAndCountsAfter()
+    {
+        IReadOnlyList<Bar> bars = Bars.Take(40).ToList();
+
+        BarHub barHub = new(maxCacheSize: 30);
+        RsiHub rsi = barHub.ToRsiHub(14);
+        barHub.Add(bars.Take(35).ToList());
+
+        rsi.ChainRevision.Should().Be(1, "a chain counts from its first read");
+        barHub.ChainRevision.Should().Be(1);
+
+        Advances(barHub, "a new bar after the first read", () => barHub.Add(bars[35]));
+    }
+
+    [TestMethod]
     public void ChainRevision_EveryHubInAChain_ReadsTheRootRevision()
     {
         BarHub barHub = new();

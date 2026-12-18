@@ -87,6 +87,7 @@ public static partial class Mama
     /// <returns>A MAMA hub.</returns>
     /// <exception cref="ArgumentNullException">Thrown when the chain provider is null.</exception>
     /// <exception cref="ArgumentOutOfRangeException">Thrown when the limits are invalid.</exception>
+    /// <exception cref="OverflowException">Thrown when a bar's High and Low prices sum outside the <see cref="decimal"/> range.</exception>
     public static MamaHub ToMamaHub(
         this IChainProvider<IReusable> chainProvider,
         double fastLimit = 0.5,

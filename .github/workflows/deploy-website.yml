@@ -20,9 +20,6 @@ concurrency:
   # Supersede a pull request preview; never interrupt a manual production deploy.
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-env:
-  NODE_VERSION: 26
-
 jobs:
   deploy:
     name: Cloudflare Pages
@@ -54,7 +51,6 @@ jobs:
         uses: pnpm/setup@v3
         with:
           cache: true
-          runtime: node@${{ env.NODE_VERSION }}
           install: false
 
       - name: Configure pnpm registry auth

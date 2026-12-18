@@ -15,7 +15,6 @@ public class DpoRegressionTests : RegressionTestBase<DpoResult>
     public override void Buffer_AgainstBaseline_MatchesExactly()
         => Bars.ToDpoList(lookbackPeriods).IsExactly(Expected);
 
-
     [TestMethod]
     public override void Stream_AgainstBaseline_MatchesExactly()
         => Bars.ToDpoHub(lookbackPeriods).Results.IsExactly(Expected);

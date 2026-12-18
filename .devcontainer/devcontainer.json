@@ -1,6 +1,6 @@
 {
   "name": "stock-indicators",
-  "image": "mcr.microsoft.com/devcontainers/base:bookworm",
+  "image": "mcr.microsoft.com/devcontainers/base:trixie",
   "features": {
     "ghcr.io/devcontainers/features/node:2": {
       "version": "lts"
