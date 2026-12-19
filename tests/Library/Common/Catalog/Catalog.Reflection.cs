@@ -234,8 +234,8 @@ internal static class CatalogReflection
     /// otherwise only through an <c>int.MinValue</c> sentinel outside the parameter's
     /// declared range; <c>ToVwap(bars)</c> starts from the first bar's timestamp, a
     /// value that depends on the data rather than a constant. Neither is a default a
-    /// listing could honestly advertise, so this kind of omittability can back only
-    /// the absence of one.
+    /// listing could honestly advertise, so a listing that declares one beside a
+    /// shorter overload must show, by running both, that omitting gives the same results.
     /// </remarks>
     /// <param name="overloads">All overloads of the listing's method.</param>
     /// <param name="catalogNames">Catalog parameter names, in listing order.</param>
