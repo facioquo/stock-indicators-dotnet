@@ -3,8 +3,9 @@ namespace FacioQuo.Stock.Indicators;
 /// <summary>
 /// Simple Moving Average (SMA) from incremental reusable values.
 /// </summary>
-public class SmaList : BufferList<SmaResult>, IIncrementFromChain, ISma
+public partial class SmaList : BufferList<SmaResult>, IIncrementFromChain, ISma
 {
+    [SnapshotWindow(nameof(LookbackPeriods))]
     private readonly Queue<double> buffer;
 
     /// <summary>

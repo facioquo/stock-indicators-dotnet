@@ -17,10 +17,14 @@
       "FacioQuo.Stock.Indicators": {
         "type": "Project"
       },
+      "FacioQuo.Stock.Indicators.Generators": {
+        "type": "Project"
+      },
       "tests.indicators": {
         "type": "Project",
         "dependencies": {
-          "FacioQuo.Stock.Indicators": "[1.0.0, )"
+          "FacioQuo.Stock.Indicators": "[1.0.0, )",
+          "FacioQuo.Stock.Indicators.Generators": "[1.0.0, )"
         }
       }
     }

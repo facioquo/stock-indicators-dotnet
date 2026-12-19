@@ -3,9 +3,11 @@ namespace FacioQuo.Stock.Indicators;
 /// <summary>
 /// Relative Strength Index (RSI) from incremental reusable values.
 /// </summary>
-public class RsiList : BufferList<RsiResult>, IIncrementFromChain, IRsi
+public partial class RsiList : BufferList<RsiResult>, IIncrementFromChain, IRsi
 {
+    [SnapshotWindow(nameof(LookbackPeriods))]
     private readonly Queue<(double Gain, double Loss)> _buffer;
+
     private double _avgGain = double.NaN;
     private double _avgLoss = double.NaN;
     private double _prevValue = double.NaN;

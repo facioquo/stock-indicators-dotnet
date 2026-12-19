@@ -91,6 +91,7 @@ RsiList : IReadOnlyList<RsiResult>
 
 - The list itself holds the results, one for each bar or value added, in timestamp order.
 - It keeps up to 100,000 results by default and drops the oldest beyond that; set `MaxListSize` to keep fewer.
+- The list supports [persisting and restoring state](/guide/styles/buffer#persist-and-restore): `CaptureSnapshot()` saves its results and state, and `RestoreSnapshot()` resumes a list built with the same parameters.
 - The first `N` periods will have `null` values since there's not enough data to calculate.
 :::
 
