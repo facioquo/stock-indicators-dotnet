@@ -59,8 +59,8 @@ public static partial class Ema
 
 ## Buffers and state
 
-- When the step scans the whole window on every add (a sum, a mean deviation, a high or low), hold it in a `RollingWindow<T>` (`src/Common/BufferLists/RollingWindow.cs`): `Add(value)` drops the oldest value once full, and `Span` is the window, oldest first, to loop over by index. `CciList` and `StochState` are the references. Give each value its own `RollingWindow<double>`, not one window of tuples: the window writes every value twice, so a wide tuple costs more than it saves.
-- When the step only adds and removes at the ends, a `Queue<T>` is enough: roll it with `_buffer.Update(capacity, value)` from `BufferListUtilities`. Do not walk a `Queue<T>` with `foreach` on every add; its enumerator is slower than a loop over a span.
+- When the step scans the whole window on every add (a sum, a mean deviation, a high or low), hold it in a `RollingWindow<T>` (`src/Common/BufferLists/RollingWindow.cs`): `Add(value)` drops the oldest value once full, and `Span` is the window, oldest first, to loop over by index. `CciList` and `StochState` are the references.
+- When the step only adds and removes at the ends, roll a `Queue<T>` with `_buffer.Update(capacity, value)` from `BufferListUtilities`. Do not walk a `Queue<T>` with `foreach` on every add: its enumerator is slower than a loop over a span.
 - Use `_buffer.UpdateWithDequeue(capacity, value)` to maintain a running sum. For a value-type `T` it returns `default(T)` (0), not `null`, when nothing was dequeued, so gate the subtraction on whether the buffer was full before the call.
 - Override `Clear()` to call `base.Clear()` and reset every buffer, running sum, and cached prior value.
 - When the hub carries the same per-step state, keep it in one internal `{Name}State` class with `Increment` and `Reset` that both styles use, each through its own instance (`TsiState`). `Add(DateTime, double)` calls `Increment(TotalCount, value)`, and `Clear()` calls `Reset()`. A step with no carried state is a static `Increment` kernel in `{Name}.Utilities.cs` instead (`RocWb.Increment`).
