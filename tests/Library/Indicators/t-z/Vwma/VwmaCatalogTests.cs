@@ -7,6 +7,21 @@ namespace Catalogging;
 public class VwmaCatalogTests : TestBase
 {
     [TestMethod]
+    public void OriginalSignatures_AreAvailableToCompiledCallers()
+    {
+        // Calls compiled before CandlePart was added still bind to these exact signatures.
+        Type[] barsAndLookback = [typeof(IReadOnlyList<IBar>), typeof(int)];
+        typeof(Vwma).GetMethod(nameof(Vwma.ToVwma), barsAndLookback)
+            .Should().NotBeNull();
+        typeof(Vwma).GetMethod(nameof(Vwma.ToVwmaList), barsAndLookback)
+            .Should().NotBeNull();
+        typeof(Vwma).GetMethod(nameof(Vwma.ToVwmaHub), [typeof(IBarProvider<IBar>), typeof(int)])
+            .Should().NotBeNull();
+        typeof(VwmaList).GetConstructor([typeof(int)])
+            .Should().NotBeNull();
+    }
+
+    [TestMethod]
     public void VwmaSeries_InCatalog_ReturnsAllVariants()
     {
         // Act
@@ -21,10 +36,13 @@ public class VwmaCatalogTests : TestBase
         listing.MethodName.Should().Be("ToVwma");
 
         listing.Parameters.Should().NotBeNull();
-        listing.Parameters.Should().HaveCount(1);
+        listing.Parameters.Should().HaveCount(2);
 
         IndicatorParam lookbackPeriodsParam = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "lookbackPeriods");
         lookbackPeriodsParam.Should().NotBeNull();
+
+        listing.Parameters.Single(static p => p.ParameterName == "candlePart")
+            .EnumOptions.Should().NotContainKey((int)CandlePart.Volume);
 
         listing.Results.Should().NotBeNull();
         listing.Results.Should().HaveCount(1);
