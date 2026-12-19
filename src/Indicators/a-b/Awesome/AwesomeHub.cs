@@ -6,7 +6,7 @@ namespace FacioQuo.Stock.Indicators;
 public class AwesomeHub
     : ChainHub<IReusable, AwesomeResult>, IAwesome
 {
-    private readonly Queue<double> _window;
+    private readonly RollingWindow<double> _window;
 
     internal AwesomeHub(
         IChainProvider<IReusable> provider,
@@ -17,7 +17,7 @@ public class AwesomeHub
         FastPeriods = fastPeriods;
         SlowPeriods = slowPeriods;
         Name = $"AWESOME({fastPeriods},{slowPeriods})";
-        _window = new Queue<double>(slowPeriods);
+        _window = new RollingWindow<double>(slowPeriods);
 
         ValidateCacheSize(slowPeriods, Name);
         KeepPruneBoundary(slowPeriods);
@@ -51,7 +51,7 @@ public class AwesomeHub
 
         for (int p = FirstProviderAt(restoreIndex + 1 - SlowPeriods); p <= restoreIndex; p++)
         {
-            _window.Update(SlowPeriods, ProviderAt(p).Hl2OrValue());
+            _window.Add(ProviderAt(p).Hl2OrValue());
         }
     }
 

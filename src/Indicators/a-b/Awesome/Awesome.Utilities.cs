@@ -36,13 +36,13 @@ public static partial class Awesome
     /// <param name="value">Current value, HL2 for bars.</param>
     /// <returns>Awesome Oscillator result for the period.</returns>
     internal static AwesomeResult Increment(
-        Queue<double> window,
+        RollingWindow<double> window,
         int fastPeriods,
         int slowPeriods,
         DateTime timestamp,
         double value)
     {
-        window.Update(slowPeriods, value);
+        window.Add(value);
 
         if (window.Count < slowPeriods)
         {
@@ -51,18 +51,18 @@ public static partial class Awesome
 
         double sumSlow = 0;
         double sumFast = 0;
-        int p = 0;
+        ReadOnlySpan<double> values = window.Span;
+        int fastStart = slowPeriods - fastPeriods;
 
-        foreach (double v in window)
+        for (int p = 0; p < values.Length; p++)
         {
+            double v = values[p];
             sumSlow += v;
 
-            if (p >= slowPeriods - fastPeriods)
+            if (p >= fastStart)
             {
                 sumFast += v;
             }
-
-            p++;
         }
 
         double? oscillator = ((sumFast / fastPeriods) - (sumSlow / slowPeriods)).NaN2Null();
