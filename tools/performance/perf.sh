@@ -169,7 +169,7 @@ cmd_spot() {
   local filters=()
   for c in "${classes[@]}"; do filters+=(--filter "$c.*$indicator*"); done
 
-  [[ -n "$base" ]] || base="$(git -C "$SCRIPT_DIR" merge-base origin/main HEAD)"
+  [[ -n "$base" ]] || base="$(git -C "$SCRIPT_DIR" rev-parse --short=8 "$(git -C "$SCRIPT_DIR" merge-base origin/main HEAD)")"
   exec bash "$SCRIPT_DIR/perf-compare.sh" "${filters[@]}" "$base" .
 }
 
