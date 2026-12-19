@@ -98,8 +98,23 @@ public abstract class BufferList<TResult> : IReadOnlyList<TResult>
     /// </exception>
     protected void AddInternal(TResult item)
     {
-        if (ThrowOnOutOfOrder
-            && _internalList.Count > 0
+        // the check lives in its own method so the default path stays small enough to inline
+        if (ThrowOnOutOfOrder)
+        {
+            ThrowIfOutOfOrder(item);
+        }
+
+        _internalList.Add(item);
+
+        if (_internalList.Count > MaxListSize)
+        {
+            PruneList();
+        }
+    }
+
+    private void ThrowIfOutOfOrder(TResult item)
+    {
+        if (_internalList.Count > 0
             && (item.Timestamp < _internalList[^1].Timestamp
                 || (item.Timestamp == _internalList[^1].Timestamp && !AllowsRepeatedTimestamps)))
         {
@@ -109,13 +124,6 @@ public abstract class BufferList<TResult> : IReadOnlyList<TResult>
                 $"{listName} received timestamp {item.Timestamp:O}, which is not after the last "
                 + $"timestamp {_internalList[^1].Timestamp:O}. A BufferList requires chronological, "
                 + "unique input; use a StreamHub for out-of-order or revised data.");
-        }
-
-        _internalList.Add(item);
-
-        if (_internalList.Count > MaxListSize)
-        {
-            PruneList();
         }
     }
 
