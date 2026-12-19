@@ -3,8 +3,9 @@ namespace FacioQuo.Stock.Indicators;
 /// <summary>
 /// Volume Weighted Moving Average (VWMA) from incremental bar values.
 /// </summary>
-public class VwmaList : BufferList<VwmaResult>, IIncrementFromBar, IVwma
+public partial class VwmaList : BufferList<VwmaResult>, IIncrementFromBar, IVwma
 {
+    [SnapshotWindow(nameof(LookbackPeriods))]
     private readonly Queue<(double price, double volume)> _buffer;
 
     /// <summary>

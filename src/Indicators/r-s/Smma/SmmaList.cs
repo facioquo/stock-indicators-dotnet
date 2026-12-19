@@ -3,9 +3,11 @@ namespace FacioQuo.Stock.Indicators;
 /// <summary>
 /// Smoothed Moving Average (SMMA) from incremental reusable values.
 /// </summary>
-public class SmmaList : BufferList<SmmaResult>, IIncrementFromChain, ISmma
+public partial class SmmaList : BufferList<SmmaResult>, IIncrementFromChain, ISmma
 {
+    [SnapshotWindow(nameof(LookbackPeriods))]
     private readonly Queue<double> _buffer;
+
     private double _previousSmma = double.NaN;
 
     /// <summary>

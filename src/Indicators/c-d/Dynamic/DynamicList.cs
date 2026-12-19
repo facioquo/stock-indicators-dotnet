@@ -3,7 +3,7 @@ namespace FacioQuo.Stock.Indicators;
 /// <summary>
 /// McGinley Dynamic from incremental reusable values.
 /// </summary>
-public class DynamicList : BufferList<DynamicResult>, IIncrementFromChain, IDynamic
+public partial class DynamicList : BufferList<DynamicResult>, IIncrementFromChain, IDynamic
 {
     private double _previousDynamic = double.NaN;
     private double _previousValue;

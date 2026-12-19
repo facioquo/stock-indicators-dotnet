@@ -3,8 +3,9 @@ namespace FacioQuo.Stock.Indicators;
 /// <summary>
 /// Exponential Moving Average (EMA) from incremental reusable values.
 /// </summary>
-public class EmaList : BufferList<EmaResult>, IIncrementFromChain, IEma
+public partial class EmaList : BufferList<EmaResult>, IIncrementFromChain, IEma
 {
+    [SnapshotWindow(nameof(LookbackPeriods))]
     private readonly Queue<double> _buffer;
 
     /// <summary>

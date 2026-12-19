@@ -47,8 +47,9 @@
 
     <IsAotCompatible>true</IsAotCompatible>
 
-    <!-- Guidance/ is the guidance server's own project, packed as its own tool package rather than compiled in. -->
-    <DefaultItemExcludes>$(DefaultItemExcludes);Guidance/**</DefaultItemExcludes>
+    <!-- Guidance/ is the guidance server's own project, packed as its own tool package rather than compiled in.
+         Generators/ is the snapshot source generator, which runs at compile time only. -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);Guidance/**;Generators/**</DefaultItemExcludes>
 
   </PropertyGroup>
 
@@ -79,6 +80,14 @@
 
   <ItemGroup>
     <AdditionalFiles Include="CodeMetricsConfig.txt" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- compile time only: no assembly reference, and no package dependency -->
+    <ProjectReference Include="Generators\Generators.csproj"
+                      OutputItemType="Analyzer"
+                      ReferenceOutputAssembly="false"
+                      PrivateAssets="all" />
   </ItemGroup>
 
   <!--
