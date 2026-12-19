@@ -29,6 +29,7 @@ public static partial class Obv
         List<ObvResult> results = [with(length)];
 
         double prevClose = double.NaN;
+        double prevObv = 0;
 
         // roll through source values
         for (int i = 0; i < length; i++)
@@ -40,10 +41,11 @@ public static partial class Obv
                 q.Close,
                 q.Volume,
                 prevClose,
-                i > 0 ? results[i - 1].Obv : 0);
+                prevObv);
 
             results.Add(r);
             prevClose = q.Close;
+            prevObv = r.Obv;
         }
 
         return results;
