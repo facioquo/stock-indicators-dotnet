@@ -50,8 +50,7 @@ public static partial class Ema
 
 - `parameterName` matches the method's parameter name exactly; a mismatch makes a catalog-bound caller silently receive the default instead of the supplied value.
 - Declare parameters as an unbroken run in signature order. `ListingExecutor` binds them positionally and picks an overload by argument count.
-- Set `isRequired: false` exactly when the C# signature gives the parameter a default, and set `defaultValue` equal to that C# default.
-- A shorter overload that forwards a fixed value leaves that default on the longer overload, per the overload rules in the indicator-series skill, so the listing marks the parameter `isRequired: false` with that `defaultValue` (Stochastic `kFactor`).
+- Set `isRequired: false` when omitting the argument applies `defaultValue`: the C# signature gives the parameter that default (Stochastic `kFactor`), or a shorter overload forwards that value to a longer one that requires it. `CatalogBindingTests` runs both forms to confirm the second.
 - When omitting the argument selects a shorter overload that behaves differently, use `isRequired: false` only if the listing declares no `defaultValue` (VWAP `startDate`). If the shorter overload differs from the advertised default (`ToPrs(sourceEval, sourceBase)` computes no `PrsPercent`), use `isRequired: true`; callers reach the shorter form with `WithoutParam(name)` at execution time.
 - Keep an `[Obsolete]` shim off the class a listing names when it shares the listing's method name: `CatalogMethodResolver` returns every overload of that name, obsolete ones included, so the catalog would execute and describe the shim.
 
@@ -103,5 +102,5 @@ The catalog-wide tests verify method binding per style, `dataName` and `paramete
 - Do not call `.WithMethodName()` on `CommonListing`.
 - Do not write a `dataName` as a string literal where `nameof` can reach the member.
 - Do not mark `isReusable: true` on an `ISeries` model or on more than one result.
-- Do not set `isRequired: false` with a `defaultValue` the C# signature does not apply when the argument is omitted.
+- Do not set `isRequired: false` with a `defaultValue` that omitting the argument does not apply.
 - Do not hand-edit `shape.snapshot.txt`; regenerate it.
