@@ -51,7 +51,7 @@ bash tools/performance/perf-compare.sh 3.1.0 3.1.1 HEAD
 bash tools/performance/perf-compare.sh --rounds 3 --filter '*BufferIndicators.EmaList' 3.1.1 .
 ```
 
-The default cohort is 16 benchmarks across the Series, Buffer, and Stream styles that have existed since v3.0.0. Each ref runs its own copy of the benchmark project, so a change to a benchmark itself shows up as a change in its ratio: Stream benchmarks before #2526 are not comparable with later ones.
+The default cohort is 16 benchmarks across the Series, Buffer, and Stream styles that have existed since v3.0.0. Each ref runs its own copy of the benchmark project, so a benchmark that the reference lacks is left out, a session with nothing to compare fails (exit code `2`), and a change to a benchmark itself shows up as a change in its ratio: Stream benchmarks before #2526 are not comparable with later ones.
 
 Results land in `tools/performance/BenchmarkDotNet.Artifacts/compare/<timestamp>/`: `summary.md`, `results.tsv`, and the build and run logs.
 

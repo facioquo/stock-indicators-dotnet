@@ -123,7 +123,7 @@ bash tools/performance/perf.sh reset
 
 Use them this way:
 
-- **Adding an indicator:** add its Series, Buffer, and Stream benchmarks and its manual-harness keyword (the [benchmarking guide](https://github.com/facioquo/stock-indicators-dotnet/blob/main/tools/performance/benchmarking.md) lists the files), then run `spot` for it. It needs no full-suite run.
+- **Adding an indicator:** add its Series, Buffer, and Stream benchmarks and its manual-harness keyword (the [benchmarking guide](https://github.com/facioquo/stock-indicators-dotnet/blob/main/tools/performance/benchmarking.md) lists the files), then run them once with a raw filter, such as `dotnet run -c Release -- --filter "*Indicators.*Ema*"` from `tools/performance`. A new indicator has no earlier commit to compare with, so `spot` does not apply, and it needs no full-suite run.
 - **Changing an indicator's hot path:** run `spot` for that indicator and report its summary in the pull request.
 - **Changing shared code, or before a release:** run `evaluate`.
 - **Changing what an indicator allocates on purpose:** run `reset` and commit the refreshed baselines with the change that caused them.

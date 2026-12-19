@@ -30,7 +30,8 @@
 #   --out DIR         Where to write results.tsv and summary.md (default
 #                     BenchmarkDotNet.Artifacts/compare/<timestamp>).
 #
-# Exit codes: 0 valid session, 2 usage or build error, 3 control out of tolerance.
+# Exit codes: 0 valid session, 2 usage or build error or nothing to compare,
+# 3 control out of tolerance.
 #
 # Requires: jq
 #
@@ -69,7 +70,7 @@ COHORT=(
 )
 
 usage() {
-  sed -n '2,43p' "$SCRIPT_PATH" | sed 's/^# \{0,1\}//'
+  sed -n '2,41p' "$SCRIPT_PATH" | sed 's/^# \{0,1\}//'
 }
 
 while [[ $# -gt 0 ]]; do
@@ -205,7 +206,7 @@ done
 
 # Summarize: each ref against the reference of the same round, median across rounds.
 SUMMARY="$OUT/summary.md"
-ORDER="$(printf '%s\n' "${LABELS[@]:1}" "$CONTROL")"
+ORDER="${LABELS[*]:1} $CONTROL"
 awk -F'\t' -v ref="${LABELS[0]}" -v control="$CONTROL" -v order="$ORDER" -v tol="$TOLERANCE" \
     -v rounds="$ROUNDS" -v affinity="$AFFINITY" -v boost="$BOOST_NOTE" -v windows="$IS_WINDOWS" '
   function median(list, n,    i, j, t) {
@@ -214,14 +215,15 @@ awk -F'\t' -v ref="${LABELS[0]}" -v control="$CONTROL" -v order="$ORDER" -v tol=
   }
   { time[$1, $2, $3] = $4; bench[$3] = 1; if ($2 == ref) base[$3, $1] = $4 }
   END {
-    n = split(order, labels, "\n")
+    n = split(order, labels, " ")
     printf "# Paired comparison against %s\n\n", ref
     printf "Rounds: %d. Affinity: %s. Processor boost: %s.\n\n", rounds, (windows == "true" ? affinity : "not pinned"), boost
     printf "Each cell is the time relative to the reference in the same round, median across rounds. "
     printf "Below 1.00 is faster.\n\n"
     printf "| Benchmark | Reference (us) |"; for (c = 1; c <= n; c++) printf " %s |", labels[c]; print ""
     printf "| --- | --- |"; for (c = 1; c <= n; c++) printf " --- |"; print ""
-    m = asorti(bench, names)
+    m = 0; for (name in bench) names[++m] = name
+    for (i = 2; i <= m; i++) { t = names[i]; for (j = i - 1; j >= 1 && names[j] > t; j--) names[j + 1] = names[j]; names[j + 1] = t }
     for (b = 1; b <= m; b++) {
       k = 0; for (r = 1; r <= rounds; r++) if ((names[b], r) in base) refs[++k] = base[names[b], r]
       if (k == 0) continue
@@ -240,7 +242,12 @@ awk -F'\t' -v ref="${LABELS[0]}" -v control="$CONTROL" -v order="$ORDER" -v tol=
     printf "| **Geometric mean** | |"
     for (c = 1; c <= n; c++) if (cells[c]) printf " **%.2f** |", exp(logsum[c] / cells[c]); else printf " - |"
     print ""
-    gm = cells[n] ? exp(logsum[n] / cells[n]) : 1
+    if (!cells[n]) {
+      printf "\n**No comparison:** no benchmark ran at both the reference and the control. "
+      printf "A benchmark added after the reference does not exist there.\n"
+      exit 2
+    }
+    gm = exp(logsum[n] / cells[n])
     drift = (gm > 1 ? gm - 1 : 1 - gm) * 100
     printf "\nControl: geometric mean differs from the reference by %.1f%%, the worst single benchmark by %.1f%%.\n", drift, worst * 100
     if (drift > tol) { printf "\n**Session void:** the control is outside the %s%% tolerance.\n", tol; exit 3 }
