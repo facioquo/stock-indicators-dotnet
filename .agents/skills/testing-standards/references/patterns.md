@@ -27,7 +27,7 @@ Abstract on the base class:
 - `AddReusableItemBatch_IncrementsResults()`
 - `AddDateAndValue_IncrementsResults()`
 
-`ITestCustomBufferListCache` (the list keeps history outside a capacity-bounded `Queue<T>`):
+`ITestCustomBufferListCache` (the list keeps history outside a capacity-bounded window):
 
 - `CustomBuffer_OverMaxListSize_AutoAdjustsListAndBuffers()`
 

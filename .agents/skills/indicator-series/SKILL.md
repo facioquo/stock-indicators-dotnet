@@ -48,6 +48,7 @@ An indicator is complete when every item holds. Series-only indicators skip the 
 - Calculate in `double`, use `double.NaN` for incalculable internal state, and convert with `.NaN2Null()` only when constructing the result.
 - Accept NaN inputs and let them propagate. Guard every variable denominator with `denom != 0 ? num / denom : double.NaN`, comparing to exactly zero.
 - Keep the calculation single-pass O(n) and allocate only the result array plus minimal working buffers.
+- Carry the prior value and the warmup state in locals (`double prevEma = double.NaN;`), and test warmup with `double.IsNaN(prev)`. Do not read them back from the results list (`results[i - 1].Ema is null`): the read costs time on every period. `Macd.Series.cs` is the reference.
 - When the List or Hub repeats the per-step math, put it in an `Increment(...)` kernel in `{Name}.Utilities.cs` (`Ema.Increment`), or in a `{Name}State` class when the step carries state (`TsiState`), and call it from every style instead of re-deriving the formula. A shared step must keep the Series' operand order, since parity is exact.
 
 When the result count equals the input count, fill a preallocated array, then copy it into the returned list:
