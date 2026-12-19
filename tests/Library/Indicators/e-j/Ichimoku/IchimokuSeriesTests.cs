@@ -52,6 +52,25 @@ public class IchimokuSeriesTests : StaticSeriesTestBase
     }
 
     [TestMethod]
+    public void CustomSenkouOffset_LargeOffset_StartsSpanAAtExpectedIndex()
+    {
+        (int offset, int expectedStart)[] cases =
+        [
+            (27, 52),
+            (52, 77),
+            (100, 125)
+        ];
+
+        foreach ((int senkouOffset, int expectedStart) in cases)
+        {
+            IReadOnlyList<IchimokuResult> sut = Bars
+                .ToIchimoku(9, 26, 52, senkouOffset, senkouOffset);
+
+            sut.ToList().FindIndex(static x => x.SenkouSpanA is not null).Should().Be(expectedStart);
+        }
+    }
+
+    [TestMethod]
     public void Extended_WithMoreBars_ReturnsExpectedResult()
     {
         IReadOnlyList<IchimokuResult> sut = Bars

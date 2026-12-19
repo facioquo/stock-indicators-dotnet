@@ -48,6 +48,7 @@ An indicator is complete when every item holds. Series-only indicators skip the 
 - Calculate in `double`, use `double.NaN` for incalculable internal state, and convert with `.NaN2Null()` only when constructing the result.
 - Accept NaN inputs and let them propagate. Guard every variable denominator with `denom != 0 ? num / denom : double.NaN`, comparing to exactly zero.
 - Keep the calculation single-pass O(n) and allocate only the result array plus minimal working buffers.
+- Carry the prior value and the warmup state in locals (`double prevEma = double.NaN;`), and test warmup with `double.IsNaN(prev)`. Do not read them back from the results list (`results[i - 1].Ema is null`): the read costs time on every period. `Macd.Series.cs` is the reference.
 - When the List or Hub repeats the per-step math, put it in an `Increment(...)` kernel in `{Name}.Utilities.cs` (`Ema.Increment`), or in a `{Name}State` class when the step carries state (`TsiState`), and call it from every style instead of re-deriving the formula. A shared step must keep the Series' operand order, since parity is exact.
 
 When the result count equals the input count, fill a preallocated array, then copy it into the returned list:
@@ -65,7 +66,9 @@ Benchmark this against `List<T>.Add()` before committing to it; some indicators,
 These rules hold for every public method and constructor in all three styles:
 
 1. A new method is one method, with default values for its optional parameters.
-2. Adding a parameter to a shipped method keeps the old signature as an overload with required parameters only, which calls the longer one and passes the new parameter's default explicitly. The new parameter goes last on the longer overload, with its default, and only that overload declares optional parameters (`ToStoch`).
+2. Adding a parameter to a shipped method keeps the old signature as an overload with required parameters only, which calls the longer one and passes the new parameter's value explicitly. The new parameter goes last on the longer overload, and only that overload declares optional parameters ([Roslyn guidance](https://github.com/dotnet/roslyn/blob/main/docs/Adding%20Optional%20Parameters%20in%20Public%20API.md)):
+   - When the shipped method had optional parameters, the longer overload takes over their defaults and also defaults the new parameter (`ToStoch`).
+   - When it had none, the new parameter is required. A default there is unreachable, because the shorter overload binds every call that omits it; `OptionalParametersTests` rejects one.
 3. A replaced or renamed signature keeps an `[Obsolete]` shim in `src/Obsolete/` until the next major version, and the docs leave it out.
 
 Rule 2 covers only a shorter overload that equals the longer one with a fixed value. An overload that derives the omitted value from other arguments (`ToIchimoku`, `ToParabolicSar`), computes something different (`ToPrs` without `lookbackPeriods`, `ToVwap` without `startDate`), or offers an alternative form (`ToFractal` with `windowSpan`) keeps its own shape. Optional parameters may sit on more than one overload only when no call can bind to both, such as `windowSpan` beside `leftSpan` and `rightSpan`; `OptionalParametersTests` enforces this.

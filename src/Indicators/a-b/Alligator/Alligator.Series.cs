@@ -46,6 +46,10 @@ public static partial class Alligator
         int length = values.Count;
         List<AlligatorResult> results = [with(length)];
 
+        double prevJaw = double.NaN;
+        double prevTeeth = double.NaN;
+        double prevLips = double.NaN;
+
         // roll through source values
         for (int i = 0; i < length; i++)
         {
@@ -57,7 +61,7 @@ public static partial class Alligator
             if (i >= jawPeriods + jawOffset - 1)
             {
                 // first/reset value: calculate SMA
-                if (results[i - 1].Jaw is null)
+                if (double.IsNaN(prevJaw))
                 {
                     double sum = 0;
                     for (int p = i - jawPeriods - jawOffset + 1; p <= i - jawOffset; p++)
@@ -71,8 +75,6 @@ public static partial class Alligator
                 // remaining values: SMMA
                 else
                 {
-                    double prevJaw = results[i - 1].Jaw.Null2NaN();
-
                     jaw = ((prevJaw * (jawPeriods - 1)) + values[i - jawOffset].Value) / jawPeriods;
                 }
             }
@@ -81,7 +83,7 @@ public static partial class Alligator
             if (i >= teethPeriods + teethOffset - 1)
             {
                 // first/reset value: calculate SMA
-                if (results[i - 1].Teeth is null)
+                if (double.IsNaN(prevTeeth))
                 {
                     double sum = 0;
                     for (int p = i - teethPeriods - teethOffset + 1; p <= i - teethOffset; p++)
@@ -95,9 +97,7 @@ public static partial class Alligator
                 // remaining values: SMMA
                 else
                 {
-                    double prevTooth = results[i - 1].Teeth.Null2NaN();
-
-                    teeth = ((prevTooth * (teethPeriods - 1)) + values[i - teethOffset].Value) / teethPeriods;
+                    teeth = ((prevTeeth * (teethPeriods - 1)) + values[i - teethOffset].Value) / teethPeriods;
                 }
             }
 
@@ -105,7 +105,7 @@ public static partial class Alligator
             if (i >= lipsPeriods + lipsOffset - 1)
             {
                 // first/reset value: calculate SMA
-                if (results[i - 1].Lips is null)
+                if (double.IsNaN(prevLips))
                 {
                     double sum = 0;
                     for (int p = i - lipsPeriods - lipsOffset + 1; p <= i - lipsOffset; p++)
@@ -119,8 +119,6 @@ public static partial class Alligator
                 // remaining values: SMMA
                 else
                 {
-                    double prevLips = results[i - 1].Lips.Null2NaN();
-
                     lips = ((prevLips * (lipsPeriods - 1)) + values[i - lipsOffset].Value) / lipsPeriods;
                 }
             }
@@ -131,6 +129,10 @@ public static partial class Alligator
                 jaw.NaN2Null(),
                 teeth.NaN2Null(),
                 lips.NaN2Null()));
+
+            prevJaw = jaw;
+            prevTeeth = teeth;
+            prevLips = lips;
         }
 
         return results;

@@ -146,9 +146,8 @@ public class IchimokuHub
         double? kijunSen = Ichimoku.Midpoint(_kijunHighs, _kijunLows);
 
         double? senkouSpanA = null;
-        int senkouStartPeriod = Math.Max(
-            2 * SenkouOffset,
-            Math.Max(TenkanPeriods, KijunPeriods)) - 1;
+        int senkouStartPeriod = SenkouOffset
+            + Math.Max(TenkanPeriods, KijunPeriods) - 1;
 
         if (i + ProviderPrunedCount >= senkouStartPeriod)
         {
