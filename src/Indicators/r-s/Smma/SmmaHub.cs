@@ -44,6 +44,10 @@ public class SmmaHub
 
         return (r, i);
     }
+
+    /// <inheritdoc/>
+    private protected override string SnapshotIdentity
+        => string.Create(CultureInfo.InvariantCulture, $"SMMA({LookbackPeriods})");
 }
 
 public static partial class Smma

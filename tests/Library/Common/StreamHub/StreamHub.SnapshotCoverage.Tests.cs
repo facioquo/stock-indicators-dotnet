@@ -21,9 +21,7 @@ public class SnapshotCoverage : TestBase
     private const int LaterBars = 5;
 
     // hubs that cannot be captured yet; a supported hub listed here fails
-    private static readonly HashSet<string> Unsupported = [
-        "DEMA", "TEMA", "TRIX", "T3", "KAMA", "Dynamic", "HtTrendline", "SMMA",
-        "WMA", "HMA", "ALMA", "VWMA"];
+    private static readonly HashSet<string> Unsupported = [];
 
     public static IEnumerable<object[]> Aggregators => [
         ["BarAggregator", static (BarHub s) => s.ToBarAggregatorHub(BarInterval.Week).Results],

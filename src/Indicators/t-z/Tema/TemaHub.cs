@@ -83,6 +83,27 @@ public class TemaHub
             lastEma1 = lastEma2 = lastEma3 = double.NaN;
         }
     }
+
+    // a rollback to the cache head reads the running EMAs from the kept pruned result
+    /// <inheritdoc/>
+    private protected override void WritePrunedResultState(BinaryWriter writer, TemaResult result)
+    {
+        writer.Write(result.Ema1);
+        writer.Write(result.Ema2);
+        writer.Write(result.Ema3);
+    }
+
+    /// <inheritdoc/>
+    private protected override TemaResult ReadPrunedResultState(BinaryReader reader, TemaResult result)
+        => result with {
+            Ema1 = reader.ReadDouble(),
+            Ema2 = reader.ReadDouble(),
+            Ema3 = reader.ReadDouble()
+        };
+
+    /// <inheritdoc/>
+    private protected override string SnapshotIdentity
+        => string.Create(CultureInfo.InvariantCulture, $"TEMA({LookbackPeriods})");
 }
 
 public static partial class Tema

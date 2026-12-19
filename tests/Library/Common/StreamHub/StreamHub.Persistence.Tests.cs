@@ -328,9 +328,9 @@ public class Persistence : TestBase
         await subscribed.Should().ThrowExactlyAsync<NotSupportedException>().ConfigureAwait(true);
 
         BarHub unsupported = new();
-        unsupported.ToDemaHub(20);
+        _ = new NoSnapshotHub(unsupported, "CUSTOM");
         Func<Task> open = () => unsupported.PersistAsync(store, Stream, Options(), TestContext.CancellationToken);
-        await open.Should().ThrowExactlyAsync<NotSupportedException>().WithMessage("*DEMA*").ConfigureAwait(true);
+        await open.Should().ThrowExactlyAsync<NotSupportedException>().WithMessage("*CUSTOM*").ConfigureAwait(true);
 
         // the refused chain can open once the unsupported hub is gone
         unsupported.EndTransmission();

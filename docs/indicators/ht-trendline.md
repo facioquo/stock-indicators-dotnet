@@ -101,6 +101,7 @@ IReadOnlyList<HtlResult> results = observer.Results;
 - `observer.Results` holds the results, one for each bar in the `BarHub` cache, in timestamp order.
 - Results update as bars arrive, including bars that arrive late or are revised.
 - The cache keeps up to 100,000 results by default; set `maxCacheSize` on the `BarHub` to keep fewer.
+- The hub supports [persisting and restoring state](/guide/styles/stream/persistence): a snapshot captured from its `BarHub` restores it after a restart, when every other hub in that chain supports snapshots too.
 - The first `6` periods will have `null` values for `SmoothPrice` since there's not enough data to calculate.
 - The first `7` periods will have `null` values for `DcPeriods` since there is not enough data to calculate; and are generally unreliable for the first ~25 periods.
 :::
