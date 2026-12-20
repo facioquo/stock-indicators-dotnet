@@ -211,9 +211,8 @@ public static partial class Ichimoku
 
         List<IchimokuResult> results = [with(senkouOffset)];
 
-        int senkouStartPeriod = Math.Max(
-            2 * senkouOffset,
-            Math.Max(tenkanPeriods, kijunPeriods)) - 1;
+        int senkouStartPeriod = senkouOffset
+            + Math.Max(tenkanPeriods, kijunPeriods) - 1;
 
         DateTime lastTimestamp = sorted[length - 1].Timestamp;
 

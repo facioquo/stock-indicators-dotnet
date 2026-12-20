@@ -192,6 +192,55 @@ public class IchimokuSeriesTests : StaticSeriesTestBase
     }
 
     [TestMethod]
+    public void Forward_LargeOffset_MatchesSeriesOnLaterBars()
+    {
+        // forward values from a truncated history must equal the
+        // Series Senkou values once those later bars exist
+        (int offset, int expectedStart)[] cases =
+        [
+            (27, 52),
+            (52, 77),
+            (100, 125)
+        ];
+
+        foreach ((int offset, int expectedStart) in cases)
+        {
+            int cut = Bars.Count - offset;
+            IReadOnlyList<IBar> truncated = Bars.Take(cut).ToList();
+
+            IReadOnlyList<IchimokuResult> sut = truncated
+                .ToIchimokuForward(TimeSpan.FromDays(1), 9, 26, 52, offset);
+
+            IReadOnlyList<IchimokuResult> series = Bars
+                .ToIchimoku(9, 26, 52, offset);
+
+            sut.Should().HaveCount(offset);
+
+            for (int j = 0; j < offset; j++)
+            {
+                sut[j].SenkouSpanA.Should().Be(series[cut + j].SenkouSpanA);
+                sut[j].SenkouSpanB.Should().Be(series[cut + j].SenkouSpanB);
+            }
+
+            // a history that ends at the first Span A bar puts the first
+            // forward value on the #2647 warmup boundary
+            IReadOnlyList<IBar> warmupHistory = Bars.Take(expectedStart).ToList();
+
+            IReadOnlyList<IchimokuResult> warmupForward = warmupHistory
+                .ToIchimokuForward(TimeSpan.FromDays(1), 9, 26, 52, offset);
+
+            warmupForward.Should().HaveCount(offset);
+            warmupForward[0].SenkouSpanA.Should().NotBeNull();
+
+            for (int j = 0; j < offset; j++)
+            {
+                warmupForward[j].SenkouSpanA.Should().Be(series[expectedStart + j].SenkouSpanA);
+                warmupForward[j].SenkouSpanB.Should().Be(series[expectedStart + j].SenkouSpanB);
+            }
+        }
+    }
+
+    [TestMethod]
     public void Forward_InsufficientOrNoBars_ReturnsNullsOrEmpty()
     {
         Nobars.ToIchimokuForward(TimeSpan.FromDays(1))
