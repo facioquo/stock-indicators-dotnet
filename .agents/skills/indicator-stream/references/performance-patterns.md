@@ -46,7 +46,7 @@ For highest/lowest over a lookback window, keep the window in a `CircularDoubleB
 - Declare the field without `readonly`: the buffer is a mutable struct.
 - `GetMax`/`GetMin` return `NaN` while empty.
 
-For a rolling sum or average, keep a `Queue<double>` updated with the internal `Update`/`UpdateWithDequeue` extensions (`src/Common/BufferLists/BufferListUtilities.cs`); `SmaHub` is the reference.
+For a window the step scans whole on every item, such as a mean deviation, keep a `RollingWindow<double>` (`src/Common/BufferLists/RollingWindow.cs`) and loop over its `Span`; `CciHub` is the reference. For a running sum that only adds and removes at the ends, keep a `Queue<double>` updated with the internal `Update`/`UpdateWithDequeue` extensions (`src/Common/BufferLists/BufferListUtilities.cs`).
 
 ## Checklist
 

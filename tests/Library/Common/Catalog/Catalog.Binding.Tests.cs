@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Reflection;
+using System.Text.Json;
 
 namespace Catalogging;
 
@@ -270,21 +271,15 @@ public class CatalogBindingTests : TestBase
                 }
 
                 // optional plus a declared default promises that omitting yields that
-                // default; a shorter overload delivers its own behavior instead. The
-                // no-way-to-omit case is already reported above, so this speaks only
-                // where a shorter overload genuinely exists.
-                //
-                // This assumes a shorter overload never merely re-applies the declared
-                // default. That holds across the catalog today — ToPrs drops PrsPercent
-                // and ToVwap derives a start from the data — and reflection cannot tell
-                // the difference, so an overload that did forward the same constant
-                // would have to be marked required or drop its declared default.
-                if (!param.IsRequired && param.DefaultValue is not null && !defaulted && shorter)
+                // default; no C# default backs the promise here, so only running both
+                // forms shows whether the shorter overload keeps it
+                if (!param.IsRequired && param.DefaultValue is not null && !defaulted && shorter
+                 && OmittingDiffersFromDefault(listing, i) is string difference)
                 {
                     violations.Add(
                         $"{identity}: '{param.ParameterName}' is marked optional with default "
                       + $"'{param.DefaultValue}', but omitting it selects a shorter overload of "
-                      + $"'{listing.MethodName}' that does not apply that value");
+                      + $"'{listing.MethodName}' that {difference}");
                 }
 
                 // an advertised default that differs from the one C# applies is the
@@ -308,6 +303,47 @@ public class CatalogBindingTests : TestBase
           + "emit one, so an understated value produces source that does not compile and a default "
           + "the shorter overload ignores produces a silently different indicator");
     }
+
+    // runs the listing with the parameter at index and every one after it left out,
+    // then with their declared defaults; null when the two give the same results
+    private static string OmittingDiffersFromDefault(IndicatorListing listing, int index)
+    {
+        try
+        {
+            string omitted = Serialize(Prepare(listing, listing.Parameters.Skip(index)));
+            string withDefault = Serialize(Prepare(listing, []));
+
+            return omitted == withDefault ? null : "does not apply that value";
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or ArgumentException or TargetInvocationException)
+        {
+            return $"cannot be compared with it: {ex.Message}";
+        }
+    }
+
+    // bars fill the first series parameter, so a second one takes other data
+    private static ListingExecutionBuilder Prepare(
+        IndicatorListing listing, IEnumerable<IndicatorParam> omitted)
+    {
+        ListingExecutionBuilder builder = new(listing);
+
+        foreach (IndicatorParam series in listing.Parameters
+            .Where(static p => p.DataType == IndicatorParam.SeriesDataType)
+            .Skip(1))
+        {
+            builder = builder.WithParamValue(series.ParameterName, OtherBars);
+        }
+
+        foreach (IndicatorParam param in omitted)
+        {
+            builder = builder.WithoutParam(param.ParameterName);
+        }
+
+        return builder.FromSource((IEnumerable<IBar>)Bars);
+    }
+
+    private static string Serialize(ListingExecutionBuilder builder)
+        => JsonSerializer.Serialize(builder.Execute<object>());
 
     [TestMethod]
     public void EveryEnumParameterListsItsValues()
