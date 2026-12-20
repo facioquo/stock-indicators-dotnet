@@ -75,7 +75,7 @@ public static partial class Alligator
                 // remaining values: SMMA
                 else
                 {
-                    jaw = ((prevJaw * (jawPeriods - 1)) + values[i - jawOffset].Value) / jawPeriods;
+                    jaw = Smma.Increment(jawPeriods, prevJaw, values[i - jawOffset].Value);
                 }
             }
 
@@ -97,7 +97,7 @@ public static partial class Alligator
                 // remaining values: SMMA
                 else
                 {
-                    teeth = ((prevTeeth * (teethPeriods - 1)) + values[i - teethOffset].Value) / teethPeriods;
+                    teeth = Smma.Increment(teethPeriods, prevTeeth, values[i - teethOffset].Value);
                 }
             }
 
@@ -119,7 +119,7 @@ public static partial class Alligator
                 // remaining values: SMMA
                 else
                 {
-                    lips = ((prevLips * (lipsPeriods - 1)) + values[i - lipsOffset].Value) / lipsPeriods;
+                    lips = Smma.Increment(lipsPeriods, prevLips, values[i - lipsOffset].Value);
                 }
             }
 

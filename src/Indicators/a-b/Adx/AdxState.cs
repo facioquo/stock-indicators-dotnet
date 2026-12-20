@@ -140,7 +140,7 @@ internal sealed class AdxState
         }
         else
         {
-            adx = ((_prevAdx * (_lookbackPeriods - 1)) + dx) / _lookbackPeriods;
+            adx = Smma.Increment(_lookbackPeriods, _prevAdx, dx);
             _prevAdx = adx;
         }
 

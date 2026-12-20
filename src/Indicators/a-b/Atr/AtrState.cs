@@ -49,7 +49,7 @@ internal sealed class AtrState
             }
             else
             {
-                atr = ((_prevAtr * (_lookbackPeriods - 1)) + tr) / _lookbackPeriods;
+                atr = Smma.Increment(_lookbackPeriods, _prevAtr, tr);
             }
 
             atrp = close == 0 ? null : atr / close * 100;

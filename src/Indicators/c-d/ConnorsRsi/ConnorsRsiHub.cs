@@ -307,8 +307,8 @@ public class ConnorsRsiHub
             // Wilder's smoothing
             if (n > _streakPeriods)
             {
-                _avgGain = ((_avgGain * (_streakPeriods - 1)) + gain) / _streakPeriods;
-                _avgLoss = ((_avgLoss * (_streakPeriods - 1)) + loss) / _streakPeriods;
+                _avgGain = Smma.Increment(_streakPeriods, _avgGain, gain);
+                _avgLoss = Smma.Increment(_streakPeriods, _avgLoss, loss);
 
                 return double.IsNaN(_avgLoss) ? double.NaN : Rsi(_avgGain, _avgLoss);
             }
