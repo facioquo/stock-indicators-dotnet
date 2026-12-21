@@ -36,7 +36,7 @@ dotnet test tests/Library/Tests.Indicators.csproj --no-restore --settings tests/
 pnpm run lint:fix
 ```
 
-The code-completion skill holds the full quality-gate sequence, its commands, and VS Code task names.
+The code-completion skill holds the full quality-gate sequence.
 
 ## Skills
 

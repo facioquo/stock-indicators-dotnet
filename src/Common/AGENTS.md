@@ -58,7 +58,7 @@ Extend this pattern for a new quantizer instead of writing bespoke bucketing.
 The base computes `restoreIndex` as the last `ProviderCache` index to keep (`IndexGte(timestamp) - 1`, or -1 to reset all state), then calls `RollbackState`.
 
 - It runs **before** the base removes result-cache entries past `restoreIndex` and before the replay re-emits items from `restoreIndex + 1`.
-- An override may read `ProviderCache[0..restoreIndex]` to rebuild state; it never re-emits or mutates the result cache.
+- An override may read `ProviderCache[0..restoreIndex]` to rebuild state; it never adds, removes, or re-emits results. The one write it may make is a repaint: rewriting a kept row, by indexer, whose published value depended on removed items, since the replay never reaches that row (`IchimokuHub`, `VolatilityStopHub`).
 - Every hub with state beyond the cache overrides it.
 
 ## Prune boundary
@@ -104,6 +104,6 @@ How a hub uses the boundary is in the indicator-stream skill.
 
 ⚠️ Ask before adding a `#pragma warning disable` here. The only one in the streaming framework, `CA1031, RCS1075` around observer notification in `StreamHub/StreamHub.Observable.cs`, is the observer-isolation catch-all; keep `BufferLists/` pragma-free
 
-🚫 Never mutate `Cache` from a subclass except through `AppendCache`, `RemoveRange`, or `RemoveAt` — and only a root hub accepts direct `Add`, `RemoveAt`, `RemoveRange`, or `Reinitialize`; subscribed hubs throw
+🚫 Never add or remove `Cache` rows from a subclass except through `AppendCache`, `RemoveRange`, or `RemoveAt`. An indexer write is only for repainting a value no observer chains from, since observers are not told of it. And only a root hub accepts direct `Add`, `RemoveAt`, `RemoveRange`, or `Reinitialize`; subscribed hubs throw
 
 🚫 Never derive from `BaseProvider<T>` beyond `BarHub` and `TradeTickHub`
