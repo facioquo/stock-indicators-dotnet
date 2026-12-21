@@ -104,7 +104,7 @@ fi
 
 install shellcheck shellcheck shellcheck koalaman.shellcheck
 
-# The commit environment-setup pins in facioquo/agentics.
+# A commit that carries the fix.
 install_actionlint 011a6d15e749bb3f2d771eed9c7aa0e7e3e10ee7
 
 # The pinned Playwright's headless shell; it skips a browser already present.
