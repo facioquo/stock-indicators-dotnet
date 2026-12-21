@@ -224,9 +224,15 @@ importers:
       node:
         specifier: runtime:26
         version: runtime:26.15.0
+      npm-check-updates:
+        specifier: ^23.1.1
+        version: 23.1.1
       prettier:
         specifier: ^3.10.3
         version: 3.10.3
+      tsx:
+        specifier: ^4.23.16
+        version: 4.23.16
       typescript:
         specifier: npm:@typescript/typescript6@^6.0.2
         version: '@typescript/typescript6@6.0.2'
@@ -272,7 +278,7 @@ importers:
         version: '@typescript/typescript6@6.0.2'
       vitepress:
         specifier: 2.0.0-alpha.21
-        version: 2.0.0-alpha.21(@types/node@26.6.12)(@typescript/typescript6@6.0.2)(esbuild@0.28.2)(jiti@2.7.0)(postcss@8.5.35)(sass-embedded@2.2.0)
+        version: 2.0.0-alpha.21(@types/node@26.6.12)(@typescript/typescript6@6.0.2)(esbuild@0.28.2)(jiti@2.7.0)(postcss@8.5.35)(sass-embedded@2.2.0)(tsx@4.23.16)
       vitepress-plugin-llms:
         specifier: 1.15.0
         version: 1.15.0(patch_hash=da0a32ee2eb183ee722bb6f453e053d9c26cc3a85a4d349668f54678c030e5b9)(supports-color@10.2.2)
@@ -2576,6 +2582,11 @@ packages:
     version: 26.15.0
     hasBin: true
 
+  npm-check-updates@23.1.1:
+    resolution: {integrity: sha512-UzYDvvsQRkmXR59g9SqsQxygYp7AhFpfEcOOGOJaB/P7pF/XlaqIYLK3UjUGfMHH1+aS2nZvJRaIsk2nk0z5ag==}
+    engines: {node: ^22.22.2 || ^24.15.0 || >=26.0.0, npm: '>=10.0.0'}
+    hasBin: true
+
   nth-check@2.1.1:
     resolution: {integrity: sha512-lqjrjmaOoAnWfMmBPL+XNnynZh2+swxiX3WUE0s4yEHI6m+AwrK2UZOimIRl3X/4QctVqS8AiZjFqyOGrMXb/w==}
 
@@ -2962,6 +2973,11 @@ packages:
 
   tslib@2.9.1:
     resolution: {integrity: sha512-a4Ux9VKuIMHsOS7ENbEq6hK2ZGYIT27Rtl0E4eD9KqwxhKiQeMZE/9xb3IdYwWaSOyIBQLExhQgXDTYoiCxnWA==}
+
+  tsx@4.23.16:
+    resolution: {integrity: sha512-AdAQF29QXfohymtFo7DAJVTfkiWrfPNVxlfs0vrS9Sly/FZfPBJRG308k51LNHY6lxPCdjIlxKwCGVY2kyqmKA==}
+    engines: {node: '>=18.0.0'}
+    hasBin: true
 
   type-check@0.4.0:
     resolution: {integrity: sha512-XleUoc9uwGXqjWwXaUTZAmzMcFZ5858QA2vvx1Ur5xIcixXIP+8LnFDgRplU30us6teqdlskFfu+ae4K79Ooew==}
@@ -4076,10 +4092,10 @@ snapshots:
 
   '@ungap/structured-clone@1.4.0': {}
 
-  '@vitejs/plugin-vue@6.1.1(vite@8.4.3(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass-embedded@2.2.0))(vue@3.5.48(@typescript/typescript6@6.0.2))':
+  '@vitejs/plugin-vue@6.1.1(vite@8.4.3(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass-embedded@2.2.0)(tsx@4.23.16))(vue@3.5.48(@typescript/typescript6@6.0.2))':
     dependencies:
       '@rolldown/pluginutils': 1.1.2
-      vite: 8.4.3(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass-embedded@2.2.0)
+      vite: 8.4.3(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass-embedded@2.2.0)(tsx@4.23.16)
       vue: 3.5.48(@typescript/typescript6@6.0.2)
 
   '@volar/language-core@2.4.35':
@@ -5341,6 +5357,8 @@ snapshots:
 
   node@runtime:26.15.0: {}
 
+  npm-check-updates@23.1.1: {}
+
   nth-check@2.1.1:
     dependencies:
       boolbase: 1.0.0
@@ -5737,6 +5755,12 @@ snapshots:
 
   tslib@2.9.1: {}
 
+  tsx@4.23.16:
+    dependencies:
+      esbuild: 0.28.2
+    optionalDependencies:
+      fsevents: 2.3.3
+
   type-check@0.4.0:
     dependencies:
       prelude-ls: 1.2.1
@@ -5859,7 +5883,7 @@ snapshots:
       '@types/unist': 3.0.3
       vfile-message: 4.0.4
 
-  vite@8.4.3(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass-embedded@2.2.0):
+  vite@8.4.3(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass-embedded@2.2.0)(tsx@4.23.16):
     dependencies:
       lightningcss: 1.33.0
       picomatch: 4.0.7
@@ -5873,6 +5897,7 @@ snapshots:
       jiti: 2.7.0
       napi-windows-process-start-time: 0.1.0
       sass-embedded: 2.2.0
+      tsx: 4.23.16
 
   vitepress-plugin-llms@1.15.0(patch_hash=da0a32ee2eb183ee722bb6f453e053d9c26cc3a85a4d349668f54678c030e5b9)(supports-color@10.2.2):
     dependencies:
@@ -5893,7 +5918,7 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  vitepress@2.0.0-alpha.21(@types/node@26.6.12)(@typescript/typescript6@6.0.2)(esbuild@0.28.2)(jiti@2.7.0)(postcss@8.5.35)(sass-embedded@2.2.0):
+  vitepress@2.0.0-alpha.21(@types/node@26.6.12)(@typescript/typescript6@6.0.2)(esbuild@0.28.2)(jiti@2.7.0)(postcss@8.5.35)(sass-embedded@2.2.0)(tsx@4.23.16):
     dependencies:
       '@docsearch/css': 4.7.1
       '@docsearch/js': 4.7.1
@@ -5901,7 +5926,7 @@ snapshots:
       '@iconify-json/simple-icons': 1.2.107
       '@shikijs/transformers': 4.6.1
       '@types/markdown-it': 14.2.0
-      '@vitejs/plugin-vue': 6.1.1(vite@8.4.3(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass-embedded@2.2.0))(vue@3.5.48(@typescript/typescript6@6.0.2))
+      '@vitejs/plugin-vue': 6.1.1(vite@8.4.3(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass-embedded@2.2.0)(tsx@4.23.16))(vue@3.5.48(@typescript/typescript6@6.0.2))
       '@vue/devtools-api': 8.2.1
       '@vue/shared': 3.5.47
       '@vueuse/core': 15.1.0(vue@3.5.48(@typescript/typescript6@6.0.2))
@@ -5910,7 +5935,7 @@ snapshots:
       mark.js: 8.11.1
       minisearch: 7.2.0
       shiki: 4.6.1
-      vite: 8.4.3(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass-embedded@2.2.0)
+      vite: 8.4.3(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass-embedded@2.2.0)(tsx@4.23.16)
       vue: 3.5.48(@typescript/typescript6@6.0.2)
     optionalDependencies:
       postcss: 8.5.35

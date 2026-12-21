@@ -55,7 +55,7 @@ Run the read-only checks CI runs, and confirm each exits clean:
 pnpm run lint
 ```
 
-VS Code task: `Verify: Quick checks (build + lint + unit test)` runs this command after the build, then the StreamHub audit (`bash tools/scripts/audit-streamhub.sh`), the unit tests, and the guidance server tests, as CI does.
+VS Code task: `Verify: All` runs this command after the build, then the StreamHub audit (`bash scripts/audit-streamhub.sh`), the unit tests, and the guidance server tests, as CI does.
 
 ### Step 7: Test the docs site
 
@@ -66,7 +66,7 @@ PARITY_ONLY=1 pnpm exec playwright test --project=parity
 pnpm exec playwright test --project=layout --project=agent-features --project=a11y --project=analytics --project=offline
 ```
 
-The second command builds the site first. Install the browser once with the VS Code task `Install: Browsers for website tests`. Run `pnpm run test:links` as well when links or anchors changed; failures from external hosts returning 429 or 503 are transient.
+The second command builds the site first. Install the browser once with the VS Code task `Setup: Developer tools`. Run `pnpm run test:links` as well when links or anchors changed; failures from external hosts returning 429 or 503 are transient.
 
 ## Migration shims
 

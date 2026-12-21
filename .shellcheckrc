@@ -1,0 +1,4 @@
+# Read by the ShellCheck CLI (pnpm run lint:sh) from each script's directory upward.
+# Follow `source`d files, resolving their paths from the sourcing script's directory.
+external-sources=true
+source-path=SCRIPTDIR

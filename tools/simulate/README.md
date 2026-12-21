@@ -77,8 +77,8 @@ To hunt for race conditions, run `coinbase-ticker` or `hub-stress` with a high c
 
 ## Stopping
 
-Press `Ctrl+C` in the terminal running the tool. To stop hosts that do not exit, run one of these VS Code tasks or its script in [`tools/scripts`](../scripts/README.md):
+Press `Ctrl+C` in the terminal running the tool. To stop hosts that do not exit, run one of these VS Code tasks or its script in [`scripts`](../../scripts/README.md):
 
-- `Stop: Simulation hosts` — `bash tools/scripts/stop-simulation.sh`
-- `Stop: SseServer hosts` — `bash tools/scripts/stop-sseserver.sh`
+- `Stop: Simulation hosts` — `bash scripts/stop-simulation.sh`
+- `Stop: SseServer hosts` — `bash scripts/stop-sseserver.sh`
 - `Stop: All hosted servers` — both of the above, plus the VitePress dev and preview servers

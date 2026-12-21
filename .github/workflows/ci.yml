@@ -45,7 +45,7 @@ jobs:
           -warnAsError
 
       - name: Audit StreamHub tests
-        run: bash tools/scripts/audit-streamhub.sh
+        run: bash scripts/audit-streamhub.sh
 
       - name: Build (package tests)
         run: >

@@ -10,7 +10,7 @@ set -euo pipefail
 # one fixed time, never a file's checkout time. bsdtar and Info-ZIP encode
 # entries differently, so machines match when they use the same tool.
 
-ROOT_DIR="$(cd "$(dirname "$0")/../.." && pwd)"
+ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 SRC_DIR="$ROOT_DIR/docs/examples"
 OUT_FILE="$ROOT_DIR/docs/.vitepress/public/FacioQuo.Stock.Indicators-Examples.zip"
 

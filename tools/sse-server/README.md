@@ -41,5 +41,5 @@ http://localhost:5001/bars/random?interval=100&batchSize=1000&barIntervalCode=1h
 Press `Ctrl+C` in the terminal running the server. To stop a host that does not exit, run the `Stop: SseServer hosts` VS Code task or its script:
 
 ```bash
-bash tools/scripts/stop-sseserver.sh
+bash scripts/stop-sseserver.sh
 ```

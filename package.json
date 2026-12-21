@@ -15,7 +15,9 @@
     }
   },
   "scripts": {
-    "lint": "pnpm run lint:web && pnpm run lint:dotnet",
+    "deps:check": "ncu --deep --peer",
+    "deps:update": "ncu --deep --peer --upgrade && pnpm install",
+    "lint": "pnpm run lint:web && pnpm run lint:dotnet && pnpm run lint:sh && pnpm run lint:workflows",
     "lint:fix": "pnpm run lint:web:fix && pnpm run lint:dotnet:fix",
     "lint:web": "pnpm run lint:ts && pnpm run typecheck && pnpm run lint:prettier && pnpm run lint:md",
     "lint:web:fix": "pnpm run lint:ts:fix && pnpm run lint:prettier:fix && pnpm run lint:md:fix",
@@ -27,6 +29,8 @@
     "lint:prettier:fix": "prettier --write .",
     "lint:ts": "eslint . --max-warnings=0",
     "lint:ts:fix": "eslint . --fix",
+    "lint:sh": "tsx scripts/lint-shell.ts",
+    "lint:workflows": "actionlint",
     "typecheck": "tsc && pnpm -r --if-present run typecheck"
   },
   "devDependencies": {
@@ -40,7 +44,9 @@
     "globals": "^17.15.0",
     "jiti": "^2.7.0",
     "markdownlint-cli2": "^0.25.0",
+    "npm-check-updates": "^23.1.1",
     "prettier": "^3.10.3",
+    "tsx": "^4.23.16",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
     "typescript-eslint": "^8.76.0",
     "vue-eslint-parser": "^10.5.1"

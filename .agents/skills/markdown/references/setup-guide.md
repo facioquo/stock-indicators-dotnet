@@ -32,7 +32,7 @@ Prefer a rule override in `config` to an inline `<!-- markdownlint-disable MD###
 
 | Purpose | Command | VS Code task |
 | ------- | ------- | ------------ |
-| Lint the repository | `pnpm run lint:md` | `Lint: Markdown` |
+| Lint the repository | `pnpm run lint:md` | `Lint: Markdown (verify)` |
 | Fix the repository | `pnpm run lint:md:fix` | `Lint: Markdown (fix)` |
 | Lint named files only | `pnpm exec markdownlint-cli2 --no-globs a.md b.md` | none |
 
