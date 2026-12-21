@@ -40,7 +40,7 @@ A new aggregator follows `BarAggregatorHub`. `BarHub` and `TradeTickHub` origina
 
 Any field carried between `ToIndicator` calls needs a `RollbackState(int restoreIndex)` override. `restoreIndex` is the last `ProviderCache` index to keep, or -1 to reset. The base class then removes and replays later results, so do not detect rebuilds inside `ToIndicator`, add or remove `Cache` rows from `RollbackState`, or write a second copy of the step math there.
 
-A hub that repaints earlier results (`SlopeHub`, `FractalHub`) does it by overriding `OnAdd` to rewrite rows once the new one is cached, and `Rebuild` where a removal changes rows the replay does not reach.
+A hub that repaints earlier results (`SlopeHub`, `FractalHub`) does it by overriding `OnAdd` to rewrite rows once the new one is cached, and, where a removal changes rows the replay does not reach, repaints them in `Rebuild` (`SlopeHub`) or `RollbackState` (`IchimokuHub`, `VolatilityStopHub`).
 
 ## Prune boundary
 
