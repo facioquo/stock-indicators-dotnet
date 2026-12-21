@@ -91,6 +91,15 @@ How a hub uses the boundary is in the indicator-stream skill.
 
 `BufferList<TResult>` (`BufferLists/BufferList.cs`) is a standalone `IReadOnlyList` for synchronous incremental compute; `MaxListSize` prunes it for long-running use. `IIncrementFromChain` adds `Add(DateTime, double)` and `Add(IReusable)` overloads for chainable single-value indicators; `IIncrementFromBar` adds `Add(IBar)` for indicators that need OHLCV.
 
+### List snapshots
+
+`BufferLists/BufferList.Snapshot.cs` captures and restores one list, under the experimental diagnostic `FQSI0002`. A list keeps its results, not its inputs, so it cannot replay as a hub does: its snapshot holds its results, `PrunedCount`, and its state.
+
+- The source generator (`src/Generators/`, an analyzer reference only, never shipped) writes each `[ListSnapshot]` list's snapshot code at compile time from every instance field, including the compiler's backing fields. A mutable field, settable auto-property, or `Queue` window is state, which a restore replaces; a read-only value is configuration, which a restore compares, so a snapshot never resumes a list configured differently even when the hand-written `SnapshotIdentity` leaves a value out. Anything it cannot write is a compile error: another type, a read-only struct that holds references, a property with an accessor body, or a primary constructor (`FQSG001` to `FQSG006`). Nothing is hand-written, so a new field cannot be left out, and no reflection runs. A list keeps its opt-in (`[ListSnapshot]` and `SnapshotIdentity`) in a `{Name}List.Snapshot.cs` part, so `dotnet format`, which does not run generators, never sees a single-part `partial` class.
+- Results are written by column: timestamps, then one block per constructor parameter of the result type, with a bitmap for each nullable one. A result member the constructor does not take is a compile error, since it would come back as its default.
+- The envelope holds the identity, the generated state and result shapes, the configuration, the counts, both blocks, and a SHA-256 checksum. A restore rejects another identity, shape (a field or member changed), configuration, or format version, a count the blocks cannot hold, a window over its `[SnapshotWindow]` capacity, a flag that is neither 0 nor 1, and an out-of-range timestamp or decimal, and checks all of it before changing the list. It does not cross-check the counts against the state: the checksum is unkeyed, so it catches damage, not a resealed snapshot. It takes the results as captured, NaN and repeated timestamps included, since a list accepts both. A change to the envelope bumps `ListSnapshotFormatVersion`; a change to a list's fields or result members changes its shape, so no per-list version is needed.
+- A subclass of a supported list is unsupported, since it may add state of its own.
+
 ## Catalog
 
 `PopulateCatalog()` in `Catalog/Catalog.Listings.cs` registers every listing into the private `_listings` field. Two tests in `tests/Library/Common/Catalog/` pin the result:

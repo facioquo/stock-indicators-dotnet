@@ -1,8 +1,8 @@
 using System.Text.Json;
 using FacioQuo.Stock.Indicators;
 
-// the stream hub snapshot members are experimental; this file exercises them on purpose
-#pragma warning disable FQSI0001
+// the stream hub and buffer list snapshot members are experimental; this file exercises them on purpose
+#pragma warning disable FQSI0001, FQSI0002
 
 // Runs every catalog listing and prints one line per outcome. A NativeAOT publish must
 // print exactly what the JIT run prints; any difference is behavior trimming removed.
@@ -110,6 +110,24 @@ if (!resumed)
 }
 
 Console.WriteLine($"snapshot {snapshot.Length} {(resumed ? "ok" : "MISMATCH")}");
+
+// a buffer list snapshot uses generated code only, so the trimmed binary resumes a list the same way
+RsiList capturedList = new(14) { MaxListSize = 150 };
+capturedList.Add(bars.Take(300).ToList());
+byte[] listSnapshot = capturedList.CaptureSnapshot();
+
+RsiList resumedList = new(14) { MaxListSize = 150 };
+resumedList.RestoreSnapshot(listSnapshot);
+resumedList.Add(bars.Skip(300).ToList());
+
+bool listResumed = resumedList.SequenceEqual(bars.ToRsi(14).TakeLast(150));
+
+if (!listResumed)
+{
+    failures++;
+}
+
+Console.WriteLine($"list snapshot {listSnapshot.Length} {(listResumed ? "ok" : "MISMATCH")}");
 
 return failures;
 

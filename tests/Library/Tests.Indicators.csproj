@@ -20,6 +20,7 @@
 
   <ItemGroup>
     <PackageReference Include="AwesomeAssertions" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
     <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
     <PackageReference Include="Microsoft.Testing.Extensions.CodeCoverage" />
     <PackageReference Include="Microsoft.Testing.Extensions.TrxReport" />
@@ -29,6 +30,8 @@
 
   <ItemGroup>
     <ProjectReference Include="../../src/Indicators.csproj" />
+    <!-- as an assembly, to test the snapshot generator directly, and as an analyzer, to compile a probe list with it -->
+    <ProjectReference Include="../../src/Generators/Generators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="true" />
   </ItemGroup>
 
   <ItemGroup>

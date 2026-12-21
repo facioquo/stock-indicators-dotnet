@@ -228,7 +228,7 @@ internal static class SnapshotItems
     private static DateTime ReadTimestamp(ReadOnlySpan<byte> input)
         => SnapshotCodec.FromStored(BinaryPrimitives.ReadInt64LittleEndian(input));
 
-    private static void WriteDecimal(Span<byte> output, decimal value)
+    internal static void WriteDecimal(Span<byte> output, decimal value)
     {
         Span<int> parts = stackalloc int[4];
         decimal.GetBits(value, parts);
@@ -239,7 +239,7 @@ internal static class SnapshotItems
         }
     }
 
-    private static decimal ReadDecimal(ReadOnlySpan<byte> input)
+    internal static decimal ReadDecimal(ReadOnlySpan<byte> input)
     {
         Span<int> parts = stackalloc int[4];
 

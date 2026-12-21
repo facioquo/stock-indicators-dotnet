@@ -10,7 +10,8 @@
     "**/BenchmarkDotNet.Artifacts/**",
     "tools/performance/baselines/**",
     "**/*playwright*/**",
-    "**/node_modules/**"
+    "**/node_modules/**",
+    "src/Generators/AnalyzerReleases.*.md" // Roslyn release-tracking format, which its analyzer parses
   ],
   "config": {
     "default": true,

@@ -49,6 +49,7 @@
     <Project Path="tools/sse-server/Test.SseServer.csproj" />
   </Folder>
   <Project Path="src/Guidance/Guidance.csproj" />
+  <Project Path="src/Generators/Generators.csproj" />
   <Project Path="src/Indicators.csproj" />
   <Project Path="tests/Guidance/Tests.Guidance.csproj" />
   <Project Path="tests/Library/Tests.Indicators.csproj" />

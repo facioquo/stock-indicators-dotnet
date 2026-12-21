@@ -3,9 +3,11 @@ namespace FacioQuo.Stock.Indicators;
 /// <summary>
 /// Weighted Moving Average (WMA) from incremental reusable values.
 /// </summary>
-public class WmaList : BufferList<WmaResult>, IIncrementFromChain, IWma
+public partial class WmaList : BufferList<WmaResult>, IIncrementFromChain, IWma
 {
+    [SnapshotWindow(nameof(LookbackPeriods))]
     private readonly Queue<double> _buffer;
+
     private readonly double _divisor;
 
     /// <summary>
