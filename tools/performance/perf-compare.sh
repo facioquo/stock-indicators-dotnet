@@ -127,7 +127,7 @@ restore() {
     powercfg //setactive SCHEME_CURRENT >/dev/null || true
   fi
   for d in "$WORK"/*/; do
-    [[ -d "$d" ]] && git -C "$REPO_ROOT" worktree remove --force "$d" >/dev/null 2>&1 || true
+    if [[ -d "$d" ]]; then git -C "$REPO_ROOT" worktree remove --force "$d" >/dev/null 2>&1 || true; fi
   done
   rm -rf "$WORK"
 }
