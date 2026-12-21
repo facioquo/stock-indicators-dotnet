@@ -11,12 +11,10 @@ on:
       - "v[0-9]*"
     paths:
       - .github/workflows/**
-      - .github/zizmor.yml
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - .github/workflows/**
-      - .github/zizmor.yml
   workflow_dispatch:
 
 concurrency:
@@ -72,10 +70,9 @@ jobs:
       # four audits that read live upstream state (known-vulnerable-actions,
       # impostor-commit, ref-confusion, stale-action-refs), any of which can
       # turn a green pull request red with no change to its diff. Pair this
-      # job with a dependabot.yml (github-actions ecosystem), the org
-      # standard: it moves pins forward on a schedule the repository sets,
-      # but it does not flag a vulnerable pin. The other three audits have
-      # no CI replacement; see the skill's workflow-validation reference.
+      # job with a dependabot.yml (github-actions ecosystem): it moves pins
+      # forward on a schedule the repository sets, but it does not flag a
+      # vulnerable pin. The other three audits have no CI replacement.
       #
       # advanced-security: false reports findings as annotations rather than
       # uploading SARIF, which a private repository can read only with a paid
