@@ -11,6 +11,7 @@ A list matches the Series output exactly. References: `EmaList.cs` (chain input)
 
 Follow the Series input type: `IIncrementFromChain` for `IReusable`, `IIncrementFromBar` for `IBar` (both in `src/Common/BufferLists/`). Never add one interface's `Add` overloads to the other kind of list.
 
+- A two-series list derives from `PairBufferList<TResult>` instead, and adds one result per matched pair in `AddPair` (`BetaList.cs`).
 - Route every chain overload through `Add(DateTime, double)`, so the calculation exists once.
 - Pass `value.Hl2OrValue()` instead of `value.Value` where the Series defaults bars to HL2 (Alligator, Awesome).
 

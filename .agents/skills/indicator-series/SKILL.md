@@ -29,7 +29,7 @@ Take `IReadOnlyList<IReusable>` when one value per period is enough, and `IReadO
 
 - Validate first: `ArgumentNullException.ThrowIfNull(source)`, then `Validate(...)`, throwing `ArgumentOutOfRangeException` with the parameter and value.
 - Calculate in `double`, hold incalculable state as `double.NaN`, and apply `.NaN2Null()` only when constructing the result.
-- Let NaN input propagate. Guard variable denominators with `denom != 0 ? num / denom : double.NaN`, comparing to exactly zero.
+- Let NaN input propagate. Guard variable denominators with a ternary, comparing to exactly zero, and choose NaN, 0, or null by mathematical meaning.
 - Single pass, O(n). Carry the prior value and warmup state in locals, not by reading back from the results (`Macd.Series.cs`).
 - Math the List or Hub repeats goes in one shared kernel or state class, keeping the Series operand order, since parity is exact.
 - Filling a preallocated array and copying it to the list is usually fastest, but benchmark against `List<T>.Add()`.

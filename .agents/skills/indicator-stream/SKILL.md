@@ -45,10 +45,15 @@ Any field carried between `ToIndicator` calls needs a `RollbackState(int restore
 After the provider prunes, `ProviderCache[0]` is not the first bar the hub saw, yet a rebuild at the head must equal a run fed every bar.
 
 - Read prior items with `ProviderAt(i - k)` and `ResultAt(i - k)`, not the caches, and declare the deepest `k` with `KeepPruneBoundary`. Negative indexes read kept pruned items (`HasProviderAt`, `HasResultAt`).
+- Refill a window from `FirstProviderAt(...)` with `ProviderAt`, so it reaches the kept pruned items.
 - Test warmup against `i + ProviderPrunedCount`.
 - Give a kernel that takes a window (`Sma.Increment`) `ProviderHistory` at `ProviderHistoryIndex(i)`, so it reads across the cache head.
 - A replay from `ProviderCache[0]` starts from a state copy that `AdvanceBoundary` advanced through the departing items, and -1 means that copy (`PvoHub`, `TsiHub`).
 - A state that reads back `n` steps of history keeps `n` steps past the cache head instead (`MamaHub`, `HtTrendlineHub`).
+
+## Correction coverage
+
+Add a row for every new hub to `PrunedCorrection.Hubs` in `StreamHub.PrunedCorrection.Tests.cs`; aggregator and source hubs are not rows. Nothing fails when a row is missing, and `SnapshotCoverage` reads the same list.
 
 ## State snapshots
 

@@ -27,9 +27,9 @@ One page serves all three styles. Usage, Response, Chaining, and Utilities go in
 
 - **Intro** — the author when known, the most authoritative source, what it measures, and the Discuss link.
 - **Parameters** — each description names the formula variable, the constraint, and any default. Omit the section when there are none.
-- **Bars requirement** — the minimum count in formula variables, plus a larger recommendation for recursive algorithms, which also get the convergence warning after the Response containers.
+- **Historical price bars requirements** (that exact heading, which the guidance server reads) — the minimum count in formula variables, plus a larger recommendation for recursive algorithms, which also get the convergence warning after the Response containers.
 - **Response** — drop the warmup bullet when no period is null. Add the snapshot persistence sentence only when the hub supports snapshots.
-- **Chaining** — document only the directions each style supports: input needs `IIncrementFromChain` or a chain-provider hub, output needs an `IReusable` result or a `ChainHub`.
+- **Chaining** — document only the directions each style supports: input needs `IIncrementFromChain` or a hub factory that takes `IChainProvider<IReusable>`, output needs an `IReusable` result or a `ChainHub`.
 - **Utilities** — list `.RemoveWarmupPeriods()` without an argument only when it removes the warmup. Buffer and stream containers leave warmup removal out, because a full list or cache already drops its oldest results.
 
 A variant with its own result type gets its own page (`sma-analysis.md`).
@@ -40,6 +40,7 @@ A variant with its own result type gets its own page (`sma-analysis.md`).
 
 - Omit the chart when `charts-api.stockindicators.dev` does not serve the indicator; no placeholder.
 - After adding a key, run `pnpm run snapshot:charts` from `docs/` and commit the files, or the offline tests fail.
+- A multi-line overlay chart is followed by `<ChartKey indicator="…" />`; an oscillator chart has none.
 - Add `withOverlay` for an indicator in its own pane; stacked charts put it on the first only. Do not wrap the chart in `<ClientOnly>`.
 
 ## Also

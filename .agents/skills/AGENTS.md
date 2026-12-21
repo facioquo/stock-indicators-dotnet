@@ -44,7 +44,7 @@ Every skill except vitepress is written for this repository only: repository pat
 ```bash
 pnpm dlx skills list                        # List installed skills
 pnpm dlx skills check                       # Check community skills for updates
-pnpm dlx skills update --project --all      # Update community skills from their sources
+pnpm dlx skills update --project --yes      # Update community skills from their sources
 pnpm dlx skills find <query>                # Search the skills.sh registry
 pnpm dlx skills init .agents/skills/<name>  # Scaffold a new skill
 pnpm dlx skills add <owner/repo> --skill <name> --agent universal --yes  # Add --copy for a private source
@@ -59,7 +59,7 @@ pnpm dlx skills remove <name>
 
 ⚠️ Ask before deleting a skill — first remove every reference to it
 
-🚫 Never edit a skill listed in `skills-lock.json` directly, including its version notes and references; update it only with `pnpm dlx skills update --project --all`
+🚫 Never edit a skill listed in `skills-lock.json` directly, including its version notes and references; update it only with `pnpm dlx skills update --project --yes`
 
 🚫 Never add files under `.claude/skills/` — it is a symlink to this folder
 

@@ -5,10 +5,10 @@ description: Quality gates for finishing work in this repository — dead-code c
 
 # Code completion
 
-Run these gates in order before reporting work as done. `.vscode/tasks.json` has a task for each; `Verify: All` runs the read-only set.
+Run these gates in order before reporting work as done. `.vscode/tasks.json` has a task for each; `Verify: All` runs the read-only set. They are not all of CI: some checks run only in CI, on demand, or after merge.
 
 1. Remove dead code, debugging output, and scratch files.
-2. `pnpm run lint:fix`. A finding with no code fix is left for you, and the build reports it.
+2. `pnpm run lint:fix`. An unfixable ESLint or markdownlint finding stops the later fixers, so fix it and rerun. A .NET finding with no code fix surfaces in the build.
 3. `dotnet build "Stock.Indicators.slnx" -v minimal --nologo -warnAsError`. CI builds with `-warnAsError`, so a warning that passes a plain local build fails there.
 4. Run the unit tests (commands in `tests/README.md`), and the regression tests when an indicator's calculation changed.
 5. For a public API or behavior change, update the XML docs, the indicator page (documentation skill), and any [migration shim](#migration-shims).
@@ -21,7 +21,7 @@ A new or changed indicator has a larger file set, which the indicator-series ski
 
 ## Docs site tests
 
-No pull request workflow runs the Playwright suites, so a local run is their only gate. Run from `docs/` in Git Bash:
+Pull request CI runs only some of the Playwright projects, by design. Run from `docs/` in Git Bash:
 
 ```bash
 PARITY_ONLY=1 pnpm exec playwright test --project=parity
