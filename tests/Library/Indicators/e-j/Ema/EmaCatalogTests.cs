@@ -68,6 +68,7 @@ public class EmaCatalogTests : TestBase
         emaSeries.Should().NotBeNull();
         seriesListings.Should().Contain(static l => l.Uiid == "EMA" && l.Style == Style.Series);
     }
+
     [TestMethod]
     public void EmaSeries_InCatalog_ReturnsAllVariants()
     {

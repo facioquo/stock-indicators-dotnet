@@ -25,10 +25,21 @@ public static partial class Donchian
         int length = bars.Count;
         List<DonchianResult> results = [with(length)];
 
-        // roll through source values
+        // convert each price once, not once per window it falls in
+        double[] highs = new double[length];
+        double[] lows = new double[length];
+
         for (int i = 0; i < length; i++)
         {
             IBar q = bars[i];
+            highs[i] = (double)q.High;
+            lows[i] = (double)q.Low;
+        }
+
+        // roll through source values
+        for (int i = 0; i < length; i++)
+        {
+            DateTime timestamp = bars[i].Timestamp;
 
             if (i >= lookbackPeriods)
             {
@@ -38,24 +49,22 @@ public static partial class Donchian
                 // high/low over prior periods
                 for (int p = i - lookbackPeriods; p < i; p++)
                 {
-                    IBar d = bars[p];
-
-                    if ((double)d.High > highHigh)
+                    if (highs[p] > highHigh)
                     {
-                        highHigh = (double)d.High;
+                        highHigh = highs[p];
                     }
 
-                    if ((double)d.Low < lowLow)
+                    if (lows[p] < lowLow)
                     {
-                        lowLow = (double)d.Low;
+                        lowLow = lows[p];
                     }
                 }
 
-                results.Add(ToResult(q.Timestamp, highHigh, lowLow));
+                results.Add(ToResult(timestamp, highHigh, lowLow));
             }
             else
             {
-                results.Add(new(q.Timestamp));
+                results.Add(new(timestamp));
             }
         }
 

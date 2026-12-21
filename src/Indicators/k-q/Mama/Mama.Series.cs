@@ -13,6 +13,7 @@ public static partial class Mama
     /// <param name="slowLimit">Slow limit for the MAMA calculation. Default is 0.05.</param>
     /// <returns>A list of MESA Adaptive Moving Average (MAMA) results.</returns>
     /// <exception cref="ArgumentOutOfRangeException">Thrown when the fast or slow limit is out of range.</exception>
+    /// <exception cref="OverflowException">Thrown when a bar's High and Low prices sum outside the <see cref="decimal"/> range.</exception>
     public static IReadOnlyList<MamaResult> ToMama(
         this IReadOnlyList<IReusable> source,
         double fastLimit = 0.5,

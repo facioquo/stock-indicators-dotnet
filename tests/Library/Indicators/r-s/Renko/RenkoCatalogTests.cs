@@ -54,6 +54,7 @@ public class RenkoCatalogTests : TestBase
         isupResult5?.DisplayName.Should().Be("Is Up");
         isupResult5.IsReusable.Should().Be(false);
     }
+
     [TestMethod]
     public void RenkoStream_InCatalog_ReturnsAllVariants()
     {

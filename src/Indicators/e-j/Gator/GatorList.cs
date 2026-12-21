@@ -70,6 +70,7 @@ public static partial class Gator
     /// Creates a buffer list for Gator Oscillator calculations.
     /// </summary>
     /// <param name="source">Collection of input values, time sorted.</param>
+    /// <exception cref="OverflowException">Thrown when a bar's High and Low prices sum outside the <see cref="decimal"/> range.</exception>
     public static GatorList ToGatorList(
         this IReadOnlyList<IReusable> source)
         => new() { source };

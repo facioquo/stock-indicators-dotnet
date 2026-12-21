@@ -27,8 +27,8 @@ Use this when a single gate fails, or you need the VS Code task behind one gate.
 | Concern | Location |
 | ------- | -------- |
 | Analyzer level and mode | `AnalysisLevel` / `AnalysisMode` in each `.csproj` (e.g., `src/Indicators.csproj`) |
-| Rule severities, formatting, Roslynator suppressions | `.editorconfig` |
-| Roslynator analyzer package version | `src/Directory.Packages.props` |
+| Rule severities, formatting, Roslynator rules | `.editorconfig` |
+| Roslynator analyzer package versions | `Directory.Packages.props` in `src/`, `tests/`, and `tools/` |
 | Code-level suppressions | `src/GlobalSuppressions.cs`, `src/Obsolete/Obsolete.V3.Suppressions.cs` |
 | Markdown rules | `.markdownlint-cli2.jsonc`, with `docs/.markdownlint-cli2.jsonc` for the docs site |
 | Solution | `Stock.Indicators.slnx` |

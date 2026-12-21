@@ -103,6 +103,7 @@ public static partial class FisherTransform
     /// </summary>
     /// <param name="source">Collection of input values, time sorted.</param>
     /// <param name="lookbackPeriods">Quantity of periods in lookback window.</param>
+    /// <exception cref="OverflowException">Thrown when a bar's High and Low prices sum outside the <see cref="decimal"/> range.</exception>
     public static FisherTransformList ToFisherTransformList(
         this IReadOnlyList<IReusable> source,
         int lookbackPeriods = 10)

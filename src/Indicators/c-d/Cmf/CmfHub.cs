@@ -37,15 +37,18 @@ public class CmfHub : ChainHub<IBar, CmfResult>, ICmf
         ArgumentNullException.ThrowIfNull(item);
         int i = indexHint ?? ProviderCache.IndexOf(item, true);
 
-        // refilled from the provider each time, so rollbacks need no state restore
+        return (_state.Increment(item), i);
+    }
+
+    /// <inheritdoc/>
+    protected override void RollbackState(int restoreIndex)
+    {
         _state.Reset();
 
-        for (int p = FirstProviderAt(i + 1 - LookbackPeriods); p < i; p++)
+        for (int p = FirstProviderAt(restoreIndex + 2 - LookbackPeriods); p <= restoreIndex; p++)
         {
             _ = _state.Push(ProviderAt(p));
         }
-
-        return (_state.Increment(item), i);
     }
 
     /// <inheritdoc/>

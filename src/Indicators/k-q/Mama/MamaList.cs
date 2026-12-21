@@ -102,6 +102,7 @@ public static partial class Mama
     /// <param name="source">Collection of input values, time sorted.</param>
     /// <param name="fastLimit">Fast limit parameter</param>
     /// <param name="slowLimit">Slow limit parameter</param>
+    /// <exception cref="OverflowException">Thrown when a bar's High and Low prices sum outside the <see cref="decimal"/> range.</exception>
     public static MamaList ToMamaList(
         this IReadOnlyList<IReusable> source,
         double fastLimit = 0.5,

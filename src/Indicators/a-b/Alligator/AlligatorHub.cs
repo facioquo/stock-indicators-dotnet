@@ -135,6 +135,7 @@ public static partial class Alligator
     /// <param name="lipsPeriods">Number of periods for the lips.</param>
     /// <param name="lipsOffset">Offset for the lips.</param>
     /// <returns>An Alligator hub.</returns>
+    /// <exception cref="OverflowException">Thrown when a bar's High and Low prices sum outside the <see cref="decimal"/> range.</exception>
     public static AlligatorHub ToAlligatorHub(
         this IChainProvider<IReusable> chainProvider,
         int jawPeriods = 13,

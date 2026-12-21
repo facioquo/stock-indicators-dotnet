@@ -39,6 +39,7 @@ public enum Match
     /// Bullish signal.
     /// </summary>
     BullSignal = 100,
+
     /// <summary>
     /// Strong bullish confirmation.
     /// </summary>

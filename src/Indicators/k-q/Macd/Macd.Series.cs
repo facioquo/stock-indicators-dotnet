@@ -42,13 +42,13 @@ public static partial class Macd
         {
             // Fast EMA
             double emaFast
-                = i >= fastPeriods - 1 && (i == 0 || results[i - 1].FastEma is null)
+                = i >= fastPeriods - 1 && double.IsNaN(lastEmaFast)
                 ? Sma.Increment(source, fastPeriods, i)
                 : Ema.Increment(kFast, lastEmaFast, source[i].Value);
 
             // Slow EMA
             double emaSlow
-                = i >= slowPeriods - 1 && (i == 0 || results[i - 1].SlowEma is null)
+                = i >= slowPeriods - 1 && double.IsNaN(lastEmaSlow)
                 ? Sma.Increment(source, slowPeriods, i)
                 : Ema.Increment(kSlow, lastEmaSlow, source[i].Value);
 
@@ -58,7 +58,7 @@ public static partial class Macd
             // Signal
             double signal;
 
-            if (i >= signalPeriods + slowPeriods - 2 && results[i - 1].Signal is null)
+            if (i >= signalPeriods + slowPeriods - 2 && double.IsNaN(lastEmaMacd))
             {
                 double sum = macd;
                 for (int p = i - signalPeriods + 1; p < i; p++)

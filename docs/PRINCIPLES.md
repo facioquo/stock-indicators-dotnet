@@ -8,9 +8,12 @@ Six core principles govern engineering decisions ([Discussion #648](https://gith
 
 All indicators MUST be mathematically correct, deterministic, and reproducible across net10.0 and net11.0.
 
+Performance-sensitive calculations MUST prioritize correctness and efficiency within realistic financial data ranges. Supporting extreme numeric boundary conditions MUST NOT materially degrade ordinary workloads unless those conditions represent a credible use case or an explicit API guarantee.
+
 **Rules:**
 
 - No silent rounding or implicit unit conversions; use explicit casting when required.
+- Let `decimal` arithmetic outside its range throw `OverflowException`, as a composite price such as HL2 does for bar prices near 10²⁸. Never slow ordinary workloads with guards, wider-type fallbacks, or NaN results for such values; document the exception on each public member that can throw it.
 - Default numeric type is double; decimal ONLY when price-sensitive rounding would materially change output.
 - Results MUST match validated reference data (published examples, academic definitions, or vetted calculators).
 - All implementation styles (Series/batch, BufferList/streaming, StreamHub/streaming) MUST produce bit-for-bit identical final values for deterministic calculations; Series serves as the validated baseline and streaming implementations must match it precisely.
@@ -44,7 +47,7 @@ Low allocation, cache-friendly, single-pass O(n) computations.
 **Rules:**
 
 - No per-iteration heap allocations in hot loops; avoid LINQ, prefer `for` loops and `Span<T>`/`ReadOnlySpan<T>`
-- Benchmarks MUST accompany algorithmic changes; regressions >2% mean or >5% p95 require justification or revert
+- Benchmarks MUST accompany algorithmic changes; a regression past the thresholds in [REVIEW.md](../REVIEW.md) requires justification or revert
 - Prove optimizations via BenchmarkDotNet before merging
 - Memory growth bounded by input length; no unbounded collections
 - Streaming MUST not exceed batch complexity or add >5% overhead
@@ -94,16 +97,10 @@ Source: [Discussion #648](https://github.com/facioquo/stock-indicators-dotnet/di
 
 ## Pull request requirements
 
-- Title: Conventional Commits format; link spec/issue
-- Resolve all analyzer warnings or suppress with justification
-- New/changed indicators: warmup guidance, parameter constraints, example snippet
-- Performance changes: benchmark delta summary (mean, alloc)
-- Streaming indicators: prove batch vs streaming parity in tests
-
-Quality gates are enforced via the code-completion skill - agents execute all gates before yielding.
+Agents run every quality gate in the code-completion skill before yielding. [REVIEW.md](../REVIEW.md) holds what a pull request review checks.
 
 ## Governance
 
 - **Authority**: Supersedes ad-hoc conventions
 - **Review**: Quarterly (Jan/Apr/Jul/Oct); deviations >1 release require escalation
-- **Enforcement**: PR reviewers cite specific principles; violations require immediate follow-up
+- **Enforcement**: Violations a review finds require immediate follow-up

@@ -134,7 +134,6 @@ public class CacheUtilities : TestBase
     [TestMethod]
     public void TryFindIndex()
     {
-
         // setup bar provider hub
 
         List<Bar> barsList = Bars

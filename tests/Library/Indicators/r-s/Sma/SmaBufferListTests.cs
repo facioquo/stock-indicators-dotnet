@@ -121,5 +121,4 @@ public class SmaBufferListTests : BufferListTestBase, ITestChainBufferList
         sut.Should().HaveCount(maxListSize);
         sut.IsExactly(expected);
     }
-
 }

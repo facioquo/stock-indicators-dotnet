@@ -40,9 +40,6 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: true
 
-env:
-  NODE_VERSION: 26
-
 jobs:
   guidance:
     name: guidance-${{ matrix.os }}
@@ -69,9 +66,9 @@ jobs:
 
       # The checks are plain Node.js scripts with no packages to install.
       - name: Setup Node.js
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@v7
         with:
-          node-version: ${{ env.NODE_VERSION }}
+          node-version-file: package.json
 
       - name: Pack the library and the server
         run: node tools/guidance/pack.ts

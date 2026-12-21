@@ -42,6 +42,7 @@ public class AroonCatalogTests : TestBase
         oscillatorResult2?.DisplayName.Should().Be("Oscillator");
         oscillatorResult2.IsReusable.Should().Be(true);
     }
+
     [TestMethod]
     public void AroonStream_InCatalog_ReturnsAllVariants()
     {
@@ -78,6 +79,7 @@ public class AroonCatalogTests : TestBase
         oscillatorResult2?.DisplayName.Should().Be("Oscillator");
         oscillatorResult2.IsReusable.Should().Be(true);
     }
+
     [TestMethod]
     public void AroonBuffer_InCatalog_ReturnsAllVariants()
     {

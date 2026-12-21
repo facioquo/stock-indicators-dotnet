@@ -14,6 +14,7 @@ public class BarPartList(CandlePart candlePart) : BufferList<TimeValue>, IIncrem
     /// <param name="bars">Aggregate OHLCV price bars, time sorted.</param>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="bars"/> is null.</exception>
     /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="candlePart"/> is invalid.</exception>
+    /// <exception cref="OverflowException">Thrown when the bar prices that a composite <paramref name="candlePart"/> averages sum outside the <see cref="decimal"/> range.</exception>
     public BarPartList(CandlePart candlePart, IReadOnlyList<IBar> bars)
         : this(candlePart) => Add(bars);
 
@@ -49,6 +50,7 @@ public static partial class BarParts
     /// <param name="candlePart">The <see cref="CandlePart" /> element.</param>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="bars"/> is null.</exception>
     /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="candlePart"/> is invalid.</exception>
+    /// <exception cref="OverflowException">Thrown when the bar prices that a composite <paramref name="candlePart"/> averages sum outside the <see cref="decimal"/> range.</exception>
     public static BarPartList ToBarPartList(
         this IReadOnlyList<IBar> bars,
         CandlePart candlePart)

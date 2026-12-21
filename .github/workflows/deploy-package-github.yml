@@ -84,9 +84,9 @@ jobs:
       - name: Generate version info
         id: gitversion
         run: |
-          dotnet tool run dotnet-gitversion -config src/gitversion.yml -updateassemblyinfo
+          dotnet tool run dotnet-gitversion --config src/gitversion.yml --update-assembly-info
           # Export GitVersion variables to environment
-          dotnet tool run dotnet-gitversion -config src/gitversion.yml | jq -r 'to_entries[] | "\(.key)=\(.value)"' >> "$GITHUB_ENV"
+          dotnet tool run dotnet-gitversion --config src/gitversion.yml | jq -r 'to_entries[] | "\(.key)=\(.value)"' >> "$GITHUB_ENV"
 
       - name: Compose CI version
         id: version_info

@@ -17,6 +17,7 @@ public static partial class BarParts
     /// <remarks>Also available via the <see cref="Use(IReadOnlyList{IBar}, CandlePart)"/> alias.</remarks>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="bars"/> is null.</exception>
     /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="candlePart"/> is invalid.</exception>
+    /// <exception cref="OverflowException">Thrown when the bar prices that a composite <paramref name="candlePart"/> averages sum outside the <see cref="decimal"/> range.</exception>
     public static IReadOnlyList<TimeValue> ToBarPart(
         this IReadOnlyList<IBar> bars,
         CandlePart candlePart)

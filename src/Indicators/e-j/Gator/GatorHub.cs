@@ -45,6 +45,7 @@ public static partial class Gator
     /// </summary>
     /// <param name="chainProvider">Chain provider.</param>
     /// <returns>A Gator hub.</returns>
+    /// <exception cref="OverflowException">Thrown when a bar's High and Low prices sum outside the <see cref="decimal"/> range.</exception>
     public static GatorHub ToGatorHub(
         this IChainProvider<IReusable> chainProvider)
         => new(chainProvider);

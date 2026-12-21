@@ -15,9 +15,6 @@ concurrency:
   # Cancelling between regeneration and the pull request discards the whole run.
   cancel-in-progress: false
 
-env:
-  NODE_VERSION: 26
-
 jobs:
   regenerate:
     name: Regenerate offline chart snapshots
@@ -37,7 +34,6 @@ jobs:
         uses: pnpm/setup@v3
         with:
           cache: true
-          runtime: node@${{ env.NODE_VERSION }}
           install: false
 
       - name: Configure pnpm registry auth
@@ -65,7 +61,7 @@ jobs:
       # A pull request opened as the App, unlike one opened with GITHUB_TOKEN, runs CI.
       - name: Mint facioquobo token
         id: app-token
-        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        uses: actions/create-github-app-token@v3
         with:
           client-id: ${{ vars.FACIOQUOBO_CLIENT_ID }}
           private-key: ${{ secrets.FACIOQUOBO_PRIVATE_KEY }}

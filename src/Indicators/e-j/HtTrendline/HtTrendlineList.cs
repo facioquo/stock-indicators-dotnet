@@ -74,6 +74,7 @@ public static partial class HtTrendline
     /// Creates a buffer list for Hilbert Transform Instantaneous Trendline (HTL) calculations.
     /// </summary>
     /// <param name="source">Source reusable values.</param>
+    /// <exception cref="OverflowException">Thrown when a bar's High and Low prices sum outside the <see cref="decimal"/> range.</exception>
     public static HtTrendlineList ToHtTrendlineList(
         this IReadOnlyList<IReusable> source)
         => new() { source };

@@ -8,7 +8,7 @@ internal sealed class MfiState
     private readonly int _lookbackPeriods;
 
     // raw money flow and its direction (1 up, -1 down, 0 flat or first)
-    private readonly Queue<(double MoneyFlow, int Direction)> _window;
+    private readonly RollingWindow<(double MoneyFlow, int Direction)> _window;
 
     private double _prevTruePrice;
 
@@ -82,7 +82,7 @@ internal sealed class MfiState
             : truePrice < _prevTruePrice ? -1
             : 0;
 
-        _window.Update(_lookbackPeriods, (moneyFlow, direction));
+        _window.Add((moneyFlow, direction));
         _prevTruePrice = truePrice;
     }
 

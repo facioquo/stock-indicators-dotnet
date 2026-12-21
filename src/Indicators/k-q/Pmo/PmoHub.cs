@@ -42,6 +42,7 @@ public class PmoHub
 
     /// <inheritdoc/>
     public int SignalPeriods { get; }
+
     /// <inheritdoc/>
     protected override (PmoResult result, int index)
         ToIndicator(IReusable item, int? indexHint)

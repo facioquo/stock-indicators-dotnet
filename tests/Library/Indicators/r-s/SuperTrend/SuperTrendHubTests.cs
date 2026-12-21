@@ -5,6 +5,7 @@ public class SuperTrendHubTests : StreamHubTestBase, ITestBarObserver
 {
     private const int lookbackPeriods = 14;
     private const double multiplier = 3;
+
     private readonly IReadOnlyList<SuperTrendResult> expectedOriginal
         = Bars.ToSuperTrend(lookbackPeriods, multiplier);
 

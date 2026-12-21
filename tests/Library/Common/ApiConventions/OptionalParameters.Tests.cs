@@ -9,7 +9,8 @@ namespace Utilities;
 /// parameters and calls the longer one, so an omitted argument has one meaning for
 /// every caller. Alternative forms that no call can bind to together, such as
 /// <c>windowSpan</c> beside <c>leftSpan</c> and <c>rightSpan</c>, may each declare
-/// their own.
+/// their own. No default is unreachable: when siblings take every prefix a call
+/// could stop at, those siblings bind every call that omits the last parameter.
 /// </summary>
 [TestClass]
 public class OptionalParametersTests
@@ -51,6 +52,46 @@ public class OptionalParametersTests
         }
 
         violations.Distinct().Should().BeEmpty();
+    }
+
+    [TestMethod]
+    public void OverloadFamilies_OptionalParameters_HaveReachableDefaults()
+    {
+        List<string> violations = [];
+
+        foreach ((string family, MethodBase[] overloads) in Families)
+        {
+            foreach (MethodBase overload in overloads)
+            {
+                ParameterInfo[] parameters = Arguments(overload);
+                int first = Array.FindIndex(parameters, static p => p.IsOptional);
+
+                if (first < 0)
+                {
+                    continue;
+                }
+
+                // a call that omits the last parameter supplies a prefix of the others, and
+                // C# prefers a sibling taking exactly that prefix over filling in defaults
+                ParameterInfo[][] siblings = overloads
+                    .Where(m => m != overload)
+                    .Select(Arguments)
+                    .ToArray();
+
+                bool unreachable = Enumerable.Range(first, parameters.Length - first)
+                    .All(count => siblings.Any(s => s.Length == count
+                        && Enumerable.Range(0, count).All(i => SameType(s[i].ParameterType, parameters[i].ParameterType))));
+
+                if (unreachable)
+                {
+                    violations.Add($"{family}: '{parameters[^1].Name}'");
+                }
+            }
+        }
+
+        violations.Should().BeEmpty(
+            "a default no call can reach misleads callers and reflection-driven tooling alike; "
+          + "make the parameter required instead");
     }
 
     // true when some positional argument count binds to both overloads

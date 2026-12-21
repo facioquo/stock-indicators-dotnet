@@ -24,7 +24,6 @@ public class VwmaHub
     /// <inheritdoc/>
     public int LookbackPeriods { get; init; }
 
-
     /// <inheritdoc />
     public override string ToString() => Name;
 

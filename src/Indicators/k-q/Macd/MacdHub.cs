@@ -49,6 +49,7 @@ public class MacdHub
 
     /// <inheritdoc/>
     public double SignalK { get; }
+
     /// <inheritdoc/>
     protected override (MacdResult result, int index)
         ToIndicator(IReusable item, int? indexHint)

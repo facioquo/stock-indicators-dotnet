@@ -42,6 +42,8 @@ jobs:
           dotnet restore docs/examples/Examples.slnx
 
       - name: Submit dependencies
-        uses: actions/component-detection-dependency-submission-action@98beaea5a1227f3db476e4c9ca959a0cacd7ac4f
+        # The action publishes no release tags, so it is pinned to a commit.
+        uses: actions/component-detection-dependency-submission-action@b38a3b4a43ffb7b30a3a174d79982ad3123ac948
         with:
           detectorsCategories: NuGet
+          fail-on-empty: true
