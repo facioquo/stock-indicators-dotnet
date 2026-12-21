@@ -67,6 +67,16 @@ public static partial class Ema
 - After a NaN input, restart a window by clearing it, never by counting periods since the NaN.
 - When the list keeps history outside a capacity-bounded window (a `List<T>` cache, for example), override `PruneList()` so that history shrinks with the list.
 
+## State snapshots
+
+A list joins snapshots with two changes; the contract is in `src/Common/AGENTS.md`:
+
+- Make the class `partial`, and add a `{Name}List.Snapshot.cs` part that holds `[ListSnapshot]` and the `SnapshotIdentity` override: the list's kind and every constructor parameter, in the invariant culture, as a hub's identity does. The source generator in `src/Generators/` then writes the rest: state from every field, configuration from every read-only value, and results by column. Never write a list's snapshot code by hand.
+- Use a regular constructor and fields, never a primary constructor, whose captured parameters no snapshot could save.
+- A read-only value is compared bit for bit on restore. Keep one derived from a parameter exact (`2d / (n + 1)`), or compute it in the constructor from `Math.Exp`, `Pow` or `Log` only knowing a snapshot from another platform may then be refused.
+
+Give each `Queue` field `[SnapshotWindow(nameof(...))]` naming the int member that bounds it, so a restore rejects a larger window. A field or result member the generator cannot write is a compile error (`FQSG001` to `FQSG006`); extend the generator rather than working around it. Add the list to `tests/Library/Common/BufferLists/BufferList.StateSnapshot.Tests.cs` with one `Variants` factory per constructor parameter, and add the buffer bullet that the documentation skill gives.
+
 ## Tests
 
 `{Name}BufferListTests` inherits `BufferListTestBase` and implements `ITestChainBufferList` for `IIncrementFromChain` or `ITestBarBufferList` for `IIncrementFromBar`, plus `ITestCustomBufferListCache` for a custom cache. Every test that produces results asserts `IsExactly` against the Series output. The testing-standards skill lists the required methods.

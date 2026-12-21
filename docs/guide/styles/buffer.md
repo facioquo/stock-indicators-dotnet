@@ -169,6 +169,36 @@ SmaList smaList = new(20)
 
 Dropping old results doesn't change new ones, since each list keeps the state its indicator needs separately.
 
+## Persist and restore
+
+A restarted process normally rebuilds a list by adding the full bar history again. A snapshot holds what the list needs to resume instead: its results, how many it has dropped, and its internal state. Capture it before you stop, restore it into a new list with the same parameters after restarting, and keep adding bars. The list continues exactly as if it had never stopped.
+
+::: warning Experimental
+`SupportsSnapshots`, `CaptureSnapshot()`, and `RestoreSnapshot()` on buffer lists are experimental, so their shape can still change within version 3. Using them is a build error, diagnostic `FQSI0002`, until you suppress it in the project that calls them:
+
+```xml
+<PropertyGroup>
+  <NoWarn>$(NoWarn);FQSI0002</NoWarn>
+</PropertyGroup>
+```
+
+:::
+
+```csharp
+// before stopping
+byte[] snapshot = emaList.CaptureSnapshot();
+await File.WriteAllBytesAsync("ema.snapshot", snapshot);
+
+// after restarting: build the list with the same parameters, then restore
+EmaList emaList = new(lookbackPeriods: 20);
+emaList.RestoreSnapshot(await File.ReadAllBytesAsync("ema.snapshot"));
+```
+
+- **Check support.** `SupportsSnapshots` is `true` for a list that supports snapshots; an indicator page says so in its buffer section. A subclass of a list is not supported, since a restore would drop any state it adds.
+- **Same parameters.** A snapshot is bound to the list type and every constructor parameter. Restoring it into another configuration throws `InvalidDataException`. `MaxListSize` and `ThrowOnOutOfOrder` are not part of it, but a snapshot with more results than `MaxListSize` is rejected.
+- **Nothing changes on failure.** A snapshot that is damaged, cut short, from another list, or from a library version with another layout throws `InvalidDataException` and leaves the list as it was.
+- **Store the bytes as they are.** The format belongs to the library. A snapshot from another library version may be rejected; it is never converted. Its checksum catches damage, not a deliberate change, so restore only snapshots you stored yourself.
+
 ## See also
 
 - [Stream hubs](/guide/styles/stream) for late or revised bars, a forming bar, and indicators that update together
