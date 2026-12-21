@@ -84,9 +84,13 @@ jobs:
       - name: Install pnpm packages
         run: pnpm install --frozen-lockfile
 
-      # ESLint, Prettier, markdownlint, then the TypeScript type check; the format job covers .NET
+      # The format job covers .NET, and lint-workflows.yml the workflows
       - name: Lint
-        run: pnpm run lint:web
+        run: |
+          pnpm run lint:ts
+          pnpm run lint:prettier
+          pnpm run lint:md
+          pnpm run typecheck
 
   lint-and-test:
     runs-on: ubuntu-latest

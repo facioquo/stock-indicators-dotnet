@@ -1,7 +1,4 @@
+// inherits from root config; the vitepress skill is vendored
 {
-  // inherits from root config
-  "config": {
-    "MD033": false // allows <any-placeholder>
-  },
   "ignores": ["vitepress/**"]
 }

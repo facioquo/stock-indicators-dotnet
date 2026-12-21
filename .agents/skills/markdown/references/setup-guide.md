@@ -36,7 +36,7 @@ Prefer a rule override in `config` to an inline `<!-- markdownlint-disable MD###
 | Fix the repository | `pnpm run lint:md:fix` | `Lint: Markdown (fix)` |
 | Lint named files only | `pnpm exec markdownlint-cli2 --no-globs a.md b.md` | none |
 
-CI runs the repository lint, through `pnpm run lint:web`, in the `lint` job of `.github/workflows/ci.yml`.
+CI runs `pnpm run lint:md` in the `lint` job of `.github/workflows/ci.yml`.
 
 ## Editor integration
 
