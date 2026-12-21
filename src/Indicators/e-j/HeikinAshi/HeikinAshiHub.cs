@@ -18,6 +18,7 @@ public class HeikinAshiHub
 
         Reinitialize();
     }
+
     /// <inheritdoc/>
     protected override (HeikinAshiResult result, int index)
         ToIndicator(IBar item, int? indexHint)
@@ -91,6 +92,7 @@ public static partial class HeikinAshi
     /// <param name="barProvider">Bar provider.</param>
     /// <returns>A Heikin-Ashi hub.</returns>
     /// <exception cref="ArgumentNullException">Thrown when the provider is null.</exception>
+    /// <exception cref="OverflowException">Thrown when a bar's prices sum outside the <see cref="decimal"/> range.</exception>
     public static HeikinAshiHub ToHeikinAshiHub(
         this IBarProvider<IBar> barProvider)
         => new(barProvider);

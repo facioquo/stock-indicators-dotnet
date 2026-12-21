@@ -14,12 +14,16 @@ public class ObserverIsolation : TestBase
         public int OnErrorCount { get; private set; }
         public bool IsSubscribed { get; private set; } = true;
         public void Unsubscribe() => IsSubscribed = false;
+
         public void OnAdd(IBar item, bool notify, int? indexHint)
             => throw new InvalidOperationException("observer boom (OnAdd)");
+
         public void OnRebuild(DateTime fromTimestamp)
             => throw new InvalidOperationException("observer boom (OnRebuild)");
+
         public void OnPrune(DateTime toTimestamp)
             => throw new InvalidOperationException("observer boom (OnPrune)");
+
         public void OnError(Exception exception) => OnErrorCount++;
         public void OnCompleted() { }
     }

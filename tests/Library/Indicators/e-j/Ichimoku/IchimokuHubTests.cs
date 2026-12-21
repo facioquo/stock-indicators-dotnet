@@ -127,6 +127,35 @@ public class IchimokuHubTests : StreamHubTestBase, ITestBarObserver
     }
 
     [TestMethod]
+    public void CustomSenkouOffset_LargeOffset_MatchesSeries()
+    {
+        (int offset, int expectedStart)[] cases =
+        [
+            (27, 52),
+            (52, 77),
+            (100, 125)
+        ];
+
+        foreach ((int senkouOffset, int expectedStart) in cases)
+        {
+            BarHub barHub = new();
+            IchimokuHub sut = barHub
+                .ToIchimokuHub(tenkanPeriods, kijunPeriods, senkouBPeriods, senkouOffset);
+
+            barHub.Add(Bars);
+
+            IReadOnlyList<IchimokuResult> expected = Bars
+                .ToIchimoku(tenkanPeriods, kijunPeriods, senkouBPeriods, senkouOffset, senkouOffset);
+
+            sut.Results.ToList().FindIndex(static x => x.SenkouSpanA is not null).Should().Be(expectedStart);
+            sut.Results.IsExactly(expected);
+
+            sut.Unsubscribe();
+            barHub.EndTransmission();
+        }
+    }
+
+    [TestMethod]
     public override void ToStringOverride_ReturnsExpectedName()
     {
         IchimokuHub sut = new(new BarHub(), 9, 26, 52, 26, 26);

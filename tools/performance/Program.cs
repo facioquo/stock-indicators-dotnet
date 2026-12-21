@@ -24,7 +24,7 @@ public static class Program
             BenchmarkRunner.Run<UtilityNullMath>(config);    // null-math helpers
             BenchmarkRunner.Run<UtilityStdDev>(config);      // standard-deviation helper
 
-            // NOTE: StyleComparison, StreamExternal, and ManualTestDirect are
+            // NOTE: StyleComparison, StreamExternal, StreamSnapshot, and ManualTestDirect are
             // intentionally NOT baselined. They are ad-hoc diagnostics; run them
             // explicitly with `-- --filter` when needed.
         }

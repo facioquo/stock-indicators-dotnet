@@ -191,6 +191,7 @@ public static partial class Alligator
     /// <returns>An AlligatorList instance pre-populated with historical data.</returns>
     /// <exception cref="ArgumentNullException">Thrown when source is null.</exception>
     /// <exception cref="ArgumentOutOfRangeException">Thrown when parameters are invalid.</exception>
+    /// <exception cref="OverflowException">Thrown when a bar's High and Low prices sum outside the <see cref="decimal"/> range.</exception>
     public static AlligatorList ToAlligatorList(
         this IReadOnlyList<IReusable> source,
         int jawPeriods = 13,

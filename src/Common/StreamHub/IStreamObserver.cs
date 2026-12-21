@@ -78,5 +78,4 @@ public interface IStreamObserver<in T>
     /// streams; and is different from faulted <see cref="OnError(Exception)"/>.
     /// </remarks>
     void OnCompleted();
-
 }

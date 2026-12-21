@@ -5,7 +5,7 @@ namespace FacioQuo.Stock.Indicators;
 /// </summary>
 public class AwesomeList : BufferList<AwesomeResult>, IIncrementFromChain, IAwesome
 {
-    private readonly Queue<double> _window;
+    private readonly RollingWindow<double> _window;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="AwesomeList"/> class.
@@ -19,7 +19,7 @@ public class AwesomeList : BufferList<AwesomeResult>, IIncrementFromChain, IAwes
         FastPeriods = fastPeriods;
         SlowPeriods = slowPeriods;
 
-        _window = new Queue<double>(slowPeriods);
+        _window = new RollingWindow<double>(slowPeriods);
 
         Name = $"AWESOME({fastPeriods}, {slowPeriods})";
     }
@@ -88,6 +88,7 @@ public static partial class Awesome
     /// <returns>An AwesomeList instance pre-populated with historical data.</returns>
     /// <exception cref="ArgumentNullException">Thrown when source is null.</exception>
     /// <exception cref="ArgumentOutOfRangeException">Thrown when parameters are invalid.</exception>
+    /// <exception cref="OverflowException">Thrown when a bar's High and Low prices sum outside the <see cref="decimal"/> range.</exception>
     public static AwesomeList ToAwesomeList(
         this IReadOnlyList<IReusable> source,
         int fastPeriods = 5,

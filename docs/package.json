@@ -25,16 +25,16 @@
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
     "@octokit/rest": "^22.0.1",
-    "@playwright/test": "^1.65.2",
+    "@playwright/test": "^1.66.0",
     "@types/markdown-it": "^14.2.0",
-    "@types/node": "^26.6.11",
-    "sass-embedded": "^1.108.2",
+    "@types/node": "^26",
+    "sass-embedded": "^1.109.0",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
     "vitepress": "2.0.0-alpha.21",
     "vitepress-plugin-llms": "1.15.0",
     "vue": "^3.5.47",
-    "vue-tsc": "^3.4.0",
-    "wrangler": "^4.171.0"
+    "vue-tsc": "^3.4.1",
+    "wrangler": "^4.173.1"
   },
   "dependencies": {
     "@facioquo/indy-charts": "^0.18.2",

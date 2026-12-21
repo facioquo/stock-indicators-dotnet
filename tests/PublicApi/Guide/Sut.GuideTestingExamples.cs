@@ -8,7 +8,12 @@ namespace Sut.GuideTesting;
 // pass against the public API, so we don't ship guidance that doesn't work.
 // Keep them in lock-step with the guide; names here match the guide exactly.
 
-internal enum Signal { None, Buy, Sell }
+internal enum Signal
+{
+    None,
+    Buy,
+    Sell
+}
 
 internal static class Strategy
 {

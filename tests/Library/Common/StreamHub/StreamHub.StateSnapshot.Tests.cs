@@ -401,12 +401,10 @@ public class StateSnapshot : TestBase
         ChainSnapshot open = snapshot.Open();
         RsiResult[] before = [.. rsi.Cache];
 
-        // the last digit of the newest bar's volume, just before the closing "}]"
+        // the lowest bit of the newest bar's volume, whose four parts are the items' last 16 bytes
         int itemsAt = snapshot.AsSpan().IndexOf(open.Items);
-        int digitAt = itemsAt + open.Items.Length - 3;
-        char.IsAsciiDigit((char)snapshot[digitAt]).Should().BeTrue();
         byte[] changedBar = [.. snapshot];
-        changedBar[digitAt] = (byte)(snapshot[digitAt] == (byte)'9' ? '8' : snapshot[digitAt] + 1);
+        changedBar[itemsAt + open.Items.Length - 16] ^= 0x01;
 
         // a middle byte of the boundary average gain, the last 16 bytes of the RSI record
         byte[] record = open.Records.Single().Bytes;
@@ -478,7 +476,7 @@ public class StateSnapshot : TestBase
         foreach ((string label, Bar[] items) in new[] { ("reversed", reversed), ("repeated", repeated) })
         {
             BarHub target = new();
-            byte[] bad = (snapshot with { Items = SnapshotJson<Bar>.Write(items) }).Write();
+            byte[] bad = (snapshot with { Items = SnapshotItems.WriteBars([.. items]) }).Write();
 
             Action restore = () => target.RestoreSnapshot(bad);
             restore.Should().ThrowExactly<InvalidDataException>(label).WithMessage("*ascending*", label);
@@ -565,8 +563,8 @@ public class StateSnapshot : TestBase
         source.Add(Bars.Take(51).ToList());
         ChainSnapshot open = source.CaptureSnapshot().Open();
 
-        // an element after the limit that is not an item: reading it, or building items, would fail otherwise
-        byte[] items = [.. open.Items[..^1], .. ",1]"u8];
+        // the count alone, with no bars after it: building any bar would fail otherwise
+        byte[] items = open.Items[..sizeof(int)];
 
         BarHub small = new(maxCacheSize: 50);
         Action restore = () => small.RestoreSnapshot((open with { Items = items }).Write());
@@ -822,7 +820,7 @@ public class StateSnapshot : TestBase
         r.ReadInt64().Should().Be(50);
         r.ReadBoolean().Should().BeTrue();
         SnapshotCodec.FromStored(r.ReadInt64()).Should().Be(Bars[49].Timestamp);
-        SnapshotJson<Bar>.Read(r.ReadBytes(r.ReadInt32())).Should().Equal(Bars.Skip(50 - Lookback).Take(Lookback));
+        SnapshotItems.ReadBars(r.ReadBytes(r.ReadInt32()), Lookback, string.Empty).Should().Equal(Bars.Skip(50 - Lookback).Take(Lookback));
         SnapshotJson<RsiResult>.Read(r.ReadBytes(r.ReadInt32())).Should().NotBeEmpty();
         r.ReadInt32().Should().Be(0);
 

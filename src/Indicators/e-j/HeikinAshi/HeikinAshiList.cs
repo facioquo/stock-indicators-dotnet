@@ -19,6 +19,7 @@ public class HeikinAshiList : BufferList<HeikinAshiResult>, IIncrementFromBar
     /// Initializes a new instance of the <see cref="HeikinAshiList"/> class with initial bars.
     /// </summary>
     /// <param name="bars">Aggregate OHLCV price bars, time sorted.</param>
+    /// <exception cref="OverflowException">Thrown when a bar's prices sum outside the <see cref="decimal"/> range.</exception>
     public HeikinAshiList(IReadOnlyList<IBar> bars)
         : this() => Add(bars);
 
@@ -58,6 +59,7 @@ public static partial class HeikinAshi
     /// Creates a buffer list for Heikin-Ashi calculations.
     /// </summary>
     /// <param name="bars">Aggregate OHLCV price bars, time sorted.</param>
+    /// <exception cref="OverflowException">Thrown when a bar's prices sum outside the <see cref="decimal"/> range.</exception>
     public static HeikinAshiList ToHeikinAshiList(
         this IReadOnlyList<IBar> bars)
         => new() { bars };

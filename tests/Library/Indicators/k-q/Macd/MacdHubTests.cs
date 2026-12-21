@@ -27,6 +27,7 @@ public class MacdHubTests : StreamHubTestBase, ITestChainObserver, ITestChainPro
         observer.Unsubscribe();
         barHub.EndTransmission();
     }
+
     [TestMethod]
     public void BarObserver_WithWarmupLateArrivalAndRemoval_MatchesSeriesExactly()
     {

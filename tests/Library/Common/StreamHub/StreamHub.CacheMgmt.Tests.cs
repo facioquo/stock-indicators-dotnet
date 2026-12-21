@@ -151,7 +151,6 @@ public class CacheManagement : TestBase
         // overflowed, over threshold
         Assert.ThrowsExactly<OverflowException>(
             () => {
-
                 for (int i = 0; i <= 101; i++)
                 {
                     barHub.Add(dup);

@@ -46,9 +46,9 @@ jobs:
       - name: Determine version
         id: gitversion
         run: |
-          dotnet tool run dotnet-gitversion -config src/gitversion.yml -updateassemblyinfo
+          dotnet tool run dotnet-gitversion --config src/gitversion.yml --update-assembly-info
           # Export GitVersion variables to environment
-          dotnet tool run dotnet-gitversion -config src/gitversion.yml | jq -r 'to_entries[] | "\(.key)=\(.value)"' >> "$GITHUB_ENV"
+          dotnet tool run dotnet-gitversion --config src/gitversion.yml | jq -r 'to_entries[] | "\(.key)=\(.value)"' >> "$GITHUB_ENV"
 
       - name: Build performance project
         working-directory: tools/performance

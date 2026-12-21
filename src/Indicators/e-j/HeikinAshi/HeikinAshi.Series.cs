@@ -11,6 +11,7 @@ public static partial class HeikinAshi
     /// <param name="bars">Aggregate OHLCV price bars, time sorted.</param>
     /// <returns>A list of Heikin-Ashi results.</returns>
     /// <exception cref="ArgumentNullException">Thrown when the bars list is null.</exception>
+    /// <exception cref="OverflowException">Thrown when a bar's prices sum outside the <see cref="decimal"/> range.</exception>
     public static IReadOnlyList<HeikinAshiResult> ToHeikinAshi(
         this IReadOnlyList<IBar> bars)
     {

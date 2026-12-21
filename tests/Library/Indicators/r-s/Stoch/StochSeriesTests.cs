@@ -177,7 +177,6 @@ public class StochSeriesTests : StaticSeriesTestBase
 
         r.Should().HaveCount(502);
         r.Where(static x => x.Oscillator is double v && double.IsNaN(v)).Should().BeEmpty();
-
     }
 
     [TestMethod]

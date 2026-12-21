@@ -37,7 +37,7 @@
 
     <EnableNETAnalyzers>true</EnableNETAnalyzers>
     <AnalysisLevel>latest</AnalysisLevel>
-    <AnalysisMode>AllEnabledByDefault</AnalysisMode>
+    <AnalysisMode>all</AnalysisMode>
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
 
     <NuGetAudit>true</NuGetAudit>
@@ -48,7 +48,6 @@
   <ItemGroup>
     <!-- Not PrivateAssets="All", the default here, which would leave the package out of the packed tool. -->
     <PackageReference Include="ModelContextProtocol.Core" PrivateAssets="none" />
-    <PackageReference Include="Roslynator.Analyzers" />
   </ItemGroup>
 
   <ItemGroup>

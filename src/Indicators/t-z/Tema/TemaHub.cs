@@ -30,6 +30,7 @@ public class TemaHub
 
     /// <inheritdoc/>
     public double K { get; }
+
     /// <inheritdoc/>
     protected override (TemaResult result, int index)
         ToIndicator(IReusable item, int? indexHint)

@@ -82,9 +82,8 @@ public static partial class Ichimoku
         int length = bars.Count;
         List<IchimokuResult> results = [with(length)];
 
-        int senkouStartPeriod = Math.Max(
-            2 * senkouOffset,
-            Math.Max(tenkanPeriods, kijunPeriods)) - 1;
+        int senkouStartPeriod = senkouOffset
+            + Math.Max(tenkanPeriods, kijunPeriods) - 1;
 
         // roll through source values
         for (int i = 0; i < length; i++)
