@@ -200,9 +200,8 @@ public class IchimokuList : BufferList<IchimokuResult>, IIncrementFromBar, IIchi
             _senkouBHighs.Add(laggedHigh);
             _senkouBLows.Add(laggedLow);
 
-            int senkouStartPeriod = Math.Max(
-                2 * SenkouOffset,
-                Math.Max(TenkanPeriods, KijunPeriods)) - 1;
+            int senkouStartPeriod = SenkouOffset
+                + Math.Max(TenkanPeriods, KijunPeriods) - 1;
 
             if (TotalCount >= senkouStartPeriod)
             {

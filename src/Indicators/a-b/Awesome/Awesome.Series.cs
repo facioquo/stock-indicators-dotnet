@@ -26,7 +26,7 @@ public static partial class Awesome
 
         int length = values.Count;
         List<AwesomeResult> results = [with(length)];
-        Queue<double> window = new(slowPeriods);
+        RollingWindow<double> window = new(slowPeriods);
 
         for (int i = 0; i < length; i++)
         {
