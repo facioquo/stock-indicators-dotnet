@@ -36,7 +36,7 @@ Apply the [formatting standards](references/formatting-standards.md). The usual 
 pnpm exec markdownlint-cli2 --no-globs path/to/file.md
 ```
 
-Zero errors required. CI runs `pnpm run lint:md` over the whole repository; the VS Code tasks `Lint: Markdown` and `Lint: Markdown (fix)` do the same. Then work through the [validation checklist](references/validation-checklist.md) for the semantic checks.
+Zero errors required. CI runs `pnpm run lint:md` over the whole repository; the VS Code tasks `Lint: Markdown (verify)` and `Lint: Markdown (fix)` do the same. Then work through the [validation checklist](references/validation-checklist.md) for the semantic checks.
 
 ## Tooling and configuration
 

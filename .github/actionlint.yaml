@@ -1,6 +1,6 @@
-# actionlint's built-in metadata for actions/create-github-app-token@v3 predates
-# its client-id input, so it reports app-id as required and client-id as unknown.
-# The action's own action.yml defines client-id and deprecates app-id.
+# actionlint's bundled metadata for actions/create-github-app-token@v3 is stale:
+# client-id is the action's input and app-id is deprecated. Remove these entries
+# when https://github.com/rhysd/actionlint/issues/669 is fixed.
 paths:
   .github/workflows/regenerate-chart-snapshots.yml:
     ignore:

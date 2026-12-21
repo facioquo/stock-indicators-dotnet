@@ -7,11 +7,11 @@ Use this when a single gate fails, or you need the VS Code task behind one gate.
 | Gate | VS Code task |
 | ---- | ------------ |
 | Restore .NET tools | `Install: .NET tools` |
-| Analyzers and format, Roslynator included | `Lint: .NET format (fix)`, `Lint: .NET format` |
-| ESLint, Prettier, markdownlint, and type check | `Lint: Node (fix)`, `Lint: Node` |
-| Markdown only | `Lint: Markdown (fix)`, `Lint: Markdown` |
+| Analyzers and format, Roslynator included | `Lint: .NET (fix)`, `Lint: .NET (verify)` |
+| ESLint, Prettier, markdownlint, and type check | `Lint: Website (fix)`, `Lint: Website (verify)` |
+| Markdown only | `Lint: Markdown (fix)`, `Lint: Markdown (verify)` |
 | All fixers | `Lint: All (fix)` |
-| All linters | `Lint: All` |
+| All linters | `Lint: All (verify)` |
 | Build | `Build: .NET Solution (incremental)` |
 | Unit tests | `Test: Unit tests` |
 | Regression tests | `Test: Regression tests` |
@@ -20,7 +20,7 @@ Use this when a single gate fails, or you need the VS Code task behind one gate.
 | StreamHub audit | `Audit: StreamHub` |
 | Website page parity | `Test: Website parity` |
 | All website tests | `Test: All (website)` |
-| Build, lint, audit, unit and guidance tests | `Verify: Quick checks (build + lint + unit test)` |
+| Build, lint, audit, unit and guidance tests | `Verify: All` |
 
 ## Configuration files
 

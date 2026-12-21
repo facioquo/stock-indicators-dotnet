@@ -50,7 +50,7 @@ jobs:
       - name: Setup pnpm and Node.js
         uses: pnpm/setup@v3
         with:
-          cache: true
+          cache: false # a deploy installs fresh, so no poisoned cache can reach it
           install: false
 
       - name: Configure pnpm registry auth

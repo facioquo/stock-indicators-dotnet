@@ -1,4 +1,4 @@
-// modifications from base
+// VitePress additions to the root config
 {
   "gitignore": true,
   "ignores": [
@@ -6,12 +6,7 @@
     ".offline"
   ],
   "config": {
-    "MD013": false,
-    "MD024": { "siblings_only": true },
-    "MD025": false,
-    "MD028": false,
-    "MD033": false, // accomodate vue components
-    "MD034": false, // allowed HTML elements in VitePress
-    "MD041": false // accomodate website markdown
+    "MD025": { "front_matter_title": "" }, // a page's front matter title sits beside its H1
+    "MD033": false // pages embed Vue components
   }
 }

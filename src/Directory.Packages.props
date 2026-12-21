@@ -18,7 +18,7 @@
   <ItemGroup>
     <PackageVersion Include="Microsoft.SourceLink.GitHub" Version="11.0.101" />
     <PackageVersion Include="Microsoft.NET.ILLink.Tasks" Version="11.0.1" />
-    <PackageVersion Include="ModelContextProtocol.Core" Version="2.4.1" />
+    <PackageVersion Include="ModelContextProtocol.Core" Version="2.5.0" />
   </ItemGroup>
 
   <ItemGroup>

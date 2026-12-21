@@ -8,7 +8,8 @@
     "ghcr.io/devcontainers/features/dotnet:2": {
       "version": "11.0"
     },
-    "ghcr.io/devcontainers/features/github-cli:1": {}
+    "ghcr.io/devcontainers/features/github-cli:1": {},
+    "ghcr.io/devcontainers/features/go:1": {}
   },
   "customizations": {
     "vscode": {
@@ -19,6 +20,7 @@
         "DavidAnson.vscode-markdownlint",
         "DotJoshJohnson.xml",
         "EditorConfig.EditorConfig",
+        "esbenp.prettier-vscode",
         "github.vscode-github-actions",
         "ms-dotnettools.csdevkit",
         "redhat.vscode-yaml"

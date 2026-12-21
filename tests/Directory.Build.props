@@ -1,16 +1,36 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project>
   <PropertyGroup>
+
     <!-- Use the latest C# language version on every target framework, as the library does -->
     <LangVersion>latest</LangVersion>
 
-    <!-- Enable .NET analyzers during build for test projects so CLI shows same diagnostics as IDE -->
-    <EnableNETAnalyzers>true</EnableNETAnalyzers>
+    <!-- Standards for source code -->
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
 
-    <!-- Additional warnings suppression specific to test projects -->
-    <!-- CA1303: Do not pass literals as localized parameters (tests use hardcoded strings) -->
+    <!-- Enable .NET analyzers during build so CLI shows the same diagnostics as the IDE -->
+    <EnableNETAnalyzers>true</EnableNETAnalyzers>
+    <AnalysisLevel>latest</AnalysisLevel>
+    <AnalysisMode>all</AnalysisMode>
+    <RunAnalyzersDuringLiveAnalysis>true</RunAnalyzersDuringLiveAnalysis>
+    <RunAnalyzersDuringBuild>true</RunAnalyzersDuringBuild>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+
+    <!-- Vulnerability audit of direct packages only, moderate severity and up:
+         these projects are not shipped to package consumers. -->
+    <NuGetAudit>true</NuGetAudit>
+    <NuGetAuditMode>direct</NuGetAuditMode>
+    <NuGetAuditLevel>moderate</NuGetAuditLevel>
+
+    <!-- Diagnostic severities live in tests/.editorconfig, not here: one source of
+         truth that the build, IDE, Roslynator, and dotnet format all read. -->
+
+    <!-- Warnings suppressed for test projects -->
+    <!-- CA1303: Do not pass literals as localized parameters -->
     <!-- CS1591: Missing XML documentation comments (not required for tests) -->
-    <!-- CA1707: Identifiers should not contain underscores (allow underscores in test method names, see tests/AGENTS.md) -->
+    <!-- CA1707: Identifiers should not contain underscores (test method names, see tests/AGENTS.md) -->
     <NoWarn>$(NoWarn);CA1303;CS1591;CA1707</NoWarn>
+
   </PropertyGroup>
 </Project>

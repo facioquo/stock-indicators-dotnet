@@ -15,7 +15,7 @@ Use this when changing markdownlint configuration, adding an allowed HTML elemen
 
 Root rule choices that shape authoring:
 
-- `MD003` ATX headers, `MD004` dash bullets, `MD007` two-space indent, `MD029` ordered numbering, `MD046` fenced code, `MD048` backtick fences.
+- `MD004` dash bullets, `MD046` fenced code, `MD055` leading and trailing table pipes. Every rule not set here keeps its markdownlint default.
 - `MD013` off — no line-length limit, so never hard-wrap.
 - `MD060` `compact` — one space either side of each table pipe and no column padding, so a table never needs realigning; `--fix` rewrites a padded table.
 - `MD024` `siblings_only` — duplicate header text is allowed under different parents.
@@ -32,11 +32,11 @@ Prefer a rule override in `config` to an inline `<!-- markdownlint-disable MD###
 
 | Purpose | Command | VS Code task |
 | ------- | ------- | ------------ |
-| Lint the repository | `pnpm run lint:md` | `Lint: Markdown` |
+| Lint the repository | `pnpm run lint:md` | `Lint: Markdown (verify)` |
 | Fix the repository | `pnpm run lint:md:fix` | `Lint: Markdown (fix)` |
 | Lint named files only | `pnpm exec markdownlint-cli2 --no-globs a.md b.md` | none |
 
-CI runs the repository lint, through `pnpm run lint`, in the `lint` job of `.github/workflows/ci.yml`.
+CI runs `pnpm run lint:md` in the `lint` job of `.github/workflows/ci.yml`.
 
 ## Editor integration
 

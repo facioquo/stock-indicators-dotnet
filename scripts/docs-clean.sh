@@ -7,7 +7,7 @@ echo "║  Cleaning docs (VitePress) cache  ║"
 echo "╚═══════════════════════════════════╝"
 
 # find root directory and docs dir
-ROOT_DIR="$(cd "$(dirname "$0")/../.." && pwd)"
+ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 DOCS_DIR="$ROOT_DIR/docs"
 
 echo "🧹 evaluating ${DOCS_DIR}..."
