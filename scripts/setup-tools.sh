@@ -10,9 +10,10 @@
 # Run it with the `Setup: Developer tools` VS Code task, which installs the Node
 # packages first. Node, pnpm, gh, and Go are the machine's setup, not this script's.
 #
-# Idempotent: a tool already present is left alone, except actionlint, rebuilt each run. Uses winget on Windows (Git
-# Bash), Homebrew on macOS, and apt on Debian/Ubuntu (WSL included). A failed
-# step is reported, the rest continue, and the exit status is then non-zero.
+# Idempotent: a tool already present is left alone, except actionlint, rebuilt
+# each run. Uses winget on Windows (Git Bash), Homebrew on macOS, and apt on
+# Debian/Ubuntu (WSL included). A failed step is reported, the rest continue,
+# and the exit status is then non-zero.
 
 set -uo pipefail
 
