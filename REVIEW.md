@@ -32,6 +32,8 @@
 - Formatting, analyzer, and Markdown lint findings; CI enforces them.
 - An `OverflowException` from `decimal` arithmetic on prices no financial market produces, such as a composite bar price near 10²⁸; the library lets it throw by design.
 - A `tsx` devDependency or `tsx <file>.ts` script: repository scripts run under `tsx` by design, even where Node can strip types. Never suggest `node <file>.ts`.
+- That a change to `.github/zizmor.yml` or `.github/actionlint.yaml` does not trigger the workflow lint: only
+  workflow file changes trigger it, by design.
 
 ## Org review preferences
 
