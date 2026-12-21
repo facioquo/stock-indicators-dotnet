@@ -20,11 +20,11 @@ Load a reference when it applies:
 | Several bands or lines, none chainable | `StreamHub<TIn, TResult>` | `DonchianHub`, `AlligatorHub` |
 | A bar (`IBar`) that bar-input hubs consume | `BarProvider<TIn, TResult>` | `HeikinAshiHub` |
 
-A new aggregator follows `BarAggregatorHub`. `BarHub` and `TradeTickHub` originate streams; ask before adding another `BaseProvider<T>` derivation.
+A new aggregator follows `BarAggregatorHub`. `BarHub` and `TradeTickHub` originate streams; never add another `BaseProvider<T>` derivation.
 
 ## Construction
 
-- The constructor is `internal`; the public entry is a `To{Name}Hub` extension, following the indicator-series skill's overload rules.
+- An indicator hub's constructor is `internal`; the public entry is a `To{Name}Hub` extension, following the indicator-series skill's overload rules.
 - Constructor-set and derived properties are `{ get; }`, and `Name` is set there.
 - Call `ValidateCacheSize(warmupPeriods, Name)`, so a too-small `MaxCacheSize` fails at construction.
 - Call `Reinitialize()` last: it replays the provider's history through `ToIndicator`, so every field it reads must exist.
@@ -38,7 +38,9 @@ A new aggregator follows `BarAggregatorHub`. `BarHub` and `TradeTickHub` origina
 
 ## Rollback state
 
-Any field carried between `ToIndicator` calls needs a `RollbackState(int restoreIndex)` override. `restoreIndex` is the last `ProviderCache` index to keep, or -1 to reset. The base class then removes and replays later results, so do not detect rebuilds inside `ToIndicator`, touch `Cache` from `RollbackState`, or write a second copy of the step math there.
+Any field carried between `ToIndicator` calls needs a `RollbackState(int restoreIndex)` override. `restoreIndex` is the last `ProviderCache` index to keep, or -1 to reset. The base class then removes and replays later results, so do not detect rebuilds inside `ToIndicator`, add or remove `Cache` rows from `RollbackState`, or write a second copy of the step math there.
+
+A hub that repaints earlier results (`SlopeHub`, `FractalHub`) does it by overriding `OnAdd` to rewrite rows once the new one is cached, and `Rebuild` where a removal changes rows the replay does not reach.
 
 ## Prune boundary
 

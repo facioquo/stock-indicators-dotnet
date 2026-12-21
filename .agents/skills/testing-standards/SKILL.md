@@ -17,7 +17,7 @@ MSTest with AwesomeAssertions. Base classes and test interfaces are in `tests/Li
 | `{Name}RegressionTests.cs` | `Regression` | `RegressionTestBase<TResult>` | none |
 | `{Name}CatalogTests.cs` | `Catalogging` | `TestBase` | none |
 
-A missing interface compiles and silently skips its tests, so declare every one that applies.
+Declare every interface that applies: a hub test with no observer interface fails, but a missing `ITestChainProvider` or BufferList interface compiles and silently skips its tests.
 
 ## Conventions
 
@@ -31,7 +31,7 @@ A missing interface compiles and silently skips its tests, so declare every one 
 
 ## Regression baselines
 
-A regression test carries `[TestClass, TestCategory("Regression")]`, passes `{uiid-lowercase}.standard.json` to the base constructor, and calls each style with the catalog default parameters the baseline is generated from (`EmaRegressionTests`). After an intended calculation change, regenerate the file instead of editing it:
+A regression test carries `[TestClass, TestCategory("Regression")]`, passes `{uiid-lowercase}.standard.json` to the base constructor, and calls each style with the catalog default parameters the baseline is generated from (`EmaRegressionTests`). The `Assert.Inconclusive` overrides in some classes mark unresolved gaps, not a pattern to copy. After an intended calculation change, regenerate the file instead of editing it:
 
 ```bash
 dotnet run --project tools/baselining -- --indicator {UIID}

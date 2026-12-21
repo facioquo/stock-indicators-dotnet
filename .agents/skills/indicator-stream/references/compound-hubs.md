@@ -1,6 +1,6 @@
 # Compound hubs
 
-The inner hub is the compound hub's provider, so `ProviderCache` holds its results. Follow `StochRsiHub`; `GatorHub`, `StcHub`, and `EpmaHub` are the other examples. Base class choice follows the output, as for any hub.
+The inner hub is the compound hub's provider, so `ProviderCache` holds its results. Follow `StochRsiHub`; `GatorHub` and `StcHub` are the other examples. Base class choice follows the output, as for any hub.
 
 ## Constructors
 

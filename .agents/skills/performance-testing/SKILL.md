@@ -14,7 +14,7 @@ bash tools/performance/perf.sh spot Ema   # the dev-loop check; matches by subst
 ## Judging results
 
 - Compare time only between commits run in one `perf-compare.sh` session (`spot` and `evaluate` use it), never against baselines or an earlier run: machine speed drifts too much.
-- Read a ratio inside the worst control difference as noise, and discard a voided session (exit code 3). Confirm a suspected regression with more `--rounds` and a narrow `--filter`.
+- Read a ratio inside the worst control difference as noise, and discard a voided session (exit code 3). Confirm a suspected regression by running `perf-compare.sh` directly with more `--rounds` and a narrow `--filter`.
 - A change to a benchmark itself moves its ratio, and a benchmark must have the same name at every compared ref.
 - Put the session's `summary.md` table in the pull request.
 - Allocations do not depend on the machine, so `perf.sh memory` compares them with the baselines. Run `perf.sh reset` only to record an intended allocation change, and commit the result with it.
@@ -22,7 +22,7 @@ bash tools/performance/perf.sh spot Ema   # the dev-loop check; matches by subst
 
 ## Adding benchmarks
 
-Add one method per supported style beside its neighbors in `Perf.Series.cs`, `Perf.Buffer.cs`, `Perf.Stream.cs`, and `Perf.StreamPruned.cs`, using catalog default parameters.
+Add one method per supported style beside its neighbors in `Perf.Series.cs`, `Perf.Buffer.cs`, `Perf.Stream.cs`, and `Perf.StreamPruned.cs`, plus its Series, Buffer, and Stream trio in `Perf.StyleComparison.cs`, using catalog default parameters.
 
 - A `Perf.Stream.cs` benchmark ends with `DetachedResults()`; a hub left subscribed slows every later operation.
 - A renamed or new method has no baseline and goes unchecked until the next `reset`.
