@@ -1,106 +1,43 @@
 ---
 name: indicator-catalog
-description: Write `{Name}.Catalog.cs` listings with `CatalogListingBuilder` — parameters, results, chart panes, `isRequired` and `isReusable` rules — register them in `Catalog.Listings.cs`, refresh the catalog shape snapshot, and write `{Name}CatalogTests`. Use when creating or editing a `src/Indicators/**/{Name}.Catalog.cs` file, adding or renaming an indicator parameter or result property, editing `src/Common/Catalog/Catalog.Listings.cs`, or when a test under `tests/Library/Common/Catalog/` fails.
+description: Write `{Name}.Catalog.cs` listings with `CatalogListingBuilder` — `isRequired`, `isReusable`, and chart pane rules — register them, refresh the catalog shape snapshot, and write `{Name}CatalogTests`. Use when creating or editing a `src/Indicators/**/{Name}.Catalog.cs` file, adding or renaming an indicator parameter or result property, editing `src/Common/Catalog/Catalog.Listings.cs`, or when a test under `tests/Library/Common/Catalog/` fails.
 ---
 
 # Indicator catalog development
 
-The catalog drives automated execution, code generation, and charting, so every listing must bind to a real method, parameter, and result property. The tests in `tests/Library/Common/Catalog/` enforce most rules below across every listing.
+The catalog drives automated execution, code generation, and charting. Follow `Ema.Catalog.cs`: one `CommonListing`, then one listing per style. The tests in `tests/Library/Common/Catalog/` check binding, parameter order, defaults, and panes across every listing, but not names, categories, or value ranges.
 
-## Listing file
+## Listings
 
-`src/Indicators/{folder}/{Name}/{Name}.Catalog.cs` declares one `CommonListing` and one listing per supported style. `src/Indicators/e-j/Ema/Ema.Catalog.cs` is the reference:
-
-```csharp
-public static partial class Ema
-{
-    internal static readonly IndicatorListing CommonListing =
-        new CatalogListingBuilder()
-            .WithName("Exponential Moving Average")
-            .WithId("EMA")
-            .WithCategory(Category.MovingAverage)
-            .AddParameter<int>("lookbackPeriods", "Lookback Periods", description: "Number of periods for the EMA calculation", isRequired: true, defaultValue: 20, minimum: 2, maximum: 250)
-            .AddResult(nameof(EmaResult.Ema), "EMA", IndicatorResult.PricePane, ResultType.Default, isReusable: true)
-            .Build();
-
-    internal static readonly IndicatorListing SeriesListing =
-        new CatalogListingBuilder(CommonListing)
-            .WithStyle(Style.Series)
-            .WithMethodName(typeof(Ema), "ToEma")
-            .Build();
-
-    // BufferListing: Style.Buffer + "ToEmaList"; StreamListing: Style.Stream + "ToEmaHub"
-}
-```
-
-- Set `.WithMethodName(typeof({Name}), ...)` only on style listings: `To{Name}` for Series, `To{Name}List` for Buffer, `To{Name}Hub` for Stream. The type is the static class declaring the method; the catalog resolves the method on that class alone, which is what keeps it trim- and NativeAOT-safe.
-  - IndyMath operators are the exception: the Series and Stream listings both name the operator, such as `Minus`, and `GetMethodOverloads()` keeps the overloads that return the listing's style.
-- `Build()` derives `ResultRecordType` from the method name, so a method of the wrong style reports the wrong result shape.
-- `WithId` sets the UIID that names the regression baseline file (`{uiid-lowercase}.standard.json`) and the `Catalog.Get(id, style)` lookup.
-- Pick the `Category` an existing peer uses; MACD, Ichimoku, and Pivot Points are `PriceTrend`, and Beta and ATR are `PriceCharacteristic`.
+- Only style listings call `.WithMethodName(typeof({Name}), ...)`. The method is resolved on that type alone, which keeps it trim- and NativeAOT-safe. IndyMath operators name the operator (`Minus`) in both listings.
+- `WithId` sets the UIID, which also names the regression baseline file.
+- Pick the `Category` a close peer uses.
+- Keep an `[Obsolete]` shim that shares the method name off that class, or the catalog executes and describes it.
 
 ## Parameters
 
-| Builder method | Parameter type |
-| -------------- | -------------- |
-| `AddParameter<T>()` | `int`, `double`, `decimal`, and other primitive values; always pass `minimum` and `maximum` |
-| `AddEnumParameter<T>()` | Enums |
-| `AddDateParameter()` | `DateTime` |
-| `AddSeriesParameter()` | An `IReadOnlyList<IReusable>` input, such as the comparison series of Beta, Correlation, and PRS |
+- `parameterName` matches the signature exactly, and parameters are an unbroken run in signature order; binding is positional.
+- Numeric parameters declare `minimum` and `maximum`.
+- `isRequired: false` means omitting the argument applies `defaultValue`, through the signature's default or a shorter overload that forwards it.
+- When the shorter overload behaves differently, use `isRequired: false` only with no `defaultValue` (VWAP `startDate`). When it differs from an advertised default (`ToPrs`), use `isRequired: true`; callers reach the shorter form with `WithoutParam(name)`.
 
-- `parameterName` matches the method's parameter name exactly; a mismatch makes a catalog-bound caller silently receive the default instead of the supplied value.
-- Declare parameters as an unbroken run in signature order. `ListingExecutor` binds them positionally and picks an overload by argument count.
-- Set `isRequired: false` when omitting the argument applies `defaultValue`: the C# signature gives the parameter that default (Stochastic `kFactor`), or a shorter overload forwards that value to a longer one that requires it. `CatalogBindingTests` runs both forms to confirm the second.
-- When omitting the argument selects a shorter overload that behaves differently, use `isRequired: false` only if the listing declares no `defaultValue` (VWAP `startDate`). If the shorter overload differs from the advertised default (`ToPrs(sourceEval, sourceBase)` computes no `PrsPercent`), use `isRequired: true`; callers reach the shorter form with `WithoutParam(name)` at execution time.
-- Keep an `[Obsolete]` shim off the class a listing names when it shares the listing's method name: `CatalogMethodResolver` returns every overload of that name, obsolete ones included, so the catalog would execute and describe the shim.
+## Results and panes
 
-## Results
+- `dataName` is `nameof(TResult.Property)`.
+- `chartPane` is `IndicatorResult.PricePane` for price-level values, a shared pane name for common non-price units, and `null` for non-numeric results.
+- Mark `isReusable: true` on the one property `Value` returns; an `ISeries` result marks none.
+- Add `WithPane` only for a chart with a fixed range or conventional levels (RSI 0 to 100, lines at 70 and 30). Match the indicator's `chartConfig` in `docs/.vitepress/public/data/chart-api/indicators.json`.
 
-`AddResult(dataName, displayName, chartPane, dataType, isReusable)`:
+## Registration and snapshot
 
-- `dataName` is `nameof(TResult.Property)`, never a string literal, so a renamed property fails the build. `displayName` is a literal human label.
-- `chartPane` is `IndicatorResult.PricePane` for a value at price level, a shared pane name (conventionally the indicator name, such as `"Macd"`) for results with common non-price units, and `null` for a non-numeric result such as a pattern match.
-- `isReusable: true` marks exactly one result on an `IReusable` model, the property that `Value` returns. An `ISeries` model marks none. `Build()` throws when more than one is marked.
-- `ResultType` sets the chart form: `Default`, `Centerline`, `Channel`, `Bar`, `BarStacked`, or `Point`.
+Register in `PopulateCatalog()` in `Catalog.Listings.cs`: blocks sorted by ID under a `// {ID} ({Full Name})` comment, ordered Buffer, Series, Stream within a block.
 
-## Panes
-
-`WithPane(name, minimum, maximum, params thresholds)` records a fixed axis range and reference lines for a chart pane.
-
-- The pane `name` equals the `chartPane` of at least one result on the listing and cannot be `IndicatorResult.PricePane`; `Build()` throws otherwise, and also for a duplicate pane, a pane with no range and no thresholds, a non-finite value, a minimum not below the maximum, or a threshold outside the range.
-- List a pane for an oscillator whose chart has a fixed range or conventional levels, such as RSI (0 to 100, lines at 70 and 30). Leave a pane out when the chart autoscales without reference lines.
-- Pane values are hand-kept; match the indicator's `chartConfig` in `docs/.vitepress/public/data/chart-api/indicators.json`.
-
-## Registration and shape snapshot
-
-Register each listing inside `PopulateCatalog()` in `src/Common/Catalog/Catalog.Listings.cs`. Blocks sort alphabetically by indicator ID, are separated by a blank line, and open with a `// {ID} ({Full Name})` comment, or `// {Full Name}` when no abbreviation is conventional. Within a block the order is Buffer, Series, Stream:
-
-```csharp
-// EMA (Exponential Moving Average)
-_listings.Add(Ema.BufferListing);
-_listings.Add(Ema.SeriesListing);
-_listings.Add(Ema.StreamListing);
-
-// Beta
-_listings.Add(Beta.SeriesListing);
-```
-
-Adding or changing a parameter or result changes `tests/Library/TestData/catalog/shape.snapshot.txt`. Regenerate it, review the diff, then rerun the test without the variable to confirm it passes; the regeneration run reports Inconclusive:
+A parameter or result change alters `tests/Library/TestData/catalog/shape.snapshot.txt`. Regenerate it, review the diff, then rerun without the variable, since the regeneration run reports Inconclusive:
 
 ```bash
 UPDATE_CATALOG_SHAPE=1 dotnet test tests/Library/Tests.Indicators.csproj --filter CatalogShapeMatchesSnapshot
 ```
 
-## Tests
+## Per-indicator test
 
-`tests/Library/Indicators/{folder}/{Name}/{Name}CatalogTests.cs` declares `public class {Name}CatalogTests : TestBase` in namespace `Catalogging`, with one `{Name}{Style}_InCatalog_ReturnsAllVariants()` method per style asserting `Name`, `Uiid`, `Style`, `Category`, `MethodName`, and the parameter and result counts. `tests/Library/Indicators/t-z/Wma/WmaCatalogTests.cs` is a minimal example.
-
-The catalog-wide tests verify method binding per style, `dataName` and `parameterName` resolution, parameter order, `isRequired` and default agreement with the C# signature, chart panes, and the shape snapshot. They do not check names, categories, or value ranges, so keep the per-indicator test.
-
-## Do not do these
-
-- Do not call `.WithMethodName()` on `CommonListing`.
-- Do not write a `dataName` as a string literal where `nameof` can reach the member.
-- Do not mark `isReusable: true` on an `ISeries` model or on more than one result.
-- Do not set `isRequired: false` with a `defaultValue` that omitting the argument does not apply.
-- Do not hand-edit `shape.snapshot.txt`; regenerate it.
+`{Name}CatalogTests` has one `{Name}{Style}_InCatalog_ReturnsAllVariants()` per style, asserting name, ID, style, category, method, and parameter and result counts (`WmaCatalogTests.cs`).

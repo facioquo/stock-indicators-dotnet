@@ -26,4 +26,4 @@ CI runs it in the `Audit StreamHub tests` step of `ci.yml`. It checks that:
 
 It exits `1` when a test file is missing or a test class fails the base-class or interface check, and `0` otherwise; missing test methods and history coverage gaps print as warnings.
 
-For the test pattern it enforces, see the [indicator-stream skill](../.agents/skills/indicator-stream/SKILL.md) and `tests/Library/Indicators/e-j/Ema/EmaHubTests.cs`.
+For the test pattern it enforces, see the [testing-standards skill](../.agents/skills/testing-standards/SKILL.md) and `tests/Library/Indicators/e-j/Ema/EmaHubTests.cs`.

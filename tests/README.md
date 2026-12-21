@@ -36,4 +36,4 @@ Benchmarks live in `tools/performance`, not in this folder. See the [benchmarkin
 
 ## Code analysis
 
-Roslynator and the .NET analyzers run in every build against rules in the root `.editorconfig`, which reports enabled Roslynator rules as warnings. Check them with the `Lint: .NET` VS Code task and fix them with `Lint: .NET (fix)`; the [code-completion skill](../.agents/skills/code-completion/SKILL.md) lists the equivalent CLI commands.
+Roslynator and the .NET analyzers run in every build against rules in the root `.editorconfig`, which reports enabled Roslynator rules as warnings. Check them with the `Lint: .NET (verify)` VS Code task and fix them with `Lint: .NET (fix)`; the [code-completion skill](../.agents/skills/code-completion/SKILL.md) lists the equivalent CLI commands.
