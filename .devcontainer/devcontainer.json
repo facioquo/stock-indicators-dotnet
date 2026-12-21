@@ -19,6 +19,7 @@
         "DavidAnson.vscode-markdownlint",
         "DotJoshJohnson.xml",
         "EditorConfig.EditorConfig",
+        "esbenp.prettier-vscode",
         "github.vscode-github-actions",
         "ms-dotnettools.csdevkit",
         "redhat.vscode-yaml"

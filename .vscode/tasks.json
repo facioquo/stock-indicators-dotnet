@@ -1,6 +1,4 @@
 {
-  // See https://go.microsoft.com/fwlink/?LinkId=733558
-  // Schema: https://code.visualstudio.com/docs/reference/tasks-appendix
   "$schema": "vscode://schemas/tasks",
   "version": "2.0.0",
   "inputs": [
@@ -87,7 +85,7 @@
         "Install: Node packages",
         "Clean: Docs (full)",
         "Install: Browsers for website tests",
-        "Lint: Node (fix)",
+        "Lint: Website (fix)",
         "Test: All (website)"
       ],
       "dependsOrder": "sequence"
@@ -101,7 +99,7 @@
         "Clean: .NET Solution (dotnet clean)",
         "Setup: Dev tools",
         "Build: .NET Solution (not incremental)",
-        "Lint: .NET code & markdown files (fix)",
+        "Lint: .NET & markdown files (fix)",
         "Test: Unit tests"
       ],
       "dependsOrder": "sequence"
@@ -326,7 +324,7 @@
     // Test, lint, and format
     // ===================================
     {
-      "label": "Lint: .NET format",
+      "label": "Lint: .NET",
       "detail": "Verify code formatting and style with 'dotnet format'",
       "type": "shell",
       "command": "pnpm run lint:dotnet",
@@ -334,27 +332,11 @@
       "problemMatcher": "$msCompile"
     },
     {
-      "label": "Lint: .NET format (fix)",
+      "label": "Lint: .NET (fix)",
       "detail": "Fix code formatting and style with 'dotnet format'",
       "type": "shell",
       "command": "pnpm run lint:dotnet:fix",
       "group": "test",
-      "problemMatcher": "$msCompile"
-    },
-    {
-      "label": "Lint: .NET code",
-      "detail": "Verify .NET code style and analyzer rules (fast for dev loop)",
-      "dependsOn": ["Build: .NET Solution (incremental)", "Lint: .NET format"],
-      "dependsOrder": "sequence",
-      "group": "test",
-      "problemMatcher": "$msCompile"
-    },
-    {
-      "label": "Lint: .NET code (fix)",
-      "detail": "Auto-fix .NET code style and analyzer issues (fast for dev loop)",
-      "dependsOn": ["Lint: .NET format (fix)"],
-      "dependsOrder": "sequence",
-      "group": "none",
       "problemMatcher": "$msCompile"
     },
     {
@@ -373,7 +355,7 @@
       "problemMatcher": "$markdownlint"
     },
     {
-      "label": "Lint: Node",
+      "label": "Lint: Website",
       "detail": "Run ESLint, Prettier, markdownlint, and the TypeScript type check",
       "type": "shell",
       "command": "pnpm run lint",
@@ -381,31 +363,31 @@
       "problemMatcher": ["$eslint-stylish", "$tsc", "$markdownlint"]
     },
     {
-      "label": "Lint: Node (fix)",
+      "label": "Lint: Website (fix)",
       "detail": "Auto-fix ESLint, Prettier, and markdownlint findings",
       "type": "shell",
       "command": "pnpm run lint:fix",
       "problemMatcher": ["$eslint-stylish", "$markdownlint"]
     },
     {
-      "label": "Lint: .NET code & markdown files",
+      "label": "Lint: .NET & markdown files",
       "detail": "Run .NET code and markdown lint (fast for dev loop)",
-      "dependsOn": ["Lint: .NET code", "Lint: Markdown"],
+      "dependsOn": ["Lint: .NET", "Lint: Markdown"],
       "dependsOrder": "sequence",
       "group": "test",
       "problemMatcher": ["$msCompile", "$markdownlint"]
     },
     {
-      "label": "Lint: .NET code & markdown files (fix)",
+      "label": "Lint: .NET & markdown files (fix)",
       "detail": "Auto-fix .NET code and markdown issues (fast for dev loop)",
-      "dependsOn": ["Lint: Markdown (fix)", "Lint: .NET code (fix)"],
+      "dependsOn": ["Lint: Markdown (fix)", "Lint: .NET (fix)"],
       "dependsOrder": "sequence",
       "problemMatcher": ["$msCompile", "$markdownlint"]
     },
     {
       "label": "Lint: All",
       "detail": "Run complete linting (build, dotnet format, ESLint, Prettier, markdownlint, and type check)",
-      "dependsOn": ["Build: .NET Solution (incremental)", "Lint: .NET format", "Lint: Node"],
+      "dependsOn": ["Build: .NET Solution (incremental)", "Lint: .NET", "Lint: Website"],
       "dependsOrder": "sequence",
       "group": "test",
       "problemMatcher": ["$msCompile", "$eslint-stylish", "$tsc", "$markdownlint"]
@@ -415,8 +397,8 @@
       "detail": "Auto-fix all code and markdown issues (includes dotnet format)",
       "dependsOn": [
         "Build: .NET Solution (incremental)",
-        "Lint: .NET format (fix)",
-        "Lint: Node (fix)"
+        "Lint: .NET (fix)",
+        "Lint: Website (fix)"
       ],
       "dependsOrder": "sequence",
       "problemMatcher": ["$msCompile", "$eslint-stylish", "$markdownlint"]

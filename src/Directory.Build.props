@@ -1,7 +1,34 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project>
   <PropertyGroup>
+
+    <!-- Use the latest C# language version on every target framework, as the library does -->
+    <LangVersion>latest</LangVersion>
+
+    <!-- Standards for source code -->
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+
+    <!-- Enable .NET analyzers during build for test projects so CLI shows same diagnostics as IDE -->
+    <EnableNETAnalyzers>true</EnableNETAnalyzers>
+    <AnalysisLevel>latest</AnalysisLevel>
+    <AnalysisMode>all</AnalysisMode>
+    <RunAnalyzersDuringLiveAnalysis>true</RunAnalyzersDuringLiveAnalysis>
+    <RunAnalyzersDuringBuild>true</RunAnalyzersDuringBuild>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+
+    <!-- Vulnerability audit of every package in the graph, direct and transitive. CI builds
+         with -warnAsError, so a known advisory fails the build rather than warning. -->
+    <NuGetAudit>true</NuGetAudit>
+    <NuGetAuditMode>all</NuGetAuditMode>
+    <NuGetAuditLevel>low</NuGetAuditLevel>
+
+    <!-- Diagnostic severities live in tests/.editorconfig, not here: one source of
+         truth that the build, IDE, Roslynator, and dotnet format all read. -->
+
     <!-- Additional warnings suppression specific to source code projects -->
     <NoWarn>$(NoWarn);</NoWarn>
-  </PropertyGroup>
+
+        </PropertyGroup>
+
 </Project>

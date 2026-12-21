@@ -3,8 +3,10 @@
     "DavidAnson.vscode-markdownlint",
     "DotJoshJohnson.xml",
     "EditorConfig.EditorConfig",
+    "esbenp.prettier-vscode",
     "github.vscode-github-actions",
     "ms-dotnettools.csdevkit",
+    "ms-vscode-remote.remote-containers",
     "redhat.vscode-yaml"
   ]
 }

@@ -34,18 +34,8 @@
     <EmbedUntrackedSources>true</EmbedUntrackedSources>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
 
-    <ImplicitUsings>enable</ImplicitUsings>
-    <CheckForOverflowUnderflow>true</CheckForOverflowUnderflow>
-    <Nullable>enable</Nullable>
-
-    <EnableNETAnalyzers>true</EnableNETAnalyzers>
-    <AnalysisLevel>latest</AnalysisLevel>
-    <AnalysisMode>all</AnalysisMode>
-    <RunAnalyzersDuringLiveAnalysis>true</RunAnalyzersDuringLiveAnalysis>
-    <RunAnalyzersDuringBuild>true</RunAnalyzersDuringBuild>
-    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
-
     <IsAotCompatible>true</IsAotCompatible>
+    <CheckForOverflowUnderflow>true</CheckForOverflowUnderflow>
 
     <!-- Guidance/ is the guidance server's own project, packed as its own tool package rather than compiled in. -->
     <DefaultItemExcludes>$(DefaultItemExcludes);Guidance/**</DefaultItemExcludes>
