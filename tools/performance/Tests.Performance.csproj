@@ -6,15 +6,7 @@
     <OutputType>Exe</OutputType>
     <StartupObject>Performance.Program</StartupObject>
 
-    <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>disable</Nullable>
-
-    <EnableNETAnalyzers>true</EnableNETAnalyzers>
-    <AnalysisLevel>latest</AnalysisLevel>
-    <AnalysisMode>all</AnalysisMode>
-    <RunAnalyzersDuringLiveAnalysis>true</RunAnalyzersDuringLiveAnalysis>
-    <RunAnalyzersDuringBuild>true</RunAnalyzersDuringBuild>
-    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
 
     <!-- MSTEST0001 is for test assemblies; this isn't a test project -->
     <NoWarn>$(NoWarn);MSTEST0001</NoWarn>

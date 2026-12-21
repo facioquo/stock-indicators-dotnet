@@ -9,7 +9,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
 
-    <!-- Enable .NET analyzers during build for test projects so CLI shows same diagnostics as IDE -->
+    <!-- Enable .NET analyzers during build so CLI shows the same diagnostics as the IDE -->
     <EnableNETAnalyzers>true</EnableNETAnalyzers>
     <AnalysisLevel>latest</AnalysisLevel>
     <AnalysisMode>all</AnalysisMode>
@@ -23,12 +23,8 @@
     <NuGetAuditMode>all</NuGetAuditMode>
     <NuGetAuditLevel>low</NuGetAuditLevel>
 
-    <!-- Diagnostic severities live in tests/.editorconfig, not here: one source of
+    <!-- Diagnostic severities live in src/.editorconfig, not here: one source of
          truth that the build, IDE, Roslynator, and dotnet format all read. -->
 
-    <!-- Additional warnings suppression specific to source code projects -->
-    <NoWarn>$(NoWarn);</NoWarn>
-
-        </PropertyGroup>
-
+  </PropertyGroup>
 </Project>

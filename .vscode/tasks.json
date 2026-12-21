@@ -358,7 +358,7 @@
       "label": "Lint: Website",
       "detail": "Run ESLint, Prettier, markdownlint, and the TypeScript type check",
       "type": "shell",
-      "command": "pnpm run lint",
+      "command": "pnpm run lint:web",
       "group": "test",
       "problemMatcher": ["$eslint-stylish", "$tsc", "$markdownlint"]
     },
@@ -366,7 +366,7 @@
       "label": "Lint: Website (fix)",
       "detail": "Auto-fix ESLint, Prettier, and markdownlint findings",
       "type": "shell",
-      "command": "pnpm run lint:fix",
+      "command": "pnpm run lint:web:fix",
       "problemMatcher": ["$eslint-stylish", "$markdownlint"]
     },
     {

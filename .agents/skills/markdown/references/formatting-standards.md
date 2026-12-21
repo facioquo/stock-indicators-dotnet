@@ -18,7 +18,7 @@ Use this when writing or restructuring any Markdown file in this repository. It 
 ## Lists
 
 - Hyphen bullets (`-`) only; two-space indent for nested items.
-- Ordered lists only when sequence matters, numbered `1.`, `2.`, `3.` (`MD029` style `ordered`).
+- Ordered lists only when sequence matters, numbered `1.`, `2.`, `3.` (`MD029`).
 
 ## Code blocks
 
@@ -36,7 +36,7 @@ A **docs-site page** is a Markdown file under `docs/` that VitePress builds. Fil
 
 ## HTML elements
 
-- Outside `docs/`, `MD033` allows these HTML elements: `a`, `abbr`, `br`, `code`, `details`, `div`, `img`, `kbd`, `p`, `sub`, `summary`, `sup`. Prefer Markdown syntax where it exists.
+- Outside `docs/`, `MD033` allows these HTML elements: `a`, `abbr`, `br`, `details`, `img`, `kbd`, `sub`, `summary`, `sup`. Prefer Markdown syntax where it exists.
 - `docs/.markdownlint-cli2.jsonc` turns `MD033` off so docs-site pages can use Vue components such as `<ClientOnly>` and `<StockIndicatorChart>`.
 - Give every image alt text.
 
