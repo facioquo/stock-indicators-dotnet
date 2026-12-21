@@ -87,9 +87,8 @@ public class RsiHub
         {
             if (!double.IsNaN(gain) && !double.IsNaN(_avgGain) && !double.IsNaN(_avgLoss))
             {
-                // Wilder's smoothing: avgGain = ((prevAvgGain * (n-1)) + currentGain) / n
-                _avgGain = ((_avgGain * (LookbackPeriods - 1)) + gain) / LookbackPeriods;
-                _avgLoss = ((_avgLoss * (LookbackPeriods - 1)) + loss) / LookbackPeriods;
+                _avgGain = Smma.Increment(LookbackPeriods, _avgGain, gain);
+                _avgLoss = Smma.Increment(LookbackPeriods, _avgLoss, loss);
 
                 rsi = CalculateRsi(_avgGain, _avgLoss);
             }
@@ -210,8 +209,8 @@ public class RsiHub
             double pGain = pCurrVal > pPrevVal ? pCurrVal - pPrevVal : 0;
             double pLoss = pCurrVal < pPrevVal ? pPrevVal - pCurrVal : 0;
 
-            avgGain = ((avgGain * (LookbackPeriods - 1)) + pGain) / LookbackPeriods;
-            avgLoss = ((avgLoss * (LookbackPeriods - 1)) + pLoss) / LookbackPeriods;
+            avgGain = Smma.Increment(LookbackPeriods, avgGain, pGain);
+            avgLoss = Smma.Increment(LookbackPeriods, avgLoss, pLoss);
         }
         else
         {

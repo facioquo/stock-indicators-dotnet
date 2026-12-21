@@ -136,7 +136,7 @@ public class AlligatorList : BufferList<AlligatorResult>, IIncrementFromChain, I
         }
         else
         {
-            prior = ((prior * (periods - 1)) + _values[^(offset + 1)]) / periods;
+            prior = Smma.Increment(periods, prior, _values[^(offset + 1)]);
         }
 
         return prior;

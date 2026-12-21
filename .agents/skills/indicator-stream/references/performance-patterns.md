@@ -30,11 +30,11 @@ double ema = i >= LookbackPeriods - 1
 
 ## Pattern: incremental state in fields
 
-When the previous result does not carry enough to continue, keep the running quantity in a field, update it once per tick, and restore it in `RollbackState`. `RsiHub` keeps Wilder averages inline:
+When the previous result does not carry enough to continue, keep the running quantity in a field, update it once per tick, and restore it in `RollbackState`. `RsiHub` advances both Wilder averages with the same step.
 
 ```csharp
-_avgGain = ((_avgGain * (LookbackPeriods - 1)) + gain) / LookbackPeriods;
-_avgLoss = ((_avgLoss * (LookbackPeriods - 1)) + loss) / LookbackPeriods;
+_avgGain = Smma.Increment(LookbackPeriods, _avgGain, gain);
+_avgLoss = Smma.Increment(LookbackPeriods, _avgLoss, loss);
 ```
 
 Compute constants such as smoothing factors once in the constructor (`K` in `EmaHub`).

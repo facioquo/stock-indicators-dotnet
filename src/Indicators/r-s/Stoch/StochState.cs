@@ -218,7 +218,7 @@ internal sealed class StochState
             return double.NaN;
         }
 
-        prev = ((prev * (periods - 1)) + value) / periods;
+        prev = Smma.Increment(periods, prev, value);
         return prev;
     }
 

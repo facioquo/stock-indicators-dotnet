@@ -92,8 +92,8 @@ public class RsiList : BufferList<RsiResult>, IIncrementFromChain, IRsi
         // Calculate RSI using exponential smoothing for subsequent periods
         else if (totalValuesProcessed > LookbackPeriods + 1)
         {
-            _avgGain = ((_avgGain * (LookbackPeriods - 1)) + gain) / LookbackPeriods;
-            _avgLoss = ((_avgLoss * (LookbackPeriods - 1)) + loss) / LookbackPeriods;
+            _avgGain = Smma.Increment(LookbackPeriods, _avgGain, gain);
+            _avgLoss = Smma.Increment(LookbackPeriods, _avgLoss, loss);
 
             // NaN input leaves the averages NaN, and the next period re-initializes
             if (double.IsNaN(_avgLoss))

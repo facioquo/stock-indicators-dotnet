@@ -77,8 +77,8 @@ public static partial class Rsi
             // calculate RSI normally
             else if (i > lookbackPeriods)
             {
-                avgGain = ((avgGain * (lookbackPeriods - 1)) + gain[i]) / lookbackPeriods;
-                avgLoss = ((avgLoss * (lookbackPeriods - 1)) + loss[i]) / lookbackPeriods;
+                avgGain = Smma.Increment(lookbackPeriods, avgGain, gain[i]);
+                avgLoss = Smma.Increment(lookbackPeriods, avgLoss, loss[i]);
 
                 // NaN input leaves the averages NaN, and the next period re-initializes
                 if (double.IsNaN(avgLoss))

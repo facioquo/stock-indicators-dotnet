@@ -62,6 +62,15 @@ public class AtrSeriesTests : StaticSeriesTestBase
     }
 
     [TestMethod]
+    public void ToAtr_TrueRangeSmoothedWithSmma_MatchesExactly()
+    {
+        const int periods = 7;
+        Bars.ToAtr(periods)
+            .Select(static r => new SmmaResult(r.Timestamp, r.Atr))
+            .IsExactly(Bars.ToTr().ToSmma(periods));
+    }
+
+    [TestMethod]
     public void ChainFromResults_ToSma_ReturnsExpectedResult()
     {
         IReadOnlyList<SmaResult> sut = Bars
