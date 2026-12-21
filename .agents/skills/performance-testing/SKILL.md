@@ -35,6 +35,8 @@ The `test-performance*.yml` workflows run on manual dispatch only. A new diagnos
 ## Hot paths
 
 - No LINQ, boxing, or per-period allocation beyond the result.
+- Carry the prior value and warmup state in locals or fields; do not read them back from the results (`results[i - 1]`, `this[^1]`).
+- Scan a rolling window as a `RollingWindow<T>` span, not by enumerating a `Queue<T>`.
 - Keep an opt-in check out of a method every period calls (`BufferList.AddInternal`): test the flag there and call a separate method.
 - Convert each `decimal` price to `double` once (`ToBarDList` or field arrays), not inside a lookback loop.
 - Do not vectorize an order-dependent sum with `Vector<T>`: the rounding change breaks exact parity.

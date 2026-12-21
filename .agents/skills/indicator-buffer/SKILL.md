@@ -25,6 +25,7 @@ Follow the Series input type: `IIncrementFromChain` for `IReusable`, `IIncrement
 
 - A window scanned whole on every add belongs in a `RollingWindow<T>`, looped over its `Span` (`CciList`). Do not `foreach` a `Queue<T>` on every add; its enumerator is slower.
 - A window touched only at its ends can be a `Queue<T>` with `Update` or `UpdateWithDequeue`. For a value type, `UpdateWithDequeue` returns 0 when nothing was dequeued, so check fullness before the call.
+- Carry the prior value in a field rather than reading it back from `this[^1]`.
 - `Clear()` calls `base.Clear()` and resets every buffer, sum, and cached prior value.
 - State the hub also carries lives in one `{Name}State` class with `Increment` and `Reset`, one instance per style (`TsiState`). Stateless step math is a kernel in `{Name}.Utilities.cs`.
 - After a NaN input, restart a window by clearing it, not by counting periods since the NaN.
