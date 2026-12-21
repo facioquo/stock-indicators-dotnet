@@ -1,11 +1,18 @@
 ---
 name: markdown
-description: Format and lint Markdown in this repository — the authoring rules markdownlint cannot check, such as callout syntax by rendering target, reference form, and line wrapping. Use when creating or editing any .md file, when markdownlint reports errors, or when changing a .markdownlint-cli2.jsonc file.
+description: Write and lint Markdown and other prose in this repository — plain technical writing, plus the authoring rules markdownlint cannot check, such as callout syntax by rendering target and line wrapping. Use when creating or editing any .md file or code comment, when markdownlint reports errors, or when changing a .markdownlint-cli2.jsonc file.
 ---
 
 # Markdown authoring
 
-Markdown mechanics only. The writing skill owns the prose, and the documentation skill owns indicator page structure.
+The documentation skill owns indicator page structure.
+
+## Prose
+
+- Describe what is true now, in present tense and plain words. History belongs in commits and pull requests.
+- Keep only what the reader cannot get from the code or config: the reason, the constraint, the trap. Link or name a fact's source instead of copying it.
+- Keep it short. A comment that needs a paragraph usually means the code needs a better name or shape.
+- Check each claim, name, and command against the code before stating it.
 
 ## Lint
 

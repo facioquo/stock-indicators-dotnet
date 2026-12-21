@@ -31,7 +31,7 @@ Every skill except vitepress is written for this repository only: repository pat
 
 ## Authoring rules
 
-- Apply the writing skill. Record what the code cannot say: invariants, choices, traps, and which file to copy. Do not restate code, configuration, script headers, or what a test or the compiler already enforces.
+- Apply the markdown skill's prose rules. Record what the code cannot say: invariants, choices, traps, and which file to copy. Do not restate code, configuration, script headers, or what a test or the compiler already enforces.
 - Add a `references/` file only for detail that most uses of the skill skip.
 - Write for the executing agent: imperative, present tense, sentence-case headings, one source line per paragraph or bullet.
 - Write the `description` as a trigger — what the skill covers and when to load it.
