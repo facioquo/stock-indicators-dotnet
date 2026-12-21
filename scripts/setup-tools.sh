@@ -10,7 +10,7 @@
 # Run it with the `Setup: Developer tools` VS Code task, which installs the Node
 # packages first. Node, pnpm, gh, and Go are the machine's setup, not this script's.
 #
-# Idempotent: a tool already present is left alone. Uses winget on Windows (Git
+# Idempotent: a tool already present is left alone, except actionlint, rebuilt each run. Uses winget on Windows (Git
 # Bash), Homebrew on macOS, and apt on Debian/Ubuntu (WSL included). A failed
 # step is reported, the rest continue, and the exit status is then non-zero.
 
@@ -63,30 +63,22 @@ install() {
   fi
 }
 
-# install_actionlint <40-character commit>
-# Built with Go: released v1.7.12 hangs on a run: script over 64 KiB, and no
-# package manager has the fix yet.
+# install_actionlint
+# Built with Go from main, not @latest: released v1.7.12 hangs on a run: script
+# over 64 KiB. It builds on every run, so an existing install is updated.
 install_actionlint() {
-  local ref="$1" go
-  if [[ -z "${ref}" ]]; then
-    report_failed "actionlint (no pinned commit found)"
-    return
-  fi
-  if grep -q "${ref:0:12}" < <(actionlint -version 2> /dev/null); then
-    report_present "actionlint"
-    return
-  fi
+  local go
   go=$(command -v go || true)
   [[ -n "${go}" || ! -x /usr/local/go/bin/go ]] || go=/usr/local/go/bin/go
-  if [[ -n "${go}" ]] && "${go}" install "github.com/rhysd/actionlint/cmd/actionlint@${ref}"; then
-    report_install "actionlint at ${ref:0:12}"
+  if [[ -n "${go}" ]] && "${go}" install github.com/rhysd/actionlint/cmd/actionlint@main; then
+    report_install "actionlint (main)"
     if ! command -v actionlint > /dev/null 2>&1; then
       printf "   ⚠️  actionlint is in Go's bin directory, which is not on PATH; add it.\n"
-    elif ! grep -q "${ref:0:12}" < <(actionlint -version 2> /dev/null); then
+    elif grep -qE '^v?[0-9]+\.[0-9]+\.[0-9]+$' < <(actionlint -version 2> /dev/null); then
       printf "   ⚠️  %s comes first on PATH and is a release build; remove it.\n" "$(command -v actionlint)"
     fi
   else
-    report_failed "actionlint (needs Go to build ${ref:0:12})"
+    report_failed "actionlint (needs Go to build main)"
   fi
 }
 
@@ -104,8 +96,7 @@ fi
 
 install shellcheck shellcheck shellcheck koalaman.shellcheck
 
-# A commit that carries the fix.
-install_actionlint 011a6d15e749bb3f2d771eed9c7aa0e7e3e10ee7
+install_actionlint
 
 # The pinned Playwright's headless shell; it skips a browser already present.
 if pnpm --filter ./docs exec playwright install --only-shell chromium > /dev/null; then

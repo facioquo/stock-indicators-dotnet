@@ -47,9 +47,7 @@ jobs:
 
       # actionlint checks `run:` scripts only when shellcheck is on PATH.
       - name: Install ShellCheck
-        env:
-          SHELLCHECK_PY_VERSION: "0.11.0.1"
-        run: pipx install "shellcheck-py==${SHELLCHECK_PY_VERSION}"
+        run: pipx install shellcheck-py
 
       - name: Lint workflows
         uses: raven-actions/actionlint@v2
