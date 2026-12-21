@@ -6,7 +6,7 @@ set -uo pipefail
 # (killing the outer `dotnet run` shell does not always kill its apphost child on Windows).
 
 if command -v powershell.exe >/dev/null 2>&1; then
-  powershell.exe -NoProfile -Command '
+  command=$(cat <<'PS'
     $procs = @(Get-CimInstance Win32_Process | Where-Object {
       ($_.Name -eq "Test.Simulation.exe" -or $_.Name -eq "dotnet.exe") -and
       ($_.CommandLine -match "Test\.Simulation" -or $_.CommandLine -match "tools[\\/]simulate")
@@ -17,7 +17,9 @@ if command -v powershell.exe >/dev/null 2>&1; then
       exit 0
     }
     exit 1
-  ' && echo '[OK] Simulation hosts successfully stopped' || echo '[INFO] No Simulation server processes found'
+PS
+  )
+  powershell.exe -NoProfile -Command "$command" && echo '[OK] Simulation hosts successfully stopped' || echo '[INFO] No Simulation server processes found'
 else
   pkill -9 -f 'dotnet.*(Test\.Simulation|tools/simulate)' 2>/dev/null \
     && echo '[OK] Simulation hosts successfully stopped' \

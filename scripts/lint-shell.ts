@@ -22,7 +22,7 @@ const scripts = [...new Set(listed.stdout.split("\0").filter(Boolean))].filter((
   existsSync(path)
 );
 if (scripts.length === 0) process.exit(0);
-const checked = spawnSync("shellcheck", ["-S", "warning", ...scripts], {
+const checked = spawnSync("shellcheck", ["-x", "-P", "SCRIPTDIR", ...scripts], {
   stdio: "inherit"
 });
 if (checked.error) {
