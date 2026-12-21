@@ -103,16 +103,19 @@ Explain every changed baseline value in the pull request description; [REVIEW.md
 
 ### Performance benchmarking
 
-Timing benchmarks live in `tools/performance` and use [BenchmarkDotNet](https://benchmarkdotnet.org). Run them on your own machine: the committed baselines come from a developer machine, so only a local run compares with them.
+Timing benchmarks live in `tools/performance` and use [BenchmarkDotNet](https://benchmarkdotnet.org). Run them on your own machine. Time is compared between two builds in one session, never against stored numbers, so a result holds on any machine that passes the session's control check.
 
-Requirements: .NET SDK and [`jq`](https://jqlang.github.io/jq/) (for `evaluate` and `spot`). Run these from the repository root, without extra options, so results stay comparable to the baselines:
+Requirements: .NET SDK and [`jq`](https://jqlang.github.io/jq/). Run these from the repository root:
 
 ```bash
-# Check one indicator against the baselines (fast — use this in your dev loop)
+# Time one indicator in your checkout against where your branch left main (use this in your dev loop)
 bash tools/performance/perf.sh spot Ema
 
-# Run the full suite and report regressions vs baselines (~1 hour)
+# Time a cohort of benchmarks in your checkout against the latest release
 bash tools/performance/perf.sh evaluate
+
+# Run the full suite and compare allocations with the committed baselines (~1 hour)
+bash tools/performance/perf.sh memory
 
 # Regenerate and replace the committed baselines (~1 hour); review git diff after
 bash tools/performance/perf.sh reset
@@ -120,16 +123,16 @@ bash tools/performance/perf.sh reset
 
 Use them this way:
 
-- **Adding an indicator:** add its Series, Buffer, and Stream benchmarks and its manual-harness keyword (the [benchmarking guide](https://github.com/facioquo/stock-indicators-dotnet/blob/main/tools/performance/benchmarking.md) lists the files), then run `spot` for it. It needs no full-suite run.
-- **Changing an indicator's hot path:** run `spot` for that indicator before and after the change.
+- **Adding an indicator:** add its Series, Buffer, and Stream benchmarks and its manual-harness keyword (the [benchmarking guide](https://github.com/facioquo/stock-indicators-dotnet/blob/main/tools/performance/benchmarking.md) lists the files), then run them once with a raw filter, such as `dotnet run -c Release -- --filter "*Indicators.*Ema*"` from `tools/performance`. A new indicator has no earlier commit to compare with, so `spot` does not apply, and it needs no full-suite run.
+- **Changing an indicator's hot path:** run `spot` for that indicator and report its summary in the pull request.
 - **Changing shared code, or before a release:** run `evaluate`.
-- **Recording an intended speedup or slowdown:** run `reset` and commit the refreshed baselines with the change that caused them.
+- **Changing what an indicator allocates on purpose:** run `reset` and commit the refreshed baselines with the change that caused them.
 - **Large datasets or pruning for one indicator:** run the `ManualTestDirect` harness locally, or the [Test performance (manual)](https://github.com/facioquo/stock-indicators-dotnet/actions/workflows/test-performance-manual.yml) workflow.
 - **Comparing Series, Buffer, and Stream styles:** run the `StyleComparison` diagnostic locally, or the [Test performance](https://github.com/facioquo/stock-indicators-dotnet/actions/workflows/test-performance.yml) workflow with the `style-comparison` suite.
 
-Both workflows run only on manual dispatch, and their timings are informational. GitHub runners differ from the machine that made the baselines, so they never compare against them or gate a merge.
+Both workflows run only on manual dispatch, and their timings are informational. GitHub runners are too noisy to time a change, so they compare only allocations and never gate a merge.
 
-The [benchmarking guide](https://github.com/facioquo/stock-indicators-dotnet/blob/main/tools/performance/benchmarking.md) covers the baseline set, the diagnostics, raw BenchmarkDotNet runs, and regression detection.
+The [benchmarking guide](https://github.com/facioquo/stock-indicators-dotnet/blob/main/tools/performance/benchmarking.md) covers comparing time between commits, the baseline set, the diagnostics, raw BenchmarkDotNet runs, and allocation checks.
 
 ## Documentation
 

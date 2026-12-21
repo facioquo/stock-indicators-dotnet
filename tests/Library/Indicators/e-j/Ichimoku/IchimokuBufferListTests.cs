@@ -37,6 +37,29 @@ public class IchimokuBufferListTests : BufferListTestBase, ITestBarBufferList, I
     }
 
     [TestMethod]
+    public void CustomSenkouOffset_LargeOffset_MatchesSeries()
+    {
+        (int offset, int expectedStart)[] cases =
+        [
+            (27, 52),
+            (52, 77),
+            (100, 125)
+        ];
+
+        foreach ((int senkouOffset, int expectedStart) in cases)
+        {
+            IReadOnlyList<IchimokuResult> expected = Bars
+                .ToIchimoku(tenkanPeriods, kijunPeriods, senkouBPeriods, senkouOffset, senkouOffset);
+
+            IchimokuList sut = Bars
+                .ToIchimokuList(tenkanPeriods, kijunPeriods, senkouBPeriods, senkouOffset, senkouOffset);
+
+            sut.ToList().FindIndex(static x => x.SenkouSpanA is not null).Should().Be(expectedStart);
+            sut.IsExactly(expected);
+        }
+    }
+
+    [TestMethod]
     public void AddBarsBatch_IncrementsResults()
     {
         IchimokuList sut = Bars.ToIchimokuList(tenkanPeriods, kijunPeriods, senkouBPeriods, senkouOffset, chikouOffset);

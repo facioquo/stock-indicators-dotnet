@@ -8,7 +8,7 @@ The base class computes `restoreIndex` as the last `ProviderCache` index before 
 
 | State | Override | Reference |
 | ----- | -------- | --------- |
-| Window buffer (`CircularDoubleBuffer`, `Queue<double>`) | Yes | `DonchianHub`, `SmaHub` |
+| Window buffer (`CircularDoubleBuffer`, `RollingWindow<double>`, `Queue<double>`) | Yes | `DonchianHub`, `CciHub`, `SmaHub` |
 | Smoothed average (Wilder, EMA kept in a field) | Yes | `TsiHub`, `RsiHub` |
 | Previous-value scalar (`_prevClose`) | Yes | `ChandelierHub` |
 | Absolute position | No: add `ProviderPrunedCount` to the cache index | `EpmaHub`, `SlopeHub` |
