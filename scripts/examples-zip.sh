@@ -30,20 +30,18 @@ echo "📦 Building $(basename "$OUT_FILE") from docs/examples..."
 
 cd "$SRC_DIR"
 
+# Each pattern excludes matching file names at any depth.
+PATHSPECS=(.)
+for pattern in "${EXCLUDES[@]}"; do
+  PATHSPECS+=(":(exclude,glob)**/${pattern}")
+done
+
 FILES=()
 while IFS= read -r f; do
-  skip=false
-  for pattern in "${EXCLUDES[@]}"; do
-    # shellcheck disable=SC2053
-    if [[ "$(basename "$f")" == $pattern ]]; then
-      skip=true
-      break
-    fi
-  done
-  if [ "$skip" = false ] && [ -f "$f" ]; then
+  if [ -f "$f" ]; then
     FILES+=("$f")
   fi
-done < <(git ls-files --cached --others --exclude-standard . | sort -u)
+done < <(git ls-files --cached --others --exclude-standard -- "${PATHSPECS[@]}" | sort -u)
 
 if [ ${#FILES[@]} -eq 0 ]; then
   echo "❌ No files found in $SRC_DIR" >&2
