@@ -30,6 +30,8 @@ Chaining works through the `IReusable` interface. Any result that implements `IR
 - **Chainable inputs** — most indicators accept a reusable series, so they can take either raw `bars` or another indicator's results.
 - **Chainable outputs** — a result type is chainable only when it implements `IReusable` (it exposes a `Value`). Indicators that produce multiple primary outputs (e.g. bands or channels) may not be chainable as a source.
 
+A bar's `Value` is its `Close` price. Alligator, Awesome, Fisher Transform, Gator, Hilbert Transform Trendline, and MAMA are defined on the median price, so they read `HL2` from each item that is a bar, even in a list typed as `IReusable`. Start the chain with [`Use(CandlePart.Close)`](/utilities/bars#use-alternate-price) to calculate them on `Close`.
+
 See [Creating custom indicators](/guide/customization) to make your own indicators chainable.
 
 ## Chaining in each style
