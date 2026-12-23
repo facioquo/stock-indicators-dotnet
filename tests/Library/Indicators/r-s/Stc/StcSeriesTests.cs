@@ -82,7 +82,7 @@ public class StcSeriesTests : StaticSeriesTestBase
         double? macd = thenFlat.ToMacd(2, 3, 1)[^1].Macd;
         double? stc = thenFlat.ToStc(5, 2, 3)[^1].Stc;
 
-        stc.Should().NotBeNull();
+        stc.Should().Be(100);
         thenFlat.ToMacd(2, 3, 1).TakeLast(50).Should().OnlyContain(x => x.Macd == macd);
         thenFlat.ToStc(5, 2, 3).TakeLast(40).Should().OnlyContain(x => x.Stc == stc);
     }

@@ -119,6 +119,9 @@ public class StcHub
     }
 
     /// <inheritdoc/>
+    private protected override byte BoundaryStateVersion => 2;
+
+    /// <inheritdoc/>
     private protected override void WriteBoundaryState(BinaryWriter writer)
     {
         (double older, double prior, double newest) = _boundaryState.RawK;

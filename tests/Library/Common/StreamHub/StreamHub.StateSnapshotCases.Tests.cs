@@ -131,6 +131,11 @@ public abstract class StateSnapshotCases<TIn, TResult> : TestBase
     private protected virtual int BytesAfterMembers => 0;
 
     /// <summary>
+    /// Gets the version of the encoding.
+    /// </summary>
+    private protected virtual byte StateVersion => 1;
+
+    /// <summary>
     /// Gets a provider cache limit short enough that the bar hub prunes.
     /// </summary>
     private protected virtual int PrunedCacheSize => 150;
@@ -456,7 +461,7 @@ public abstract class StateSnapshotCases<TIn, TResult> : TestBase
             byte[] expected = stream.ToArray();
             NodeRecord record = RecordOf(barHub, hub);
 
-            record.Version.Should().Be(1);
+            record.Version.Should().Be(StateVersion);
             record.State[..expected.Length].Should().Equal(expected, "flag {0} set alone", setFlag);
 
             if (CountMemberAfterState is null)
