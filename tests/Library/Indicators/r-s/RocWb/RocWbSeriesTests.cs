@@ -24,46 +24,46 @@ public class RocWbSeriesTests : StaticSeriesTestBase
         r19.LowerBand.Should().BeNull();
 
         RocWbResult r20 = sut[20];
-        (r20.Roc.Value).Should().BeApproximately(1.0573, Money4);
+        r20.Roc.Should().BeApproximately(1.0573, Money4);
         r20.RocEma.Should().BeNull();
         r20.UpperBand.Should().BeNull();
         r20.LowerBand.Should().BeNull();
 
         RocWbResult r22 = sut[22];
-        (r22.RocEma.Value).Should().BeApproximately(0.9617, Money4);
+        r22.RocEma.Should().BeApproximately(0.9617, Money4);
         r22.UpperBand.Should().BeNull();
         r22.LowerBand.Should().BeNull();
 
         RocWbResult r23 = sut[23];
-        (r23.RocEma.Value).Should().BeApproximately(0.8582, Money4);
+        r23.RocEma.Should().BeApproximately(0.8582, Money4);
         r23.UpperBand.Should().BeNull();
         r23.LowerBand.Should().BeNull();
 
         RocWbResult r38 = sut[38];
-        (r38.RocEma.Value).Should().BeApproximately(3.6872, Money4);
+        r38.RocEma.Should().BeApproximately(3.6872, Money4);
         r38.UpperBand.Should().BeNull();
         r38.LowerBand.Should().BeNull();
 
         RocWbResult r39 = sut[39];
-        (r39.RocEma.Value).Should().BeApproximately(4.5348, Money4);
-        (r39.UpperBand.Value).Should().BeApproximately(3.0359, Money4);
-        (r39.LowerBand.Value).Should().BeApproximately(-3.0359, Money4);
+        r39.RocEma.Should().BeApproximately(4.5348, Money4);
+        r39.UpperBand.Should().BeApproximately(3.0359, Money4);
+        r39.LowerBand.Should().BeApproximately(-3.0359, Money4);
 
         RocWbResult r49 = sut[49];
-        (r49.RocEma.Value).Should().BeApproximately(2.3147, Money4);
-        (r49.UpperBand.Value).Should().BeApproximately(3.6761, Money4);
+        r49.RocEma.Should().BeApproximately(2.3147, Money4);
+        r49.UpperBand.Should().BeApproximately(3.6761, Money4);
 
         RocWbResult r149 = sut[149];
-        (r149.UpperBand.Value).Should().BeApproximately(1.7377, Money4);
+        r149.UpperBand.Should().BeApproximately(1.7377, Money4);
 
         RocWbResult r249 = sut[249];
-        (r249.UpperBand.Value).Should().BeApproximately(3.0683, Money4);
+        r249.UpperBand.Should().BeApproximately(3.0683, Money4);
 
         RocWbResult r501 = sut[501];
-        (r501.Roc.Value).Should().BeApproximately(-8.2482, Money4);
-        (r501.RocEma.Value).Should().BeApproximately(-8.3390, Money4);
-        (r501.UpperBand.Value).Should().BeApproximately(6.1294, Money4);
-        (r501.LowerBand.Value).Should().BeApproximately(-6.1294, Money4);
+        r501.Roc.Should().BeApproximately(-8.2482, Money4);
+        r501.RocEma.Should().BeApproximately(-8.3390, Money4);
+        r501.UpperBand.Should().BeApproximately(6.1294, Money4);
+        r501.LowerBand.Should().BeApproximately(-6.1294, Money4);
     }
 
     [TestMethod]
@@ -134,10 +134,10 @@ public class RocWbSeriesTests : StaticSeriesTestBase
         sut.Should().HaveCount(502 - (20 + 3 + 100));
 
         RocWbResult last = sut[^1];
-        (last.Roc.Value).Should().BeApproximately(-8.2482, Money4);
-        (last.RocEma.Value).Should().BeApproximately(-8.3390, Money4);
-        (last.UpperBand.Value).Should().BeApproximately(6.1294, Money4);
-        (last.LowerBand.Value).Should().BeApproximately(-6.1294, Money4);
+        last.Roc.Should().BeApproximately(-8.2482, Money4);
+        last.RocEma.Should().BeApproximately(-8.3390, Money4);
+        last.UpperBand.Should().BeApproximately(6.1294, Money4);
+        last.LowerBand.Should().BeApproximately(-6.1294, Money4);
     }
 
     [TestMethod]

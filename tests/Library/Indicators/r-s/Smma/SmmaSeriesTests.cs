@@ -18,11 +18,11 @@ public class SmmaSeriesTests : StaticSeriesTestBase
         sut[19].Smma.Should().NotBeNull();
 
         // sample values
-        Assert.AreEqual(214.52500, Math.Round(sut[19].Smma.Value, 5));
-        Assert.AreEqual(214.55125, Math.Round(sut[20].Smma.Value, 5));
-        Assert.AreEqual(214.58319, Math.Round(sut[21].Smma.Value, 5));
-        Assert.AreEqual(225.78071, Math.Round(sut[100].Smma.Value, 5));
-        Assert.AreEqual(255.67462, Math.Round(sut[501].Smma.Value, 5));
+        sut[19].Smma.Should().BeApproximately(214.52500, Money5);
+        sut[20].Smma.Should().BeApproximately(214.55125, Money5);
+        sut[21].Smma.Should().BeApproximately(214.58319, Money5);
+        sut[100].Smma.Should().BeApproximately(225.78071, Money5);
+        sut[501].Smma.Should().BeApproximately(255.67462, Money5);
     }
 
     [TestMethod]
@@ -91,7 +91,7 @@ public class SmmaSeriesTests : StaticSeriesTestBase
 
         // assertions
         sut.Should().HaveCount(502 - (20 + 100));
-        Assert.AreEqual(255.67462, Math.Round(sut[^1].Smma.Value, 5));
+        sut[^1].Smma.Should().BeApproximately(255.67462, Money5);
     }
 
     /// <summary>

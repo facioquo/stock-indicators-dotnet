@@ -507,9 +507,9 @@ public class BarAggregatorHubTests : StreamHubTestBase, ITestBarObserver, ITestC
             sut[i].Timestamp.Should().Be(expected[i].Timestamp,
                 $"timestamp at index {i} should match Series reference");
 
-            if (expected[i].Ema.HasValue)
+            if (expected[i].Ema is double ema)
             {
-                sut[i].Ema.Should().BeApproximately(expected[i].Ema.Value, Money4,
+                sut[i].Ema.Should().BeApproximately(ema, Money4,
                     $"EMA at index {i} should match Series reference");
             }
             else
