@@ -27,6 +27,8 @@ Declare every interface that applies: a hub test with no observer interface fail
 - Assert values calculated in `{Name}.Calc.xlsx` with `BeApproximately` and the tightest `Money*` constant the spreadsheet's precision supports.
 - Assert a bounded indicator's documented range with `IsBetween`.
 - A pruning test compares against the last `MaxCacheSize` results of the full Series run, not a Series run over the cached bars, because warmup differs.
+- Prove a value is not null with an assertion (`Should().NotBeNull()` or `Assert.IsNotNull`), never with `!`. Write `null!` only to pass null on purpose and check that the call rejects it.
+- Receive `TestContext` through the test class constructor, not a `TestContext` property set to `null!`.
 - Cover NaN input for a chain-input indicator with a row in `tests/Library/Common/Reusable/NaNInput.Tests.cs`, not with per-indicator tests.
 
 ## Regression baselines

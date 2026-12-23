@@ -1,10 +1,8 @@
 namespace FacioQuo.Stock.Indicators.Guidance.Tests;
 
 [TestClass]
-public sealed class PackedContentTests : IDisposable
+public sealed class PackedContentTests(TestContext testContext) : IDisposable
 {
-    public TestContext TestContext { get; set; } = null!;
-
     private static readonly Uri Repository = new("https://github.com/facioquo/stock-indicators-dotnet");
 
     private readonly string _folder = Directory.CreateTempSubdirectory("guidance-packed-").FullName;
@@ -30,7 +28,7 @@ public sealed class PackedContentTests : IDisposable
     {
         PackedContent content = Pack(TwoVersions.NewCommit, ("docs/indicators/rsi.md", "# RSI"));
 
-        VersionedFile file = await content.GetAsync(Repository, TwoVersions.NewCommit, "docs/indicators/rsi.md", TestContext.CancellationToken).ConfigureAwait(false);
+        VersionedFile file = await content.GetAsync(Repository, TwoVersions.NewCommit, "docs/indicators/rsi.md", testContext.CancellationToken).ConfigureAwait(false);
 
         Assert.AreEqual(new VersionedFile(ContentState.Found, "# RSI"), file);
         Assert.AreEqual("packed with this server", content.Origin(Repository, TwoVersions.NewCommit));
@@ -41,7 +39,7 @@ public sealed class PackedContentTests : IDisposable
     {
         PackedContent content = Pack(TwoVersions.NewCommit, ("docs/indicators/rsi.md", "# RSI"));
 
-        VersionedFile file = await content.GetAsync(Repository, TwoVersions.NewCommit, "docs/indicators/renko-atr.md", TestContext.CancellationToken).ConfigureAwait(false);
+        VersionedFile file = await content.GetAsync(Repository, TwoVersions.NewCommit, "docs/indicators/renko-atr.md", testContext.CancellationToken).ConfigureAwait(false);
 
         Assert.AreEqual(ContentState.Absent, file.State);
     }
@@ -53,7 +51,7 @@ public sealed class PackedContentTests : IDisposable
     {
         PackedContent content = Pack(TwoVersions.NewCommit, ("docs/indicators/rsi.md", "# RSI"));
 
-        VersionedFile file = await content.GetAsync(new Uri(repository), commit, "docs/indicators/rsi.md", TestContext.CancellationToken).ConfigureAwait(false);
+        VersionedFile file = await content.GetAsync(new Uri(repository), commit, "docs/indicators/rsi.md", testContext.CancellationToken).ConfigureAwait(false);
 
         Assert.AreEqual(ContentState.Unreadable, file.State);
         Assert.IsNull(file.Text);
@@ -66,9 +64,9 @@ public sealed class PackedContentTests : IDisposable
     public async Task GetAsync_PathOutsideDocs_IsAbsent(string path)
     {
         PackedContent content = Pack(TwoVersions.NewCommit, ("docs/indicators/rsi.md", "# RSI"));
-        await File.WriteAllTextAsync(Path.Combine(_folder, "secret.txt"), "not documentation", TestContext.CancellationToken).ConfigureAwait(false);
+        await File.WriteAllTextAsync(Path.Combine(_folder, "secret.txt"), "not documentation", testContext.CancellationToken).ConfigureAwait(false);
 
-        VersionedFile file = await content.GetAsync(Repository, TwoVersions.NewCommit, path, TestContext.CancellationToken).ConfigureAwait(false);
+        VersionedFile file = await content.GetAsync(Repository, TwoVersions.NewCommit, path, testContext.CancellationToken).ConfigureAwait(false);
 
         Assert.AreEqual(ContentState.Absent, file.State);
     }
@@ -78,9 +76,9 @@ public sealed class PackedContentTests : IDisposable
     {
         PackedContent content = Pack(TwoVersions.NewCommit, ("docs/indicators/rsi.md", "# RSI"));
         string secret = Path.Combine(_folder, "secret.txt");
-        await File.WriteAllTextAsync(secret, "not documentation", TestContext.CancellationToken).ConfigureAwait(false);
+        await File.WriteAllTextAsync(secret, "not documentation", testContext.CancellationToken).ConfigureAwait(false);
 
-        VersionedFile file = await content.GetAsync(Repository, TwoVersions.NewCommit, secret, TestContext.CancellationToken).ConfigureAwait(false);
+        VersionedFile file = await content.GetAsync(Repository, TwoVersions.NewCommit, secret, testContext.CancellationToken).ConfigureAwait(false);
 
         Assert.AreEqual(ContentState.Absent, file.State);
     }
@@ -91,9 +89,10 @@ public sealed class PackedContentTests : IDisposable
         PackedContent content = Pack(TwoVersions.NewCommit, ("docs/indicators/stoch.md", "```csharp\npacked.ToStoch();\n```"));
         using LibraryGuidance guidance = LibraryGuidance.Load(LibraryPackage.Open(TwoVersions.PackageFolder("3.1.0")), content);
 
-        GuidanceSection examples = (await guidance.DescribeAsync("STOCH", TestContext.CancellationToken).ConfigureAwait(false))["Examples"];
+        GuidanceSection examples = (await guidance.DescribeAsync("STOCH", testContext.CancellationToken).ConfigureAwait(false))["Examples"];
 
-        Assert.Contains("packed.ToStoch();", examples.Text!, StringComparison.Ordinal);
+        Assert.IsNotNull(examples.Text);
+        Assert.Contains("packed.ToStoch();", examples.Text, StringComparison.Ordinal);
         Assert.EndsWith("was built from, packed with this server", examples.Source, StringComparison.Ordinal);
         Assert.Contains("its documentation pages are packed with this server", guidance.Overview, StringComparison.Ordinal);
     }
@@ -109,10 +108,12 @@ public sealed class PackedContentTests : IDisposable
         foreach ((string path, string text) in files)
         {
             string file = Path.Combine(_folder, path);
-            Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+            new FileInfo(file).Directory?.Create();
             File.WriteAllText(file, text);
         }
 
-        return PackedContent.Find(_folder)!;
+        PackedContent? content = PackedContent.Find(_folder);
+        Assert.IsNotNull(content);
+        return content;
     }
 }
