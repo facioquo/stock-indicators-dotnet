@@ -23,27 +23,22 @@ public class ElderRayCatalogTests : TestBase
         listing.Parameters.Should().NotBeNull();
         listing.Parameters.Should().HaveCount(1);
 
-        IndicatorParam lookbackPeriodsParam = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "lookbackPeriods");
-        lookbackPeriodsParam.Should().NotBeNull();
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "lookbackPeriods");
 
         listing.Results.Should().NotBeNull();
         listing.Results.Should().HaveCount(4);
 
-        IndicatorResult emaResult = listing.Results.SingleOrDefault(static r => r.DataName == "Ema");
-        emaResult.Should().NotBeNull();
-        emaResult?.DisplayName.Should().Be("EMA");
+        IndicatorResult emaResult = listing.Results.Should().ContainSingle(static r => r.DataName == "Ema").Subject;
+        emaResult.DisplayName.Should().Be("EMA");
         emaResult.IsReusable.Should().Be(false);
-        IndicatorResult bullpowerResult1 = listing.Results.SingleOrDefault(static r => r.DataName == "BullPower");
-        bullpowerResult1.Should().NotBeNull();
-        bullpowerResult1?.DisplayName.Should().Be("Bull Power");
+        IndicatorResult bullpowerResult1 = listing.Results.Should().ContainSingle(static r => r.DataName == "BullPower").Subject;
+        bullpowerResult1.DisplayName.Should().Be("Bull Power");
         bullpowerResult1.IsReusable.Should().Be(false);
-        IndicatorResult bearpowerResult2 = listing.Results.SingleOrDefault(static r => r.DataName == "BearPower");
-        bearpowerResult2.Should().NotBeNull();
-        bearpowerResult2?.DisplayName.Should().Be("Bear Power");
+        IndicatorResult bearpowerResult2 = listing.Results.Should().ContainSingle(static r => r.DataName == "BearPower").Subject;
+        bearpowerResult2.DisplayName.Should().Be("Bear Power");
         bearpowerResult2.IsReusable.Should().Be(false);
-        IndicatorResult valueResult3 = listing.Results.SingleOrDefault(static r => r.DataName == "Value");
-        valueResult3.Should().NotBeNull();
-        valueResult3?.DisplayName.Should().Be("Elder Ray");
+        IndicatorResult valueResult3 = listing.Results.Should().ContainSingle(static r => r.DataName == "Value").Subject;
+        valueResult3.DisplayName.Should().Be("Elder Ray");
         valueResult3.IsReusable.Should().Be(true);
     }
 
@@ -64,27 +59,22 @@ public class ElderRayCatalogTests : TestBase
         listing.Parameters.Should().NotBeNull();
         listing.Parameters.Should().HaveCount(1);
 
-        IndicatorParam lookbackPeriodsParam = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "lookbackPeriods");
-        lookbackPeriodsParam.Should().NotBeNull();
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "lookbackPeriods");
 
         listing.Results.Should().NotBeNull();
         listing.Results.Should().HaveCount(4);
 
-        IndicatorResult emaResult = listing.Results.SingleOrDefault(static r => r.DataName == "Ema");
-        emaResult.Should().NotBeNull();
-        emaResult?.DisplayName.Should().Be("EMA");
+        IndicatorResult emaResult = listing.Results.Should().ContainSingle(static r => r.DataName == "Ema").Subject;
+        emaResult.DisplayName.Should().Be("EMA");
         emaResult.IsReusable.Should().Be(false);
-        IndicatorResult bullpowerResult1 = listing.Results.SingleOrDefault(static r => r.DataName == "BullPower");
-        bullpowerResult1.Should().NotBeNull();
-        bullpowerResult1?.DisplayName.Should().Be("Bull Power");
+        IndicatorResult bullpowerResult1 = listing.Results.Should().ContainSingle(static r => r.DataName == "BullPower").Subject;
+        bullpowerResult1.DisplayName.Should().Be("Bull Power");
         bullpowerResult1.IsReusable.Should().Be(false);
-        IndicatorResult bearpowerResult2 = listing.Results.SingleOrDefault(static r => r.DataName == "BearPower");
-        bearpowerResult2.Should().NotBeNull();
-        bearpowerResult2?.DisplayName.Should().Be("Bear Power");
+        IndicatorResult bearpowerResult2 = listing.Results.Should().ContainSingle(static r => r.DataName == "BearPower").Subject;
+        bearpowerResult2.DisplayName.Should().Be("Bear Power");
         bearpowerResult2.IsReusable.Should().Be(false);
-        IndicatorResult valueResult3 = listing.Results.SingleOrDefault(static r => r.DataName == "Value");
-        valueResult3.Should().NotBeNull();
-        valueResult3?.DisplayName.Should().Be("Elder Ray");
+        IndicatorResult valueResult3 = listing.Results.Should().ContainSingle(static r => r.DataName == "Value").Subject;
+        valueResult3.DisplayName.Should().Be("Elder Ray");
         valueResult3.IsReusable.Should().Be(true);
     }
 
@@ -105,27 +95,22 @@ public class ElderRayCatalogTests : TestBase
         listing.Parameters.Should().NotBeNull();
         listing.Parameters.Should().HaveCount(1);
 
-        IndicatorParam lookbackPeriodsParam = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "lookbackPeriods");
-        lookbackPeriodsParam.Should().NotBeNull();
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "lookbackPeriods");
 
         listing.Results.Should().NotBeNull();
         listing.Results.Should().HaveCount(4);
 
-        IndicatorResult emaResult = listing.Results.SingleOrDefault(static r => r.DataName == "Ema");
-        emaResult.Should().NotBeNull();
-        emaResult?.DisplayName.Should().Be("EMA");
+        IndicatorResult emaResult = listing.Results.Should().ContainSingle(static r => r.DataName == "Ema").Subject;
+        emaResult.DisplayName.Should().Be("EMA");
         emaResult.IsReusable.Should().Be(false);
-        IndicatorResult bullpowerResult1 = listing.Results.SingleOrDefault(static r => r.DataName == "BullPower");
-        bullpowerResult1.Should().NotBeNull();
-        bullpowerResult1?.DisplayName.Should().Be("Bull Power");
+        IndicatorResult bullpowerResult1 = listing.Results.Should().ContainSingle(static r => r.DataName == "BullPower").Subject;
+        bullpowerResult1.DisplayName.Should().Be("Bull Power");
         bullpowerResult1.IsReusable.Should().Be(false);
-        IndicatorResult bearpowerResult2 = listing.Results.SingleOrDefault(static r => r.DataName == "BearPower");
-        bearpowerResult2.Should().NotBeNull();
-        bearpowerResult2?.DisplayName.Should().Be("Bear Power");
+        IndicatorResult bearpowerResult2 = listing.Results.Should().ContainSingle(static r => r.DataName == "BearPower").Subject;
+        bearpowerResult2.DisplayName.Should().Be("Bear Power");
         bearpowerResult2.IsReusable.Should().Be(false);
-        IndicatorResult valueResult3 = listing.Results.SingleOrDefault(static r => r.DataName == "Value");
-        valueResult3.Should().NotBeNull();
-        valueResult3?.DisplayName.Should().Be("Elder Ray");
+        IndicatorResult valueResult3 = listing.Results.Should().ContainSingle(static r => r.DataName == "Value").Subject;
+        valueResult3.DisplayName.Should().Be("Elder Ray");
         valueResult3.IsReusable.Should().Be(true);
     }
 }

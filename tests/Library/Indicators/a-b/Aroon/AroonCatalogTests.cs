@@ -23,23 +23,19 @@ public class AroonCatalogTests : TestBase
         listing.Parameters.Should().NotBeNull();
         listing.Parameters.Should().HaveCount(1);
 
-        IndicatorParam lookbackPeriodsParam = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "lookbackPeriods");
-        lookbackPeriodsParam.Should().NotBeNull();
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "lookbackPeriods");
 
         listing.Results.Should().NotBeNull();
         listing.Results.Should().HaveCount(3);
 
-        IndicatorResult aroonupResult = listing.Results.SingleOrDefault(static r => r.DataName == "AroonUp");
-        aroonupResult.Should().NotBeNull();
-        aroonupResult?.DisplayName.Should().Be("Aroon Up");
+        IndicatorResult aroonupResult = listing.Results.Should().ContainSingle(static r => r.DataName == "AroonUp").Subject;
+        aroonupResult.DisplayName.Should().Be("Aroon Up");
         aroonupResult.IsReusable.Should().Be(false);
-        IndicatorResult aroondownResult1 = listing.Results.SingleOrDefault(static r => r.DataName == "AroonDown");
-        aroondownResult1.Should().NotBeNull();
-        aroondownResult1?.DisplayName.Should().Be("Aroon Down");
+        IndicatorResult aroondownResult1 = listing.Results.Should().ContainSingle(static r => r.DataName == "AroonDown").Subject;
+        aroondownResult1.DisplayName.Should().Be("Aroon Down");
         aroondownResult1.IsReusable.Should().Be(false);
-        IndicatorResult oscillatorResult2 = listing.Results.SingleOrDefault(static r => r.DataName == "Oscillator");
-        oscillatorResult2.Should().NotBeNull();
-        oscillatorResult2?.DisplayName.Should().Be("Oscillator");
+        IndicatorResult oscillatorResult2 = listing.Results.Should().ContainSingle(static r => r.DataName == "Oscillator").Subject;
+        oscillatorResult2.DisplayName.Should().Be("Oscillator");
         oscillatorResult2.IsReusable.Should().Be(true);
     }
 
@@ -60,23 +56,19 @@ public class AroonCatalogTests : TestBase
         listing.Parameters.Should().NotBeNull();
         listing.Parameters.Should().HaveCount(1);
 
-        IndicatorParam lookbackPeriodsParam = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "lookbackPeriods");
-        lookbackPeriodsParam.Should().NotBeNull();
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "lookbackPeriods");
 
         listing.Results.Should().NotBeNull();
         listing.Results.Should().HaveCount(3);
 
-        IndicatorResult aroonupResult = listing.Results.SingleOrDefault(static r => r.DataName == "AroonUp");
-        aroonupResult.Should().NotBeNull();
-        aroonupResult?.DisplayName.Should().Be("Aroon Up");
+        IndicatorResult aroonupResult = listing.Results.Should().ContainSingle(static r => r.DataName == "AroonUp").Subject;
+        aroonupResult.DisplayName.Should().Be("Aroon Up");
         aroonupResult.IsReusable.Should().Be(false);
-        IndicatorResult aroondownResult1 = listing.Results.SingleOrDefault(static r => r.DataName == "AroonDown");
-        aroondownResult1.Should().NotBeNull();
-        aroondownResult1?.DisplayName.Should().Be("Aroon Down");
+        IndicatorResult aroondownResult1 = listing.Results.Should().ContainSingle(static r => r.DataName == "AroonDown").Subject;
+        aroondownResult1.DisplayName.Should().Be("Aroon Down");
         aroondownResult1.IsReusable.Should().Be(false);
-        IndicatorResult oscillatorResult2 = listing.Results.SingleOrDefault(static r => r.DataName == "Oscillator");
-        oscillatorResult2.Should().NotBeNull();
-        oscillatorResult2?.DisplayName.Should().Be("Oscillator");
+        IndicatorResult oscillatorResult2 = listing.Results.Should().ContainSingle(static r => r.DataName == "Oscillator").Subject;
+        oscillatorResult2.DisplayName.Should().Be("Oscillator");
         oscillatorResult2.IsReusable.Should().Be(true);
     }
 
@@ -97,23 +89,19 @@ public class AroonCatalogTests : TestBase
         listing.Parameters.Should().NotBeNull();
         listing.Parameters.Should().HaveCount(1);
 
-        IndicatorParam lookbackPeriodsParam = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "lookbackPeriods");
-        lookbackPeriodsParam.Should().NotBeNull();
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "lookbackPeriods");
 
         listing.Results.Should().NotBeNull();
         listing.Results.Should().HaveCount(3);
 
-        IndicatorResult aroonupResult = listing.Results.SingleOrDefault(static r => r.DataName == "AroonUp");
-        aroonupResult.Should().NotBeNull();
-        aroonupResult?.DisplayName.Should().Be("Aroon Up");
+        IndicatorResult aroonupResult = listing.Results.Should().ContainSingle(static r => r.DataName == "AroonUp").Subject;
+        aroonupResult.DisplayName.Should().Be("Aroon Up");
         aroonupResult.IsReusable.Should().Be(false);
-        IndicatorResult aroondownResult1 = listing.Results.SingleOrDefault(static r => r.DataName == "AroonDown");
-        aroondownResult1.Should().NotBeNull();
-        aroondownResult1?.DisplayName.Should().Be("Aroon Down");
+        IndicatorResult aroondownResult1 = listing.Results.Should().ContainSingle(static r => r.DataName == "AroonDown").Subject;
+        aroondownResult1.DisplayName.Should().Be("Aroon Down");
         aroondownResult1.IsReusable.Should().Be(false);
-        IndicatorResult oscillatorResult2 = listing.Results.SingleOrDefault(static r => r.DataName == "Oscillator");
-        oscillatorResult2.Should().NotBeNull();
-        oscillatorResult2?.DisplayName.Should().Be("Oscillator");
+        IndicatorResult oscillatorResult2 = listing.Results.Should().ContainSingle(static r => r.DataName == "Oscillator").Subject;
+        oscillatorResult2.DisplayName.Should().Be("Oscillator");
         oscillatorResult2.IsReusable.Should().Be(true);
     }
 }

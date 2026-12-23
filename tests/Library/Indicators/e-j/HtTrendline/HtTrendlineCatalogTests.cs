@@ -20,23 +20,20 @@ public class HtTrendlineCatalogTests : TestBase
         listing.Category.Should().Be(Category.MovingAverage);
         listing.MethodName.Should().Be("ToHtTrendline");
 
-        listing.Parameters?.Count.Should().Be(0);
+        listing.Parameters.Should().BeNull();
         // No parameters for this indicator
 
         listing.Results.Should().NotBeNull();
         listing.Results.Should().HaveCount(3);
 
-        IndicatorResult dcperiodsResult = listing.Results.SingleOrDefault(static r => r.DataName == "DcPeriods");
-        dcperiodsResult.Should().NotBeNull();
-        dcperiodsResult?.DisplayName.Should().Be("Dominant Cycle Periods");
+        IndicatorResult dcperiodsResult = listing.Results.Should().ContainSingle(static r => r.DataName == "DcPeriods").Subject;
+        dcperiodsResult.DisplayName.Should().Be("Dominant Cycle Periods");
         dcperiodsResult.IsReusable.Should().Be(false);
-        IndicatorResult trendlineResult1 = listing.Results.SingleOrDefault(static r => r.DataName == "Trendline");
-        trendlineResult1.Should().NotBeNull();
-        trendlineResult1?.DisplayName.Should().Be("Trendline");
+        IndicatorResult trendlineResult1 = listing.Results.Should().ContainSingle(static r => r.DataName == "Trendline").Subject;
+        trendlineResult1.DisplayName.Should().Be("Trendline");
         trendlineResult1.IsReusable.Should().Be(true);
-        IndicatorResult smoothpriceResult2 = listing.Results.SingleOrDefault(static r => r.DataName == "SmoothPrice");
-        smoothpriceResult2.Should().NotBeNull();
-        smoothpriceResult2?.DisplayName.Should().Be("Smooth Price");
+        IndicatorResult smoothpriceResult2 = listing.Results.Should().ContainSingle(static r => r.DataName == "SmoothPrice").Subject;
+        smoothpriceResult2.DisplayName.Should().Be("Smooth Price");
         smoothpriceResult2.IsReusable.Should().Be(false);
     }
 
@@ -54,23 +51,20 @@ public class HtTrendlineCatalogTests : TestBase
         listing.Category.Should().Be(Category.MovingAverage);
         listing.MethodName.Should().Be("ToHtTrendlineList");
 
-        listing.Parameters?.Count.Should().Be(0);
+        listing.Parameters.Should().BeNull();
         // No parameters for this indicator
 
         listing.Results.Should().NotBeNull();
         listing.Results.Should().HaveCount(3);
 
-        IndicatorResult dcperiodsResult = listing.Results.SingleOrDefault(static r => r.DataName == "DcPeriods");
-        dcperiodsResult.Should().NotBeNull();
-        dcperiodsResult?.DisplayName.Should().Be("Dominant Cycle Periods");
+        IndicatorResult dcperiodsResult = listing.Results.Should().ContainSingle(static r => r.DataName == "DcPeriods").Subject;
+        dcperiodsResult.DisplayName.Should().Be("Dominant Cycle Periods");
         dcperiodsResult.IsReusable.Should().Be(false);
-        IndicatorResult trendlineResult1 = listing.Results.SingleOrDefault(static r => r.DataName == "Trendline");
-        trendlineResult1.Should().NotBeNull();
-        trendlineResult1?.DisplayName.Should().Be("Trendline");
+        IndicatorResult trendlineResult1 = listing.Results.Should().ContainSingle(static r => r.DataName == "Trendline").Subject;
+        trendlineResult1.DisplayName.Should().Be("Trendline");
         trendlineResult1.IsReusable.Should().Be(true);
-        IndicatorResult smoothpriceResult2 = listing.Results.SingleOrDefault(static r => r.DataName == "SmoothPrice");
-        smoothpriceResult2.Should().NotBeNull();
-        smoothpriceResult2?.DisplayName.Should().Be("Smooth Price");
+        IndicatorResult smoothpriceResult2 = listing.Results.Should().ContainSingle(static r => r.DataName == "SmoothPrice").Subject;
+        smoothpriceResult2.DisplayName.Should().Be("Smooth Price");
         smoothpriceResult2.IsReusable.Should().Be(false);
     }
 }

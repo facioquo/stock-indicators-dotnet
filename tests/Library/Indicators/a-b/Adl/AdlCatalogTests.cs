@@ -20,15 +20,14 @@ public class AdlCatalogTests : TestBase
         listing.Category.Should().Be(Category.VolumeBased);
         listing.MethodName.Should().Be("ToAdl");
 
-        listing.Parameters?.Count.Should().Be(0);
+        listing.Parameters.Should().BeNull();
         // No parameters for this indicator
 
         listing.Results.Should().NotBeNull();
         listing.Results.Should().HaveCount(1);
 
-        IndicatorResult adlResult = listing.Results.SingleOrDefault(static r => r.DataName == "Adl");
-        adlResult.Should().NotBeNull();
-        adlResult?.DisplayName.Should().Be("ADL");
+        IndicatorResult adlResult = listing.Results.Should().ContainSingle(static r => r.DataName == "Adl").Subject;
+        adlResult.DisplayName.Should().Be("ADL");
         adlResult.IsReusable.Should().Be(true);
     }
 
@@ -46,15 +45,14 @@ public class AdlCatalogTests : TestBase
         listing.Category.Should().Be(Category.VolumeBased);
         listing.MethodName.Should().Be("ToAdlHub");
 
-        listing.Parameters?.Count.Should().Be(0);
+        listing.Parameters.Should().BeNull();
         // No parameters for this indicator
 
         listing.Results.Should().NotBeNull();
         listing.Results.Should().HaveCount(1);
 
-        IndicatorResult adlResult = listing.Results.SingleOrDefault(static r => r.DataName == "Adl");
-        adlResult.Should().NotBeNull();
-        adlResult?.DisplayName.Should().Be("ADL");
+        IndicatorResult adlResult = listing.Results.Should().ContainSingle(static r => r.DataName == "Adl").Subject;
+        adlResult.DisplayName.Should().Be("ADL");
         adlResult.IsReusable.Should().Be(true);
     }
 
@@ -72,15 +70,14 @@ public class AdlCatalogTests : TestBase
         listing.Category.Should().Be(Category.VolumeBased);
         listing.MethodName.Should().Be("ToAdlList");
 
-        listing.Parameters?.Count.Should().Be(0);
+        listing.Parameters.Should().BeNull();
         // No parameters for this indicator
 
         listing.Results.Should().NotBeNull();
         listing.Results.Should().HaveCount(1);
 
-        IndicatorResult adlResult = listing.Results.SingleOrDefault(static r => r.DataName == "Adl");
-        adlResult.Should().NotBeNull();
-        adlResult?.DisplayName.Should().Be("ADL");
+        IndicatorResult adlResult = listing.Results.Should().ContainSingle(static r => r.DataName == "Adl").Subject;
+        adlResult.DisplayName.Should().Be("ADL");
         adlResult.IsReusable.Should().Be(true);
     }
 }
