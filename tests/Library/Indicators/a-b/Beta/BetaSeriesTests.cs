@@ -151,6 +151,24 @@ public class BetaSeriesTests : StaticSeriesTestBase
     }
 
     [TestMethod]
+    public void IncalculableReturn_InWindow_GivesNullForItsMarketDirection()
+    {
+        List<Bar> evalBars = [.. OtherBars];
+        evalBars[200] = evalBars[200] with { Close = 0 };
+
+        IReadOnlyList<BetaResult> sut = evalBars.ToBeta(Bars, 20, BetaType.All);
+        IReadOnlyList<BetaResult> clean = OtherBars.ToBeta(Bars, 20, BetaType.All);
+
+        // the market rose in the period without an evaluated return
+        sut[201].ReturnsMrkt.Should().BePositive();
+        sut.Skip(201).Take(20).Should().OnlyContain(static x => x.BetaUp == null
+            && x.BetaDown != null && x.Ratio == null && x.Convexity == null);
+
+        // recovers once the window has passed it
+        sut.Skip(221).Should().BeEquivalentTo(clean.Skip(221));
+    }
+
+    [TestMethod]
     public void IncalculableMarketReturn_InWindow_IsLeftOutOfUpAndDown()
     {
         List<Bar> mrktBars = [.. Bars];

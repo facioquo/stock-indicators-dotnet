@@ -24,9 +24,9 @@ public static partial class Stc
     /// <param name="highHigh">Highest MACD in the window.</param>
     /// <param name="lowLow">Lowest MACD in the window.</param>
     /// <param name="prior">Raw %K of the prior period, or NaN.</param>
-    /// <returns>Raw %K from 0 to 100; the prior value when the window has no range.</returns>
+    /// <returns>Raw %K from 0 to 100; without a range, the prior value, or 0 when there is none.</returns>
     internal static double RawK(double macd, double highHigh, double lowLow, double prior)
-        => highHigh == lowLow ? prior
+        => highHigh == lowLow ? (double.IsNaN(prior) ? 0 : prior)
          : macd <= lowLow ? 0
          : macd >= highHigh ? 100
          : 100 * (macd - lowLow) / (highHigh - lowLow);
