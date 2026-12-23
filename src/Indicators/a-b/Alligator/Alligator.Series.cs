@@ -40,9 +40,6 @@ public static partial class Alligator
             lipsPeriods,
             lipsOffset);
 
-        // prefer HL2 when the source is an IReadOnlyList<IBar>
-        bool isBarList = source is IReadOnlyList<IBar>;
-
         // initialize
         int length = source.Count;
         double[] values = new double[length];
@@ -56,7 +53,7 @@ public static partial class Alligator
         for (int i = 0; i < length; i++)
         {
             IReusable s = source[i];
-            values[i] = isBarList ? s.Hl2OrValue() : s.Value;
+            values[i] = s.Hl2OrValue();
 
             double jaw = double.NaN;
             double lips = double.NaN;

@@ -94,12 +94,13 @@ public class FisherTransformBufferListTests : BufferListTestBase, ITestChainBuff
             sut.Add(item.Timestamp, item.Value);
         }
 
-        // For FisherTransform with IReusable, we're using Close values
-        // whereas with IBar we use HL2, so we need to compare to reusable series
-        IReadOnlyList<FisherTransformResult> reusableSeries = reusables.ToFisherTransform(lookbackPeriods);
+        // a bare value is the Close price, not the HL2 that a bar gives
+        IReadOnlyList<FisherTransformResult> closeSeries = Bars
+            .Use(CandlePart.Close)
+            .ToFisherTransform(lookbackPeriods);
 
         sut.Should().HaveCount(Bars.Count);
-        sut.IsExactly(reusableSeries);
+        sut.IsExactly(closeSeries);
     }
 
     [TestMethod]
