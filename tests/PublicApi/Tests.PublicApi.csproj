@@ -8,7 +8,7 @@
     <IsPackable>false</IsPackable>
     <IsPublishable>false</IsPublishable>
 
-    <Nullable>disable</Nullable>
+    <Nullable>enable</Nullable>
 
     <ExcludeFromTestDiscovery>true</ExcludeFromTestDiscovery>
 

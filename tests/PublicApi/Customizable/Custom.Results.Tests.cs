@@ -6,7 +6,7 @@ namespace Customization;
 // CUSTOM RESULTS
 
 [TestClass, TestCategory("Integration")]
-public class CustomResults
+public class CustomResults : TestBaseWithPrecision
 {
     private static readonly CultureInfo EnglishCulture
     = new("en-US", false);
@@ -69,10 +69,12 @@ public class CustomResults
         DateTime findDate = DateTime.ParseExact(
             "2018-12-31", "yyyy-MM-dd", EnglishCulture);
 
-        CustomSeries i = myIndicatorResults.Find(x => x.Timestamp == findDate);
+        CustomSeries? i = myIndicatorResults.Find(x => x.Timestamp == findDate);
+        i.Should().NotBeNull();
         Assert.AreEqual(12345, i.Id);
 
-        EmaResult r = emaResults.Find(x => x.Timestamp == findDate);
-        Assert.AreEqual(249.3519m, Math.Round((decimal)r.Ema, 4));
+        EmaResult? r = emaResults.Find(x => x.Timestamp == findDate);
+        r.Should().NotBeNull();
+        r.Ema.Should().BeApproximately(249.3519, Money4);
     }
 }

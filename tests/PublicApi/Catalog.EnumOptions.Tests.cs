@@ -15,7 +15,11 @@ public class CatalogEnumOptionsTests
     {
         foreach (Style style in Enum.GetValues<Style>())
         {
-            IndicatorParam endType = Catalog.Get("RENKO", style).Parameters
+            IndicatorListing? listing = Catalog.Get("RENKO", style);
+            listing.Should().NotBeNull();
+            listing.Parameters.Should().NotBeNull();
+
+            IndicatorParam endType = listing.Parameters
                 .Single(static p => p.ParameterName == "endType");
 
             endType.DataType.Should().Be("enum");
@@ -29,8 +33,10 @@ public class CatalogEnumOptionsTests
     [TestMethod]
     public void JsonExport_ListsEnumValues()
     {
-        using JsonDocument json = JsonDocument.Parse(
-            new[] { Catalog.Get("RENKO", Style.Series) }.ToJson());
+        IndicatorListing? listing = Catalog.Get("RENKO", Style.Series);
+        listing.Should().NotBeNull();
+
+        using JsonDocument json = JsonDocument.Parse(new[] { listing }.ToJson());
 
         JsonElement endType = json.RootElement[0].GetProperty("parameters")
             .EnumerateArray()
