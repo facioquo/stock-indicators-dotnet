@@ -7,7 +7,7 @@ internal sealed class AdxState
 {
     private readonly int _lookbackPeriods;
 
-    // periods seen, capped once past the last warmup gate
+    // periods seen, held while the range is zero and capped once past the last warmup gate
     private int _periods;
     private bool _isFirstPeriod;
     private double _prevHigh;
@@ -114,6 +114,8 @@ internal sealed class AdxState
 
         if (_prevTrs == 0)
         {
+            // hold the count, so the first ADX averages a full window of DX values
+            _periods = _lookbackPeriods;
             return null;
         }
 

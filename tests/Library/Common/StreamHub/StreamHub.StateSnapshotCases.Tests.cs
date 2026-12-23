@@ -594,6 +594,8 @@ public class AdxStateSnapshot : StateSnapshotCases<IBar, AdxResult>
         "_boundary._prevTrs", "_boundary._prevPdm", "_boundary._prevMdm", "_boundary._prevAdx",
         "_boundary._sumTr", "_boundary._sumPdm", "_boundary._sumMdm", "_boundary._sumDx"];
 
+    private protected override byte StateVersion => 2;
+
     // first bar, smoothing seed, first ADX, first ADXR
     private protected override int[] WarmupSplits => [0, 1, Lookback, (2 * Lookback) - 1, (3 * Lookback) - 1];
 }
