@@ -44,6 +44,7 @@ public class BufferIndicators
     [Benchmark] public ForceIndexList ForceIndexList() => q.ToForceIndexList(2);
     [Benchmark] public FractalList FractalList() => q.ToFractalList();
     [Benchmark] public GatorList GatorList() => q.ToGatorList();
+    [Benchmark] public HammerList HammerList() => q.ToHammerList();
     [Benchmark] public HeikinAshiList HeikinAshiList() => q.ToHeikinAshiList();
     [Benchmark] public HmaList HmaList() => q.ToHmaList(n);
     [Benchmark] public HtTrendlineList HtTrendlineList() => q.ToHtTrendlineList();
@@ -52,6 +53,7 @@ public class BufferIndicators
     [Benchmark] public RollingMaxList IndyMathRollingMaxList() => q.ToRollingMaxList(20);
     [Benchmark] public RollingMinList IndyMathRollingMinList() => q.ToRollingMinList(20);
     [Benchmark] public RollingMedianList IndyMathRollingMedianList() => q.ToRollingMedianList(20);
+    [Benchmark] public InvertedHammerList InvertedHammerList() => q.ToInvertedHammerList();
     [Benchmark] public KamaList KamaList() => q.ToKamaList(10, 2, 30);
     [Benchmark] public KeltnerList KeltnerList() => q.ToKeltnerList(20, 2, 10);
     [Benchmark] public KvoList KvoList() => q.ToKvoList(34, 55, 13);

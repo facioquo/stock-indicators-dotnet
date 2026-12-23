@@ -76,6 +76,7 @@ public class StreamIndicators
     [Benchmark] public object FractalHub() => barHub.ToFractalHub().DetachedResults();
     [Benchmark] public object ForceIndexHub() => barHub.ToForceIndexHub(2).DetachedResults();
     [Benchmark] public object GatorHub() => barHub.ToGatorHub().DetachedResults();
+    [Benchmark] public object HammerHub() => barHub.ToHammerHub().DetachedResults();
     [Benchmark] public object HmaHub() => barHub.ToHmaHub(n).DetachedResults();
     [Benchmark] public object HeikinAshiHub() => barHub.ToHeikinAshiHub().DetachedResults();
     [Benchmark] public object HtTrendlineHub() => barHub.ToHtTrendlineHub().DetachedResults();
@@ -95,6 +96,7 @@ public class StreamIndicators
     [Benchmark] public object IndyMathDividedBySeriesHub() => barHubOther.DividedBy(barHub).DetachedResults();
     [Benchmark] public object IndyMathMaxWithHub() => barHubOther.MaxWith(barHub).DetachedResults();
     [Benchmark] public object IndyMathMinWithHub() => barHubOther.MinWith(barHub).DetachedResults();
+    [Benchmark] public object InvertedHammerHub() => barHub.ToInvertedHammerHub().DetachedResults();
     [Benchmark] public object KamaHub() => barHub.ToKamaHub(10, 2, 30).DetachedResults();
     [Benchmark] public object KvoHub() => barHub.ToKvoHub(34, 55, 13).DetachedResults();
     [Benchmark] public object KeltnerHub() => barHub.ToKeltnerHub(20, 2, 10).DetachedResults();
