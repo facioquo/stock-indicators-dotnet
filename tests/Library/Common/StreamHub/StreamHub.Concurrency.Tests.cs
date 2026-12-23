@@ -14,7 +14,7 @@ namespace Observables;
 [TestClass]
 public class Concurrency : TestBase
 {
-    public TestContext TestContext { get; set; }
+    public TestContext TestContext { get; set; } = null!;
 
     // Generous failsafe for rendezvous waits and thread joins. It costs nothing
     // on the normal path (each Wait/Join returns the instant the threads signal

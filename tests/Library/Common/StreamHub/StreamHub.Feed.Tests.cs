@@ -3,7 +3,7 @@ namespace Observables;
 [TestClass]
 public class Feed : TestBase
 {
-    public TestContext TestContext { get; set; }
+    public TestContext TestContext { get; set; } = null!;
 
     private static readonly TimeSpan Budget = TimeSpan.FromSeconds(30);
 
@@ -333,7 +333,7 @@ public class Feed : TestBase
 
             await cts.CancelAsync().ConfigureAwait(true);
 
-            Func<Task> wait = async () => await blocked.AsTask().ConfigureAwait(true);
+            Func<Task> wait = blocked.AsTask;
             await wait.Should().ThrowAsync<OperationCanceledException>().ConfigureAwait(true);
         }
         finally

@@ -6,7 +6,7 @@ namespace Observables;
 [TestClass]
 public class SnapshotRevision : TestBase
 {
-    public TestContext TestContext { get; set; }
+    public TestContext TestContext { get; set; } = null!;
 
     private static Bar Revise(Bar bar)
         => new(bar.Timestamp, bar.Open, bar.High + 1m, bar.Low, bar.Close + 0.5m, bar.Volume);

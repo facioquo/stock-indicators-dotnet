@@ -13,7 +13,7 @@ public class Persistence : TestBase
     private const string Stream = "MSFT:1d";
     private static readonly TimeSpan Interval = TimeSpan.FromSeconds(30);
 
-    public TestContext TestContext { get; set; }
+    public TestContext TestContext { get; set; } = null!;
 
     private static IReadOnlyList<Bar> History => Bars.Take(300).ToList();
 

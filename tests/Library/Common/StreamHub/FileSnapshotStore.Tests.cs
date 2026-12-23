@@ -8,7 +8,7 @@ namespace Observables;
 [TestClass]
 public class FileSnapshotStoreTests
 {
-    public TestContext TestContext { get; set; }
+    public TestContext TestContext { get; set; } = null!;
 
     private static string NewDirectory()
         => Path.Combine(Path.GetTempPath(), "fqhs-tests", Guid.NewGuid().ToString("N"));

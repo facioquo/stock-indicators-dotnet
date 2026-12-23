@@ -8,7 +8,7 @@ namespace Observables;
 [TestClass]
 public class Snapshot : TestBase
 {
-    public TestContext TestContext { get; set; }
+    public TestContext TestContext { get; set; } = null!;
 
     [TestMethod]
     public void Snapshot_MatchesResultsContent()
