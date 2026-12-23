@@ -65,7 +65,7 @@ public class StreamObserver
         where T : IReusable
     {
         private readonly IDisposable subscription;
-        private Exception fault;
+        private Exception? fault;
 
         internal AddOnlyObserver(IStreamObservable<T> provider)
             => subscription = provider.Subscribe(this);
