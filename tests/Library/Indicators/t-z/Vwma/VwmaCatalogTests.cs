@@ -19,6 +19,8 @@ public class VwmaCatalogTests : TestBase
             .Should().NotBeNull();
         typeof(VwmaList).GetConstructor([typeof(int)])
             .Should().NotBeNull();
+        typeof(VwmaList).GetConstructor([typeof(int), typeof(IReadOnlyList<IBar>)])
+            .Should().NotBeNull();
     }
 
     [TestMethod]

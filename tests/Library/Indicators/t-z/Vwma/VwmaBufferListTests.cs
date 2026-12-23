@@ -121,11 +121,18 @@ public class VwmaBufferListTests : BufferListTestBase, ITestBarBufferList
         => Bars.ToVwmaList(14, CandlePart.Close).IsExactly(Bars.ToVwma(14));
 
     [TestMethod]
-    public void SelectedPart_NameIncludesNonDefaultPrice()
-        => new VwmaList(14, CandlePart.HL2).Name.Should().Be("VWMA(14,HL2)");
+    public void Constructor_SelectedPart_UsesExpectedName()
+    {
+        new VwmaList(14, CandlePart.Close).Name.Should().Be("VWMA(14)");
+        new VwmaList(14, CandlePart.Open).Name.Should().Be("VWMA(14,OPEN)");
+        new VwmaList(14, CandlePart.HL2).Name.Should().Be("VWMA(14,HL2)");
+    }
 
     [TestMethod]
-    public void VolumeAsPrice_Throws()
-        => FluentActions.Invoking(static () => new VwmaList(14, CandlePart.Volume))
-            .Should().ThrowExactly<ArgumentOutOfRangeException>().WithParameterName("candlePart");
+    [DataRow(CandlePart.Volume)]
+    [DataRow((CandlePart)(-1))]
+    public void Constructor_InvalidCandlePart_ThrowsArgumentOutOfRangeException(CandlePart candlePart)
+        => FluentActions.Invoking(() => new VwmaList(14, candlePart))
+            .Should().ThrowExactly<ArgumentOutOfRangeException>()
+            .WithParameterName(nameof(candlePart));
 }

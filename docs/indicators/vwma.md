@@ -33,6 +33,9 @@ Create a buffer list and add each bar as it arrives:
 ```csharp
 VwmaList vwmaList = new(lookbackPeriods);
 
+// or select a different bar component
+VwmaList hl2List = new(lookbackPeriods, CandlePart.HL2);
+
 // call from your WebSocket or SSE message handler
 void OnBarReceived(IBar bar) => vwmaList.Add(bar);
 
@@ -45,7 +48,7 @@ IReadOnlyList<VwmaResult> results = vwmaList;
 
 **Note:** VWMA requires both price and volume data, so it only supports methods that accept `IBar` or direct price/volume parameters.
 
-Use `new VwmaList(lookbackPeriods, CandlePart.HL2)` to select another component.  When calling `Add(timestamp, price, volume)` directly, `price` is already selected and is not transformed again.
+When calling `Add(timestamp, price, volume)` directly, `price` is already selected and is not transformed again.
 
 See [Buffer lists](/guide/styles/buffer) for the full usage guide.
 :::
@@ -57,6 +60,9 @@ Subscribe to a `BarHub` and add each bar as it arrives:
 BarHub barHub = new();
 VwmaHub observer = barHub.ToVwmaHub(lookbackPeriods);
 
+// or select a different bar component
+VwmaHub hl2Observer = barHub.ToVwmaHub(lookbackPeriods, CandlePart.HL2);
+
 // call from your WebSocket or SSE message handler
 void OnBarReceived(IBar bar) => barHub.Add(bar);
 
@@ -65,8 +71,6 @@ IReadOnlyList<VwmaResult> results = observer.Results;
 ```
 
 See [Stream hubs](/guide/styles/stream) for the full usage guide.
-
-Use `barHub.ToVwmaHub(lookbackPeriods, CandlePart.HL2)` to select another component.
 :::
 
 ## Parameters
@@ -74,7 +78,7 @@ Use `barHub.ToVwmaHub(lookbackPeriods, CandlePart.HL2)` to select another compon
 | param | description |
 | ----- | ----------- |
 | `lookbackPeriods`<br>_`int`_ | Number of periods (`N`) in the moving average.  Must be greater than 0. |
-| `candlePart`<br>_`CandlePart`_ | Optional bar component to weight by volume.  Default is `CandlePart.Close`; for example, `CandlePart.HL2` uses `(High+Low)/2`.  Volume supplies the weight and cannot be selected as the price. |
+| `candlePart`<br>_`CandlePart`_ | Optional bar component to weight by volume.  Omitting it selects `CandlePart.Close`.  `CandlePart.HL2` uses `(High+Low)/2`.  Volume supplies the weight, so selecting `CandlePart.Volume` throws `ArgumentOutOfRangeException`. |
 
 <!--@include: ../shared/enum-candlepart.md-->
 

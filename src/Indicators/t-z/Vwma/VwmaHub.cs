@@ -16,7 +16,7 @@ public class VwmaHub
         CandlePart = candlePart;
         Name = candlePart == CandlePart.Close
             ? $"VWMA({lookbackPeriods})"
-            : $"VWMA({lookbackPeriods},{candlePart})";
+            : $"VWMA({lookbackPeriods},{candlePart.ToString().ToUpperInvariant()})";
 
         // Validate cache size for warmup requirements
         ValidateCacheSize(lookbackPeriods, Name);
@@ -92,7 +92,7 @@ public static partial class Vwma
     /// </summary>
     /// <param name="barProvider">Bar provider.</param>
     /// <param name="lookbackPeriods">Quantity of periods in lookback window.</param>
-    /// <param name="candlePart">Bar component to weight by volume. Default is Close.</param>
+    /// <param name="candlePart">Bar component to weight by volume.</param>
     /// <returns>A VWMA hub.</returns>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="barProvider"/> is null.</exception>
     /// <exception cref="ArgumentOutOfRangeException">Thrown when the lookback periods or the bar component are invalid.</exception>
@@ -100,7 +100,7 @@ public static partial class Vwma
     public static VwmaHub ToVwmaHub(
         this IBarProvider<IBar> barProvider,
         int lookbackPeriods,
-        CandlePart candlePart = CandlePart.Close)
+        CandlePart candlePart)
     {
         ArgumentNullException.ThrowIfNull(barProvider);
         return new(barProvider, lookbackPeriods, candlePart);

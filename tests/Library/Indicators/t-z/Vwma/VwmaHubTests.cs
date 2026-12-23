@@ -213,7 +213,7 @@ public class VwmaHubTests : StreamHubTestBase, ITestBarObserver, ITestChainProvi
         BarHub hub = new();
         hub.Add(Bars);
         VwmaHub observer = hub.ToVwmaHub(14, candlePart);
-        observer.Name.Should().Be($"VWMA(14,{candlePart})");
+        observer.Name.Should().Be($"VWMA(14,{candlePart.ToString().ToUpperInvariant()})");
         observer.Results.IsExactly(Bars.ToVwma(14, candlePart));
 
         hub.RemoveAt(495);
@@ -254,7 +254,10 @@ public class VwmaHubTests : StreamHubTestBase, ITestBarObserver, ITestChainProvi
     }
 
     [TestMethod]
-    public void VolumeAsPrice_Throws()
-        => FluentActions.Invoking(static () => new BarHub().ToVwmaHub(14, CandlePart.Volume))
-            .Should().ThrowExactly<ArgumentOutOfRangeException>().WithParameterName("candlePart");
+    [DataRow(CandlePart.Volume)]
+    [DataRow((CandlePart)(-1))]
+    public void ToVwmaHub_InvalidCandlePart_ThrowsArgumentOutOfRangeException(CandlePart candlePart)
+        => FluentActions.Invoking(() => new BarHub().ToVwmaHub(14, candlePart))
+            .Should().ThrowExactly<ArgumentOutOfRangeException>()
+            .WithParameterName(nameof(candlePart));
 }
