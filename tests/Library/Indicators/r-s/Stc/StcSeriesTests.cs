@@ -73,10 +73,16 @@ public class StcSeriesTests : StaticSeriesTestBase
         IReadOnlyList<Bar> flat = [.. Bars.Select(static (b, i) => i < 200 ? b with { Close = 100 } : b)];
         IReadOnlyList<Bar> thenFlat = [.. Bars.Select(static (b, i) => i < 200 ? b : b with { Close = 100 })];
 
-        // no value to keep until the MACD first moves
+        // starts from 0 when there is no value to keep
         IReadOnlyList<StcResult> fromFlat = flat.ToStc();
-        fromFlat.Take(200).Should().OnlyContain(static x => x.Stc == null);
-        fromFlat[^1].Stc.Should().NotBeNull();
+        fromFlat.Take(60).Should().OnlyContain(static x => x.Stc == null);
+        fromFlat.Take(200).Skip(60).Should().OnlyContain(static x => x.Stc == 0);
+        fromFlat[^1].Stc.Should().BePositive();
+
+        // a single MACD value never has a range
+        IReadOnlyList<StcResult> single = Bars.ToStc(1, 12, 26);
+        single.Take(27).Should().OnlyContain(static x => x.Stc == null);
+        single.Skip(27).Should().OnlyContain(static x => x.Stc == 0);
 
         // long enough for the averages to settle on the price
         double? macd = thenFlat.ToMacd(2, 3, 1)[^1].Macd;
