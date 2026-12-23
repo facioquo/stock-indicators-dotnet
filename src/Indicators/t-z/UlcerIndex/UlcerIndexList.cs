@@ -5,7 +5,7 @@ namespace FacioQuo.Stock.Indicators;
 /// </summary>
 public class UlcerIndexList : BufferList<UlcerIndexResult>, IIncrementFromChain
 {
-    private readonly Queue<double> _buffer;
+    private readonly RollingWindow<double> _buffer;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="UlcerIndexList"/> class.
@@ -17,7 +17,7 @@ public class UlcerIndexList : BufferList<UlcerIndexResult>, IIncrementFromChain
         UlcerIndex.Validate(lookbackPeriods);
         LookbackPeriods = lookbackPeriods;
 
-        _buffer = new Queue<double>(lookbackPeriods);
+        _buffer = new RollingWindow<double>(lookbackPeriods);
 
         Name = $"ULCERINDEX({lookbackPeriods})";
     }
@@ -37,7 +37,7 @@ public class UlcerIndexList : BufferList<UlcerIndexResult>, IIncrementFromChain
     /// <inheritdoc />
     public void Add(DateTime timestamp, double value)
     {
-        _buffer.Update(LookbackPeriods, value);
+        _buffer.Add(value);
 
         AddInternal(new UlcerIndexResult(
             Timestamp: timestamp,

@@ -6,7 +6,7 @@ namespace FacioQuo.Stock.Indicators;
 public class ChandelierList : BufferList<ChandelierResult>, IIncrementFromBar, IChandelier
 {
     private readonly AtrList _atrList;
-    private readonly Queue<(double High, double Low)> _buffer;
+    private readonly RollingWindow<(double High, double Low)> _buffer;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="ChandelierList"/> class.
@@ -23,7 +23,7 @@ public class ChandelierList : BufferList<ChandelierResult>, IIncrementFromBar, I
         Type = type;
 
         _atrList = new AtrList(lookbackPeriods);
-        _buffer = new Queue<(double, double)>(lookbackPeriods);
+        _buffer = new RollingWindow<(double, double)>(lookbackPeriods);
 
         Name = FormattableString.Invariant($"CHANDELIER({lookbackPeriods}, {multiplier}, {type})");
     }
@@ -61,7 +61,7 @@ public class ChandelierList : BufferList<ChandelierResult>, IIncrementFromBar, I
         AtrResult atrResult = _atrList[^1];
 
         // Update buffer with consolidated tuple
-        _buffer.Update(LookbackPeriods, (high, low));
+        _buffer.Add((high, low));
 
         double? exit = null;
 
