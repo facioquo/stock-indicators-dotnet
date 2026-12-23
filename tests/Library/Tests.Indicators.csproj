@@ -6,7 +6,6 @@
     <IsPackable>false</IsPackable>
     <IsPublishable>False</IsPublishable>
 
-    <Nullable>enable</Nullable>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
   </PropertyGroup>
 
