@@ -57,17 +57,9 @@ public class RocWbList : BufferList<RocWbResult>, IIncrementFromChain, IRocWb
         // Update the ROC buffer
         _rocBuffer.Add(value);
 
-        // Calculate ROC
-        double roc;
-        if (_rocBuffer.Count > LookbackPeriods)
-        {
-            double backValue = _rocBuffer.Span[0];
-            roc = backValue == 0 ? double.NaN : 100d * (value - backValue) / backValue;
-        }
-        else
-        {
-            roc = double.NaN;
-        }
+        double roc = _rocBuffer.Count > LookbackPeriods
+            ? Roc.Increment(value, _rocBuffer.Span[0])
+            : double.NaN;
 
         (double rocEma, double rocDev) = RocWb.Increment(
             _rocEmaBuffer, _rocSqBuffer, ref prevEma, roc, k, EmaPeriods, StdDevPeriods);
