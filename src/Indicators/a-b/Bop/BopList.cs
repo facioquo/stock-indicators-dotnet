@@ -37,10 +37,12 @@ public class BopList : BufferList<BopResult>, IIncrementFromBar, IBop
     {
         ArgumentNullException.ThrowIfNull(bar);
 
-        _buffer.Add(Bop.Raw(
-            (double)bar.Open, (double)bar.High, (double)bar.Low, (double)bar.Close));
+        double raw = Bop.Raw(
+            (double)bar.Open, (double)bar.High, (double)bar.Low, (double)bar.Close);
 
-        AddInternal(new BopResult(bar.Timestamp, _buffer.Average(SmoothPeriods).NaN2Null()));
+        AddInternal(new BopResult(
+            bar.Timestamp,
+            Sma.Increment(_buffer, SmoothPeriods, raw).NaN2Null()));
     }
 
     /// <inheritdoc />

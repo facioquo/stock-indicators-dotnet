@@ -6,8 +6,7 @@ namespace FacioQuo.Stock.Indicators;
 public class AlligatorList : BufferList<AlligatorResult>, IIncrementFromChain, IAlligator
 {
     // the most recent values, enough for the longest periods + offset
-    private readonly List<double> _values;
-    private readonly int _capacity;
+    private readonly RollingWindow<double> _values;
 
     private double _jaw;
     private double _teeth;
@@ -40,11 +39,9 @@ public class AlligatorList : BufferList<AlligatorResult>, IIncrementFromChain, I
         LipsPeriods = lipsPeriods;
         LipsOffset = lipsOffset;
 
-        _capacity = Math.Max(
+        _values = new RollingWindow<double>(Math.Max(
             jawPeriods + jawOffset,
-            Math.Max(teethPeriods + teethOffset, lipsPeriods + lipsOffset));
-
-        _values = [with(_capacity)];
+            Math.Max(teethPeriods + teethOffset, lipsPeriods + lipsOffset)));
 
         Reset();
 
@@ -92,11 +89,6 @@ public class AlligatorList : BufferList<AlligatorResult>, IIncrementFromChain, I
     /// <inheritdoc />
     public void Add(DateTime timestamp, double value)
     {
-        if (_values.Count == _capacity)
-        {
-            _values.RemoveAt(0);
-        }
-
         _values.Add(value);
 
         int i = TotalCount;
@@ -126,17 +118,11 @@ public class AlligatorList : BufferList<AlligatorResult>, IIncrementFromChain, I
 
         if (double.IsNaN(prior))
         {
-            double sum = 0;
-            for (int p = periods + offset; p > offset; p--)
-            {
-                sum += _values[^p];
-            }
-
-            prior = sum / periods;
+            prior = Sma.Average(_values.Span[^(periods + offset)..^offset]);
         }
         else
         {
-            prior = Smma.Increment(periods, prior, _values[^(offset + 1)]);
+            prior = Smma.Increment(periods, prior, _values.Span[^(offset + 1)]);
         }
 
         return prior;
