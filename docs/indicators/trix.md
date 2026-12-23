@@ -116,7 +116,7 @@ The first `3×N+250` periods will have decreasing magnitude, convergence-related
 | ----- | ----------- |
 | `Timestamp`<br>_`DateTime`_ | Date from evaluated `TBar` |
 | `Ema3`<br>_`double?`_ | 3 EMAs of the price |
-| `Trix`<br>_`double?`_ | Rate of Change of 3 EMAs; `null` when the prior `Ema3` is zero |
+| `Trix`<br>_`double?`_ | Rate of Change of 3 EMAs |
 
 ## Chaining
 
