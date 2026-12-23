@@ -3,6 +3,12 @@ namespace StaticSeries;
 [TestClass]
 public class TrixSeriesTests : StaticSeriesTestBase
 {
+    // the seed window is all zeros, so the first change is from a zero EMA
+    private static readonly IReadOnlyList<Bar> zeroSeedBars
+        = [.. Bars.Take(60).Select(static (b, i) => i < 20
+            ? b with { Open = 0, High = 0, Low = 0, Close = 0 }
+            : b)];
+
     [TestMethod]
     public override void DefaultParameters_ReturnsExpectedResults()
     {
@@ -102,6 +108,21 @@ public class TrixSeriesTests : StaticSeriesTestBase
         TrixResult last = sut[^1];
         last.Ema3.Should().BeApproximately(263.3216, Money4);
         last.Trix.Should().BeApproximately(-0.230742, Money6);
+    }
+
+    [TestMethod]
+    public void ZeroPriorEma_HasNullTrix()
+    {
+        IReadOnlyList<TrixResult> sut = zeroSeedBars.ToTrix(14);
+
+        // unchanged at zero, then the first change from zero
+        sut[19].Ema3.Should().Be(0);
+        sut[19].Trix.Should().BeNull();
+        sut[20].Ema3.Should().BePositive();
+        sut[20].Trix.Should().BeNull();
+
+        // recovers once the prior value is not zero
+        sut.Skip(21).Should().OnlyContain(static x => x.Trix != null && double.IsFinite(x.Trix.Value));
     }
 
     /// <summary>

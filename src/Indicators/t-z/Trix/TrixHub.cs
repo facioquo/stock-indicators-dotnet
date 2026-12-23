@@ -58,7 +58,7 @@ public class TrixHub
                 lastEma3 = Ema.Increment(K, lastEma3, lastEma2);
 
                 ema3 = lastEma3.NaN2Null();
-                trix = (100 * (lastEma3 - prevEma3) / prevEma3).NaN2Null();
+                trix = Roc.Increment(lastEma3, prevEma3).NaN2Null();
             }
         }
 
