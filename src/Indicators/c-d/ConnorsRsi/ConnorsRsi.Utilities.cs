@@ -1,3 +1,5 @@
+using System.Numerics;
+
 namespace FacioQuo.Stock.Indicators;
 
 /// <summary>
@@ -5,6 +7,42 @@ namespace FacioQuo.Stock.Indicators;
 /// </summary>
 public static partial class ConnorsRsi
 {
+    /// <summary>
+    /// Calculates the percent of the prior gains in a window that are below the current one.
+    /// </summary>
+    /// <param name="gains">Prior gains, oldest first, ending with the current one.</param>
+    /// <param name="rankPeriods">Quantity of prior gains in a full window.</param>
+    /// <returns>Percent rank; null when any gain in the window is NaN.</returns>
+    internal static double? PercentRank(ReadOnlySpan<double> gains, int rankPeriods)
+    {
+        double current = gains[^1];
+        int width = Vector<double>.Count;
+        int i = 0;
+
+        Vector<double> currents = new(current);
+        Vector<long> belowCounts = default;
+        Vector<long> validCounts = default;
+
+        // true lanes are -1, and only a NaN is unequal to itself
+        for (; i <= gains.Length - width; i += width)
+        {
+            Vector<double> lane = new(gains[i..]);
+            belowCounts -= Vector.LessThan(lane, currents);
+            validCounts -= Vector.Equals(lane, lane);
+        }
+
+        long below = Vector.Sum(belowCounts);
+        long valid = Vector.Sum(validCounts);
+
+        for (; i < gains.Length; i++)
+        {
+            below += gains[i] < current ? 1 : 0;
+            valid += double.IsNaN(gains[i]) ? 0 : 1;
+        }
+
+        return valid == gains.Length ? 100d * below / rankPeriods : null;
+    }
+
     /// <summary>
     /// Validates the parameters for the Connors RSI calculation.
     /// </summary>

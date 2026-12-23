@@ -16,6 +16,11 @@ internal sealed class ParabolicSarState
     private bool _isInitialized;
     private bool _firstReversalFound;
 
+    // the last two bars bound the next SAR
+    private (double High, double Low) _olderBar;
+    private (double High, double Low) _priorBar;
+    private int _priorBarCount;
+
     internal ParabolicSarState(
         double accelerationStep,
         double maxAccelerationFactor,
@@ -39,7 +44,12 @@ internal sealed class ParabolicSarState
     /// <summary>
     /// Gets the last two bars, oldest first, that bound the next SAR.
     /// </summary>
-    internal RollingWindow<(double High, double Low)> PriorBars { get; } = new(2);
+    internal IReadOnlyList<(double High, double Low)> PriorBars
+        => _priorBarCount switch {
+            0 => [],
+            1 => [_priorBar],
+            _ => [_olderBar, _priorBar]
+        };
 
     /// <summary>
     /// Advances the state by one bar.
@@ -60,7 +70,7 @@ internal sealed class ParabolicSarState
             _isRising = true;  // initial guess
             _isInitialized = true;
 
-            PriorBars.Add((high, low));
+            AddPriorBar(high, low);
             return (double.NaN, null);
         }
 
@@ -72,10 +82,9 @@ internal sealed class ParabolicSarState
             double sar = _priorSar + (_accelerationFactor * (_extremePoint - _priorSar));
 
             // SAR cannot be higher than last two lows
-            if (PriorBars.Count == 2)
+            if (_priorBarCount == 2)
             {
-                ((_, double olderLow), (_, double priorLow)) = PeekPriorBars();
-                sar = Math.Min(sar, Math.Min(priorLow, olderLow));
+                sar = Math.Min(sar, Math.Min(_priorBar.Low, _olderBar.Low));
             }
 
             if (low < sar)
@@ -106,10 +115,9 @@ internal sealed class ParabolicSarState
             double sar = _priorSar - (_accelerationFactor * (_priorSar - _extremePoint));
 
             // SAR cannot be lower than last two highs
-            if (PriorBars.Count == 2)
+            if (_priorBarCount == 2)
             {
-                ((double olderHigh, _), (double priorHigh, _)) = PeekPriorBars();
-                sar = Math.Max(sar, Math.Max(priorHigh, olderHigh));
+                sar = Math.Max(sar, Math.Max(_priorBar.High, _olderBar.High));
             }
 
             if (high > sar)
@@ -137,7 +145,7 @@ internal sealed class ParabolicSarState
         }
 
         _priorSar = psar;
-        PriorBars.Add((high, low));
+        AddPriorBar(high, low);
 
         if (!_firstReversalFound)
         {
@@ -177,13 +185,32 @@ internal sealed class ParabolicSarState
     internal void Reset()
     {
         Restore(default);
-        PriorBars.Clear();
+        _olderBar = default;
+        _priorBar = default;
+        _priorBarCount = 0;
     }
 
-    // the two prior bars, oldest first
-    private ((double High, double Low) Older, (double High, double Low) Prior) PeekPriorBars()
+    /// <summary>
+    /// Adds a bar to <see cref="PriorBars"/>, dropping the oldest of two.
+    /// </summary>
+    /// <param name="high">High price.</param>
+    /// <param name="low">Low price.</param>
+    internal void AddPriorBar(double high, double low)
     {
-        ReadOnlySpan<(double High, double Low)> bars = PriorBars.Span;
-        return (bars[0], bars[1]);
+        _olderBar = _priorBar;
+        _priorBar = (high, low);
+        _priorBarCount = Math.Min(_priorBarCount + 1, 2);
+    }
+
+    /// <summary>
+    /// Copies the scalar state and the prior bars of another instance.
+    /// </summary>
+    /// <param name="other">State to copy.</param>
+    internal void CopyFrom(ParabolicSarState other)
+    {
+        Restore(other.Capture());
+        _olderBar = other._olderBar;
+        _priorBar = other._priorBar;
+        _priorBarCount = other._priorBarCount;
     }
 }
