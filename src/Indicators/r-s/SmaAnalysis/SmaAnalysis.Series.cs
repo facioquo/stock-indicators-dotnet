@@ -22,14 +22,14 @@ public static partial class SmaAnalysis
         // initialize
         int length = source.Count;
         List<SmaAnalysisResult> results = [with(length)];
-        Queue<double> buffer = new(lookbackPeriods);
+        RollingWindow<double> buffer = new(lookbackPeriods);
 
         // roll through source values
         for (int i = 0; i < length; i++)
         {
             IReusable s = source[i];
 
-            buffer.Update(lookbackPeriods, s.Value);
+            buffer.Add(s.Value);
             results.Add(Increment(s.Timestamp, buffer, lookbackPeriods));
         }
 

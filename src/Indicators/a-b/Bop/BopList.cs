@@ -5,7 +5,7 @@ namespace FacioQuo.Stock.Indicators;
 /// </summary>
 public class BopList : BufferList<BopResult>, IIncrementFromBar, IBop
 {
-    private readonly Queue<double> _buffer;
+    private readonly RollingWindow<double> _buffer;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="BopList"/> class.
@@ -16,7 +16,7 @@ public class BopList : BufferList<BopResult>, IIncrementFromBar, IBop
     {
         Bop.Validate(smoothPeriods);
         SmoothPeriods = smoothPeriods;
-        _buffer = new Queue<double>(smoothPeriods);
+        _buffer = new RollingWindow<double>(smoothPeriods);
 
         Name = $"BOP({smoothPeriods})";
     }
@@ -37,7 +37,7 @@ public class BopList : BufferList<BopResult>, IIncrementFromBar, IBop
     {
         ArgumentNullException.ThrowIfNull(bar);
 
-        _buffer.Update(SmoothPeriods, Bop.Raw(
+        _buffer.Add(Bop.Raw(
             (double)bar.Open, (double)bar.High, (double)bar.Low, (double)bar.Close));
 
         AddInternal(new BopResult(bar.Timestamp, _buffer.Average(SmoothPeriods).NaN2Null()));

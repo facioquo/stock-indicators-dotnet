@@ -5,7 +5,7 @@ namespace FacioQuo.Stock.Indicators;
 /// </summary>
 public class SmaAnalysisList : BufferList<SmaAnalysisResult>, IIncrementFromChain, ISma
 {
-    private readonly Queue<double> _buffer;
+    private readonly RollingWindow<double> _buffer;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="SmaAnalysisList"/> class.
@@ -16,7 +16,7 @@ public class SmaAnalysisList : BufferList<SmaAnalysisResult>, IIncrementFromChai
     {
         Sma.Validate(lookbackPeriods);
         LookbackPeriods = lookbackPeriods;
-        _buffer = new Queue<double>(lookbackPeriods);
+        _buffer = new RollingWindow<double>(lookbackPeriods);
 
         Name = $"SMAANALYSIS({lookbackPeriods})";
     }
@@ -36,7 +36,7 @@ public class SmaAnalysisList : BufferList<SmaAnalysisResult>, IIncrementFromChai
     /// <inheritdoc />
     public void Add(DateTime timestamp, double value)
     {
-        _buffer.Update(LookbackPeriods, value);
+        _buffer.Add(value);
         AddInternal(SmaAnalysis.Increment(timestamp, _buffer, LookbackPeriods));
     }
 

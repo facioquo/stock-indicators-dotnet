@@ -8,13 +8,13 @@ public class RocWbHub
 {
     private readonly double k;
     private double prevEma = double.NaN;
-    private readonly Queue<double> rocSqBuffer;
-    private readonly Queue<double> rocEmaBuffer;
+    private readonly RollingWindow<double> rocSqBuffer;
+    private readonly RollingWindow<double> rocEmaBuffer;
 
     // state after the provider items pruned so far; a rollback replays from it
     private double boundaryEma = double.NaN;
-    private readonly Queue<double> boundarySqBuffer;
-    private readonly Queue<double> boundaryEmaBuffer;
+    private readonly RollingWindow<double> boundarySqBuffer;
+    private readonly RollingWindow<double> boundaryEmaBuffer;
 
     internal RocWbHub(
         IChainProvider<IReusable> provider,
@@ -27,10 +27,10 @@ public class RocWbHub
         EmaPeriods = emaPeriods;
         StdDevPeriods = stdDevPeriods;
         k = 2d / (emaPeriods + 1);
-        rocSqBuffer = new Queue<double>(stdDevPeriods);
-        rocEmaBuffer = new Queue<double>(emaPeriods);
-        boundarySqBuffer = new Queue<double>(stdDevPeriods);
-        boundaryEmaBuffer = new Queue<double>(emaPeriods);
+        rocSqBuffer = new RollingWindow<double>(stdDevPeriods);
+        rocEmaBuffer = new RollingWindow<double>(emaPeriods);
+        boundarySqBuffer = new RollingWindow<double>(stdDevPeriods);
+        boundaryEmaBuffer = new RollingWindow<double>(emaPeriods);
         Name = $"ROCWB({lookbackPeriods},{emaPeriods},{stdDevPeriods})";
 
         // Validate cache size for warmup requirements

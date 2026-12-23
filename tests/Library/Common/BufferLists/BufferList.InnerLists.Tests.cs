@@ -109,12 +109,10 @@ public class BufferListInnerListsTests : TestBase
             Dictionary<string, int> counts = typeof(TList)
                 .GetFields(BindingFlags.NonPublic | BindingFlags.Instance)
                 .Select(f => (f.Name, Value: f.GetValue(sut)))
-                .Where(f => f.Value is List<double> || (f.Value is System.Collections.ICollection && floors.ContainsKey(f.Name)) || (f.Value is not null && IsBufferList(f.Value.GetType())))
+                .Where(f => f.Value is List<double> || floors.ContainsKey(f.Name) || (f.Value is not null && IsBufferList(f.Value.GetType())))
                 .ToDictionary(
                     f => f.Name,
-                    f => f.Value is System.Collections.ICollection c
-                        ? c.Count
-                        : (int)f.Value.GetType().GetProperty("Count").GetValue(f.Value));
+                    f => (int)f.Value.GetType().GetProperty("Count").GetValue(f.Value));
 
             counts.Keys.Should().BeEquivalentTo(floors.Keys, $"{path} inner lists");
 

@@ -14,7 +14,7 @@ public static partial class SmaAnalysis
     /// <returns>SMA Analysis result, empty until the window is full.</returns>
     internal static SmaAnalysisResult Increment(
         DateTime timestamp,
-        Queue<double> buffer,
+        RollingWindow<double> buffer,
         int lookbackPeriods)
     {
         double sma = buffer.Average(lookbackPeriods);
