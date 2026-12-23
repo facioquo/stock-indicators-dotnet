@@ -54,6 +54,15 @@ public class AlligatorSeriesTests : StaticSeriesTestBase
     }
 
     [TestMethod]
+    public void Chainee_FromReusableListOfBars_ReadsClose()
+    {
+        List<IReusable> source = [.. Bars];
+
+        source.ToAlligator()
+            .IsExactly(Bars.ToBarPart(CandlePart.Close).ToAlligator());
+    }
+
+    [TestMethod]
     public override void BadBars_DoesNotFail()
     {
         IReadOnlyList<AlligatorResult> r = BadBars
