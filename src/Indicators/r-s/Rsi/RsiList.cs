@@ -85,30 +85,15 @@ public class RsiList : BufferList<RsiResult>, IIncrementFromChain, IRsi
             _avgGain = sumGain / LookbackPeriods;
             _avgLoss = sumLoss / LookbackPeriods;
 
-            rsi = !double.IsNaN(_avgGain / _avgLoss)
-                  ? _avgLoss > 0 ? 100 - (100 / (1 + (_avgGain / _avgLoss))) : 100
-                  : null;
+            rsi = Rsi.Score(_avgGain, _avgLoss).NaN2Null();
         }
         // Calculate RSI using exponential smoothing for subsequent periods
         else if (totalValuesProcessed > LookbackPeriods + 1)
         {
             _avgGain = Smma.Increment(LookbackPeriods, _avgGain, gain);
             _avgLoss = Smma.Increment(LookbackPeriods, _avgLoss, loss);
-
             // NaN input leaves the averages NaN, and the next period re-initializes
-            if (double.IsNaN(_avgLoss))
-            {
-                rsi = null;
-            }
-            else if (_avgLoss > 0)
-            {
-                double rs = _avgGain / _avgLoss;
-                rsi = 100 - (100 / (1 + rs));
-            }
-            else
-            {
-                rsi = 100;
-            }
+            rsi = Rsi.Score(_avgGain, _avgLoss).NaN2Null();
         }
 
         AddInternal(new RsiResult(timestamp, rsi));

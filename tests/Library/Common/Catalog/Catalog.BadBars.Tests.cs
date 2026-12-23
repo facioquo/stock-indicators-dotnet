@@ -20,7 +20,14 @@ public class CatalogBadBars : TestBase
         ["big"] = BigBars,
         ["gaps"] = [.. Bars.Select(static (b, i) => zeroes.Contains(i)
             ? b with { Open = 0, High = 0, Low = 0, Close = 0, Volume = 0 }
-            : b)]
+            : b)],
+        // no movement at the start, and again long enough to fill any default window
+        ["flat"] = [.. Bars.Select(static (b, i) => i is < 100 or (>= 200 and < 400)
+            ? b with { Open = 100, High = 100, Low = 100, Close = 100 }
+            : b)],
+        ["rise"] = [.. Bars.Select(static (b, i) => b with {
+            Open = 100 + i, High = 101 + i, Low = 99 + i, Close = 100 + i
+        })]
     };
 
     public static IEnumerable<object[]> Cases
