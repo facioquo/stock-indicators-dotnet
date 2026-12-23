@@ -372,9 +372,8 @@ public class EmaCatalogTests : TestBase
         listing.Parameters.Should().NotBeNull();
         listing.Parameters.Should().HaveCount(1);
 
-        IndicatorParam period = listing.Parameters.FirstOrDefault(static p => p.ParameterName == "lookbackPeriods");
-        period.Should().NotBeNull();
-        period?.DisplayName.Should().Be("Lookback Periods");
+        IndicatorParam period = listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "lookbackPeriods").Subject;
+        period.DisplayName.Should().Be("Lookback Periods");
         period.Description.Should().Be("Number of periods for the EMA calculation");
         period.IsRequired.Should().BeTrue();
 
@@ -404,9 +403,8 @@ public class EmaCatalogTests : TestBase
         listing.Parameters.Should().NotBeNull();
         listing.Parameters.Should().HaveCount(1);
 
-        IndicatorParam period = listing.Parameters.FirstOrDefault(static p => p.ParameterName == "lookbackPeriods");
-        period.Should().NotBeNull();
-        period?.DisplayName.Should().Be("Lookback Periods");
+        IndicatorParam period = listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "lookbackPeriods").Subject;
+        period.DisplayName.Should().Be("Lookback Periods");
         period.Description.Should().Be("Number of periods for the EMA calculation");
         period.IsRequired.Should().BeTrue();
 

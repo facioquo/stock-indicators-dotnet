@@ -23,33 +23,24 @@ public class AlligatorCatalogTests : TestBase
         listing.Parameters.Should().NotBeNull();
         listing.Parameters.Should().HaveCount(6);
 
-        IndicatorParam jawPeriodsParam = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "jawPeriods");
-        jawPeriodsParam.Should().NotBeNull();
-        IndicatorParam jawOffsetParam1 = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "jawOffset");
-        jawOffsetParam1.Should().NotBeNull();
-        IndicatorParam teethPeriodsParam2 = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "teethPeriods");
-        teethPeriodsParam2.Should().NotBeNull();
-        IndicatorParam teethOffsetParam3 = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "teethOffset");
-        teethOffsetParam3.Should().NotBeNull();
-        IndicatorParam lipsPeriodsParam4 = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "lipsPeriods");
-        lipsPeriodsParam4.Should().NotBeNull();
-        IndicatorParam lipsOffsetParam5 = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "lipsOffset");
-        lipsOffsetParam5.Should().NotBeNull();
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "jawPeriods");
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "jawOffset");
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "teethPeriods");
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "teethOffset");
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "lipsPeriods");
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "lipsOffset");
 
         listing.Results.Should().NotBeNull();
         listing.Results.Should().HaveCount(3);
 
-        IndicatorResult jawResult = listing.Results.SingleOrDefault(static r => r.DataName == "Jaw");
-        jawResult.Should().NotBeNull();
-        jawResult?.DisplayName.Should().Be("Jaw");
+        IndicatorResult jawResult = listing.Results.Should().ContainSingle(static r => r.DataName == "Jaw").Subject;
+        jawResult.DisplayName.Should().Be("Jaw");
         jawResult.IsReusable.Should().Be(false);
-        IndicatorResult teethResult1 = listing.Results.SingleOrDefault(static r => r.DataName == "Teeth");
-        teethResult1.Should().NotBeNull();
-        teethResult1?.DisplayName.Should().Be("Teeth");
+        IndicatorResult teethResult1 = listing.Results.Should().ContainSingle(static r => r.DataName == "Teeth").Subject;
+        teethResult1.DisplayName.Should().Be("Teeth");
         teethResult1.IsReusable.Should().Be(false);
-        IndicatorResult lipsResult2 = listing.Results.SingleOrDefault(static r => r.DataName == "Lips");
-        lipsResult2.Should().NotBeNull();
-        lipsResult2?.DisplayName.Should().Be("Lips");
+        IndicatorResult lipsResult2 = listing.Results.Should().ContainSingle(static r => r.DataName == "Lips").Subject;
+        lipsResult2.DisplayName.Should().Be("Lips");
         lipsResult2.IsReusable.Should().Be(true);
     }
 
@@ -70,33 +61,24 @@ public class AlligatorCatalogTests : TestBase
         listing.Parameters.Should().NotBeNull();
         listing.Parameters.Should().HaveCount(6);
 
-        IndicatorParam jawPeriodsParam = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "jawPeriods");
-        jawPeriodsParam.Should().NotBeNull();
-        IndicatorParam jawOffsetParam1 = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "jawOffset");
-        jawOffsetParam1.Should().NotBeNull();
-        IndicatorParam teethPeriodsParam2 = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "teethPeriods");
-        teethPeriodsParam2.Should().NotBeNull();
-        IndicatorParam teethOffsetParam3 = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "teethOffset");
-        teethOffsetParam3.Should().NotBeNull();
-        IndicatorParam lipsPeriodsParam4 = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "lipsPeriods");
-        lipsPeriodsParam4.Should().NotBeNull();
-        IndicatorParam lipsOffsetParam5 = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "lipsOffset");
-        lipsOffsetParam5.Should().NotBeNull();
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "jawPeriods");
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "jawOffset");
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "teethPeriods");
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "teethOffset");
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "lipsPeriods");
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "lipsOffset");
 
         listing.Results.Should().NotBeNull();
         listing.Results.Should().HaveCount(3);
 
-        IndicatorResult jawResult = listing.Results.SingleOrDefault(static r => r.DataName == "Jaw");
-        jawResult.Should().NotBeNull();
-        jawResult?.DisplayName.Should().Be("Jaw");
+        IndicatorResult jawResult = listing.Results.Should().ContainSingle(static r => r.DataName == "Jaw").Subject;
+        jawResult.DisplayName.Should().Be("Jaw");
         jawResult.IsReusable.Should().Be(false);
-        IndicatorResult teethResult1 = listing.Results.SingleOrDefault(static r => r.DataName == "Teeth");
-        teethResult1.Should().NotBeNull();
-        teethResult1?.DisplayName.Should().Be("Teeth");
+        IndicatorResult teethResult1 = listing.Results.Should().ContainSingle(static r => r.DataName == "Teeth").Subject;
+        teethResult1.DisplayName.Should().Be("Teeth");
         teethResult1.IsReusable.Should().Be(false);
-        IndicatorResult lipsResult2 = listing.Results.SingleOrDefault(static r => r.DataName == "Lips");
-        lipsResult2.Should().NotBeNull();
-        lipsResult2?.DisplayName.Should().Be("Lips");
+        IndicatorResult lipsResult2 = listing.Results.Should().ContainSingle(static r => r.DataName == "Lips").Subject;
+        lipsResult2.DisplayName.Should().Be("Lips");
         lipsResult2.IsReusable.Should().Be(true);
     }
 
@@ -117,33 +99,24 @@ public class AlligatorCatalogTests : TestBase
         listing.Parameters.Should().NotBeNull();
         listing.Parameters.Should().HaveCount(6);
 
-        IndicatorParam jawPeriodsParam = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "jawPeriods");
-        jawPeriodsParam.Should().NotBeNull();
-        IndicatorParam jawOffsetParam1 = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "jawOffset");
-        jawOffsetParam1.Should().NotBeNull();
-        IndicatorParam teethPeriodsParam2 = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "teethPeriods");
-        teethPeriodsParam2.Should().NotBeNull();
-        IndicatorParam teethOffsetParam3 = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "teethOffset");
-        teethOffsetParam3.Should().NotBeNull();
-        IndicatorParam lipsPeriodsParam4 = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "lipsPeriods");
-        lipsPeriodsParam4.Should().NotBeNull();
-        IndicatorParam lipsOffsetParam5 = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "lipsOffset");
-        lipsOffsetParam5.Should().NotBeNull();
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "jawPeriods");
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "jawOffset");
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "teethPeriods");
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "teethOffset");
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "lipsPeriods");
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "lipsOffset");
 
         listing.Results.Should().NotBeNull();
         listing.Results.Should().HaveCount(3);
 
-        IndicatorResult jawResult = listing.Results.SingleOrDefault(static r => r.DataName == "Jaw");
-        jawResult.Should().NotBeNull();
-        jawResult?.DisplayName.Should().Be("Jaw");
+        IndicatorResult jawResult = listing.Results.Should().ContainSingle(static r => r.DataName == "Jaw").Subject;
+        jawResult.DisplayName.Should().Be("Jaw");
         jawResult.IsReusable.Should().Be(false);
-        IndicatorResult teethResult1 = listing.Results.SingleOrDefault(static r => r.DataName == "Teeth");
-        teethResult1.Should().NotBeNull();
-        teethResult1?.DisplayName.Should().Be("Teeth");
+        IndicatorResult teethResult1 = listing.Results.Should().ContainSingle(static r => r.DataName == "Teeth").Subject;
+        teethResult1.DisplayName.Should().Be("Teeth");
         teethResult1.IsReusable.Should().Be(false);
-        IndicatorResult lipsResult2 = listing.Results.SingleOrDefault(static r => r.DataName == "Lips");
-        lipsResult2.Should().NotBeNull();
-        lipsResult2?.DisplayName.Should().Be("Lips");
+        IndicatorResult lipsResult2 = listing.Results.Should().ContainSingle(static r => r.DataName == "Lips").Subject;
+        lipsResult2.DisplayName.Should().Be("Lips");
         lipsResult2.IsReusable.Should().Be(true);
     }
 }

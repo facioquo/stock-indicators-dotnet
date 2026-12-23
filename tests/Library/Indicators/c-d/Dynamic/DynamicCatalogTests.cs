@@ -23,17 +23,14 @@ public class DynamicCatalogTests : TestBase
         listing.Parameters.Should().NotBeNull();
         listing.Parameters.Should().HaveCount(2);
 
-        IndicatorParam lookbackPeriodsParam = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "lookbackPeriods");
-        lookbackPeriodsParam.Should().NotBeNull();
-        IndicatorParam kFactorParam1 = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "kFactor");
-        kFactorParam1.Should().NotBeNull();
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "lookbackPeriods");
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "kFactor");
 
         listing.Results.Should().NotBeNull();
         listing.Results.Should().HaveCount(1);
 
-        IndicatorResult dynamicResult = listing.Results.SingleOrDefault(static r => r.DataName == "Dynamic");
-        dynamicResult.Should().NotBeNull();
-        dynamicResult?.DisplayName.Should().Be("McGinley Dynamic");
+        IndicatorResult dynamicResult = listing.Results.Should().ContainSingle(static r => r.DataName == "Dynamic").Subject;
+        dynamicResult.DisplayName.Should().Be("McGinley Dynamic");
         dynamicResult.IsReusable.Should().Be(true);
     }
 
@@ -54,17 +51,14 @@ public class DynamicCatalogTests : TestBase
         listing.Parameters.Should().NotBeNull();
         listing.Parameters.Should().HaveCount(2);
 
-        IndicatorParam lookbackPeriodsParam = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "lookbackPeriods");
-        lookbackPeriodsParam.Should().NotBeNull();
-        IndicatorParam kFactorParam = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "kFactor");
-        kFactorParam.Should().NotBeNull();
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "lookbackPeriods");
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "kFactor");
 
         listing.Results.Should().NotBeNull();
         listing.Results.Should().HaveCount(1);
 
-        IndicatorResult dynamicResult = listing.Results.SingleOrDefault(static r => r.DataName == "Dynamic");
-        dynamicResult.Should().NotBeNull();
-        dynamicResult?.DisplayName.Should().Be("McGinley Dynamic");
+        IndicatorResult dynamicResult = listing.Results.Should().ContainSingle(static r => r.DataName == "Dynamic").Subject;
+        dynamicResult.DisplayName.Should().Be("McGinley Dynamic");
         dynamicResult.IsReusable.Should().Be(true);
     }
 
@@ -85,17 +79,14 @@ public class DynamicCatalogTests : TestBase
         listing.Parameters.Should().NotBeNull();
         listing.Parameters.Should().HaveCount(2);
 
-        IndicatorParam lookbackPeriodsParam = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "lookbackPeriods");
-        lookbackPeriodsParam.Should().NotBeNull();
-        IndicatorParam kFactorParam = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "kFactor");
-        kFactorParam.Should().NotBeNull();
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "lookbackPeriods");
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "kFactor");
 
         listing.Results.Should().NotBeNull();
         listing.Results.Should().HaveCount(1);
 
-        IndicatorResult dynamicResult = listing.Results.SingleOrDefault(static r => r.DataName == "Dynamic");
-        dynamicResult.Should().NotBeNull();
-        dynamicResult?.DisplayName.Should().Be("McGinley Dynamic");
+        IndicatorResult dynamicResult = listing.Results.Should().ContainSingle(static r => r.DataName == "Dynamic").Subject;
+        dynamicResult.DisplayName.Should().Be("McGinley Dynamic");
         dynamicResult.IsReusable.Should().Be(true);
     }
 }

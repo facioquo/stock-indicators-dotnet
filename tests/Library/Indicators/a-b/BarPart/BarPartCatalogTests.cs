@@ -57,9 +57,8 @@ public class BarPartCatalogTests : TestBase
         listing.Parameters.Should().NotBeNull();
         listing.Parameters.Should().HaveCount(1);
 
-        IndicatorParam candlePart = listing.Parameters.FirstOrDefault(static p => p.ParameterName == "candlePart");
-        candlePart.Should().NotBeNull();
-        candlePart?.DisplayName.Should().Be("Candle Part");
+        IndicatorParam candlePart = listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "candlePart").Subject;
+        candlePart.DisplayName.Should().Be("Candle Part");
 
         listing.Results.Should().NotBeNull();
         listing.Results.Should().HaveCount(1);
@@ -88,9 +87,8 @@ public class BarPartCatalogTests : TestBase
         listing.Parameters.Should().NotBeNull();
         listing.Parameters.Should().HaveCount(1);
 
-        IndicatorParam candlePart = listing.Parameters.FirstOrDefault(static p => p.ParameterName == "candlePart");
-        candlePart.Should().NotBeNull();
-        candlePart?.DisplayName.Should().Be("Candle Part");
+        IndicatorParam candlePart = listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "candlePart").Subject;
+        candlePart.DisplayName.Should().Be("Candle Part");
 
         listing.Results.Should().NotBeNull();
         listing.Results.Should().HaveCount(1);

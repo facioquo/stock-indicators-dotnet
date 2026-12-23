@@ -23,23 +23,19 @@ public class CmfCatalogTests : TestBase
         listing.Parameters.Should().NotBeNull();
         listing.Parameters.Should().HaveCount(1);
 
-        IndicatorParam lookbackPeriodsParam = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "lookbackPeriods");
-        lookbackPeriodsParam.Should().NotBeNull();
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "lookbackPeriods");
 
         listing.Results.Should().NotBeNull();
         listing.Results.Should().HaveCount(3);
 
-        IndicatorResult moneyflowmultiplierResult = listing.Results.SingleOrDefault(static r => r.DataName == "MoneyFlowMultiplier");
-        moneyflowmultiplierResult.Should().NotBeNull();
-        moneyflowmultiplierResult?.DisplayName.Should().Be("Money Flow Multiplier");
+        IndicatorResult moneyflowmultiplierResult = listing.Results.Should().ContainSingle(static r => r.DataName == "MoneyFlowMultiplier").Subject;
+        moneyflowmultiplierResult.DisplayName.Should().Be("Money Flow Multiplier");
         moneyflowmultiplierResult.IsReusable.Should().Be(false);
-        IndicatorResult moneyflowvolumeResult1 = listing.Results.SingleOrDefault(static r => r.DataName == "MoneyFlowVolume");
-        moneyflowvolumeResult1.Should().NotBeNull();
-        moneyflowvolumeResult1?.DisplayName.Should().Be("Money Flow Volume");
+        IndicatorResult moneyflowvolumeResult1 = listing.Results.Should().ContainSingle(static r => r.DataName == "MoneyFlowVolume").Subject;
+        moneyflowvolumeResult1.DisplayName.Should().Be("Money Flow Volume");
         moneyflowvolumeResult1.IsReusable.Should().Be(false);
-        IndicatorResult cmfResult2 = listing.Results.SingleOrDefault(static r => r.DataName == "Cmf");
-        cmfResult2.Should().NotBeNull();
-        cmfResult2?.DisplayName.Should().Be("CMF");
+        IndicatorResult cmfResult2 = listing.Results.Should().ContainSingle(static r => r.DataName == "Cmf").Subject;
+        cmfResult2.DisplayName.Should().Be("CMF");
         cmfResult2.IsReusable.Should().Be(true);
     }
 
@@ -60,23 +56,19 @@ public class CmfCatalogTests : TestBase
         listing.Parameters.Should().NotBeNull();
         listing.Parameters.Should().HaveCount(1);
 
-        IndicatorParam lookbackPeriodsParam = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "lookbackPeriods");
-        lookbackPeriodsParam.Should().NotBeNull();
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "lookbackPeriods");
 
         listing.Results.Should().NotBeNull();
         listing.Results.Should().HaveCount(3);
 
-        IndicatorResult moneyflowmultiplierResult = listing.Results.SingleOrDefault(static r => r.DataName == "MoneyFlowMultiplier");
-        moneyflowmultiplierResult.Should().NotBeNull();
-        moneyflowmultiplierResult?.DisplayName.Should().Be("Money Flow Multiplier");
+        IndicatorResult moneyflowmultiplierResult = listing.Results.Should().ContainSingle(static r => r.DataName == "MoneyFlowMultiplier").Subject;
+        moneyflowmultiplierResult.DisplayName.Should().Be("Money Flow Multiplier");
         moneyflowmultiplierResult.IsReusable.Should().Be(false);
-        IndicatorResult moneyflowvolumeResult1 = listing.Results.SingleOrDefault(static r => r.DataName == "MoneyFlowVolume");
-        moneyflowvolumeResult1.Should().NotBeNull();
-        moneyflowvolumeResult1?.DisplayName.Should().Be("Money Flow Volume");
+        IndicatorResult moneyflowvolumeResult1 = listing.Results.Should().ContainSingle(static r => r.DataName == "MoneyFlowVolume").Subject;
+        moneyflowvolumeResult1.DisplayName.Should().Be("Money Flow Volume");
         moneyflowvolumeResult1.IsReusable.Should().Be(false);
-        IndicatorResult cmfResult2 = listing.Results.SingleOrDefault(static r => r.DataName == "Cmf");
-        cmfResult2.Should().NotBeNull();
-        cmfResult2?.DisplayName.Should().Be("CMF");
+        IndicatorResult cmfResult2 = listing.Results.Should().ContainSingle(static r => r.DataName == "Cmf").Subject;
+        cmfResult2.DisplayName.Should().Be("CMF");
         cmfResult2.IsReusable.Should().Be(true);
     }
 }

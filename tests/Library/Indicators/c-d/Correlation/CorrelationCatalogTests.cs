@@ -23,31 +23,25 @@ public class CorrelationCatalogTests : TestBase
         listing.Parameters.Should().NotBeNull();
         listing.Parameters.Should().HaveCount(3);
 
-        IndicatorParam lookbackPeriodsParam = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "lookbackPeriods");
-        lookbackPeriodsParam.Should().NotBeNull();
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "lookbackPeriods");
 
         listing.Results.Should().NotBeNull();
         listing.Results.Should().HaveCount(5);
 
-        IndicatorResult varianceaResult = listing.Results.SingleOrDefault(static r => r.DataName == "VarianceA");
-        varianceaResult.Should().NotBeNull();
-        varianceaResult?.DisplayName.Should().Be("Variance A");
+        IndicatorResult varianceaResult = listing.Results.Should().ContainSingle(static r => r.DataName == "VarianceA").Subject;
+        varianceaResult.DisplayName.Should().Be("Variance A");
         varianceaResult.IsReusable.Should().Be(false);
-        IndicatorResult variancebResult1 = listing.Results.SingleOrDefault(static r => r.DataName == "VarianceB");
-        variancebResult1.Should().NotBeNull();
-        variancebResult1?.DisplayName.Should().Be("Variance B");
+        IndicatorResult variancebResult1 = listing.Results.Should().ContainSingle(static r => r.DataName == "VarianceB").Subject;
+        variancebResult1.DisplayName.Should().Be("Variance B");
         variancebResult1.IsReusable.Should().Be(false);
-        IndicatorResult covarianceResult2 = listing.Results.SingleOrDefault(static r => r.DataName == "Covariance");
-        covarianceResult2.Should().NotBeNull();
-        covarianceResult2?.DisplayName.Should().Be("Covariance");
+        IndicatorResult covarianceResult2 = listing.Results.Should().ContainSingle(static r => r.DataName == "Covariance").Subject;
+        covarianceResult2.DisplayName.Should().Be("Covariance");
         covarianceResult2.IsReusable.Should().Be(false);
-        IndicatorResult correlationResult3 = listing.Results.SingleOrDefault(static r => r.DataName == "Correlation");
-        correlationResult3.Should().NotBeNull();
-        correlationResult3?.DisplayName.Should().Be("Correlation");
+        IndicatorResult correlationResult3 = listing.Results.Should().ContainSingle(static r => r.DataName == "Correlation").Subject;
+        correlationResult3.DisplayName.Should().Be("Correlation");
         correlationResult3.IsReusable.Should().Be(true);
-        IndicatorResult rsquaredResult4 = listing.Results.SingleOrDefault(static r => r.DataName == "RSquared");
-        rsquaredResult4.Should().NotBeNull();
-        rsquaredResult4?.DisplayName.Should().Be("R-squared");
+        IndicatorResult rsquaredResult4 = listing.Results.Should().ContainSingle(static r => r.DataName == "RSquared").Subject;
+        rsquaredResult4.DisplayName.Should().Be("R-squared");
         rsquaredResult4.IsReusable.Should().Be(false);
     }
 

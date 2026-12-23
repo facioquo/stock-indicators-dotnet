@@ -23,39 +23,31 @@ public class BetaCatalogTests : TestBase
         listing.Parameters.Should().NotBeNull();
         listing.Parameters.Should().HaveCount(4);
 
-        IndicatorParam lookbackPeriodsParam = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "lookbackPeriods");
-        lookbackPeriodsParam.Should().NotBeNull();
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "lookbackPeriods");
 
         listing.Results.Should().NotBeNull();
         listing.Results.Should().HaveCount(7);
 
-        IndicatorResult betaResult = listing.Results.SingleOrDefault(static r => r.DataName == "Beta");
-        betaResult.Should().NotBeNull();
-        betaResult?.DisplayName.Should().Be("Beta");
+        IndicatorResult betaResult = listing.Results.Should().ContainSingle(static r => r.DataName == "Beta").Subject;
+        betaResult.DisplayName.Should().Be("Beta");
         betaResult.IsReusable.Should().Be(true);
-        IndicatorResult betaupResult1 = listing.Results.SingleOrDefault(static r => r.DataName == "BetaUp");
-        betaupResult1.Should().NotBeNull();
-        betaupResult1?.DisplayName.Should().Be("Beta Up");
+        IndicatorResult betaupResult1 = listing.Results.Should().ContainSingle(static r => r.DataName == "BetaUp").Subject;
+        betaupResult1.DisplayName.Should().Be("Beta Up");
         betaupResult1.IsReusable.Should().Be(false);
-        IndicatorResult betadownResult2 = listing.Results.SingleOrDefault(static r => r.DataName == "BetaDown");
-        betadownResult2.Should().NotBeNull();
-        betadownResult2?.DisplayName.Should().Be("Beta Down");
+        IndicatorResult betadownResult2 = listing.Results.Should().ContainSingle(static r => r.DataName == "BetaDown").Subject;
+        betadownResult2.DisplayName.Should().Be("Beta Down");
         betadownResult2.IsReusable.Should().Be(false);
-        IndicatorResult ratioResult3 = listing.Results.SingleOrDefault(static r => r.DataName == "Ratio");
-        ratioResult3.Should().NotBeNull();
-        ratioResult3?.DisplayName.Should().Be("Ratio");
+        IndicatorResult ratioResult3 = listing.Results.Should().ContainSingle(static r => r.DataName == "Ratio").Subject;
+        ratioResult3.DisplayName.Should().Be("Ratio");
         ratioResult3.IsReusable.Should().Be(false);
-        IndicatorResult convexityResult4 = listing.Results.SingleOrDefault(static r => r.DataName == "Convexity");
-        convexityResult4.Should().NotBeNull();
-        convexityResult4?.DisplayName.Should().Be("Convexity");
+        IndicatorResult convexityResult4 = listing.Results.Should().ContainSingle(static r => r.DataName == "Convexity").Subject;
+        convexityResult4.DisplayName.Should().Be("Convexity");
         convexityResult4.IsReusable.Should().Be(false);
-        IndicatorResult returnsevalResult5 = listing.Results.SingleOrDefault(static r => r.DataName == "ReturnsEval");
-        returnsevalResult5.Should().NotBeNull();
-        returnsevalResult5?.DisplayName.Should().Be("Evaluated Returns");
+        IndicatorResult returnsevalResult5 = listing.Results.Should().ContainSingle(static r => r.DataName == "ReturnsEval").Subject;
+        returnsevalResult5.DisplayName.Should().Be("Evaluated Returns");
         returnsevalResult5.IsReusable.Should().Be(false);
-        IndicatorResult returnsmrktResult6 = listing.Results.SingleOrDefault(static r => r.DataName == "ReturnsMrkt");
-        returnsmrktResult6.Should().NotBeNull();
-        returnsmrktResult6?.DisplayName.Should().Be("Market Returns");
+        IndicatorResult returnsmrktResult6 = listing.Results.Should().ContainSingle(static r => r.DataName == "ReturnsMrkt").Subject;
+        returnsmrktResult6.DisplayName.Should().Be("Market Returns");
         returnsmrktResult6.IsReusable.Should().Be(false);
     }
 

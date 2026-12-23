@@ -23,22 +23,19 @@ public class HurstCatalogTests : TestBase
         listing.Parameters.Should().NotBeNull();
         listing.Parameters.Should().HaveCount(1);
 
-        IndicatorParam lookbackPeriodsParam = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "lookbackPeriods");
-        lookbackPeriodsParam.Should().NotBeNull();
-        lookbackPeriodsParam?.Minimum.Should().Be(20);
+        IndicatorParam lookbackPeriodsParam = listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "lookbackPeriods").Subject;
+        lookbackPeriodsParam.Minimum.Should().Be(20);
 
         listing.Results.Should().NotBeNull();
         listing.Results.Should().HaveCount(2);
 
-        IndicatorResult hurstexponentResult = listing.Results.SingleOrDefault(static r => r.DataName == "HurstExponent");
-        hurstexponentResult.Should().NotBeNull();
-        hurstexponentResult?.DisplayName.Should().Be("Hurst Exponent");
+        IndicatorResult hurstexponentResult = listing.Results.Should().ContainSingle(static r => r.DataName == "HurstExponent").Subject;
+        hurstexponentResult.DisplayName.Should().Be("Hurst Exponent");
         hurstexponentResult.IsReusable.Should().Be(true);
 
-        IndicatorResult hurstExponentAlResult = listing.Results.SingleOrDefault(static r => r.DataName == "HurstExponentAL");
-        hurstExponentAlResult.Should().NotBeNull();
-        hurstExponentAlResult?.DisplayName.Should().Be("Hurst Exponent (Anis-Lloyd)");
-        hurstExponentAlResult?.IsReusable.Should().Be(false);
+        IndicatorResult hurstExponentAlResult = listing.Results.Should().ContainSingle(static r => r.DataName == "HurstExponentAL").Subject;
+        hurstExponentAlResult.DisplayName.Should().Be("Hurst Exponent (Anis-Lloyd)");
+        hurstExponentAlResult.IsReusable.Should().Be(false);
     }
 
     [TestMethod]
@@ -58,21 +55,18 @@ public class HurstCatalogTests : TestBase
         listing.Parameters.Should().NotBeNull();
         listing.Parameters.Should().HaveCount(1);
 
-        IndicatorParam lookbackPeriodsParam = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "lookbackPeriods");
-        lookbackPeriodsParam.Should().NotBeNull();
-        lookbackPeriodsParam?.Minimum.Should().Be(20);
+        IndicatorParam lookbackPeriodsParam = listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "lookbackPeriods").Subject;
+        lookbackPeriodsParam.Minimum.Should().Be(20);
 
         listing.Results.Should().NotBeNull();
         listing.Results.Should().HaveCount(2);
 
-        IndicatorResult hurstexponentResult = listing.Results.SingleOrDefault(static r => r.DataName == "HurstExponent");
-        hurstexponentResult.Should().NotBeNull();
-        hurstexponentResult?.DisplayName.Should().Be("Hurst Exponent");
+        IndicatorResult hurstexponentResult = listing.Results.Should().ContainSingle(static r => r.DataName == "HurstExponent").Subject;
+        hurstexponentResult.DisplayName.Should().Be("Hurst Exponent");
         hurstexponentResult.IsReusable.Should().Be(true);
 
-        IndicatorResult hurstExponentAlResult = listing.Results.SingleOrDefault(static r => r.DataName == "HurstExponentAL");
-        hurstExponentAlResult.Should().NotBeNull();
-        hurstExponentAlResult?.DisplayName.Should().Be("Hurst Exponent (Anis-Lloyd)");
-        hurstExponentAlResult?.IsReusable.Should().Be(false);
+        IndicatorResult hurstExponentAlResult = listing.Results.Should().ContainSingle(static r => r.DataName == "HurstExponentAL").Subject;
+        hurstExponentAlResult.DisplayName.Should().Be("Hurst Exponent (Anis-Lloyd)");
+        hurstExponentAlResult.IsReusable.Should().Be(false);
     }
 }
