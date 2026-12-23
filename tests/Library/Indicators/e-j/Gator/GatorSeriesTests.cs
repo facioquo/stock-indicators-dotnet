@@ -25,49 +25,49 @@ public class GatorSeriesTests : StaticSeriesTestBase
 
         GatorResult r12 = sut[12];
         r12.Upper.Should().BeNull();
-        (r12.Lower.Value).Should().BeApproximately(-0.1402, Money4);
+        r12.Lower.Should().BeApproximately(-0.1402, Money4);
         r12.UpperIsExpanding.Should().BeNull();
         r12.LowerIsExpanding.Should().BeNull();
 
         GatorResult r13 = sut[13];
         r13.Upper.Should().BeNull();
-        (r13.Lower.Value).Should().BeApproximately(-0.0406, Money4);
+        r13.Lower.Should().BeApproximately(-0.0406, Money4);
         r13.UpperIsExpanding.Should().BeNull();
         r13.LowerIsExpanding.Should().BeFalse();
 
         GatorResult r19 = sut[19];
         r19.Upper.Should().BeNull();
-        (r19.Lower.Value).Should().BeApproximately(-1.0018, Money4);
+        r19.Lower.Should().BeApproximately(-1.0018, Money4);
         r19.UpperIsExpanding.Should().BeNull();
         r19.LowerIsExpanding.Should().BeTrue();
 
         GatorResult r20 = sut[20];
-        (r20.Upper.Value).Should().BeApproximately(0.4004, Money4);
-        (r20.Lower.Value).Should().BeApproximately(-1.0130, Money4);
+        r20.Upper.Should().BeApproximately(0.4004, Money4);
+        r20.Lower.Should().BeApproximately(-1.0130, Money4);
         r20.UpperIsExpanding.Should().BeNull();
         r20.LowerIsExpanding.Should().BeTrue();
 
         GatorResult r21 = sut[21];
-        (r21.Upper.Value).Should().BeApproximately(0.7298, Money4);
-        (r21.Lower.Value).Should().BeApproximately(-0.6072, Money4);
+        r21.Upper.Should().BeApproximately(0.7298, Money4);
+        r21.Lower.Should().BeApproximately(-0.6072, Money4);
         r21.UpperIsExpanding.Should().BeTrue();
         r21.LowerIsExpanding.Should().BeFalse();
 
         GatorResult r99 = sut[99];
-        (r99.Upper.Value).Should().BeApproximately(0.5159, Money4);
-        (r99.Lower.Value).Should().BeApproximately(-0.2320, Money4);
+        r99.Upper.Should().BeApproximately(0.5159, Money4);
+        r99.Lower.Should().BeApproximately(-0.2320, Money4);
         r99.UpperIsExpanding.Should().BeFalse();
         r99.LowerIsExpanding.Should().BeTrue();
 
         GatorResult r249 = sut[249];
-        (r249.Upper.Value).Should().BeApproximately(3.1317, Money4);
-        (r249.Lower.Value).Should().BeApproximately(-1.8058, Money4);
+        r249.Upper.Should().BeApproximately(3.1317, Money4);
+        r249.Lower.Should().BeApproximately(-1.8058, Money4);
         r249.UpperIsExpanding.Should().BeTrue();
         r249.LowerIsExpanding.Should().BeFalse();
 
         GatorResult r501 = sut[501];
-        (r501.Upper.Value).Should().BeApproximately(7.4538, Money4);
-        (r501.Lower.Value).Should().BeApproximately(-9.2399, Money4);
+        r501.Upper.Should().BeApproximately(7.4538, Money4);
+        r501.Lower.Should().BeApproximately(-9.2399, Money4);
         r501.UpperIsExpanding.Should().BeTrue();
         r501.LowerIsExpanding.Should().BeTrue();
     }
@@ -95,49 +95,49 @@ public class GatorSeriesTests : StaticSeriesTestBase
 
         GatorResult r12 = sut[12];
         r12.Upper.Should().BeNull();
-        (r12.Lower.Value).Should().BeApproximately(-0.1402, Money4);
+        r12.Lower.Should().BeApproximately(-0.1402, Money4);
         r12.UpperIsExpanding.Should().BeNull();
         r12.LowerIsExpanding.Should().BeNull();
 
         GatorResult r13 = sut[13];
         r13.Upper.Should().BeNull();
-        (r13.Lower.Value).Should().BeApproximately(-0.0406, Money4);
+        r13.Lower.Should().BeApproximately(-0.0406, Money4);
         r13.UpperIsExpanding.Should().BeNull();
         r13.LowerIsExpanding.Should().BeFalse();
 
         GatorResult r19 = sut[19];
         r19.Upper.Should().BeNull();
-        (r19.Lower.Value).Should().BeApproximately(-1.0018, Money4);
+        r19.Lower.Should().BeApproximately(-1.0018, Money4);
         r19.UpperIsExpanding.Should().BeNull();
         r19.LowerIsExpanding.Should().BeTrue();
 
         GatorResult r20 = sut[20];
-        (r20.Upper.Value).Should().BeApproximately(0.4004, Money4);
-        (r20.Lower.Value).Should().BeApproximately(-1.0130, Money4);
+        r20.Upper.Should().BeApproximately(0.4004, Money4);
+        r20.Lower.Should().BeApproximately(-1.0130, Money4);
         r20.UpperIsExpanding.Should().BeNull();
         r20.LowerIsExpanding.Should().BeTrue();
 
         GatorResult r21 = sut[21];
-        (r21.Upper.Value).Should().BeApproximately(0.7298, Money4);
-        (r21.Lower.Value).Should().BeApproximately(-0.6072, Money4);
+        r21.Upper.Should().BeApproximately(0.7298, Money4);
+        r21.Lower.Should().BeApproximately(-0.6072, Money4);
         r21.UpperIsExpanding.Should().BeTrue();
         r21.LowerIsExpanding.Should().BeFalse();
 
         GatorResult r99 = sut[99];
-        (r99.Upper.Value).Should().BeApproximately(0.5159, Money4);
-        (r99.Lower.Value).Should().BeApproximately(-0.2320, Money4);
+        r99.Upper.Should().BeApproximately(0.5159, Money4);
+        r99.Lower.Should().BeApproximately(-0.2320, Money4);
         r99.UpperIsExpanding.Should().BeFalse();
         r99.LowerIsExpanding.Should().BeTrue();
 
         GatorResult r249 = sut[249];
-        (r249.Upper.Value).Should().BeApproximately(3.1317, Money4);
-        (r249.Lower.Value).Should().BeApproximately(-1.8058, Money4);
+        r249.Upper.Should().BeApproximately(3.1317, Money4);
+        r249.Lower.Should().BeApproximately(-1.8058, Money4);
         r249.UpperIsExpanding.Should().BeTrue();
         r249.LowerIsExpanding.Should().BeFalse();
 
         GatorResult r501 = sut[501];
-        (r501.Upper.Value).Should().BeApproximately(7.4538, Money4);
-        (r501.Lower.Value).Should().BeApproximately(-9.2399, Money4);
+        r501.Upper.Should().BeApproximately(7.4538, Money4);
+        r501.Lower.Should().BeApproximately(-9.2399, Money4);
         r501.UpperIsExpanding.Should().BeTrue();
         r501.LowerIsExpanding.Should().BeTrue();
     }
@@ -199,8 +199,8 @@ public class GatorSeriesTests : StaticSeriesTestBase
         sut.Should().HaveCount(490);
 
         GatorResult last = sut[^1];
-        (last.Upper.Value).Should().BeApproximately(7.4538, Money4);
-        (last.Lower.Value).Should().BeApproximately(-9.2399, Money4);
+        last.Upper.Should().BeApproximately(7.4538, Money4);
+        last.Lower.Should().BeApproximately(-9.2399, Money4);
         last.UpperIsExpanding.Should().BeTrue();
         last.LowerIsExpanding.Should().BeTrue();
     }
@@ -216,8 +216,8 @@ public class GatorSeriesTests : StaticSeriesTestBase
         sut.Should().HaveCount(502 - 150);
 
         GatorResult last = sut[^1];
-        (last.Upper.Value).Should().BeApproximately(7.4538, Money4);
-        (last.Lower.Value).Should().BeApproximately(-9.2399, Money4);
+        last.Upper.Should().BeApproximately(7.4538, Money4);
+        last.Lower.Should().BeApproximately(-9.2399, Money4);
         last.UpperIsExpanding.Should().BeTrue();
         last.LowerIsExpanding.Should().BeTrue();
     }

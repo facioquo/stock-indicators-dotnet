@@ -20,28 +20,28 @@ public class KvoSeriesTests : StaticSeriesTestBase
         r55.Signal.Should().BeNull();
 
         KvoResult r56 = sut[56];
-        (r56.Oscillator.Value).Should().BeApproximately(-2138454001, 0.5);
+        r56.Oscillator.Should().BeApproximately(-2138454001, 0.5);
         r56.Signal.Should().BeNull();
 
         KvoResult r57 = sut[57];
-        (r57.Oscillator.Value).Should().BeApproximately(-2265495450, 0.5);
+        r57.Oscillator.Should().BeApproximately(-2265495450, 0.5);
         r57.Signal.Should().BeNull();
 
         KvoResult r68 = sut[68];
-        (r68.Oscillator.Value).Should().BeApproximately(-1241548491, 0.5);
-        (r68.Signal.Value).Should().BeApproximately(-1489659254, 0.5);
+        r68.Oscillator.Should().BeApproximately(-1241548491, 0.5);
+        r68.Signal.Should().BeApproximately(-1489659254, 0.5);
 
         KvoResult r149 = sut[149];
-        (r149.Oscillator.Value).Should().BeApproximately(-62800843, 0.5);
-        (r149.Signal.Value).Should().BeApproximately(-18678832, 0.5);
+        r149.Oscillator.Should().BeApproximately(-62800843, 0.5);
+        r149.Signal.Should().BeApproximately(-18678832, 0.5);
 
         KvoResult r249 = sut[249];
-        (r249.Oscillator.Value).Should().BeApproximately(-51541005, 0.5);
-        (r249.Signal.Value).Should().BeApproximately(135207969, 0.5);
+        r249.Oscillator.Should().BeApproximately(-51541005, 0.5);
+        r249.Signal.Should().BeApproximately(135207969, 0.5);
 
         KvoResult r501 = sut[501];
-        (r501.Oscillator.Value).Should().BeApproximately(-539224047, 0.5);
-        (r501.Signal.Value).Should().BeApproximately(-1548306127, 0.5);
+        r501.Oscillator.Should().BeApproximately(-539224047, 0.5);
+        r501.Signal.Should().BeApproximately(-1548306127, 0.5);
     }
 
     [TestMethod]
@@ -90,8 +90,8 @@ public class KvoSeriesTests : StaticSeriesTestBase
         sut.Should().HaveCount(502 - (55 + 150));
 
         KvoResult last = sut[^1];
-        (last.Oscillator.Value).Should().BeApproximately(-539224047, 0.5);
-        (last.Signal.Value).Should().BeApproximately(-1548306127, 0.5);
+        last.Oscillator.Should().BeApproximately(-539224047, 0.5);
+        last.Signal.Should().BeApproximately(-1548306127, 0.5);
     }
 
     [TestMethod]

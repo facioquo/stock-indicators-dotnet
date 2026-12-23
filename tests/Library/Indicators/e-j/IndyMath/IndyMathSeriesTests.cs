@@ -272,7 +272,7 @@ public class IndyMathSeriesTests : StaticSeriesTestBase
         IReadOnlyList<MathResult> spread = fast.Minus(slow);
         spread.Should().HaveCount(barsCount);
         spread[18].Result.Should().BeNull();
-        spread[19].Result.Should().Be(fast[19].Sma.Value - slow[19].Sma.Value);
+        spread[19].Result.Should().NotBeNull().And.Be(fast[19].Sma - slow[19].Sma);
 
         IReadOnlyList<SmaResult> smoothed = spread.ToSma(5);
         smoothed[22].Sma.Should().BeNull();

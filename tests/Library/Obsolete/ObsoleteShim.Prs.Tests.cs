@@ -42,13 +42,13 @@ public class ObsoletePrsTests : TestBaseWithPrecision
         const int lookbackPeriods = 20;
 
         List<PrsResult> shimResults = Bars.GetPrs(OtherBars, lookbackPeriods).ToList();
-        double shim = shimResults[^1].Prs.Value;
+        double? shim = shimResults[^1].Prs;
 
         IReadOnlyList<PrsResult> invertedResults
             = OtherBars.ToPrs(Bars, lookbackPeriods);
-        double inverted = invertedResults[^1].Prs.Value;
+        double? inverted = invertedResults[^1].Prs;
 
-        shim.Should().BeApproximately(1 / inverted, Money6);
+        shim.Should().NotBeNull().And.BeApproximately(1 / inverted, Money6);
     }
 
     [TestMethod]
