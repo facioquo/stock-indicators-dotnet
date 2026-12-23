@@ -29,6 +29,7 @@ public class MedianPriceInputTests : TestBase
         => AssertStyles(
             static s => s.ToAlligator(),
             static s => s.ToAlligatorList(),
+            static () => new AlligatorList(),
             static p => p.ToAlligatorHub());
 
     [TestMethod]
@@ -36,6 +37,7 @@ public class MedianPriceInputTests : TestBase
         => AssertStyles(
             static s => s.ToAwesome(),
             static s => s.ToAwesomeList(),
+            static () => new AwesomeList(),
             static p => p.ToAwesomeHub());
 
     [TestMethod]
@@ -43,6 +45,7 @@ public class MedianPriceInputTests : TestBase
         => AssertStyles(
             static s => s.ToFisherTransform(),
             static s => s.ToFisherTransformList(),
+            static () => new FisherTransformList(),
             static p => p.ToFisherTransformHub());
 
     [TestMethod]
@@ -50,6 +53,7 @@ public class MedianPriceInputTests : TestBase
         => AssertStyles(
             static s => s.ToGator(),
             static s => s.ToGatorList(),
+            static () => new GatorList(),
             static p => p.ToGatorHub());
 
     [TestMethod]
@@ -57,6 +61,7 @@ public class MedianPriceInputTests : TestBase
         => AssertStyles(
             static s => s.ToHtTrendline(),
             static s => s.ToHtTrendlineList(),
+            static () => new HtTrendlineList(),
             static p => p.ToHtTrendlineHub());
 
     [TestMethod]
@@ -64,11 +69,13 @@ public class MedianPriceInputTests : TestBase
         => AssertStyles(
             static s => s.ToMama(),
             static s => s.ToMamaList(),
+            static () => new MamaList(),
             static p => p.ToMamaHub());
 
     private static void AssertStyles<TResult>(
         Func<IReadOnlyList<IReusable>, IReadOnlyList<TResult>> series,
         Func<IReadOnlyList<IReusable>, IReadOnlyList<TResult>> buffer,
+        Func<BufferList<TResult>> emptyList,
         Func<IChainProvider<IReusable>, IStreamObservable<TResult>> hub)
         where TResult : ISeries
     {
@@ -79,6 +86,7 @@ public class MedianPriceInputTests : TestBase
         series(Bars).IsExactly(expected);
         series(reusableBars).IsExactly(expected);
         buffer(reusableBars).IsExactly(expected);
+        AddEach(emptyList(), reusableBars).IsExactly(expected);
 
         BarHub barHub = new();
         IStreamObservable<TResult> observer = hub(barHub);
@@ -90,5 +98,21 @@ public class MedianPriceInputTests : TestBase
 
         series(mixedItems).IsExactly(expectedMixed);
         buffer(mixedItems).IsExactly(expectedMixed);
+        AddEach(emptyList(), mixedItems).IsExactly(expectedMixed);
+    }
+
+    private static BufferList<TResult> AddEach<TResult>(
+        BufferList<TResult> list,
+        IReadOnlyList<IReusable> items)
+        where TResult : ISeries
+    {
+        IIncrementFromChain chain = (IIncrementFromChain)list;
+
+        foreach (IReusable item in items)
+        {
+            chain.Add(item);
+        }
+
+        return list;
     }
 }
