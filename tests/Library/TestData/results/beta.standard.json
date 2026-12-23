@@ -6,8 +6,8 @@
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0,
-    "returnsMrkt": 0
+    "returnsEval": null,
+    "returnsMrkt": null
   },
   {
     "timestamp": "2017-01-04T00:00:00",
