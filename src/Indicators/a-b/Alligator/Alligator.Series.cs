@@ -40,7 +40,7 @@ public static partial class Alligator
             lipsPeriods,
             lipsOffset);
 
-        // prefer HL2 when the list holds IBar
+        // prefer HL2 when the source is an IReadOnlyList<IBar>
         bool isBarList = source is IReadOnlyList<IBar>;
 
         // initialize
