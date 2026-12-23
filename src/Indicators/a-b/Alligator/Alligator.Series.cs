@@ -16,6 +16,7 @@ public static partial class Alligator
     /// <param name="lipsPeriods">Lookback periods for the Lips line.</param>
     /// <param name="lipsOffset">Offset periods for the Lips line.</param>
     /// <returns>Time series of Alligator values.</returns>
+    /// <exception cref="ArgumentNullException">Thrown when <paramref name="source"/> is null.</exception>
     /// <exception cref="ArgumentOutOfRangeException">
     /// Invalid parameter value provided.
     /// </exception>
@@ -39,6 +40,9 @@ public static partial class Alligator
             lipsPeriods,
             lipsOffset);
 
+        // prefer HL2 when the list holds IBar
+        bool isBarList = source is IReadOnlyList<IBar>;
+
         // initialize
         int length = source.Count;
         double[] values = new double[length];
@@ -51,8 +55,8 @@ public static partial class Alligator
         // roll through source values
         for (int i = 0; i < length; i++)
         {
-            // prefer HL2 when IBar
-            values[i] = source[i].Hl2OrValue();
+            IReusable s = source[i];
+            values[i] = isBarList ? s.Hl2OrValue() : s.Value;
 
             double jaw = double.NaN;
             double lips = double.NaN;
@@ -126,7 +130,7 @@ public static partial class Alligator
 
             // result
             results.Add(new AlligatorResult(
-                source[i].Timestamp,
+                s.Timestamp,
                 jaw.NaN2Null(),
                 teeth.NaN2Null(),
                 lips.NaN2Null()));
