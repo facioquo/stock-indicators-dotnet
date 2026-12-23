@@ -11,7 +11,7 @@ public class UtilityStdDev
     [Params(20, 50, 250, 1000)]
     public int Periods;
 
-    private double[] _values;
+    private double[] _values = [];
 
     // standard deviation
     [GlobalSetup(Targets = [nameof(StdDev)])]
