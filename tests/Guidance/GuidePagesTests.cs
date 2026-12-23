@@ -3,10 +3,8 @@ using ModelContextProtocol.Protocol;
 namespace FacioQuo.Stock.Indicators.Guidance.Tests;
 
 [TestClass]
-public sealed class GuidePagesTests : IDisposable
+public sealed class GuidePagesTests(TestContext testContext) : IDisposable
 {
-    public TestContext TestContext { get; set; } = null!;
-
     private readonly Workspace _workspace = new();
     private readonly string _server = Directory.CreateTempSubdirectory("guidance-server-").FullName;
 
@@ -16,7 +14,7 @@ public sealed class GuidePagesTests : IDisposable
         _workspace.AddProject("App", "3.1.0");
         using GuidanceTools tools = new(_workspace.Root, Pack(TwoVersions.NewCommit));
 
-        string text = Text(await tools.ReadGuide(cancellationToken: TestContext.CancellationToken).ConfigureAwait(false));
+        string text = Text(await tools.ReadGuide(cancellationToken: testContext.CancellationToken).ConfigureAwait(false));
 
         Assert.Contains("- guide/getting-started: Getting started. Install it and run your first indicator\n", text, StringComparison.Ordinal);
         Assert.Contains("- guide/styles: Indicator styles\n", text, StringComparison.Ordinal);
@@ -38,7 +36,7 @@ public sealed class GuidePagesTests : IDisposable
         _workspace.AddProject("App", "3.1.0");
         using GuidanceTools tools = new(_workspace.Root, Pack(TwoVersions.NewCommit));
 
-        CallToolResult result = await tools.ReadGuide(page, cancellationToken: TestContext.CancellationToken).ConfigureAwait(false);
+        CallToolResult result = await tools.ReadGuide(page, cancellationToken: testContext.CancellationToken).ConfigureAwait(false);
 
         Assert.AreNotEqual(true, result.IsError);
         Assert.StartsWith("# Getting started\n\nInstall it.\n\nPaste this prompt.\n\nRun it.", Text(result), StringComparison.Ordinal);
@@ -51,7 +49,7 @@ public sealed class GuidePagesTests : IDisposable
         _workspace.AddProject("App", "3.1.0");
         using GuidanceTools tools = new(_workspace.Root, Pack(TwoVersions.NewCommit));
 
-        string text = Text(await tools.ReadGuide("guide/styles", cancellationToken: TestContext.CancellationToken).ConfigureAwait(false));
+        string text = Text(await tools.ReadGuide("guide/styles", cancellationToken: testContext.CancellationToken).ConfigureAwait(false));
 
         Assert.StartsWith("# Indicator styles", text, StringComparison.Ordinal);
     }
@@ -66,7 +64,7 @@ public sealed class GuidePagesTests : IDisposable
         _workspace.AddProject("App", "3.1.0");
         using GuidanceTools tools = new(_workspace.Root, Pack(TwoVersions.NewCommit));
 
-        CallToolResult result = await tools.ReadGuide(page, cancellationToken: TestContext.CancellationToken).ConfigureAwait(false);
+        CallToolResult result = await tools.ReadGuide(page, cancellationToken: testContext.CancellationToken).ConfigureAwait(false);
 
         Assert.IsTrue(result.IsError);
         Assert.Contains(expected, Text(result), StringComparison.Ordinal);
@@ -80,7 +78,7 @@ public sealed class GuidePagesTests : IDisposable
         _workspace.AddProject("App", "3.1.0");
         using GuidanceTools tools = new(_workspace.Root, Pack(TwoVersions.NewCommit));
 
-        string text = Text(await tools.ReadGuide("guide/escape", cancellationToken: TestContext.CancellationToken).ConfigureAwait(false));
+        string text = Text(await tools.ReadGuide("guide/escape", cancellationToken: testContext.CancellationToken).ConfigureAwait(false));
 
         Assert.Contains("(The included part ../../../secret.md is missing.)", text, StringComparison.Ordinal);
     }
@@ -91,7 +89,7 @@ public sealed class GuidePagesTests : IDisposable
         _workspace.AddProject("App", "3.0.4");
         using GuidanceTools tools = new(_workspace.Root, Pack(TwoVersions.NewCommit));
 
-        CallToolResult result = await tools.ReadGuide("getting-started", cancellationToken: TestContext.CancellationToken).ConfigureAwait(false);
+        CallToolResult result = await tools.ReadGuide("getting-started", cancellationToken: testContext.CancellationToken).ConfigureAwait(false);
 
         Assert.AreNotEqual(true, result.IsError);
         Assert.StartsWith("The guide pages are missing for facioquo/stock-indicators-dotnet@80a1e98, the commit FacioQuo.Stock.Indicators 3.0.4 was built from: they are not packed with this server", Text(result), StringComparison.Ordinal);
@@ -102,7 +100,7 @@ public sealed class GuidePagesTests : IDisposable
     {
         using GuidanceTools tools = new(_workspace.Root, Pack(TwoVersions.NewCommit));
 
-        CallToolResult result = await tools.ReadGuide("getting-started", cancellationToken: TestContext.CancellationToken).ConfigureAwait(false);
+        CallToolResult result = await tools.ReadGuide("getting-started", cancellationToken: testContext.CancellationToken).ConfigureAwait(false);
 
         Assert.AreNotEqual(true, result.IsError);
         Assert.StartsWith("No project in the workspace restores FacioQuo.Stock.Indicators yet, so these pages are FacioQuo.Stock.Indicators ", Text(result), StringComparison.Ordinal);
@@ -115,7 +113,7 @@ public sealed class GuidePagesTests : IDisposable
     {
         using GuidanceTools tools = new(_workspace.Root, new UnpackedContent());
 
-        CallToolResult result = await tools.ReadGuide(cancellationToken: TestContext.CancellationToken).ConfigureAwait(false);
+        CallToolResult result = await tools.ReadGuide(cancellationToken: testContext.CancellationToken).ConfigureAwait(false);
 
         Assert.IsTrue(result.IsError);
     }
@@ -145,7 +143,7 @@ public sealed class GuidePagesTests : IDisposable
 
         if (!File.Exists(file))
         {
-            Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+            new FileInfo(file).Directory?.Create();
             File.WriteAllText(file, text);
         }
     }

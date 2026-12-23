@@ -96,6 +96,8 @@ Do not add `Co-authored-by` trailers to commit messages.
 
 🚫 Never implement beyond what was asked — no tests of tests, no docs describing state that does not exist
 
+🚫 Never use the null-forgiving operator (`!`) where a null check, a pattern, `?? throw`, or a nullable annotation works
+
 🚫 Never copy an indicator calculation from another implementation — cite the authoritative reference and implement from it
 
 🚫 Never merge without every quality gate passing, including for "minor" changes

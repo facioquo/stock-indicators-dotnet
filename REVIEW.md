@@ -20,6 +20,7 @@
 
 - **Must:** a finding that rests on a [project principle](docs/PRINCIPLES.md) names it.
 - **Must:** an analyzer or compiler warning suppression carries its justification beside it.
+- **Never:** the null-forgiving operator (`!`) where a null check, a pattern, `?? throw`, or a nullable annotation works; it hides a missing null check. Report each avoidable use a change adds, in tests too, and suggest the replacement. A use with no simple alternative is acceptable, such as a test that passes `null!` to check that the call rejects null.
 - **Never:** ask for a full-suite run (`perf.sh memory` or `reset`), which takes over an hour, where spot checks cover the change; or for any performance check on a change to docs, tests, or tooling alone.
 
 ## Severity

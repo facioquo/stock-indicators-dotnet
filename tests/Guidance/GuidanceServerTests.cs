@@ -10,10 +10,8 @@ namespace FacioQuo.Stock.Indicators.Guidance.Tests;
 
 /// <summary>Runs the real server executable over stdio, as a client launches it from project-level configuration.</summary>
 [TestClass]
-public sealed class GuidanceServerTests : IDisposable
+public sealed class GuidanceServerTests(TestContext testContext) : IDisposable
 {
-    public TestContext TestContext { get; set; } = null!;
-
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(30);
 
     private readonly Workspace _workspace = new();
@@ -22,7 +20,7 @@ public sealed class GuidanceServerTests : IDisposable
     public async Task Stdio_ProtocolOnStdoutLogsOnStderr_ExitsWhenTheClientDisconnects()
     {
         _workspace.AddProject("App", "3.1.0");
-        CancellationToken cancel = TestContext.CancellationToken;
+        CancellationToken cancel = testContext.CancellationToken;
         using Process server = Start();
         Task<string> stderr = server.StandardError.ReadToEndAsync(cancel);
 
@@ -59,7 +57,7 @@ public sealed class GuidanceServerTests : IDisposable
     [TestMethod]
     public async Task Connect_ServerInfoCarriesWebsiteAndIcons()
     {
-        CancellationToken cancel = TestContext.CancellationToken;
+        CancellationToken cancel = testContext.CancellationToken;
         StdioClientTransport transport = new(new StdioClientTransportOptions {
             Name = "stock-indicators-guidance",
             Command = Executable,
@@ -79,7 +77,7 @@ public sealed class GuidanceServerTests : IDisposable
     [TestMethod]
     public async Task ListTools_MatchesTheBlessedContract()
     {
-        CancellationToken cancel = TestContext.CancellationToken;
+        CancellationToken cancel = testContext.CancellationToken;
         StdioClientTransport transport = new(new StdioClientTransportOptions {
             Name = "stock-indicators-guidance",
             Command = Executable,
@@ -113,18 +111,17 @@ public sealed class GuidanceServerTests : IDisposable
         try
         {
             // A copy of the server with pages packed beside it, as a released server carries them.
-            string source = Path.GetDirectoryName(Executable)!;
-            foreach (string file in Directory.EnumerateFiles(source, "*", SearchOption.AllDirectories))
+            foreach (string file in Directory.EnumerateFiles(ServerFolder, "*", SearchOption.AllDirectories))
             {
-                string copy = Path.Combine(folder, Path.GetRelativePath(source, file));
-                Directory.CreateDirectory(Path.GetDirectoryName(copy)!);
+                string copy = Path.Combine(folder, Path.GetRelativePath(ServerFolder, file));
+                new FileInfo(copy).Directory?.Create();
                 File.Copy(file, copy);
             }
 
             Directory.CreateDirectory(Path.Combine(folder, "docs", "indicators"));
             await File.WriteAllTextAsync(Path.Combine(folder, "docs", "source.json"),
-                $$"""{ "repository": "https://github.com/facioquo/stock-indicators-dotnet", "commit": "{{TwoVersions.NewCommit}}" }""", TestContext.CancellationToken).ConfigureAwait(false);
-            await File.WriteAllTextAsync(Path.Combine(folder, "docs", "indicators", "stoch.md"), "```csharp\npacked.ToStoch();\n```", TestContext.CancellationToken).ConfigureAwait(false);
+                $$"""{ "repository": "https://github.com/facioquo/stock-indicators-dotnet", "commit": "{{TwoVersions.NewCommit}}" }""", testContext.CancellationToken).ConfigureAwait(false);
+            await File.WriteAllTextAsync(Path.Combine(folder, "docs", "indicators", "stoch.md"), "```csharp\npacked.ToStoch();\n```", testContext.CancellationToken).ConfigureAwait(false);
 
             string packed = await Call(Path.Combine(folder, Path.GetFileName(Executable)), "describe_indicator", new Dictionary<string, object?> { ["id"] = "STOCH" }).ConfigureAwait(false);
             string unpacked = await Call(Executable, "get_library_version", []).ConfigureAwait(false);
@@ -150,7 +147,7 @@ public sealed class GuidanceServerTests : IDisposable
 
         while (pending.TryDequeue(out AssemblyName? name))
         {
-            if (!seen.Add(name.Name!))
+            if (name.Name is null || !seen.Add(name.Name))
             {
                 continue;
             }
@@ -167,9 +164,13 @@ public sealed class GuidanceServerTests : IDisposable
 
     public void Dispose() => _workspace.Dispose();
 
-    private static string Executable => Path.GetFullPath(Path.Combine(
-        typeof(GuidanceServerTests).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>().Single(static a => a.Key == "GuidanceServerFolder").Value!,
-        OperatingSystem.IsWindows() ? "stock-indicators-guidance.exe" : "stock-indicators-guidance"));
+    private static string ServerFolder => Path.GetFullPath(
+        typeof(GuidanceServerTests).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>().Single(static a => a.Key == "GuidanceServerFolder").Value
+        ?? throw new InvalidOperationException("The test project sets no GuidanceServerFolder."));
+
+    private static string Executable => Path.Combine(
+        ServerFolder,
+        OperatingSystem.IsWindows() ? "stock-indicators-guidance.exe" : "stock-indicators-guidance");
 
     private Process Start() => Process.Start(new ProcessStartInfo(Executable) {
         WorkingDirectory = _workspace.Root,
@@ -181,7 +182,7 @@ public sealed class GuidanceServerTests : IDisposable
 
     private async Task<string> Call(string executable, string tool, Dictionary<string, object?> arguments)
     {
-        CancellationToken cancel = TestContext.CancellationToken;
+        CancellationToken cancel = testContext.CancellationToken;
         StdioClientTransport transport = new(new StdioClientTransportOptions {
             Name = "stock-indicators-guidance",
             Command = executable,
@@ -200,5 +201,5 @@ public sealed class GuidanceServerTests : IDisposable
         await server.StandardInput.FlushAsync().ConfigureAwait(false);
     }
 
-    private static string SourceFolder([CallerFilePath] string path = "") => Path.GetDirectoryName(path)!;
+    private static string SourceFolder([CallerFilePath] string path = "") => Path.GetFullPath(Path.Combine(path, ".."));
 }

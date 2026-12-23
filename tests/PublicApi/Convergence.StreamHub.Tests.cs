@@ -51,7 +51,7 @@ public class ConvergenceStreamHubs : TestBaseWithPrecision
             // After convergence, verify stability
             if (qty > AdxConvergence && convergedResult != null)
             {
-                l.Adx.Should().BeApproximately(convergedResult.Adx!.Value, MaxChange);
+                l.Adx.Should().NotBeNull().And.BeApproximately(convergedResult.Adx, MaxChange);
             }
         }
     }
@@ -81,7 +81,7 @@ public class ConvergenceStreamHubs : TestBaseWithPrecision
             // After convergence, verify stability
             if (qty > AtrConvergence && convergedResult != null)
             {
-                l.Atr.Should().BeApproximately(convergedResult.Atr!.Value, MaxChange);
+                l.Atr.Should().NotBeNull().And.BeApproximately(convergedResult.Atr, MaxChange);
             }
         }
     }
@@ -111,7 +111,7 @@ public class ConvergenceStreamHubs : TestBaseWithPrecision
             // After convergence, verify stability
             if (qty > EmaConvergence && convergedResult != null)
             {
-                l.Ema.Should().BeApproximately(convergedResult.Ema!.Value, MaxChange);
+                l.Ema.Should().NotBeNull().And.BeApproximately(convergedResult.Ema, MaxChange);
             }
         }
     }
@@ -141,9 +141,9 @@ public class ConvergenceStreamHubs : TestBaseWithPrecision
             // After convergence, verify stability
             if (qty > MacdConvergence && convergedResult != null)
             {
-                l.Macd.Should().BeApproximately(convergedResult.Macd!.Value, MaxChange);
-                l.Signal.Should().BeApproximately(convergedResult.Signal!.Value, MaxChange);
-                l.Histogram.Should().BeApproximately(convergedResult.Histogram!.Value, MaxChange);
+                l.Macd.Should().NotBeNull().And.BeApproximately(convergedResult.Macd, MaxChange);
+                l.Signal.Should().NotBeNull().And.BeApproximately(convergedResult.Signal, MaxChange);
+                l.Histogram.Should().NotBeNull().And.BeApproximately(convergedResult.Histogram, MaxChange);
             }
         }
     }
@@ -173,7 +173,7 @@ public class ConvergenceStreamHubs : TestBaseWithPrecision
             // After convergence, verify stability
             if (qty > RsiConvergence && convergedResult != null)
             {
-                l.Rsi.Should().BeApproximately(convergedResult.Rsi!.Value, MaxChange);
+                l.Rsi.Should().NotBeNull().And.BeApproximately(convergedResult.Rsi, MaxChange);
             }
         }
     }
@@ -203,7 +203,7 @@ public class ConvergenceStreamHubs : TestBaseWithPrecision
             // After convergence, verify stability
             if (qty > SmaConvergence && convergedResult != null)
             {
-                l.Sma.Should().BeApproximately(convergedResult.Sma!.Value, MaxChange);
+                l.Sma.Should().NotBeNull().And.BeApproximately(convergedResult.Sma, MaxChange);
             }
         }
     }
@@ -233,8 +233,8 @@ public class ConvergenceStreamHubs : TestBaseWithPrecision
             // After convergence, verify stability
             if (qty > StochConvergence && convergedResult != null)
             {
-                l.K.Should().BeApproximately(convergedResult.K!.Value, MaxChange);
-                l.D.Should().BeApproximately(convergedResult.D!.Value, MaxChange);
+                l.K.Should().NotBeNull().And.BeApproximately(convergedResult.K, MaxChange);
+                l.D.Should().NotBeNull().And.BeApproximately(convergedResult.D, MaxChange);
             }
         }
     }
