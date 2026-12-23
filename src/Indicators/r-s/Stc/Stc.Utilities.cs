@@ -18,14 +18,16 @@ public static partial class Stc
 
     /// <summary>
     /// Scores a MACD value within its window's range, giving exactly 0 and 100 at the
-    /// extremes as Series' stochastic does; the division can miss them by a digit.
+    /// extremes, which the division can miss by a digit.
     /// </summary>
     /// <param name="macd">MACD value to score.</param>
     /// <param name="highHigh">Highest MACD in the window.</param>
     /// <param name="lowLow">Lowest MACD in the window.</param>
-    /// <returns>Raw %K from 0 to 100.</returns>
-    internal static double RawK(double macd, double highHigh, double lowLow)
-        => highHigh == lowLow || macd <= lowLow ? 0
+    /// <param name="prior">Raw %K of the prior period, or NaN.</param>
+    /// <returns>Raw %K from 0 to 100; the prior value when the window has no range.</returns>
+    internal static double RawK(double macd, double highHigh, double lowLow, double prior)
+        => highHigh == lowLow ? prior
+         : macd <= lowLow ? 0
          : macd >= highHigh ? 100
          : 100 * (macd - lowLow) / (highHigh - lowLow);
 

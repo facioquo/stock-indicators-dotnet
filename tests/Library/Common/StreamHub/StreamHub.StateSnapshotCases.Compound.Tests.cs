@@ -45,6 +45,9 @@ public class StcStateSnapshot : StateSnapshotCases<MacdResult, StcResult>
         static b => b.ToStcHub(10, 24, 50),
         static b => b.ToStcHub(10, 23, 51)];
 
+    // the three newest raw %K values
+    private protected override int BytesAfterMembers => 3 * sizeof(double);
+
     // empty hub, one value, the slow EMA seed, the last value before the first cycle window, the first STC, the next
     private protected override int[] WarmupSplits => [0, 1, 50, 59, 60, 61];
 }

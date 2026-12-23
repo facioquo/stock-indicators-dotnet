@@ -29,25 +29,16 @@ public static partial class Stc
         int length = source.Count;
         List<StcResult> results = [with(length)];
 
-        // get stochastic of macd
-        List<StochResult> stochMacd = source
-          .ToMacd(fastPeriods, slowPeriods, 1)
-          .Select(static x => new BarD(
-              x.Timestamp, 0,
-              x.Macd.Null2NaN(),
-              x.Macd.Null2NaN(),
-              x.Macd.Null2NaN(), 0))
-          .ToList()
-          .CalcStoch(cyclePeriods, 1, 3, 3, 2, MaType.SMA);
+        IReadOnlyList<MacdResult> macds = source.ToMacd(fastPeriods, slowPeriods, 1);
+        StcState state = new(cyclePeriods);
 
-        // add stoch results
         for (int i = 0; i < length; i++)
         {
-            StochResult r = stochMacd[i];
+            MacdResult m = macds[i];
 
             results.Add(new StcResult(
-                Timestamp: r.Timestamp,
-                Stc: r.Oscillator));
+                Timestamp: m.Timestamp,
+                Stc: state.Increment(m.Macd.Null2NaN()).NaN2Null()));
         }
 
         return results;

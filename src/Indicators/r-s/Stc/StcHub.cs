@@ -6,8 +6,11 @@ namespace FacioQuo.Stock.Indicators;
 public class StcHub
     : ChainHub<MacdResult, StcResult>, IStc
 {
-    private CircularDoubleBuffer _macdBuffer;
-    private readonly Queue<double> _rawKBuffer;
+    private readonly StcState _state;
+    private readonly StcState _boundaryState;
+
+    // recent raw %K values for O(1) near-tail rollback
+    private readonly RollbackRing<(double Older, double Prior, double Newest)> _rollback = new();
 
     internal StcHub(
         IChainProvider<IReusable> provider,
@@ -31,14 +34,14 @@ public class StcHub
         FastPeriods = macdHub.FastPeriods;
         SlowPeriods = macdHub.SlowPeriods;
 
-        _macdBuffer = new CircularDoubleBuffer(cyclePeriods);
-        _rawKBuffer = new Queue<double>(3);
+        _state = new StcState(cyclePeriods);
+        _boundaryState = new StcState(cyclePeriods);
 
         Name = $"STC({cyclePeriods},{FastPeriods},{SlowPeriods})";
 
         int requiredWarmup = Math.Max(FastPeriods, SlowPeriods) + cyclePeriods + 1;
         ValidateCacheSize(requiredWarmup, Name);
-        KeepPruneBoundary(cyclePeriods + 2);
+        KeepPruneBoundary(cyclePeriods);
 
         Reinitialize();
     }
@@ -59,75 +62,76 @@ public class StcHub
         ArgumentNullException.ThrowIfNull(item);
         int i = indexHint ?? ProviderCache.IndexOf(item, true);
 
-        AddRawK(i + ProviderPrunedCount, item.Macd.Null2NaN());
-
-        double? stc = null;
-        if (i + ProviderPrunedCount >= SlowPeriods + CyclePeriods)
-        {
-            double sum = 0;
-            foreach (double rawKValue in _rawKBuffer)
-            {
-                sum += rawKValue;
-            }
-
-            double smoothedK = sum / 3;
-            stc = double.IsNaN(smoothedK) ? null : smoothedK;
-        }
+        double stc = _state.Increment(item.Macd.Null2NaN());
+        _rollback.Add(item.Timestamp, _state.RawK);
 
         StcResult result = new(
             Timestamp: item.Timestamp,
-            Stc: stc);
+            Stc: stc.NaN2Null());
 
         return (result, i);
     }
 
-    /// <summary>
-    /// Restores the stochastic state up to the specified timestamp.
-    /// </summary>
     /// <inheritdoc/>
     protected override void RollbackState(int restoreIndex)
     {
-        _macdBuffer.Clear();
-        _rawKBuffer.Clear();
-
-        // replay enough periods to refill the MACD window behind the last three raw %K values,
-        // reaching into the kept prune boundary when the restore point is near the cache head
-        for (int p = restoreIndex - CyclePeriods - 2; p <= restoreIndex; p++)
+        if (restoreIndex >= 0
+            && _rollback.TryGet(ProviderCache[restoreIndex].Timestamp, out (double, double, double) rawK))
         {
-            if (HasProviderAt(p))
-            {
-                AddRawK(p + ProviderPrunedCount, ProviderAt(p).Macd.Null2NaN());
-            }
+            Restore(_state, rawK, restoreIndex);
+            return;
         }
+
+        // a raw %K can repeat from any distance back, so replay from the prune boundary
+        Restore(_state, _boundaryState.RawK, -1);
+        Replay(_state, restoreIndex + 1);
+    }
+
+    /// <inheritdoc/>
+    private protected override void AdvanceBoundary(int providerCount)
+    {
+        Restore(_boundaryState, _boundaryState.RawK, -1);
+        Replay(_boundaryState, providerCount);
     }
 
     /// <summary>
-    /// Adds the raw %K of a MACD value to the smoothing window. A NaN MACD
-    /// in the cycle window gives NaN, as in the static series.
+    /// Sets a state to where it was after the period at an index.
     /// </summary>
-    /// <param name="i">Position of the period in the timeline this hub has seen.</param>
-    /// <param name="macd">MACD value for the period, or NaN.</param>
-    private void AddRawK(long i, double macd)
+    /// <param name="state">State to set.</param>
+    /// <param name="rawK">Newest three raw %K values at that period.</param>
+    /// <param name="index">Provider index of the period, or -1 for the prune boundary.</param>
+    private void Restore(StcState state, (double Older, double Prior, double Newest) rawK, int index)
     {
-        if (double.IsNaN(macd))
-        {
-            _macdBuffer.Clear();
-        }
-        else
-        {
-            _macdBuffer.Add(macd);
-        }
+        state.Reset(rawK);
 
-        double rawK = i >= SlowPeriods + CyclePeriods - 2
-            && _macdBuffer.IsFull
-            ? Stc.RawK(macd, _macdBuffer.GetMax(), _macdBuffer.GetMin())
-            : double.NaN;
-
-        _rawKBuffer.Enqueue(rawK);
-        if (_rawKBuffer.Count > 3)
+        for (int p = FirstProviderAt(index + 1 - CyclePeriods); p <= index; p++)
         {
-            _ = _rawKBuffer.Dequeue();
+            state.AddMacd(ProviderAt(p).Macd.Null2NaN());
         }
+    }
+
+    private void Replay(StcState state, int count)
+    {
+        for (int p = 0; p < count; p++)
+        {
+            _ = state.Increment(ProviderCache[p].Macd.Null2NaN());
+        }
+    }
+
+    /// <inheritdoc/>
+    private protected override void WriteBoundaryState(BinaryWriter writer)
+    {
+        (double older, double prior, double newest) = _boundaryState.RawK;
+        writer.Write(older);
+        writer.Write(prior);
+        writer.Write(newest);
+    }
+
+    /// <inheritdoc/>
+    private protected override Action ReadBoundaryState(BinaryReader reader)
+    {
+        (double, double, double) rawK = (reader.ReadDouble(), reader.ReadDouble(), reader.ReadDouble());
+        return () => _boundaryState.Reset(rawK);
     }
 
     /// <inheritdoc/>

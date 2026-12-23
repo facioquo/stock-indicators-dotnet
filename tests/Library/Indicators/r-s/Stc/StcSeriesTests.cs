@@ -68,6 +68,26 @@ public class StcSeriesTests : StaticSeriesTestBase
     }
 
     [TestMethod]
+    public void NoMacdRange_KeepsPriorValue()
+    {
+        IReadOnlyList<Bar> flat = [.. Bars.Select(static (b, i) => i < 200 ? b with { Close = 100 } : b)];
+        IReadOnlyList<Bar> thenFlat = [.. Bars.Select(static (b, i) => i < 200 ? b : b with { Close = 100 })];
+
+        // no value to keep until the MACD first moves
+        IReadOnlyList<StcResult> fromFlat = flat.ToStc();
+        fromFlat.Take(200).Should().OnlyContain(static x => x.Stc == null);
+        fromFlat[^1].Stc.Should().NotBeNull();
+
+        // long enough for the averages to settle on the price
+        double? macd = thenFlat.ToMacd(2, 3, 1)[^1].Macd;
+        double? stc = thenFlat.ToStc(5, 2, 3)[^1].Stc;
+
+        stc.Should().NotBeNull();
+        thenFlat.ToMacd(2, 3, 1).TakeLast(50).Should().OnlyContain(x => x.Macd == macd);
+        thenFlat.ToStc(5, 2, 3).TakeLast(40).Should().OnlyContain(x => x.Stc == stc);
+    }
+
+    [TestMethod]
     public override void BadBars_DoesNotFail()
     {
         IReadOnlyList<StcResult> r = BadBars
