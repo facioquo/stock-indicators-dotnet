@@ -1,4 +1,3 @@
-using System.Globalization;
 using Sut;
 
 namespace Customization;
@@ -6,15 +5,8 @@ namespace Customization;
 // CUSTOM BARS
 
 [TestClass, TestCategory("Integration")]
-public class CustomBars
+public class CustomBars : TestBaseWithPrecision
 {
-    private static readonly CultureInfo EnglishCulture
-    = new("en-US", false);
-
-    private static readonly DateTime EvalDate
-        = DateTime.ParseExact(
-            "12/31/2018", "MM/dd/yyyy", EnglishCulture);
-
     private static readonly IReadOnlyList<Bar> bars = Data.GetDefault();
     private static readonly IReadOnlyList<Bar> intraday = Data.GetIntraday();
 
@@ -41,13 +33,13 @@ public class CustomBars
 
         // sample values
         EmaResult r1 = results[501];
-        Assert.AreEqual(249.3519m, Math.Round((decimal)r1.Ema, 4));
+        r1.Ema.Should().BeApproximately(249.3519, Money4);
 
         EmaResult r2 = results[249];
-        Assert.AreEqual(255.3873m, Math.Round((decimal)r2.Ema, 4));
+        r2.Ema.Should().BeApproximately(255.3873, Money4);
 
         EmaResult r3 = results[29];
-        Assert.AreEqual(216.6228m, Math.Round((decimal)r3.Ema, 4));
+        r3.Ema.Should().BeApproximately(216.6228, Money4);
     }
 
     [TestMethod]
@@ -167,12 +159,12 @@ public class CustomBars
 
         // sample values
         EmaResult r1 = results[501];
-        Assert.AreEqual(249.3519m, Math.Round((decimal)r1.Ema, 4));
+        r1.Ema.Should().BeApproximately(249.3519, Money4);
 
         EmaResult r2 = results[249];
-        Assert.AreEqual(255.3873m, Math.Round((decimal)r2.Ema, 4));
+        r2.Ema.Should().BeApproximately(255.3873, Money4);
 
         EmaResult r3 = results[29];
-        Assert.AreEqual(216.6228m, Math.Round((decimal)r3.Ema, 4));
+        r3.Ema.Should().BeApproximately(216.6228, Money4);
     }
 }

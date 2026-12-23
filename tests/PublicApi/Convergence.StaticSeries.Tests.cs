@@ -1,5 +1,3 @@
-#nullable enable
-
 namespace Behavioral;
 
 [TestClass, TestCategory("Integration")]

@@ -8,8 +8,6 @@
     <IsPackable>false</IsPackable>
     <IsPublishable>false</IsPublishable>
 
-    <Nullable>disable</Nullable>
-
     <ExcludeFromTestDiscovery>true</ExcludeFromTestDiscovery>
 
   </PropertyGroup>
