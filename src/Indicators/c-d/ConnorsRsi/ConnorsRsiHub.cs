@@ -71,28 +71,9 @@ public class ConnorsRsiHub
         double? rsiStreak = n >= StreakPeriods + RsiWarmupOffset ? rsiValue.NaN2Null() : null;
 
         // Calculate percent rank
-        double? percentRank = null;
-        if (n >= RankPeriods && !double.IsNaN(gain))
-        {
-            int qty = 0;
-            bool isViableRank = true;
-
-            foreach (double g in _state.Gains)
-            {
-                if (double.IsNaN(g))
-                {
-                    isViableRank = false;
-                    break;
-                }
-
-                if (g < gain)
-                {
-                    qty++;
-                }
-            }
-
-            percentRank = isViableRank ? 100.0 * qty / RankPeriods : null;
-        }
+        double? percentRank = n >= RankPeriods
+            ? ConnorsRsi.PercentRank(_state.Gains.Span, RankPeriods)
+            : null;
 
         // Calculate ConnorsRsi
         double? connorsRsi = null;
@@ -145,7 +126,7 @@ public class ConnorsRsiHub
         private readonly int _rankPeriods;
 
         // newest streaks, enough for the RSI of streak seed window
-        private readonly Queue<double> _streaks;
+        private readonly RollingWindow<double> _streaks;
 
         private double _streak;
         private double _prevValue = double.NaN;
@@ -156,14 +137,14 @@ public class ConnorsRsiHub
         {
             _streakPeriods = streakPeriods;
             _rankPeriods = rankPeriods;
-            _streaks = new Queue<double>(streakPeriods + 1);
-            Gains = new Queue<double>(rankPeriods + 1);
+            _streaks = new RollingWindow<double>(streakPeriods + 1);
+            Gains = new RollingWindow<double>(rankPeriods + 1);
         }
 
         /// <summary>
         /// Gets the gains of the newest periods, for the percent rank.
         /// </summary>
-        internal Queue<double> Gains { get; }
+        internal RollingWindow<double> Gains { get; }
 
         /// <summary>
         /// Advances the state by one period.
@@ -197,7 +178,7 @@ public class ConnorsRsiHub
                 _streak = 0;
             }
 
-            _streaks.Update(_streakPeriods + 1, _streak);
+            _streaks.Add(_streak);
 
             double rsi = n == 0 ? double.NaN : StreakRsi(n);
 
@@ -206,7 +187,7 @@ public class ConnorsRsiHub
                 ? double.NaN
                 : (value - _prevValue) / _prevValue;
 
-            Gains.Update(_rankPeriods + 1, gain);
+            Gains.Add(gain);
 
             _prevValue = value;
             return (_streak, rsi, gain);
@@ -320,7 +301,7 @@ public class ConnorsRsiHub
         }
 
         // streak counted back from the newest, where 0 is the newest
-        private double StreakBack(int back) => _streaks.ElementAt(_streaks.Count - 1 - back);
+        private double StreakBack(int back) => _streaks.Span[^(back + 1)];
     }
 
     // the streak state at the prune boundary, which the rebuild after a restore replays from
