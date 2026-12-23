@@ -6,10 +6,8 @@ namespace Observables;
 /// safely handed to another thread.
 /// </summary>
 [TestClass]
-public class Snapshot : TestBase
+public class Snapshot(TestContext testContext) : TestBase
 {
-    public TestContext TestContext { get; set; } = null!;
-
     [TestMethod]
     public void Snapshot_MatchesResultsContent()
     {
@@ -85,7 +83,7 @@ public class Snapshot : TestBase
                     snap[i].Timestamp.Should().BeOnOrAfter(snap[i - 1].Timestamp);
                 }
             }
-        }, TestContext.CancellationToken);
+        }, testContext.CancellationToken);
 
         // single writer; cancel the reader when done (even if the writer faults,
         // so WhenAll surfaces that fault promptly instead of hanging to timeout)
@@ -101,7 +99,7 @@ public class Snapshot : TestBase
             {
                 cts.Cancel();
             }
-        }, TestContext.CancellationToken);
+        }, testContext.CancellationToken);
 
         await Task.WhenAll(reader, writer).ConfigureAwait(false); // surfaces any assertion failure
 

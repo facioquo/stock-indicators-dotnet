@@ -4,10 +4,8 @@
 namespace Observables;
 
 [TestClass]
-public class SnapshotRevision : TestBase
+public class SnapshotRevision(TestContext testContext) : TestBase
 {
-    public TestContext TestContext { get; set; } = null!;
-
     private static Bar Revise(Bar bar)
         => new(bar.Timestamp, bar.Open, bar.High + 1m, bar.Low, bar.Close + 0.5m, bar.Volume);
 
@@ -158,12 +156,12 @@ public class SnapshotRevision : TestBase
             {
                 if (i == midpoint)
                 {
-                    midStreamCaptured.Wait(TestContext.CancellationToken);
+                    midStreamCaptured.Wait(testContext.CancellationToken);
                 }
 
                 barHub.Add(bars[i]);
             }
-        }, TestContext.CancellationToken);
+        }, testContext.CancellationToken);
 
         long saved = -1;
         while (!producer.IsCompleted)
@@ -181,7 +179,7 @@ public class SnapshotRevision : TestBase
             }
         }
 
-        producer.Wait(TestContext.CancellationToken);
+        producer.Wait(testContext.CancellationToken);
         if (barHub.ChainRevision != saved)
         {
             snapshots.Add(barHub.CaptureSnapshot());

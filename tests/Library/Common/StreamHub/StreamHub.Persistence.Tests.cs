@@ -8,12 +8,10 @@ using Microsoft.Extensions.Time.Testing;
 namespace Observables;
 
 [TestClass]
-public class Persistence : TestBase
+public class Persistence(TestContext testContext) : TestBase
 {
     private const string Stream = "MSFT:1d";
     private static readonly TimeSpan Interval = TimeSpan.FromSeconds(30);
-
-    public TestContext TestContext { get; set; } = null!;
 
     private static IReadOnlyList<Bar> History => Bars.Take(300).ToList();
 
@@ -49,7 +47,7 @@ public class Persistence : TestBase
         MemoryStore store = new();
         Chain chain = new();
 
-        ChainPersistence persistence = await chain.Root.PersistAsync(store, Stream, Options(), TestContext.CancellationToken).ConfigureAwait(true);
+        ChainPersistence persistence = await chain.Root.PersistAsync(store, Stream, Options(), testContext.CancellationToken).ConfigureAwait(true);
         await using ConfiguredAsyncDisposable disposePersistence = persistence.ConfigureAwait(true);
 
         persistence.Restored.Should().BeFalse();
@@ -66,7 +64,7 @@ public class Persistence : TestBase
         MemoryStore store = new();
 
         Chain first = new();
-        ChainPersistence persistence = await first.Root.PersistAsync(store, Stream, Options(), TestContext.CancellationToken).ConfigureAwait(true);
+        ChainPersistence persistence = await first.Root.PersistAsync(store, Stream, Options(), testContext.CancellationToken).ConfigureAwait(true);
         await using (persistence.ConfigureAwait(true))
         {
             first.Root.Add(bars.Take(200).ToList());
@@ -75,7 +73,7 @@ public class Persistence : TestBase
         store.Records.Should().ContainSingle();
 
         Chain restarted = new();
-        ChainPersistence resumed = await restarted.Root.PersistAsync(store, Stream, Options(), TestContext.CancellationToken).ConfigureAwait(true);
+        ChainPersistence resumed = await restarted.Root.PersistAsync(store, Stream, Options(), testContext.CancellationToken).ConfigureAwait(true);
         await using ConfiguredAsyncDisposable disposeResumed = resumed.ConfigureAwait(true);
 
         resumed.Restored.Should().BeTrue();
@@ -99,7 +97,7 @@ public class Persistence : TestBase
         MemoryStore store = new();
         Chain chain = new();
 
-        ChainPersistence persistence = await chain.Root.PersistAsync(store, Stream, Options(time), TestContext.CancellationToken).ConfigureAwait(true);
+        ChainPersistence persistence = await chain.Root.PersistAsync(store, Stream, Options(time), testContext.CancellationToken).ConfigureAwait(true);
         await using ConfiguredAsyncDisposable disposePersistence = persistence.ConfigureAwait(true);
 
         chain.Root.Add(bars.Take(100).ToList());
@@ -120,17 +118,17 @@ public class Persistence : TestBase
         MemoryStore store = new();
         Chain chain = new();
 
-        ChainPersistence persistence = await chain.Root.PersistAsync(store, Stream, Options(), TestContext.CancellationToken).ConfigureAwait(true);
+        ChainPersistence persistence = await chain.Root.PersistAsync(store, Stream, Options(), testContext.CancellationToken).ConfigureAwait(true);
         await using ConfiguredAsyncDisposable disposePersistence = persistence.ConfigureAwait(true);
 
-        await persistence.FlushAsync(TestContext.CancellationToken).ConfigureAwait(true);
+        await persistence.FlushAsync(testContext.CancellationToken).ConfigureAwait(true);
         store.Saves.Should().Be(0, "an empty chain that was never changed has nothing to save");
 
         chain.Root.Add(History.Take(50).ToList());
-        await persistence.FlushAsync(TestContext.CancellationToken).ConfigureAwait(true);
-        await persistence.FlushAsync(TestContext.CancellationToken).ConfigureAwait(true);
+        await persistence.FlushAsync(testContext.CancellationToken).ConfigureAwait(true);
+        await persistence.FlushAsync(testContext.CancellationToken).ConfigureAwait(true);
         chain.Root.Add(History[49]);
-        await persistence.FlushAsync(TestContext.CancellationToken).ConfigureAwait(true);
+        await persistence.FlushAsync(testContext.CancellationToken).ConfigureAwait(true);
 
         store.Saves.Should().Be(1, "only the first flush followed a change");
     }
@@ -145,7 +143,7 @@ public class Persistence : TestBase
         Chain chain = new();
 
         ChainPersistenceOptions options = Options(time) with { SaveFailed = reported.Enqueue };
-        ChainPersistence persistence = await chain.Root.PersistAsync(store, Stream, options, TestContext.CancellationToken).ConfigureAwait(true);
+        ChainPersistence persistence = await chain.Root.PersistAsync(store, Stream, options, testContext.CancellationToken).ConfigureAwait(true);
         await using ConfiguredAsyncDisposable disposePersistence = persistence.ConfigureAwait(true);
 
         chain.Root.Add(bars.Take(100).ToList());
@@ -169,9 +167,9 @@ public class Persistence : TestBase
         MemoryStore store = new();
         Chain chain = new();
 
-        ChainPersistence persistence = await chain.Root.PersistAsync(store, Stream, Options(), TestContext.CancellationToken).ConfigureAwait(true);
+        ChainPersistence persistence = await chain.Root.PersistAsync(store, Stream, Options(), testContext.CancellationToken).ConfigureAwait(true);
         chain.Root.Add(History.Take(80).ToList());
-        await persistence.FlushAsync(TestContext.CancellationToken).ConfigureAwait(true);
+        await persistence.FlushAsync(testContext.CancellationToken).ConfigureAwait(true);
         chain.Root.Add(History.Skip(80).Take(20).ToList());
         await persistence.DisposeAsync().ConfigureAwait(true);
         await persistence.DisposeAsync().ConfigureAwait(true);
@@ -182,7 +180,7 @@ public class Persistence : TestBase
         restored.Root.RestoreSnapshot(store.Records.Values.Single());
         restored.Root.Results[^1].Timestamp.Should().Be(History[99].Timestamp);
 
-        Func<Task> flush = () => persistence.FlushAsync(TestContext.CancellationToken);
+        Func<Task> flush = () => persistence.FlushAsync(testContext.CancellationToken);
         await flush.Should().ThrowExactlyAsync<ObjectDisposedException>().ConfigureAwait(true);
     }
 
@@ -193,9 +191,9 @@ public class Persistence : TestBase
         MemoryStore store = new();
         Chain chain = new();
 
-        ChainPersistence crashed = await chain.Root.PersistAsync(store, Stream, Options(), TestContext.CancellationToken).ConfigureAwait(true);
+        ChainPersistence crashed = await chain.Root.PersistAsync(store, Stream, Options(), testContext.CancellationToken).ConfigureAwait(true);
         chain.Root.Add(bars.Take(150).ToList());
-        await crashed.FlushAsync(TestContext.CancellationToken).ConfigureAwait(true);
+        await crashed.FlushAsync(testContext.CancellationToken).ConfigureAwait(true);
         chain.Root.Add(bars.Skip(150).Take(30).ToList());
 
         // a crash never disposes: a new process sees only what the store held at that point
@@ -203,7 +201,7 @@ public class Persistence : TestBase
         await crashed.DisposeAsync().ConfigureAwait(true);
 
         Chain restarted = new();
-        ChainPersistence resumed = await restarted.Root.PersistAsync(afterCrash, Stream, Options(), TestContext.CancellationToken).ConfigureAwait(true);
+        ChainPersistence resumed = await restarted.Root.PersistAsync(afterCrash, Stream, Options(), testContext.CancellationToken).ConfigureAwait(true);
         await using ConfiguredAsyncDisposable disposeResumed = resumed.ConfigureAwait(true);
 
         resumed.ResumeAfter.Should().Be(bars[149].Timestamp);
@@ -221,7 +219,7 @@ public class Persistence : TestBase
         store.Records[Stream] = [.. "FQHS"u8, 99];
 
         Chain chain = new();
-        ChainPersistence persistence = await chain.Root.PersistAsync(store, Stream, Options(), TestContext.CancellationToken).ConfigureAwait(true);
+        ChainPersistence persistence = await chain.Root.PersistAsync(store, Stream, Options(), testContext.CancellationToken).ConfigureAwait(true);
         await using (persistence.ConfigureAwait(true))
         {
             persistence.Restored.Should().BeFalse();
@@ -232,7 +230,7 @@ public class Persistence : TestBase
         }
 
         Chain restarted = new();
-        ChainPersistence resumed = await restarted.Root.PersistAsync(store, Stream, Options(), TestContext.CancellationToken).ConfigureAwait(true);
+        ChainPersistence resumed = await restarted.Root.PersistAsync(store, Stream, Options(), testContext.CancellationToken).ConfigureAwait(true);
         await using ConfiguredAsyncDisposable disposeResumed = resumed.ConfigureAwait(true);
         resumed.RestoreRejection.Should().BeNull();
         resumed.ResumeAfter.Should().Be(History[59].Timestamp);
@@ -244,14 +242,14 @@ public class Persistence : TestBase
         MemoryStore store = new();
 
         Chain first = new(emaPeriods: 20);
-        ChainPersistence persistence = await first.Root.PersistAsync(store, Stream, Options(), TestContext.CancellationToken).ConfigureAwait(true);
+        ChainPersistence persistence = await first.Root.PersistAsync(store, Stream, Options(), testContext.CancellationToken).ConfigureAwait(true);
         await using (persistence.ConfigureAwait(true))
         {
             first.Root.Add(History.Take(100).ToList());
         }
 
         Chain changed = new(emaPeriods: 21);
-        ChainPersistence cold = await changed.Root.PersistAsync(store, Stream, Options(), TestContext.CancellationToken).ConfigureAwait(true);
+        ChainPersistence cold = await changed.Root.PersistAsync(store, Stream, Options(), testContext.CancellationToken).ConfigureAwait(true);
         await using (cold.ConfigureAwait(true))
         {
             cold.Restored.Should().BeFalse();
@@ -264,7 +262,7 @@ public class Persistence : TestBase
         store.Records.Should().ContainSingle("a stream keeps one record, now the changed chain's");
 
         Chain restarted = new(emaPeriods: 21);
-        ChainPersistence resumed = await restarted.Root.PersistAsync(store, Stream, Options(), TestContext.CancellationToken).ConfigureAwait(true);
+        ChainPersistence resumed = await restarted.Root.PersistAsync(store, Stream, Options(), testContext.CancellationToken).ConfigureAwait(true);
         await using ConfiguredAsyncDisposable disposeResumed = resumed.ConfigureAwait(true);
         resumed.Restored.Should().BeTrue();
     }
@@ -276,7 +274,7 @@ public class Persistence : TestBase
         Chain chain = new();
         chain.Root.Add(History.Take(10).ToList());
 
-        Func<Task> open = () => chain.Root.PersistAsync(store, Stream, Options(), TestContext.CancellationToken);
+        Func<Task> open = () => chain.Root.PersistAsync(store, Stream, Options(), testContext.CancellationToken);
         await open.Should().ThrowExactlyAsync<InvalidOperationException>().WithMessage("*already holds items*").ConfigureAwait(true);
 
         store.Loads.Should().Be(0);
@@ -284,7 +282,7 @@ public class Persistence : TestBase
 
         // and the chain is free for persistence once it is rebuilt empty
         BarHub empty = new();
-        ChainPersistence persistence = await empty.PersistAsync(store, Stream, Options(), TestContext.CancellationToken).ConfigureAwait(true);
+        ChainPersistence persistence = await empty.PersistAsync(store, Stream, Options(), testContext.CancellationToken).ConfigureAwait(true);
         await using ConfiguredAsyncDisposable disposePersistence = persistence.ConfigureAwait(true);
     }
 
@@ -294,13 +292,13 @@ public class Persistence : TestBase
         MemoryStore store = new();
         Chain chain = new();
 
-        ChainPersistence open = await chain.Root.PersistAsync(store, Stream, Options(), TestContext.CancellationToken).ConfigureAwait(true);
+        ChainPersistence open = await chain.Root.PersistAsync(store, Stream, Options(), testContext.CancellationToken).ConfigureAwait(true);
 
-        Func<Task> second = () => chain.Root.PersistAsync(store, Stream, Options(), TestContext.CancellationToken);
+        Func<Task> second = () => chain.Root.PersistAsync(store, Stream, Options(), testContext.CancellationToken);
         await second.Should().ThrowExactlyAsync<InvalidOperationException>().ConfigureAwait(true);
 
         await open.DisposeAsync().ConfigureAwait(true);
-        ChainPersistence reopened = await chain.Root.PersistAsync(store, Stream, Options(), TestContext.CancellationToken).ConfigureAwait(true);
+        ChainPersistence reopened = await chain.Root.PersistAsync(store, Stream, Options(), testContext.CancellationToken).ConfigureAwait(true);
         await using ConfiguredAsyncDisposable disposeReopened = reopened.ConfigureAwait(true);
     }
 
@@ -310,11 +308,11 @@ public class Persistence : TestBase
         MemoryStore store = new() { FailLoad = true };
         Chain chain = new();
 
-        Func<Task> open = () => chain.Root.PersistAsync(store, Stream, Options(), TestContext.CancellationToken);
+        Func<Task> open = () => chain.Root.PersistAsync(store, Stream, Options(), testContext.CancellationToken);
         await open.Should().ThrowExactlyAsync<IOException>().ConfigureAwait(true);
 
         store.FailLoad = false;
-        ChainPersistence persistence = await chain.Root.PersistAsync(store, Stream, Options(), TestContext.CancellationToken).ConfigureAwait(true);
+        ChainPersistence persistence = await chain.Root.PersistAsync(store, Stream, Options(), testContext.CancellationToken).ConfigureAwait(true);
         await using ConfiguredAsyncDisposable disposePersistence = persistence.ConfigureAwait(true);
         persistence.Restored.Should().BeFalse();
     }
@@ -326,17 +324,17 @@ public class Persistence : TestBase
 
         BarHub root = new();
         EmaHub ema = root.ToEmaHub(20);
-        Func<Task> subscribed = () => ema.PersistAsync(store, Stream, Options(), TestContext.CancellationToken);
+        Func<Task> subscribed = () => ema.PersistAsync(store, Stream, Options(), testContext.CancellationToken);
         await subscribed.Should().ThrowExactlyAsync<NotSupportedException>().ConfigureAwait(true);
 
         BarHub unsupported = new();
         unsupported.ToDemaHub(20);
-        Func<Task> open = () => unsupported.PersistAsync(store, Stream, Options(), TestContext.CancellationToken);
+        Func<Task> open = () => unsupported.PersistAsync(store, Stream, Options(), testContext.CancellationToken);
         await open.Should().ThrowExactlyAsync<NotSupportedException>().WithMessage("*DEMA*").ConfigureAwait(true);
 
         // the refused chain can open once the unsupported hub is gone
         unsupported.EndTransmission();
-        ChainPersistence persistence = await unsupported.PersistAsync(store, Stream, Options(), TestContext.CancellationToken).ConfigureAwait(true);
+        ChainPersistence persistence = await unsupported.PersistAsync(store, Stream, Options(), testContext.CancellationToken).ConfigureAwait(true);
         await using ConfiguredAsyncDisposable disposePersistence = persistence.ConfigureAwait(true);
     }
 
@@ -346,16 +344,16 @@ public class Persistence : TestBase
         MemoryStore store = new();
         BarHub root = new();
 
-        Func<Task> noStore = () => root.PersistAsync(null!, Stream, cancellationToken: TestContext.CancellationToken);
-        Func<Task> noStream = () => root.PersistAsync(store, " ", cancellationToken: TestContext.CancellationToken);
+        Func<Task> noStore = () => root.PersistAsync(null!, Stream, cancellationToken: testContext.CancellationToken);
+        Func<Task> noStream = () => root.PersistAsync(store, " ", cancellationToken: testContext.CancellationToken);
         Func<Task> tooOften = () => root.PersistAsync(
-            store, Stream, new ChainPersistenceOptions { Interval = TimeSpan.FromMilliseconds(999) }, TestContext.CancellationToken);
+            store, Stream, new ChainPersistenceOptions { Interval = TimeSpan.FromMilliseconds(999) }, testContext.CancellationToken);
 
         await noStore.Should().ThrowExactlyAsync<ArgumentNullException>().ConfigureAwait(true);
         await noStream.Should().ThrowExactlyAsync<ArgumentException>().ConfigureAwait(true);
         await tooOften.Should().ThrowExactlyAsync<ArgumentOutOfRangeException>().ConfigureAwait(true);
 
-        ChainPersistence persistence = await root.PersistAsync(store, Stream, cancellationToken: TestContext.CancellationToken).ConfigureAwait(true);
+        ChainPersistence persistence = await root.PersistAsync(store, Stream, cancellationToken: testContext.CancellationToken).ConfigureAwait(true);
         await using ConfiguredAsyncDisposable disposePersistence = persistence.ConfigureAwait(true);
     }
 
@@ -370,7 +368,7 @@ public class Persistence : TestBase
             SaveFailed = static _ => throw new InvalidOperationException("callback")
         };
 
-        ChainPersistence persistence = await chain.Root.PersistAsync(store, Stream, options, TestContext.CancellationToken).ConfigureAwait(true);
+        ChainPersistence persistence = await chain.Root.PersistAsync(store, Stream, options, testContext.CancellationToken).ConfigureAwait(true);
         chain.Root.Add(History.Take(40).ToList());
         time.Advance(Interval);
         WaitUntil(() => persistence.LastSaveError is not null);
@@ -388,12 +386,12 @@ public class Persistence : TestBase
         MemoryStore store = new();
         Chain chain = new();
 
-        ChainPersistence persistence = await chain.Root.PersistAsync(store, Stream, Options(), TestContext.CancellationToken).ConfigureAwait(true);
+        ChainPersistence persistence = await chain.Root.PersistAsync(store, Stream, Options(), testContext.CancellationToken).ConfigureAwait(true);
         StreamFeed<IBar> feed = chain.Root.CreateFeed();
 
         foreach (Bar bar in bars.Take(120))
         {
-            await feed.WriteAsync(bar, TestContext.CancellationToken).ConfigureAwait(true);
+            await feed.WriteAsync(bar, testContext.CancellationToken).ConfigureAwait(true);
         }
 
         // the feed drains into the chain first, then the last save holds every bar

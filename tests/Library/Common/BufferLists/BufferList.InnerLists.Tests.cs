@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Reflection;
 
 namespace BufferLists;
@@ -106,13 +107,16 @@ public class BufferListInnerListsTests : TestBase
         // every inner list is listed with its floor, and held to the larger of that and the outer bound
         void AssertInnerBounds(TList sut, string path)
         {
-            Dictionary<string, int> counts = typeof(TList)
-                .GetFields(BindingFlags.NonPublic | BindingFlags.Instance)
-                .Select(f => (f.Name, Value: f.GetValue(sut)))
-                .Where(f => f.Value is List<double> || floors.ContainsKey(f.Name) || (f.Value is not null && IsBufferList(f.Value.GetType())))
-                .ToDictionary(
-                    f => f.Name,
-                    f => (int)f.Value!.GetType().GetProperty("Count")!.GetValue(f.Value)!);
+            Dictionary<string, int> counts = [];
+
+            foreach (FieldInfo field in typeof(TList).GetFields(BindingFlags.NonPublic | BindingFlags.Instance))
+            {
+                if (field.GetValue(sut) is IEnumerable list
+                    && (list is List<double> || floors.ContainsKey(field.Name) || IsBufferList(list.GetType())))
+                {
+                    counts.Add(field.Name, list.Cast<object>().Count());
+                }
+            }
 
             counts.Keys.Should().BeEquivalentTo(floors.Keys, $"{path} inner lists");
 

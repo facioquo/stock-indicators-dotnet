@@ -171,8 +171,8 @@ public class CatalogShapeTests : TestBase
     /// </summary>
     private static string GetSourceSnapshotPath([CallerFilePath] string testFilePath = "")
     {
-        string testDirectory = Path.GetDirectoryName(testFilePath)!; // .../tests/Library/Common/Catalog
-        string libraryTestsRoot = Path.GetFullPath(Path.Combine(testDirectory, "..", ".."));
+        // up from .../tests/Library/Common/Catalog/<this file>
+        string libraryTestsRoot = Path.GetFullPath(Path.Combine(testFilePath, "..", "..", ".."));
         return Path.Combine(libraryTestsRoot, SnapshotRelativePath.Replace('/', Path.DirectorySeparatorChar));
     }
 }

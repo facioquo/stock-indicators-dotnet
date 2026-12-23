@@ -1,10 +1,8 @@
 namespace Observables;
 
 [TestClass]
-public class Feed : TestBase
+public class Feed(TestContext testContext) : TestBase
 {
-    public TestContext TestContext { get; set; } = null!;
-
     private static readonly TimeSpan Budget = TimeSpan.FromSeconds(30);
 
     /// <summary>
@@ -51,7 +49,7 @@ public class Feed : TestBase
         {
             foreach (Bar bar in bars)
             {
-                await feed.WriteAsync(bar, TestContext.CancellationToken).ConfigureAwait(true);
+                await feed.WriteAsync(bar, testContext.CancellationToken).ConfigureAwait(true);
             }
         }
         finally
@@ -77,9 +75,9 @@ public class Feed : TestBase
             await Task.WhenAll(Enumerable.Range(0, 4).Select(p => Task.Run(async () => {
                 for (int i = p; i < bars.Count; i += 4)
                 {
-                    await feed.WriteAsync(bars[i], TestContext.CancellationToken).ConfigureAwait(true);
+                    await feed.WriteAsync(bars[i], testContext.CancellationToken).ConfigureAwait(true);
                 }
-            }, TestContext.CancellationToken))).ConfigureAwait(false);
+            }, testContext.CancellationToken))).ConfigureAwait(false);
         }
         finally
         {
@@ -102,15 +100,15 @@ public class Feed : TestBase
 
         try
         {
-            await feed.WriteAsync(bars[0], TestContext.CancellationToken).ConfigureAwait(true);
+            await feed.WriteAsync(bars[0], testContext.CancellationToken).ConfigureAwait(true);
             gate.WaitEntered();          // consumer holds bars[0]
-            await feed.WriteAsync(bars[1], TestContext.CancellationToken).ConfigureAwait(true); // fills the queue
+            await feed.WriteAsync(bars[1], testContext.CancellationToken).ConfigureAwait(true); // fills the queue
 
-            ValueTask blocked = feed.WriteAsync(bars[2], TestContext.CancellationToken);
+            ValueTask blocked = feed.WriteAsync(bars[2], testContext.CancellationToken);
             blocked.IsCompleted.Should().BeFalse();
 
             gate.Release();
-            await blocked.AsTask().WaitAsync(Budget, TestContext.CancellationToken).ConfigureAwait(true);
+            await blocked.AsTask().WaitAsync(Budget, testContext.CancellationToken).ConfigureAwait(true);
         }
         finally
         {
@@ -133,11 +131,11 @@ public class Feed : TestBase
 
         try
         {
-            await feed.WriteAsync(bars[0], TestContext.CancellationToken).ConfigureAwait(true);
+            await feed.WriteAsync(bars[0], testContext.CancellationToken).ConfigureAwait(true);
             gate.WaitEntered();
-            await feed.WriteAsync(bars[1], TestContext.CancellationToken).ConfigureAwait(true);
-            await feed.WriteAsync(bars[2], TestContext.CancellationToken).ConfigureAwait(true);
-            await feed.WriteAsync(bars[3], TestContext.CancellationToken).ConfigureAwait(true); // drops bars[1]
+            await feed.WriteAsync(bars[1], testContext.CancellationToken).ConfigureAwait(true);
+            await feed.WriteAsync(bars[2], testContext.CancellationToken).ConfigureAwait(true);
+            await feed.WriteAsync(bars[3], testContext.CancellationToken).ConfigureAwait(true); // drops bars[1]
         }
         finally
         {
@@ -165,15 +163,15 @@ public class Feed : TestBase
             endTransmission: null);
 #pragma warning restore CA2000
 
-        await feed.WriteAsync(1, TestContext.CancellationToken).ConfigureAwait(true);
-        await feed.WriteAsync(2, TestContext.CancellationToken).ConfigureAwait(true);
+        await feed.WriteAsync(1, testContext.CancellationToken).ConfigureAwait(true);
+        await feed.WriteAsync(2, testContext.CancellationToken).ConfigureAwait(true);
 
         // the consumer faults asynchronously; a later write reports it
         Func<Task> keepWriting = async () => {
             for (int i = 0; i < 1000; i++)
             {
-                await feed.WriteAsync(3, TestContext.CancellationToken).ConfigureAwait(true);
-                await Task.Delay(5, TestContext.CancellationToken).ConfigureAwait(true);
+                await feed.WriteAsync(3, testContext.CancellationToken).ConfigureAwait(true);
+                await Task.Delay(5, testContext.CancellationToken).ConfigureAwait(true);
             }
         };
 
@@ -190,7 +188,7 @@ public class Feed : TestBase
         StreamFeed<IBar> feed = hub.CreateFeed();
         await feed.DisposeAsync().ConfigureAwait(true);
 
-        Func<Task> write = async () => await feed.WriteAsync(Bars[0], TestContext.CancellationToken).ConfigureAwait(false);
+        Func<Task> write = async () => await feed.WriteAsync(Bars[0], testContext.CancellationToken).ConfigureAwait(false);
 
         await write.Should().ThrowExactlyAsync<InvalidOperationException>().ConfigureAwait(true);
         await feed.DisposeAsync().ConfigureAwait(false); // a second dispose returns the same disposal
@@ -250,9 +248,9 @@ public class Feed : TestBase
             await Task.WhenAll(Enumerable.Range(0, producers).Select(p => Task.Run(async () => {
                 for (int i = 0; i < perProducer; i++)
                 {
-                    await feed.WriteAsync((p, i), TestContext.CancellationToken).ConfigureAwait(false);
+                    await feed.WriteAsync((p, i), testContext.CancellationToken).ConfigureAwait(false);
                 }
-            }, TestContext.CancellationToken))).ConfigureAwait(true);
+            }, testContext.CancellationToken))).ConfigureAwait(true);
         }
         finally
         {
@@ -281,7 +279,7 @@ public class Feed : TestBase
                 if (i == 0)
                 {
                     entered.Set();
-                    gate.Wait(Budget, TestContext.CancellationToken);
+                    gate.Wait(Budget, testContext.CancellationToken);
                     throw new OverflowException("rejected");
                 }
             },
@@ -290,16 +288,16 @@ public class Feed : TestBase
             endTransmission: null);
 #pragma warning restore CA2000
 
-        await feed.WriteAsync(0, TestContext.CancellationToken).ConfigureAwait(true);
-        entered.Wait(Budget, TestContext.CancellationToken).Should().BeTrue();
-        await feed.WriteAsync(1, TestContext.CancellationToken).ConfigureAwait(true); // fills the queue
+        await feed.WriteAsync(0, testContext.CancellationToken).ConfigureAwait(true);
+        entered.Wait(Budget, testContext.CancellationToken).Should().BeTrue();
+        await feed.WriteAsync(1, testContext.CancellationToken).ConfigureAwait(true); // fills the queue
 
-        ValueTask blocked = feed.WriteAsync(2, TestContext.CancellationToken);
+        ValueTask blocked = feed.WriteAsync(2, testContext.CancellationToken);
         blocked.IsCompleted.Should().BeFalse();
 
         gate.Set();
 
-        Func<Task> wait = async () => await blocked.AsTask().WaitAsync(Budget, TestContext.CancellationToken)
+        Func<Task> wait = async () => await blocked.AsTask().WaitAsync(Budget, testContext.CancellationToken)
             .ConfigureAwait(true);
 
         // the blocked writer gets the hub's own exception, not a hang or a generic closed error
@@ -323,9 +321,9 @@ public class Feed : TestBase
 
         try
         {
-            await feed.WriteAsync(Bars[0], TestContext.CancellationToken).ConfigureAwait(true);
+            await feed.WriteAsync(Bars[0], testContext.CancellationToken).ConfigureAwait(true);
             gate.WaitEntered();
-            await feed.WriteAsync(Bars[1], TestContext.CancellationToken).ConfigureAwait(true);
+            await feed.WriteAsync(Bars[1], testContext.CancellationToken).ConfigureAwait(true);
 
             using CancellationTokenSource cts = new();
             ValueTask blocked = feed.WriteAsync(Bars[2], cts.Token);
@@ -354,7 +352,7 @@ public class Feed : TestBase
 
         foreach (Bar bar in bars)
         {
-            await feed.WriteAsync(bar, TestContext.CancellationToken).ConfigureAwait(true);
+            await feed.WriteAsync(bar, testContext.CancellationToken).ConfigureAwait(true);
         }
 
         await feed.DisposeAsync().ConfigureAwait(true);
@@ -392,7 +390,7 @@ public class Feed : TestBase
         StreamFeed<IBar> feed = hub.CreateFeed(endTransmissionOnDispose: true);
 
         // a null item makes the real hub throw ArgumentNullException from its own Add
-        await feed.WriteAsync(null!, TestContext.CancellationToken).ConfigureAwait(true);
+        await feed.WriteAsync(null!, testContext.CancellationToken).ConfigureAwait(true);
 
         Func<Task> dispose = async () => await feed.DisposeAsync().ConfigureAwait(true);
         await dispose.Should().ThrowExactlyAsync<ArgumentNullException>().ConfigureAwait(true);
@@ -419,7 +417,7 @@ public class Feed : TestBase
 
         try
         {
-            await feed.WriteAsync(Bars[0], TestContext.CancellationToken).ConfigureAwait(true);
+            await feed.WriteAsync(Bars[0], testContext.CancellationToken).ConfigureAwait(true);
             gate.WaitEntered(); // the consumer is still applying an item
 
             disposing = feed.DisposeAsync().AsTask();
@@ -464,7 +462,7 @@ public class Feed : TestBase
 
         try
         {
-            await feed.WriteAsync(Bars[0], TestContext.CancellationToken).ConfigureAwait(true);
+            await feed.WriteAsync(Bars[0], testContext.CancellationToken).ConfigureAwait(true);
             gate.WaitEntered();
 
             first = feed.DisposeAsync().AsTask();

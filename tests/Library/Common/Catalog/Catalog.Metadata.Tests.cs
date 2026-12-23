@@ -114,26 +114,23 @@ public class CatalogMetadataTests : TestBase
     public void EachCatalogEntryParametersShouldBeValidForAutomation()
     {
         IReadOnlyList<IndicatorListing> catalog = Catalog.Listings;
-        List<IndicatorListing> entriesWithParameters = catalog.Where(l => l.Parameters?.Count > 0).ToList();
-        entriesWithParameters.Should().NotBeEmpty();
-        foreach (IndicatorListing listing in entriesWithParameters)
+        List<IndicatorParam> parameters = catalog.SelectMany(static l => l.Parameters ?? []).ToList();
+        parameters.Should().NotBeEmpty();
+        foreach (IndicatorParam parameter in parameters)
         {
-            foreach (IndicatorParam parameter in listing.Parameters!)
-            {
-                parameter.DataType.Should().NotBeNullOrWhiteSpace();
-                string[] supportedTypes =
-                [
-                    "Int32", "Double", "Decimal", "Boolean", "DateTime", "String", "enum", "Nullable",
-                    "IEnumerable", "IReadOnlyList<T> where T : IReusable",
-                    "BetaType", "ChandExitType", "PivotPointType", "MaType", "CandlePartType", "EndType"
-                ];
-                supportedTypes.Should().Contain(t => parameter.DataType.Contains(t) || parameter.DataType.StartsWith(t));
+            parameter.DataType.Should().NotBeNullOrWhiteSpace();
+            string[] supportedTypes =
+            [
+                "Int32", "Double", "Decimal", "Boolean", "DateTime", "String", "enum", "Nullable",
+                "IEnumerable", "IReadOnlyList<T> where T : IReusable",
+                "BetaType", "ChandExitType", "PivotPointType", "MaType", "CandlePartType", "EndType"
+            ];
+            supportedTypes.Should().Contain(t => parameter.DataType.Contains(t) || parameter.DataType.StartsWith(t));
 
-                if (parameter.IsRequired && parameter.DefaultValue == null)
-                {
-                    string[] allowedNullDefaults = ["IEnumerable", "IReadOnlyList", "DateTime"];
-                    allowedNullDefaults.Should().Contain(t => parameter.DataType.Contains(t, StringComparison.OrdinalIgnoreCase));
-                }
+            if (parameter.IsRequired && parameter.DefaultValue == null)
+            {
+                string[] allowedNullDefaults = ["IEnumerable", "IReadOnlyList", "DateTime"];
+                allowedNullDefaults.Should().Contain(t => parameter.DataType.Contains(t, StringComparison.OrdinalIgnoreCase));
             }
         }
     }

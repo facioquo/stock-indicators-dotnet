@@ -121,21 +121,15 @@ public class OptionalParametersTests
                 && (a.DeclaringMethod is null) == (b.DeclaringMethod is null);
         }
 
-        if (a.HasElementType || b.HasElementType)
+        if (a.GetElementType() is Type x && b.GetElementType() is Type y)
         {
-            return a.GetElementType() is Type aElement && b.GetElementType() is Type bElement
-                && a.IsArray == b.IsArray && a.IsByRef == b.IsByRef
-                && SameType(aElement, bElement);
+            return a.IsArray == b.IsArray && a.IsByRef == b.IsByRef && SameType(x, y);
         }
 
         if (a.IsGenericType && b.IsGenericType && a.ContainsGenericParameters)
         {
-            Type[] x = a.GetGenericArguments();
-            Type[] y = b.GetGenericArguments();
-
             return a.GetGenericTypeDefinition() == b.GetGenericTypeDefinition()
-                && x.Length == y.Length
-                && x.Zip(y).All(static p => SameType(p.First, p.Second));
+                && a.GetGenericArguments().Zip(b.GetGenericArguments(), SameType).All(static same => same);
         }
 
         return a == b;
