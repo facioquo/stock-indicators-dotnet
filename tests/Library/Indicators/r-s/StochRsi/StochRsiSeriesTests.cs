@@ -128,6 +128,14 @@ public class StochRsiSeriesTests : StaticSeriesTestBase
         // RSI is at its highest and its lowest at once
         rise.ToRsi(14).Skip(14).Should().OnlyContain(static x => x.Rsi == 100);
         rise.ToStochRsi(14, 14, 3).Should().OnlyContain(static x => x.StochRsi == null && x.Signal == null);
+
+        // with a range before and after the rise
+        IReadOnlyList<Bar> bars = [.. Bars.Select(static (b, i) => i is >= 200 and < 300
+            ? b with { Close = 1000 + (100 * i) } : b)];
+        IReadOnlyList<StochRsiResult> sut = bars.ToStochRsi(3, 5, 3, 3);
+
+        bars.ToStochRsiList(3, 5, 3, 3).IsExactly(sut);
+        bars.ToStochRsiHub(3, 5, 3, 3).Results.IsExactly(sut);
     }
 
     [TestMethod]

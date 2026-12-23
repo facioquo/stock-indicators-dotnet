@@ -50,6 +50,9 @@ public class WilliamsRSeriesTests : StaticSeriesTestBase
         // the first full window without a range ends at 113
         sut.Skip(113).Take(87).Should().OnlyContain(static x => x.WilliamsR == null);
         sut.Skip(200).Should().OnlyContain(static x => x.WilliamsR != null);
+
+        bars.ToWilliamsRList(14).IsExactly(sut);
+        bars.ToWilliamsRHub(14).Results.IsExactly(sut);
     }
 
     [TestMethod]

@@ -181,6 +181,14 @@ public class StochSeriesTests : StaticSeriesTestBase
         sut.Skip(113).Take(87).Should().OnlyContain(static x => x.Oscillator == null);
         sut.Skip(202).Should().OnlyContain(static x => x.Oscillator != null);
         sut.Skip(204).Should().OnlyContain(static x => x.Signal != null);
+
+        foreach (MaType maType in (MaType[])[MaType.SMA, MaType.SMMA])
+        {
+            IReadOnlyList<StochResult> expected = bars.ToStoch(14, 3, 3, 3, 2, maType);
+
+            bars.ToStochList(14, 3, 3, 3, 2, maType).IsExactly(expected);
+            bars.ToBarHub().ToStochHub(14, 3, 3, 3, 2, maType).Results.IsExactly(expected);
+        }
     }
 
     [TestMethod]
