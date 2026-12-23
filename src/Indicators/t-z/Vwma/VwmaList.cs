@@ -69,7 +69,7 @@ public class VwmaList : BufferList<VwmaResult>, IIncrementFromBar, IVwma
     public void Add(IBar bar)
     {
         ArgumentNullException.ThrowIfNull(bar);
-        Add(bar.Timestamp, bar.ToBarPartValue(CandlePart), (double)bar.Volume);
+        Add(bar.Timestamp, Vwma.Price(bar, CandlePart), (double)bar.Volume);
     }
 
     /// <inheritdoc />

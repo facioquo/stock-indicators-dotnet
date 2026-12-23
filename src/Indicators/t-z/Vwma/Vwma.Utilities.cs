@@ -5,6 +5,10 @@ namespace FacioQuo.Stock.Indicators;
 /// </summary>
 public static partial class Vwma
 {
+    // Keep the default path as a direct Close read, including inside the hub window.
+    internal static double Price(IBar bar, CandlePart candlePart)
+        => candlePart == CandlePart.Close ? (double)bar.Close : bar.ToBarPartValue(candlePart);
+
     // parameter validation
     /// <summary>
     /// Validates the parameters for the VWMA calculation.

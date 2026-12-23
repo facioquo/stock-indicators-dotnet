@@ -54,7 +54,7 @@ public class VwmaHub
             for (int p = index - LookbackPeriods + 1; p <= index; p++)
             {
                 IBar bar = ProviderAt(p);
-                double price = bar.ToBarPartValue(CandlePart);
+                double price = Vwma.Price(bar, CandlePart);
                 double volume = (double)bar.Volume;
 
                 priceVolumeSum += price * volume;
