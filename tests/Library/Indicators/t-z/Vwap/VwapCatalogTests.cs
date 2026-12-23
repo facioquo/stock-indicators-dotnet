@@ -21,7 +21,6 @@ public class VwapCatalogTests : TestBase
         listing.MethodName.Should().Be("ToVwap");
 
         listing.Parameters.Should().HaveCount(1);
-        // No parameters for this indicator
 
         listing.Results.Should().NotBeNull();
         listing.Results.Should().HaveCount(1);
