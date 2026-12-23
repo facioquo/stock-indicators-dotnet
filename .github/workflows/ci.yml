@@ -127,6 +127,17 @@ jobs:
           --coverage
           --coverage-output-format cobertura
 
+      # No runsettings: every test here runs, whatever its category
+      - name: Test public API
+        run: >
+          dotnet test tests/PublicApi/Tests.PublicApi.csproj
+          --configuration Release
+          --timeout 10m
+          --results-directory ./test-results/unit
+          --verbosity normal
+          --report-trx
+          --report-trx-filename public-api.trx
+
       # The solution build applies -warnAsError to these projects; this build restores them in locked mode.
       - name: Test guidance server
         run: >
