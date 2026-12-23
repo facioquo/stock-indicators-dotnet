@@ -83,6 +83,9 @@ public class MfiSeriesTests : StaticSeriesTestBase
 
             sut.Take(50).Should().OnlyContain(static x => x.Mfi == null);
             sut.Skip(50).Should().OnlyContain(static x => x.Mfi != null);
+
+            bars.ToMfiList(14).IsExactly(sut);
+            bars.ToMfiHub(14).Results.IsExactly(sut);
         }
 
         // positive money flow alone is a true extreme
