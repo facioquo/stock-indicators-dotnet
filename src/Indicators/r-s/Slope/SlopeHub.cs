@@ -11,7 +11,7 @@ namespace FacioQuo.Stock.Indicators;
 public class SlopeHub
     : ChainHub<IReusable, SlopeResult>, ISlope
 {
-    private readonly Queue<double> buffer;
+    private readonly RollingWindow<double> buffer;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="SlopeHub"/> class.
@@ -27,7 +27,7 @@ public class SlopeHub
         Slope.Validate(lookbackPeriods);
         LookbackPeriods = lookbackPeriods;
         Name = $"SLOPE({lookbackPeriods})";
-        buffer = new Queue<double>(lookbackPeriods);
+        buffer = new RollingWindow<double>(lookbackPeriods);
 
         ValidateCacheSize(lookbackPeriods, Name);
         KeepPruneBoundary(Math.Max(1, lookbackPeriods - 1));
@@ -59,7 +59,7 @@ public class SlopeHub
 
         int i = indexHint ?? ProviderCache.IndexOf(item, true);
 
-        buffer.Update(LookbackPeriods, item.Value);
+        buffer.Add(item.Value);
 
         if (i + ProviderPrunedCount < LookbackPeriods - 1)
         {
@@ -109,7 +109,7 @@ public class SlopeHub
         {
             if (HasProviderAt(p))
             {
-                buffer.Enqueue(ProviderAt(p).Value);
+                buffer.Add(ProviderAt(p).Value);
             }
         }
     }
