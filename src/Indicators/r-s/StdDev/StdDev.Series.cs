@@ -22,7 +22,7 @@ public static partial class StdDev
 
         int length = source.Count;
         List<StdDevResult> results = [with(length)];
-        Queue<double> window = new(lookbackPeriods);
+        RollingWindow<double> window = new(lookbackPeriods);
 
         for (int i = 0; i < length; i++)
         {

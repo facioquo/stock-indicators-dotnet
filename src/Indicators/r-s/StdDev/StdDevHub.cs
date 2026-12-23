@@ -6,7 +6,7 @@ namespace FacioQuo.Stock.Indicators;
 public class StdDevHub
     : ChainHub<IReusable, StdDevResult>, IStdDev
 {
-    private readonly Queue<double> _window;
+    private readonly RollingWindow<double> _window;
 
     internal StdDevHub(
         IChainProvider<IReusable> provider,
@@ -14,7 +14,7 @@ public class StdDevHub
     {
         StdDev.Validate(lookbackPeriods);
         LookbackPeriods = lookbackPeriods;
-        _window = new Queue<double>(lookbackPeriods);
+        _window = new RollingWindow<double>(lookbackPeriods);
         Name = $"STDDEV({lookbackPeriods})";
 
         ValidateCacheSize(lookbackPeriods, Name);
@@ -49,7 +49,7 @@ public class StdDevHub
 
         for (int p = FirstProviderAt(restoreIndex + 1 - LookbackPeriods); p <= restoreIndex; p++)
         {
-            _window.Update(LookbackPeriods, ProviderAt(p).Value);
+            _window.Add(ProviderAt(p).Value);
         }
     }
 

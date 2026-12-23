@@ -22,7 +22,37 @@ public static partial class StdDev
     }
 
     /// <summary>
-    /// Adds a value to the window and calculates its standard deviation.
+    /// Adds a value to the window and calculates the window's mean and population standard deviation.
+    /// </summary>
+    /// <param name="window">Values of the lookback window, updated in place.</param>
+    /// <param name="lookbackPeriods">Quantity of periods in lookback window.</param>
+    /// <param name="value">Current value.</param>
+    /// <returns>Mean and standard deviation; NaN before the window fills and while it holds a NaN value.</returns>
+    internal static (double Mean, double StdDev) Increment(
+        RollingWindow<double> window,
+        int lookbackPeriods,
+        double value)
+    {
+        window.Add(value);
+
+        double mean = window.Average(lookbackPeriods);
+
+        if (double.IsNaN(mean))
+        {
+            return (double.NaN, double.NaN);
+        }
+
+        double sumSq = 0;
+        foreach (double v in window)
+        {
+            sumSq += (v - mean) * (v - mean);
+        }
+
+        return (mean, Math.Sqrt(sumSq / lookbackPeriods));
+    }
+
+    /// <summary>
+    /// Adds a value to the window and builds its standard deviation result.
     /// </summary>
     /// <param name="window">Values of the lookback window, updated in place.</param>
     /// <param name="lookbackPeriods">Quantity of periods in lookback window.</param>
@@ -30,28 +60,13 @@ public static partial class StdDev
     /// <param name="value">Current value.</param>
     /// <returns>Standard deviation result for the period.</returns>
     internal static StdDevResult Increment(
-        Queue<double> window,
+        RollingWindow<double> window,
         int lookbackPeriods,
         DateTime timestamp,
         double value)
     {
-        window.Update(lookbackPeriods, value);
-
-        double mean = window.Average(lookbackPeriods);
-        double stdDev = double.NaN;
-        double zScore = double.NaN;
-
-        if (window.Count == lookbackPeriods)
-        {
-            double sumSq = 0;
-            foreach (double v in window)
-            {
-                sumSq += (v - mean) * (v - mean);
-            }
-
-            stdDev = Math.Sqrt(sumSq / lookbackPeriods);
-            zScore = stdDev == 0 ? double.NaN : (value - mean) / stdDev;
-        }
+        (double mean, double stdDev) = Increment(window, lookbackPeriods, value);
+        double zScore = stdDev == 0 ? double.NaN : (value - mean) / stdDev;
 
         return new StdDevResult(
             Timestamp: timestamp,

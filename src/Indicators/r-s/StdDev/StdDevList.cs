@@ -5,7 +5,7 @@ namespace FacioQuo.Stock.Indicators;
 /// </summary>
 public class StdDevList : BufferList<StdDevResult>, IIncrementFromChain, IStdDev
 {
-    private readonly Queue<double> _window;
+    private readonly RollingWindow<double> _window;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="StdDevList"/> class.
@@ -16,7 +16,7 @@ public class StdDevList : BufferList<StdDevResult>, IIncrementFromChain, IStdDev
     {
         StdDev.Validate(lookbackPeriods);
         LookbackPeriods = lookbackPeriods;
-        _window = new Queue<double>(lookbackPeriods);
+        _window = new RollingWindow<double>(lookbackPeriods);
 
         Name = $"STDDEV({lookbackPeriods})";
     }

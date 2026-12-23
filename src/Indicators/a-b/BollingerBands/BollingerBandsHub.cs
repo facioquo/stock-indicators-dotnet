@@ -6,6 +6,8 @@ namespace FacioQuo.Stock.Indicators;
 public class BollingerBandsHub
     : ChainHub<IReusable, BollingerBandsResult>, IBollingerBands
 {
+    private readonly RollingWindow<double> _window;
+
     internal BollingerBandsHub(
         IChainProvider<IReusable> provider,
         int lookbackPeriods,
@@ -14,6 +16,7 @@ public class BollingerBandsHub
         BollingerBands.Validate(lookbackPeriods, standardDeviations);
         LookbackPeriods = lookbackPeriods;
         StandardDeviations = standardDeviations;
+        _window = new RollingWindow<double>(lookbackPeriods);
         Name = $"BB({lookbackPeriods},{standardDeviations})";
 
         // Validate cache size for warmup requirements
@@ -36,14 +39,20 @@ public class BollingerBandsHub
         ArgumentNullException.ThrowIfNull(item);
         int i = indexHint ?? ProviderCache.IndexOf(item, true);
 
-        // candidate result using Increment method like SMA
-        BollingerBandsResult r = BollingerBands.Increment(
-            ProviderHistory,
-            LookbackPeriods,
-            StandardDeviations,
-            ProviderHistoryIndex(i));
+        (double sma, double stdDev) = StdDev.Increment(_window, LookbackPeriods, item.Value);
 
-        return (r, i);
+        return (BollingerBands.ToResult(item.Timestamp, item.Value, sma, stdDev, StandardDeviations), i);
+    }
+
+    /// <inheritdoc/>
+    protected override void RollbackState(int restoreIndex)
+    {
+        _window.Clear();
+
+        for (int p = FirstProviderAt(restoreIndex + 1 - LookbackPeriods); p <= restoreIndex; p++)
+        {
+            _window.Add(ProviderAt(p).Value);
+        }
     }
 
     /// <inheritdoc/>
