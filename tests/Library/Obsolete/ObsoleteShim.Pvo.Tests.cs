@@ -36,6 +36,7 @@ public class ObsoletePvoTests : TestBaseWithPrecision
 
         IReadOnlyList<PvoResult> shifted = Bars.ToPvo(9, 12, 9);
 
+        shim[^1].Pvo.Should().NotBeNull();
         shifted[^1].Pvo.Should().NotBeNull();
         shim[^1].Pvo.Should().NotBeApproximately(shifted[^1].Pvo, Money6);
     }
