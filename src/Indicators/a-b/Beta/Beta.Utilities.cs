@@ -108,8 +108,8 @@ public static partial class Beta
             BetaDown: betaDown,
             Ratio: ratio,
             Convexity: convexity,
-            ReturnsEval: returnsEval,
-            ReturnsMrkt: returnsMrkt);
+            ReturnsEval: returnsEval.NaN2Null(),
+            ReturnsMrkt: returnsMrkt.NaN2Null());
     }
 
     /// <summary>

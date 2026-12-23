@@ -43,12 +43,13 @@ public class AtrHub
         if (prevAtr is null && i + ProviderPrunedCount >= LookbackPeriods)
         {
             double atr = Atr.Increment(LookbackPeriods, ProviderHistory, ProviderHistoryIndex(i), double.NaN);
+            double close = (double)item.Close;
 
             AtrResult init = new(
                 item.Timestamp,
                 Tr.Increment((double)item.High, (double)item.Low, prevClose),
                 atr,
-                atr / (double)item.Close * 100);
+                close == 0 ? null : atr / close * 100);
 
             return (init, i);
         }

@@ -124,6 +124,8 @@ public class BetaSeriesTests : StaticSeriesTestBase
         sut.Should().HaveCount(502);
         sut.Where(static x => x.Beta != null).Should().HaveCount(481);
         sut.Where(static x => x.Beta is double.NaN).Should().BeEmpty();
+        sut.Where(static x => x.ReturnsEval is double.NaN || x.ReturnsMrkt is double.NaN).Should().BeEmpty();
+        sut[1].ReturnsEval.Should().BeNull();
     }
 
     [TestMethod]

@@ -88,8 +88,8 @@ public class BetaList : PairBufferList<BetaResult>, IBeta
         {
             AddInternal(new BetaResult(
                 Timestamp: pair.Timestamp,
-                ReturnsEval: returnsEval,
-                ReturnsMrkt: returnsMrkt));
+                ReturnsEval: returnsEval.NaN2Null(),
+                ReturnsMrkt: returnsMrkt.NaN2Null()));
 
             return;
         }
