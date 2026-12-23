@@ -225,6 +225,7 @@ public class Persistence : TestBase
         await using (persistence.ConfigureAwait(true))
         {
             persistence.Restored.Should().BeFalse();
+            persistence.RestoreRejection.Should().NotBeNull();
             persistence.RestoreRejection.Message.Should().Contain("format 99");
             chain.Root.Results.Should().BeEmpty();
             chain.Root.Add(History.Take(60).ToList());
@@ -254,6 +255,7 @@ public class Persistence : TestBase
         await using (cold.ConfigureAwait(true))
         {
             cold.Restored.Should().BeFalse();
+            cold.RestoreRejection.Should().NotBeNull();
             cold.RestoreRejection.Message.Should().Contain("does not match the chain").And.Contain("EMA(21");
             changed.Root.Results.Should().BeEmpty();
             changed.Root.Add(History.Take(100).ToList());
@@ -344,7 +346,7 @@ public class Persistence : TestBase
         MemoryStore store = new();
         BarHub root = new();
 
-        Func<Task> noStore = () => root.PersistAsync(null, Stream, cancellationToken: TestContext.CancellationToken);
+        Func<Task> noStore = () => root.PersistAsync(null!, Stream, cancellationToken: TestContext.CancellationToken);
         Func<Task> noStream = () => root.PersistAsync(store, " ", cancellationToken: TestContext.CancellationToken);
         Func<Task> tooOften = () => root.PersistAsync(
             store, Stream, new ChainPersistenceOptions { Interval = TimeSpan.FromMilliseconds(999) }, TestContext.CancellationToken);
@@ -403,7 +405,7 @@ public class Persistence : TestBase
         restored.Root.Results[^1].Timestamp.Should().Be(bars[119].Timestamp);
     }
 
-    private static ChainPersistenceOptions Options(TimeProvider time = null)
+    private static ChainPersistenceOptions Options(TimeProvider? time = null)
         => new() { Interval = Interval, TimeProvider = time ?? new FakeTimeProvider() };
 
     // a fake clock fires the saver on another thread, so wait for its effect
@@ -451,12 +453,12 @@ public class Persistence : TestBase
             return copy;
         }
 
-        public ValueTask<byte[]> LoadAsync(string stream, CancellationToken cancellationToken)
+        public ValueTask<byte[]?> LoadAsync(string stream, CancellationToken cancellationToken)
         {
             Interlocked.Increment(ref _loads);
             return FailLoad
                 ? throw new IOException("load failed")
-                : ValueTask.FromResult(Records.TryGetValue(stream, out byte[] bytes) ? bytes : null);
+                : ValueTask.FromResult(Records.GetValueOrDefault(stream));
         }
 
         public ValueTask SaveAsync(string stream, ReadOnlyMemory<byte> snapshot, CancellationToken cancellationToken)

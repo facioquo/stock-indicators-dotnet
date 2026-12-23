@@ -272,7 +272,7 @@ public class StringOutFormats : TestBase
     [TestMethod]
     public void ToStringOut_NullSource_ThrowsArgumentNullException()
         => FluentActions
-            .Invoking(static () => ((IEnumerable<FormatProbe>)null).ToStringOut(OutType.Csv))
+            .Invoking(static () => ((IEnumerable<FormatProbe>)null!).ToStringOut(OutType.Csv))
             .Should().ThrowExactly<ArgumentNullException>();
 
     private static void AssertTableColumns<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] T>(
@@ -333,7 +333,7 @@ public class StringOutFormats : TestBase
 
     private sealed record FormatProbe(
         DateTime Timestamp,
-        string Label,
+        string? Label,
         double? Score,
         Match Signal) : ISeries
     {

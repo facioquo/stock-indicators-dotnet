@@ -112,7 +112,7 @@ public class BufferListInnerListsTests : TestBase
                 .Where(f => f.Value is List<double> || floors.ContainsKey(f.Name) || (f.Value is not null && IsBufferList(f.Value.GetType())))
                 .ToDictionary(
                     f => f.Name,
-                    f => (int)f.Value.GetType().GetProperty("Count").GetValue(f.Value));
+                    f => (int)f.Value!.GetType().GetProperty("Count")!.GetValue(f.Value)!);
 
             counts.Keys.Should().BeEquivalentTo(floors.Keys, $"{path} inner lists");
 
@@ -176,7 +176,7 @@ public class BufferListInnerListsTests : TestBase
 
     private static bool IsBufferList(Type type)
     {
-        for (Type t = type; t != null; t = t.BaseType)
+        for (Type? t = type; t != null; t = t.BaseType)
         {
             if (t.IsGenericType && t.GetGenericTypeDefinition() == typeof(BufferList<>))
             {

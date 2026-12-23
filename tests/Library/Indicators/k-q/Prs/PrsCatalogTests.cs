@@ -51,7 +51,10 @@ public class PrsCatalogTests : TestBase
 
         foreach (Style style in (Style[])[Style.Buffer, Style.Stream])
         {
-            Catalog.Get("PRS", style)
+            IndicatorListing? listing = Catalog.Get("PRS", style);
+            listing.Should().NotBeNull();
+
+            listing
                 .WithParams(new Dictionary<string, object> {
                     ["sourceEval"] = OtherBars,
                     ["sourceBase"] = Bars
@@ -71,6 +74,7 @@ public class PrsCatalogTests : TestBase
         listing.Category.Should().Be(Category.PriceCharacteristic);
         listing.MethodName.Should().Be(methodName);
 
+        listing.Parameters.Should().NotBeNull();
         listing.Parameters.Select(static p => p.ParameterName)
             .Should().Equal("sourceEval", "sourceBase", "lookbackPeriods");
         listing.Results.Select(static r => r.DataName)

@@ -101,8 +101,10 @@ public class CatalogBindingTests : TestBase
     [TestMethod]
     public void CopiedListingResolvesTheMethodItNames()
     {
-        IndicatorListing ema = Catalog.Get("EMA", Style.Series);
-        IndicatorListing sma = Catalog.Get("SMA", Style.Series);
+        IndicatorListing? ema = Catalog.Get("EMA", Style.Series);
+        IndicatorListing? sma = Catalog.Get("SMA", Style.Series);
+        ema.Should().NotBeNull();
+        sma.Should().NotBeNull();
 
         IndicatorListing copy = ema with { MethodName = sma.MethodName };
 
@@ -122,7 +124,10 @@ public class CatalogBindingTests : TestBase
     {
         // a library static method outside the catalog, such as a utility, is not an
         // indicator method a listing can execute
-        IndicatorListing listing = Catalog.Get("EMA", Style.Series) with { MethodName = "ToSortedList" };
+        IndicatorListing? ema = Catalog.Get("EMA", Style.Series);
+        ema.Should().NotBeNull();
+
+        IndicatorListing listing = ema with { MethodName = "ToSortedList" };
 
         CatalogReflection.GetOverloads(listing).Should().BeEmpty();
     }
@@ -141,7 +146,7 @@ public class CatalogBindingTests : TestBase
 
             List<Type> resultTypes = overloads
                 .Select(CatalogReflection.GetResultType)
-                .Where(static t => t != null)
+                .OfType<Type>()
                 .Distinct()
                 .ToList();
 
@@ -198,7 +203,7 @@ public class CatalogBindingTests : TestBase
 
             bool bound = overloads.Any(m => CatalogReflection.IsContiguousRun(
                 catalogNames,
-                m.GetParameters().Select(static p => p.Name).ToArray()));
+                CatalogReflection.GetParameterNames(m)));
 
             if (!bound)
             {
@@ -250,7 +255,7 @@ public class CatalogBindingTests : TestBase
                 IndicatorParam param = listing.Parameters[i];
 
                 bool defaulted = CatalogReflection.TryGetCSharpDefault(
-                    overloads, catalogNames, i, out object csharpDefault);
+                    overloads, catalogNames, i, out object? csharpDefault);
 
                 bool shorter = CatalogReflection.HasShorterOverload(overloads, catalogNames, i);
 
@@ -306,11 +311,11 @@ public class CatalogBindingTests : TestBase
 
     // runs the listing with the parameter at index and every one after it left out,
     // then with their declared defaults; null when the two give the same results
-    private static string OmittingDiffersFromDefault(IndicatorListing listing, int index)
+    private static string? OmittingDiffersFromDefault(IndicatorListing listing, int index)
     {
         try
         {
-            string omitted = Serialize(Prepare(listing, listing.Parameters.Skip(index)));
+            string omitted = Serialize(Prepare(listing, (listing.Parameters ?? []).Skip(index)));
             string withDefault = Serialize(Prepare(listing, []));
 
             return omitted == withDefault ? null : "does not apply that value";
@@ -327,7 +332,7 @@ public class CatalogBindingTests : TestBase
     {
         ListingExecutionBuilder builder = new(listing);
 
-        foreach (IndicatorParam series in listing.Parameters
+        foreach (IndicatorParam series in (listing.Parameters ?? [])
             .Where(static p => p.DataType == IndicatorParam.SeriesDataType)
             .Skip(1))
         {
@@ -362,7 +367,7 @@ public class CatalogBindingTests : TestBase
                 .Select(static p => p.ParameterName)
                 .ToArray();
 
-            MethodInfo method = CatalogReflection.GetOverloads(listing)
+            MethodInfo? method = CatalogReflection.GetOverloads(listing)
                 .FirstOrDefault(m => CatalogReflection.IsContiguousRun(
                     catalogNames, CatalogReflection.GetParameterNames(m)));
 
@@ -399,7 +404,7 @@ public class CatalogBindingTests : TestBase
                     .Cast<object>()
                     .ToDictionary(
                         static v => Convert.ToInt32(v, CultureInfo.InvariantCulture),
-                        static v => v.ToString());
+                        static v => $"{v}");
 
                 if (param.DataType != "enum"
                  || param.EnumOptions?.OrderBy(static kv => kv.Key)

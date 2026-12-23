@@ -109,7 +109,7 @@ public class CatalogExecutionTests : TestBase
         a1.Should().Throw<InvalidOperationException>().WithMessage("*not found in catalog*");
 
         // null bars
-        IEnumerable<IBar> nullBars = null;
+        IEnumerable<IBar> nullBars = null!;
         Action a2 = () => nullBars.ExecuteById<RsiResult>("RSI", Style.Series);
         a2.Should().Throw<ArgumentNullException>().WithMessage("*bars*");
 
@@ -226,14 +226,13 @@ public class CatalogExecutionTests : TestBase
         Action a1 = () => bars.ExecuteFromJson<object>("{ invalid json }");
         a1.Should().Throw<ArgumentException>().WithMessage("*Invalid JSON configuration*");
 
-        const string nullJson = null;
-        Action a2 = () => bars.ExecuteFromJson<object>(nullJson);
+        Action a2 = () => bars.ExecuteFromJson<object>(null!);
         a2.Should().Throw<ArgumentNullException>().WithMessage("*json*");
 
         Action a3 = () => bars.ExecuteFromJson<object>(string.Empty);
         a3.Should().Throw<ArgumentException>().WithMessage("*JSON configuration cannot be null or empty*");
 
-        IEnumerable<IBar> nullBars = null;
+        IEnumerable<IBar> nullBars = null!;
         IndicatorConfig cfg = new() { Id = "RSI", Style = Style.Series };
         string json = JsonSerializer.Serialize(cfg);
         Action a4 = () => nullBars.ExecuteFromJson<object>(json);
@@ -286,7 +285,7 @@ public class CatalogExecutionTests : TestBase
     [TestMethod]
     public void ExecuteByIdNullValueThrows()
     {
-        Dictionary<string, object> parameters = new() { ["lookbackPeriods"] = null };
+        Dictionary<string, object> parameters = new() { ["lookbackPeriods"] = null! };
 
         Action act = () => Bars.ExecuteById<EmaResult>("EMA", Style.Series, parameters);
 
@@ -325,7 +324,8 @@ public class CatalogExecutionTests : TestBase
     public void ExecuteRejectsUnknownParameterName()
     {
         // Arrange
-        IndicatorListing listing = Catalog.Get("EMA", Style.Series);
+        IndicatorListing? listing = Catalog.Get("EMA", Style.Series);
+        listing.Should().NotBeNull();
         IReadOnlyList<Bar> bars = Bars.Take(50).ToList();
 
         // Act — a name the listing does not define, e.g. one left over from a
@@ -356,7 +356,7 @@ public class CatalogExecutionTests : TestBase
     public void ExecuteRejectsUnknownParameterNameOnParameterlessListing()
     {
         // Arrange — a listing that declares no parameters at all
-        IndicatorListing listing = Catalog.Get("GATOR", Style.Series);
+        IndicatorListing? listing = Catalog.Get("GATOR", Style.Series);
         listing.Should().NotBeNull();
         listing.Parameters.Should().BeNull("this listing declares no parameters");
 
@@ -382,7 +382,8 @@ public class CatalogExecutionTests : TestBase
     [TestMethod]
     public void FluentBuilderKeepsBarsWhateverTheCallOrder()
     {
-        IndicatorListing listing = Catalog.Get("EMA", Style.Series);
+        IndicatorListing? listing = Catalog.Get("EMA", Style.Series);
+        listing.Should().NotBeNull();
         IReadOnlyList<Bar> bars = Bars.Take(50).ToList();
         IReadOnlyList<EmaResult> expected = bars.ToEma(10);
 
@@ -418,7 +419,7 @@ public class CatalogExecutionTests : TestBase
         // ToGator has two arity-one overloads — IReadOnlyList<IReusable> and
         // IReadOnlyList<AlligatorResult>. Only the first accepts bars, and which one
         // reflection returns first is unspecified, so selection must not depend on it.
-        IndicatorListing listing = Catalog.Get("GATOR", Style.Series);
+        IndicatorListing? listing = Catalog.Get("GATOR", Style.Series);
         listing.Should().NotBeNull();
         listing.Parameters.Should().BeNull("GATOR declares no catalog parameters");
 
@@ -435,7 +436,7 @@ public class CatalogExecutionTests : TestBase
     [TestMethod]
     public void TwoSeriesIndicatorExecutesWithExplicitSources()
     {
-        IndicatorListing listing = Catalog.Get("CORR", Style.Series);
+        IndicatorListing? listing = Catalog.Get("CORR", Style.Series);
         listing.Should().NotBeNull();
 
         IReadOnlyList<CorrResult> viaCatalog = listing
@@ -462,7 +463,7 @@ public class CatalogExecutionTests : TestBase
     {
         // supplying only the second series binds bars to the first, so the natural
         // "compare my bars against this benchmark" call needs one override, not two
-        IndicatorListing listing = Catalog.Get("PRS", Style.Series);
+        IndicatorListing? listing = Catalog.Get("PRS", Style.Series);
         listing.Should().NotBeNull();
 
         IReadOnlyList<PrsResult> viaCatalog = listing
@@ -479,7 +480,7 @@ public class CatalogExecutionTests : TestBase
     [TestMethod]
     public void TwoSeriesIndicatorUsesCatalogDefaultsForValueParameters()
     {
-        IndicatorListing listing = Catalog.Get("BETA", Style.Series);
+        IndicatorListing? listing = Catalog.Get("BETA", Style.Series);
         listing.Should().NotBeNull();
 
         // lookbackPeriods (50) and type (Standard) come from catalog defaults;
@@ -500,7 +501,8 @@ public class CatalogExecutionTests : TestBase
     {
         // bars stand in for one series input only; filling a second with the same
         // data would compute a series against itself, so it must fail loudly
-        IndicatorListing listing = Catalog.Get("CORR", Style.Series);
+        IndicatorListing? listing = Catalog.Get("CORR", Style.Series);
+        listing.Should().NotBeNull();
 
         Action act = () => listing.Execute<CorrResult>(Bars);
 
@@ -514,7 +516,8 @@ public class CatalogExecutionTests : TestBase
     {
         // naming the first slot leaves bars for the second — the inverse ratio,
         // reachable only by explicit choice
-        IndicatorListing listing = Catalog.Get("PRS", Style.Series);
+        IndicatorListing? listing = Catalog.Get("PRS", Style.Series);
+        listing.Should().NotBeNull();
 
         IReadOnlyList<PrsResult> viaCatalog = listing
             .WithParamValue("sourceEval", OtherBars)
@@ -533,7 +536,8 @@ public class CatalogExecutionTests : TestBase
         // an unnamed FromSource(series) would bind the first slot and demote bars
         // to the second, silently inverting an asymmetric calculation — so a
         // listing with more than one series parameter demands the name
-        IndicatorListing listing = Catalog.Get("PRS", Style.Series);
+        IndicatorListing? listing = Catalog.Get("PRS", Style.Series);
+        listing.Should().NotBeNull();
 
         Action act = () => listing.FromSource(OtherBars);
 
@@ -548,7 +552,8 @@ public class CatalogExecutionTests : TestBase
     {
         // IReadOnlyList<IReusable> cannot hold a struct list by covariance, so no
         // indicator method could bind it; reject at the builder, not at invoke
-        IndicatorListing listing = Catalog.Get("CORR", Style.Series);
+        IndicatorListing? listing = Catalog.Get("CORR", Style.Series);
+        listing.Should().NotBeNull();
         List<ReusableStruct> series = [new(DateTime.UnixEpoch, 1d)];
 
         Action act = () => listing.WithParamValue("sourceB", series);
@@ -560,7 +565,8 @@ public class CatalogExecutionTests : TestBase
     [TestMethod]
     public void SeriesThatIsNotAListIsRejectedBeforeExecution()
     {
-        IndicatorListing listing = Catalog.Get("CORR", Style.Series);
+        IndicatorListing? listing = Catalog.Get("CORR", Style.Series);
+        listing.Should().NotBeNull();
         HashSet<Bar> series = [.. Bars.Take(5)];
 
         Action act = () => listing.WithParamValue("sourceB", series);
@@ -573,7 +579,8 @@ public class CatalogExecutionTests : TestBase
     public void SeriesNestedInAGenericTypeIsRejectedWithItsName()
     {
         // Dictionary<,>.ValueCollection is generic but its Name has no arity suffix
-        IndicatorListing listing = Catalog.Get("CORR", Style.Series);
+        IndicatorListing? listing = Catalog.Get("CORR", Style.Series);
+        listing.Should().NotBeNull();
         Dictionary<string, Bar> byId = Bars.Take(5).ToDictionary(static b => b.Timestamp.ToString("O", CultureInfo.InvariantCulture));
 
         Action act = () => listing.WithParamValue("sourceB", byId.Values);

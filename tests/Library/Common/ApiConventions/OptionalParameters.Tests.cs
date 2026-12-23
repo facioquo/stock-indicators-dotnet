@@ -123,9 +123,9 @@ public class OptionalParametersTests
 
         if (a.HasElementType || b.HasElementType)
         {
-            return a.HasElementType && b.HasElementType
+            return a.GetElementType() is Type aElement && b.GetElementType() is Type bElement
                 && a.IsArray == b.IsArray && a.IsByRef == b.IsByRef
-                && SameType(a.GetElementType(), b.GetElementType());
+                && SameType(aElement, bElement);
         }
 
         if (a.IsGenericType && b.IsGenericType && a.ContainsGenericParameters)
@@ -150,7 +150,7 @@ public class OptionalParametersTests
 
     private static string FamilyOf(MethodBase method)
     {
-        string type = method.DeclaringType.Name;
+        string? type = method.DeclaringType?.Name;
 
         if (method.IsConstructor)
         {

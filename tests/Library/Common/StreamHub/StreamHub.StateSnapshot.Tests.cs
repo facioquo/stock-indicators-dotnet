@@ -1017,7 +1017,7 @@ public class StateSnapshot : TestBase
 
         static bool Declares(Type type, string method)
         {
-            for (Type t = type; t is not null && !(t.IsGenericType && t.GetGenericTypeDefinition() == typeof(StreamHub<,>)); t = t.BaseType)
+            for (Type? t = type; t is not null && !(t.IsGenericType && t.GetGenericTypeDefinition() == typeof(StreamHub<,>)); t = t.BaseType)
             {
                 if (t.GetMethods(flags).Any(m => m.Name == method))
                 {
@@ -1030,7 +1030,7 @@ public class StateSnapshot : TestBase
 
         static bool IsStreamHub(Type type)
         {
-            for (Type t = type.BaseType; t is not null; t = t.BaseType)
+            for (Type? t = type.BaseType; t is not null; t = t.BaseType)
             {
                 if (t.IsGenericType && t.GetGenericTypeDefinition() == typeof(StreamHub<,>))
                 {

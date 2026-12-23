@@ -15,8 +15,8 @@ public class BarPartCatalogTests : TestBase
         listing.Should().NotBeNull("BarPart Series listing should be found");
 
         // Get catalog default value for test use
-        IndicatorParam candlePartParam = listing.Parameters.Single(static p => p.ParameterName == "candlePart");
-        CandlePart candlePartValue = (CandlePart)candlePartParam.DefaultValue;
+        IndicatorParam candlePartParam = listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "candlePart").Subject;
+        CandlePart candlePartValue = (CandlePart)candlePartParam.DefaultValue.Should().BeOfType<int>().Subject;
 
         // Act - Use catalog utility to dynamically execute the indicator
         IReadOnlyList<TimeValue> catalogResults = ListingExecutor.Execute<TimeValue>(bars, listing);
@@ -105,7 +105,7 @@ public class BarPartCatalogTests : TestBase
     {
         // Act
         IReadOnlyList<IndicatorListing> catalog = Catalog.Get();
-        IndicatorListing barPartSeries = Catalog.Get("BARPART", Style.Series);
+        IndicatorListing? barPartSeries = Catalog.Get("BARPART", Style.Series);
         IReadOnlyList<IndicatorListing> seriesListings = Catalog.Get(Style.Series);
 
         // Assert

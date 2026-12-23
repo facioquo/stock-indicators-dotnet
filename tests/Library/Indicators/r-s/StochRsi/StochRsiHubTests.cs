@@ -143,14 +143,15 @@ public class StochRsiHubTests : StreamHubTestBase, ITestChainObserver, ITestChai
         BarHub barHub = new();
         StochRsiHub observer = barHub.ToStochRsiHub(14, 14, 3, 1);
 
-        System.Reflection.PropertyInfo property = typeof(StochRsiHub)
+        System.Reflection.PropertyInfo? property = typeof(StochRsiHub)
             .GetProperty(
                 "Provider",
                 System.Reflection.BindingFlags.NonPublic
                 | System.Reflection.BindingFlags.Instance
                 | System.Reflection.BindingFlags.FlattenHierarchy);
 
-        object provider = property.GetValue(observer);
+        property.Should().NotBeNull();
+        object? provider = property.GetValue(observer);
         provider.Should().BeOfType<RsiHub>();
 
         observer.Unsubscribe();

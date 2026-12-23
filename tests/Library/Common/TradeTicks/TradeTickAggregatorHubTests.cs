@@ -490,7 +490,7 @@ public class TradeTickAggregatorHubTests : StreamHubTestBase, ITestBarObserver, 
         foreach (TradeTick tick in ticks)
         {
             DateTime barTimestamp = tick.Timestamp.RoundDown(TimeSpan.FromMinutes(1));
-            Bar q = barSequence.FirstOrDefault(x => x.Timestamp == barTimestamp);
+            Bar? q = barSequence.FirstOrDefault(x => x.Timestamp == barTimestamp);
             if (q == null)
             {
                 q = new Bar(barTimestamp, tick.Price, tick.Price, tick.Price, tick.Price, tick.Volume);

@@ -24,7 +24,7 @@ internal static class Data
 
         // Load and deserialize file
         string json = File.ReadAllText(filepath);
-        List<TResult> results = JsonSerializer.Deserialize<List<TResult>>(json, JsonOptions);
+        List<TResult>? results = JsonSerializer.Deserialize<List<TResult>>(json, JsonOptions);
 
         Assert.IsNotNull(results, $"Failed to deserialize baseline file: {filepath}");
 
@@ -43,7 +43,7 @@ internal static class Data
 
         // Load and deserialize file
         string json = File.ReadAllText(filepath);
-        List<Bar> bars = JsonSerializer.Deserialize<List<Bar>>(json, JsonOptions);
+        List<Bar>? bars = JsonSerializer.Deserialize<List<Bar>>(json, JsonOptions);
 
         Assert.IsNotNull(bars, $"Failed to deserialize baseline file: {filepath}");
 

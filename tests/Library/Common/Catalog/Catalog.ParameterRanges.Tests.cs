@@ -112,7 +112,7 @@ public class CatalogParameterRangeTests : TestBase
             object arg = isInt ? (int)v
                 : param.DataType == "Decimal" ? (decimal)v
                 : v;
-            ArgumentOutOfRangeException rejection;
+            ArgumentOutOfRangeException? rejection;
 
             try
             {
@@ -126,7 +126,7 @@ public class CatalogParameterRangeTests : TestBase
             }
 
             // a cross-parameter relation may be reported against either parameter
-            if (CrossParameter.TryGetValue(key, out string _))
+            if (CrossParameter.ContainsKey(key))
             {
                 if (rejection is not null)
                 {
@@ -158,7 +158,7 @@ public class CatalogParameterRangeTests : TestBase
     /// Runs the listing with one parameter overridden; series inputs reuse the test bars.
     /// </summary>
     /// <returns>The argument validation exception, or <c>null</c> when the call succeeded.</returns>
-    private static ArgumentOutOfRangeException Rejection(IndicatorListing listing, string parameterName, object value)
+    private static ArgumentOutOfRangeException? Rejection(IndicatorListing listing, string parameterName, object value)
     {
         Dictionary<string, object> args = new(StringComparer.Ordinal) { [parameterName] = value };
 

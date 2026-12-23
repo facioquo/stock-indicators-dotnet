@@ -59,7 +59,7 @@ public class EmaCatalogTests : TestBase
     {
         // Act
         IReadOnlyList<IndicatorListing> catalog = Catalog.Get();
-        IndicatorListing emaSeries = Catalog.Get("EMA", Style.Series);
+        IndicatorListing? emaSeries = Catalog.Get("EMA", Style.Series);
         IReadOnlyList<IndicatorListing> seriesListings = Catalog.Get(Style.Series);
 
         // Assert
@@ -80,8 +80,8 @@ public class EmaCatalogTests : TestBase
         listing.Should().NotBeNull("EMA Series listing should be found");
 
         // get catalog default value for test use
-        IndicatorParam lookbackParam = listing.Parameters.Single(static p => p.ParameterName == "lookbackPeriods");
-        int lookbackValue = (int)lookbackParam.DefaultValue;
+        IndicatorParam lookbackParam = listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "lookbackPeriods").Subject;
+        int lookbackValue = lookbackParam.DefaultValue.Should().BeOfType<int>().Subject;
 
         // Act - Use catalog utility to dynamically execute the indicator
         IReadOnlyList<EmaResult> catalogResults = ListingExecutor.Execute<EmaResult>(bars, listing);
@@ -108,13 +108,13 @@ public class EmaCatalogTests : TestBase
     [TestMethod]
     public void EmaSeries_ExecutedFromRegistry_ReturnsExpectedResult()
     {
-        IndicatorListing listing = Catalog.Get("EMA", Style.Series);
+        IndicatorListing? listing = Catalog.Get("EMA", Style.Series);
+        listing.Should().NotBeNull();
 
         IReadOnlyList<EmaResult> catalogResult = listing.Execute<EmaResult>(Bars);
 
-        int lookbackPeriod = (int)listing.Parameters
-            .Single(static p => p.ParameterName == "lookbackPeriods")
-            .DefaultValue;
+        int lookbackPeriod = listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "lookbackPeriods")
+            .Subject.DefaultValue.Should().BeOfType<int>().Subject;
 
         lookbackPeriod.Should().Be(20, "this is what's defined in the catalog");
         catalogResult.IsExactly(Bars.ToEma(lookbackPeriod));
@@ -155,8 +155,8 @@ public class EmaCatalogTests : TestBase
         IndicatorListing listing = Ema.SeriesListing;
 
         // Get default parameter value from catalog
-        IndicatorParam lookbackParam = listing.Parameters.First(static p => p.ParameterName == "lookbackPeriods");
-        int lookbackValue = (int)lookbackParam.DefaultValue;
+        IndicatorParam lookbackParam = listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "lookbackPeriods").Subject;
+        int lookbackValue = lookbackParam.DefaultValue.Should().BeOfType<int>().Subject;
 
         // Act - Call using catalog metadata (via method name)
         IReadOnlyList<EmaResult> catalogResults = bars.ToEma(lookbackValue);

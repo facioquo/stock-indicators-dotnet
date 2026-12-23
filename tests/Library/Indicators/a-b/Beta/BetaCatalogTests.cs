@@ -66,7 +66,10 @@ public class BetaCatalogTests : TestBase
 
         foreach (Style style in (Style[])[Style.Buffer, Style.Stream])
         {
-            Catalog.Get("BETA", style)
+            IndicatorListing? listing = Catalog.Get("BETA", style);
+            listing.Should().NotBeNull();
+
+            listing
                 .WithParams(new Dictionary<string, object> {
                     ["sourceEval"] = OtherBars,
                     ["sourceMrkt"] = Bars,
@@ -87,6 +90,7 @@ public class BetaCatalogTests : TestBase
         listing.Category.Should().Be(Category.PriceCharacteristic);
         listing.MethodName.Should().Be(methodName);
 
+        listing.Parameters.Should().NotBeNull();
         listing.Parameters.Select(static p => p.ParameterName)
             .Should().Equal("sourceEval", "sourceMrkt", "lookbackPeriods", "type");
         listing.Results.Select(static r => r.DataName)

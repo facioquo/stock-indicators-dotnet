@@ -160,15 +160,18 @@ public class ObsoletePrsTests : TestBaseWithPrecision
         // the four-argument overload is Obsolete(.., true), so C# cannot call it at all
         // and CS0619 is not suppressible -- but reflection reaches it, and it carried
         // the same defective mapping, so it is verified the only way it can be
-        MethodInfo overload = typeof(Prs).Assembly
-            .GetType("FacioQuo.Stock.Indicators.Indicator")
+        Type? indicator = typeof(Prs).Assembly
+            .GetType("FacioQuo.Stock.Indicators.Indicator");
+        indicator.Should().NotBeNull();
+
+        MethodInfo overload = indicator
             .GetMethods(BindingFlags.Public | BindingFlags.Static)
             .Single(static m => m.Name == "GetPrs"
                       && m.GetParameters().Length == 4
                       && m.GetParameters()[0].ParameterType == typeof(IEnumerable<IBar>));
 
-        object raw = overload.Invoke(null, [Bars, OtherBars, null, null]);
-        List<PrsResult> shim = ((IEnumerable<PrsResult>)raw).ToList();
+        List<PrsResult> shim = overload.Invoke(null, [Bars, OtherBars, null, null])
+            .Should().BeAssignableTo<IEnumerable<PrsResult>>().Subject.ToList();
 
         shim.Should().HaveCount(Bars.Count);
         shim.Should().OnlyContain(static r => r.PrsPercent == null,

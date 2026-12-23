@@ -61,8 +61,9 @@ public class SnapshotRevision : TestBase
         BarHub barHub = new();
         RsiHub rsi = barHub.ToRsiHub(14);
 
-        SmaHub sma = null;
+        SmaHub? sma = null;
         Advances(barHub, "a hub subscribed after another", () => sma = rsi.ToSmaHub(5));
+        sma.Should().NotBeNull();
         Advances(barHub, "a hub unsubscribed", sma.Unsubscribe);
         Advances(barHub, "a hub subscribed to the root", () => barHub.ToEmaHub(20));
     }
