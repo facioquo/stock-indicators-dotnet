@@ -30,7 +30,7 @@ Declare every interface that applies: a hub test with no observer interface fail
 - Prove a value is not null with an assertion (`Should().NotBeNull()` or `Assert.IsNotNull`), never with `!`. Write `null!` only to pass null on purpose and check that the call rejects it.
 - Receive `TestContext` through the test class constructor, not a `TestContext` property set to `null!`.
 - Cover NaN input for a chain-input indicator with a row in `tests/Library/Common/Reusable/NaNInput.Tests.cs`, not with per-indicator tests.
-- `tests/Library/Common/Catalog/Catalog.BadBars.Tests.cs` runs every cataloged indicator, in all three styles, over the bad bar sets and allows no NaN or Infinity in a result. Add a new kind of bad data as a set there.
+- `tests/Library/Common/Catalog/Catalog.BadBars.Tests.cs` runs each cataloged indicator, in every style it lists, over the bad bar sets (Renko skips the two with very large prices). It allows no Infinity, and NaN only in `Value`. Add a new kind of bad data as a set there.
 
 ## Regression baselines
 
