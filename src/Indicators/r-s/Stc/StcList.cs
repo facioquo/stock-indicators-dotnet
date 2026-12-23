@@ -6,7 +6,7 @@ namespace FacioQuo.Stock.Indicators;
 public class StcList : BufferList<StcResult>, IIncrementFromChain, IStc
 {
     private readonly MacdList _macdList;
-    private readonly Queue<double> _rawKBuffer = new(3);
+    private readonly RollingWindow<double> _rawKBuffer = new(3);
     private CircularDoubleBuffer _macdBuffer;  // mutable struct: never readonly
     private int _index;  // position in the full series, capped once warmup ends
 
@@ -85,11 +85,7 @@ public class StcList : BufferList<StcResult>, IIncrementFromChain, IStc
             ? Stc.RawK(macd, _macdBuffer.GetMax(), _macdBuffer.GetMin())
             : double.NaN;
 
-        _rawKBuffer.Enqueue(rawK);
-        if (_rawKBuffer.Count > 3)
-        {
-            _ = _rawKBuffer.Dequeue();
-        }
+        _rawKBuffer.Add(rawK);
 
         double? stc = null;
         if (i >= SlowPeriods + CyclePeriods)

@@ -5,7 +5,7 @@ namespace FacioQuo.Stock.Indicators;
 /// </summary>
 public class AlmaList : BufferList<AlmaResult>, IIncrementFromChain, IAlma
 {
-    private readonly Queue<double> _buffer;
+    private readonly RollingWindow<double> _buffer;
     private readonly double[] _weight;
     private readonly double _norm;
 
@@ -27,7 +27,7 @@ public class AlmaList : BufferList<AlmaResult>, IIncrementFromChain, IAlma
         Offset = offset;
         Sigma = sigma;
 
-        _buffer = new Queue<double>(lookbackPeriods);
+        _buffer = new RollingWindow<double>(lookbackPeriods);
 
         (_weight, _norm) = Alma.Weights(lookbackPeriods, offset, sigma);
         Name = FormattableString.Invariant($"ALMA({lookbackPeriods}, {offset}, {sigma})");
@@ -59,7 +59,7 @@ public class AlmaList : BufferList<AlmaResult>, IIncrementFromChain, IAlma
     /// <inheritdoc />
     public void Add(DateTime timestamp, double value)
     {
-        _buffer.Update(LookbackPeriods, value);
+        _buffer.Add(value);
 
         double alma = double.NaN;
 

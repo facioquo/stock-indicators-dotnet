@@ -7,7 +7,7 @@ public class StcHub
     : ChainHub<MacdResult, StcResult>, IStc
 {
     private CircularDoubleBuffer _macdBuffer;
-    private readonly Queue<double> _rawKBuffer;
+    private readonly RollingWindow<double> _rawKBuffer;
 
     internal StcHub(
         IChainProvider<IReusable> provider,
@@ -32,7 +32,7 @@ public class StcHub
         SlowPeriods = macdHub.SlowPeriods;
 
         _macdBuffer = new CircularDoubleBuffer(cyclePeriods);
-        _rawKBuffer = new Queue<double>(3);
+        _rawKBuffer = new RollingWindow<double>(3);
 
         Name = $"STC({cyclePeriods},{FastPeriods},{SlowPeriods})";
 
@@ -123,11 +123,7 @@ public class StcHub
             ? Stc.RawK(macd, _macdBuffer.GetMax(), _macdBuffer.GetMin())
             : double.NaN;
 
-        _rawKBuffer.Enqueue(rawK);
-        if (_rawKBuffer.Count > 3)
-        {
-            _ = _rawKBuffer.Dequeue();
-        }
+        _rawKBuffer.Add(rawK);
     }
 
     /// <inheritdoc/>
