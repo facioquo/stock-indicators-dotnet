@@ -23,21 +23,17 @@ public class MamaCatalogTests : TestBase
         listing.Parameters.Should().NotBeNull();
         listing.Parameters.Should().HaveCount(2);
 
-        IndicatorParam fastLimitParam = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "fastLimit");
-        fastLimitParam.Should().NotBeNull();
-        IndicatorParam slowLimitParam1 = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "slowLimit");
-        slowLimitParam1.Should().NotBeNull();
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "fastLimit");
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "slowLimit");
 
         listing.Results.Should().NotBeNull();
         listing.Results.Should().HaveCount(2);
 
-        IndicatorResult mamaResult = listing.Results.SingleOrDefault(static r => r.DataName == "Mama");
-        mamaResult.Should().NotBeNull();
-        mamaResult?.DisplayName.Should().Be("MAMA");
+        IndicatorResult mamaResult = listing.Results.Should().ContainSingle(static r => r.DataName == "Mama").Subject;
+        mamaResult.DisplayName.Should().Be("MAMA");
         mamaResult.IsReusable.Should().Be(true);
-        IndicatorResult famaResult1 = listing.Results.SingleOrDefault(static r => r.DataName == "Fama");
-        famaResult1.Should().NotBeNull();
-        famaResult1?.DisplayName.Should().Be("FAMA");
+        IndicatorResult famaResult1 = listing.Results.Should().ContainSingle(static r => r.DataName == "Fama").Subject;
+        famaResult1.DisplayName.Should().Be("FAMA");
         famaResult1.IsReusable.Should().Be(false);
     }
 }

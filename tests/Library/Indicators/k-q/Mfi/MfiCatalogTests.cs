@@ -23,15 +23,13 @@ public class MfiCatalogTests : TestBase
         listing.Parameters.Should().NotBeNull();
         listing.Parameters.Should().HaveCount(1);
 
-        IndicatorParam lookbackPeriodsParam = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "lookbackPeriods");
-        lookbackPeriodsParam.Should().NotBeNull();
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "lookbackPeriods");
 
         listing.Results.Should().NotBeNull();
         listing.Results.Should().HaveCount(1);
 
-        IndicatorResult mfiResult = listing.Results.SingleOrDefault(static r => r.DataName == "Mfi");
-        mfiResult.Should().NotBeNull();
-        mfiResult?.DisplayName.Should().Be("MFI");
+        IndicatorResult mfiResult = listing.Results.Should().ContainSingle(static r => r.DataName == "Mfi").Subject;
+        mfiResult.DisplayName.Should().Be("MFI");
         mfiResult.IsReusable.Should().Be(true);
     }
 
@@ -52,15 +50,13 @@ public class MfiCatalogTests : TestBase
         listing.Parameters.Should().NotBeNull();
         listing.Parameters.Should().HaveCount(1);
 
-        IndicatorParam lookbackPeriodsParam = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "lookbackPeriods");
-        lookbackPeriodsParam.Should().NotBeNull();
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "lookbackPeriods");
 
         listing.Results.Should().NotBeNull();
         listing.Results.Should().HaveCount(1);
 
-        IndicatorResult mfiResult = listing.Results.SingleOrDefault(static r => r.DataName == "Mfi");
-        mfiResult.Should().NotBeNull();
-        mfiResult?.DisplayName.Should().Be("MFI");
+        IndicatorResult mfiResult = listing.Results.Should().ContainSingle(static r => r.DataName == "Mfi").Subject;
+        mfiResult.DisplayName.Should().Be("MFI");
         mfiResult.IsReusable.Should().Be(true);
     }
 
@@ -81,15 +77,13 @@ public class MfiCatalogTests : TestBase
         listing.Parameters.Should().NotBeNull();
         listing.Parameters.Should().HaveCount(1);
 
-        IndicatorParam lookbackPeriodsParam = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "lookbackPeriods");
-        lookbackPeriodsParam.Should().NotBeNull();
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "lookbackPeriods");
 
         listing.Results.Should().NotBeNull();
         listing.Results.Should().HaveCount(1);
 
-        IndicatorResult mfiResult = listing.Results.SingleOrDefault(static r => r.DataName == "Mfi");
-        mfiResult.Should().NotBeNull();
-        mfiResult?.DisplayName.Should().Be("MFI");
+        IndicatorResult mfiResult = listing.Results.Should().ContainSingle(static r => r.DataName == "Mfi").Subject;
+        mfiResult.DisplayName.Should().Be("MFI");
         mfiResult.IsReusable.Should().Be(true);
     }
 

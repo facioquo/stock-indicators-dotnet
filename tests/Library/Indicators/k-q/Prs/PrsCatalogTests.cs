@@ -23,19 +23,16 @@ public class PrsCatalogTests : TestBase
         listing.Parameters.Should().NotBeNull();
         listing.Parameters.Should().HaveCount(3);
 
-        IndicatorParam lookbackPeriodsParam = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "lookbackPeriods");
-        lookbackPeriodsParam.Should().NotBeNull();
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "lookbackPeriods");
 
         listing.Results.Should().NotBeNull();
         listing.Results.Should().HaveCount(2);
 
-        IndicatorResult prsResult = listing.Results.SingleOrDefault(static r => r.DataName == "Prs");
-        prsResult.Should().NotBeNull();
-        prsResult?.DisplayName.Should().Be("PRS");
+        IndicatorResult prsResult = listing.Results.Should().ContainSingle(static r => r.DataName == "Prs").Subject;
+        prsResult.DisplayName.Should().Be("PRS");
         prsResult.IsReusable.Should().Be(true);
-        IndicatorResult prspercentResult1 = listing.Results.SingleOrDefault(static r => r.DataName == "PrsPercent");
-        prspercentResult1.Should().NotBeNull();
-        prspercentResult1?.DisplayName.Should().Be("PRS %");
+        IndicatorResult prspercentResult1 = listing.Results.Should().ContainSingle(static r => r.DataName == "PrsPercent").Subject;
+        prspercentResult1.DisplayName.Should().Be("PRS %");
         prspercentResult1.IsReusable.Should().Be(false);
     }
 

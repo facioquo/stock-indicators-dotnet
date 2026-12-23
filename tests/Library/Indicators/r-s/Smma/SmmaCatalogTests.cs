@@ -23,15 +23,13 @@ public class SmmaCatalogTests : TestBase
         listing.Parameters.Should().NotBeNull();
         listing.Parameters.Should().HaveCount(1);
 
-        IndicatorParam lookbackPeriodsParam = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "lookbackPeriods");
-        lookbackPeriodsParam.Should().NotBeNull();
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "lookbackPeriods");
 
         listing.Results.Should().NotBeNull();
         listing.Results.Should().HaveCount(1);
 
-        IndicatorResult smmaResult = listing.Results.SingleOrDefault(static r => r.DataName == "Smma");
-        smmaResult.Should().NotBeNull();
-        smmaResult?.DisplayName.Should().Be("SMMA");
+        IndicatorResult smmaResult = listing.Results.Should().ContainSingle(static r => r.DataName == "Smma").Subject;
+        smmaResult.DisplayName.Should().Be("SMMA");
         smmaResult.IsReusable.Should().Be(true);
     }
 
@@ -52,15 +50,13 @@ public class SmmaCatalogTests : TestBase
         listing.Parameters.Should().NotBeNull();
         listing.Parameters.Should().HaveCount(1);
 
-        IndicatorParam lookbackPeriodsParam = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "lookbackPeriods");
-        lookbackPeriodsParam.Should().NotBeNull();
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "lookbackPeriods");
 
         listing.Results.Should().NotBeNull();
         listing.Results.Should().HaveCount(1);
 
-        IndicatorResult smmaResult = listing.Results.SingleOrDefault(static r => r.DataName == "Smma");
-        smmaResult.Should().NotBeNull();
-        smmaResult?.DisplayName.Should().Be("SMMA");
+        IndicatorResult smmaResult = listing.Results.Should().ContainSingle(static r => r.DataName == "Smma").Subject;
+        smmaResult.DisplayName.Should().Be("SMMA");
         smmaResult.IsReusable.Should().Be(true);
     }
 
@@ -81,15 +77,13 @@ public class SmmaCatalogTests : TestBase
         listing.Parameters.Should().NotBeNull();
         listing.Parameters.Should().HaveCount(1);
 
-        IndicatorParam lookbackPeriodsParam = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "lookbackPeriods");
-        lookbackPeriodsParam.Should().NotBeNull();
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "lookbackPeriods");
 
         listing.Results.Should().NotBeNull();
         listing.Results.Should().HaveCount(1);
 
-        IndicatorResult smmaResult = listing.Results.SingleOrDefault(static r => r.DataName == "Smma");
-        smmaResult.Should().NotBeNull();
-        smmaResult?.DisplayName.Should().Be("SMMA");
+        IndicatorResult smmaResult = listing.Results.Should().ContainSingle(static r => r.DataName == "Smma").Subject;
+        smmaResult.DisplayName.Should().Be("SMMA");
         smmaResult.IsReusable.Should().Be(true);
     }
 }

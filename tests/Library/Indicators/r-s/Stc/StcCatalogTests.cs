@@ -23,19 +23,15 @@ public class StcCatalogTests : TestBase
         listing.Parameters.Should().NotBeNull();
         listing.Parameters.Should().HaveCount(3);
 
-        IndicatorParam cyclePeriodsParam = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "cyclePeriods");
-        cyclePeriodsParam.Should().NotBeNull();
-        IndicatorParam fastPeriodsParam1 = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "fastPeriods");
-        fastPeriodsParam1.Should().NotBeNull();
-        IndicatorParam slowPeriodsParam2 = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "slowPeriods");
-        slowPeriodsParam2.Should().NotBeNull();
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "cyclePeriods");
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "fastPeriods");
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "slowPeriods");
 
         listing.Results.Should().NotBeNull();
         listing.Results.Should().HaveCount(1);
 
-        IndicatorResult stcResult = listing.Results.SingleOrDefault(static r => r.DataName == "Stc");
-        stcResult.Should().NotBeNull();
-        stcResult?.DisplayName.Should().Be("STC");
+        IndicatorResult stcResult = listing.Results.Should().ContainSingle(static r => r.DataName == "Stc").Subject;
+        stcResult.DisplayName.Should().Be("STC");
         stcResult.IsReusable.Should().Be(true);
     }
 
@@ -56,19 +52,15 @@ public class StcCatalogTests : TestBase
         listing.Parameters.Should().NotBeNull();
         listing.Parameters.Should().HaveCount(3);
 
-        IndicatorParam cyclePeriodsParam = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "cyclePeriods");
-        cyclePeriodsParam.Should().NotBeNull();
-        IndicatorParam fastPeriodsParam = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "fastPeriods");
-        fastPeriodsParam.Should().NotBeNull();
-        IndicatorParam slowPeriodsParam = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "slowPeriods");
-        slowPeriodsParam.Should().NotBeNull();
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "cyclePeriods");
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "fastPeriods");
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "slowPeriods");
 
         listing.Results.Should().NotBeNull();
         listing.Results.Should().HaveCount(1);
 
-        IndicatorResult stcResult = listing.Results.SingleOrDefault(static r => r.DataName == "Stc");
-        stcResult.Should().NotBeNull();
-        stcResult?.DisplayName.Should().Be("STC");
+        IndicatorResult stcResult = listing.Results.Should().ContainSingle(static r => r.DataName == "Stc").Subject;
+        stcResult.DisplayName.Should().Be("STC");
         stcResult.IsReusable.Should().Be(true);
     }
 
@@ -89,19 +81,15 @@ public class StcCatalogTests : TestBase
         listing.Parameters.Should().NotBeNull();
         listing.Parameters.Should().HaveCount(3);
 
-        IndicatorParam cyclePeriodsParam = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "cyclePeriods");
-        cyclePeriodsParam.Should().NotBeNull();
-        IndicatorParam fastPeriodsParam = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "fastPeriods");
-        fastPeriodsParam.Should().NotBeNull();
-        IndicatorParam slowPeriodsParam = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "slowPeriods");
-        slowPeriodsParam.Should().NotBeNull();
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "cyclePeriods");
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "fastPeriods");
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "slowPeriods");
 
         listing.Results.Should().NotBeNull();
         listing.Results.Should().HaveCount(1);
 
-        IndicatorResult stcResult = listing.Results.SingleOrDefault(static r => r.DataName == "Stc");
-        stcResult.Should().NotBeNull();
-        stcResult?.DisplayName.Should().Be("STC");
+        IndicatorResult stcResult = listing.Results.Should().ContainSingle(static r => r.DataName == "Stc").Subject;
+        stcResult.DisplayName.Should().Be("STC");
         stcResult.IsReusable.Should().Be(true);
     }
 }

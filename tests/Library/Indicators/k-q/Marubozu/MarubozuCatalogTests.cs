@@ -23,15 +23,13 @@ public class MarubozuCatalogTests : TestBase
         listing.Parameters.Should().NotBeNull();
         listing.Parameters.Should().HaveCount(1);
 
-        IndicatorParam minBodyPercentParam = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "minBodyPercent");
-        minBodyPercentParam.Should().NotBeNull();
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "minBodyPercent");
 
         listing.Results.Should().NotBeNull();
         listing.Results.Should().HaveCount(1);
 
-        IndicatorResult matchResult = listing.Results.SingleOrDefault(static r => r.DataName == "Match");
-        matchResult.Should().NotBeNull();
-        matchResult?.DisplayName.Should().Be("Match");
+        IndicatorResult matchResult = listing.Results.Should().ContainSingle(static r => r.DataName == "Match").Subject;
+        matchResult.DisplayName.Should().Be("Match");
         matchResult.IsReusable.Should().Be(true);
     }
 
@@ -52,15 +50,13 @@ public class MarubozuCatalogTests : TestBase
         listing.Parameters.Should().NotBeNull();
         listing.Parameters.Should().HaveCount(1);
 
-        IndicatorParam minBodyPercentParam = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "minBodyPercent");
-        minBodyPercentParam.Should().NotBeNull();
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "minBodyPercent");
 
         listing.Results.Should().NotBeNull();
         listing.Results.Should().HaveCount(1);
 
-        IndicatorResult matchResult = listing.Results.SingleOrDefault(static r => r.DataName == "Match");
-        matchResult.Should().NotBeNull();
-        matchResult?.DisplayName.Should().Be("Match");
+        IndicatorResult matchResult = listing.Results.Should().ContainSingle(static r => r.DataName == "Match").Subject;
+        matchResult.DisplayName.Should().Be("Match");
         matchResult.IsReusable.Should().Be(true);
     }
 }

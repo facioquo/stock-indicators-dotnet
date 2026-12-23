@@ -23,27 +23,21 @@ public class StarcBandsCatalogTests : TestBase
         listing.Parameters.Should().NotBeNull();
         listing.Parameters.Should().HaveCount(3);
 
-        IndicatorParam smaPeriodsParam = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "smaPeriods");
-        smaPeriodsParam.Should().NotBeNull();
-        IndicatorParam multiplierParam1 = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "multiplier");
-        multiplierParam1.Should().NotBeNull();
-        IndicatorParam atrPeriodsParam2 = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "atrPeriods");
-        atrPeriodsParam2.Should().NotBeNull();
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "smaPeriods");
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "multiplier");
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "atrPeriods");
 
         listing.Results.Should().NotBeNull();
         listing.Results.Should().HaveCount(3);
 
-        IndicatorResult upperbandResult = listing.Results.SingleOrDefault(static r => r.DataName == "UpperBand");
-        upperbandResult.Should().NotBeNull();
-        upperbandResult?.DisplayName.Should().Be("Upper Band");
+        IndicatorResult upperbandResult = listing.Results.Should().ContainSingle(static r => r.DataName == "UpperBand").Subject;
+        upperbandResult.DisplayName.Should().Be("Upper Band");
         upperbandResult.IsReusable.Should().Be(false);
-        IndicatorResult centerlineResult1 = listing.Results.SingleOrDefault(static r => r.DataName == "Centerline");
-        centerlineResult1.Should().NotBeNull();
-        centerlineResult1?.DisplayName.Should().Be("Centerline");
+        IndicatorResult centerlineResult1 = listing.Results.Should().ContainSingle(static r => r.DataName == "Centerline").Subject;
+        centerlineResult1.DisplayName.Should().Be("Centerline");
         centerlineResult1.IsReusable.Should().Be(true);
-        IndicatorResult lowerbandResult2 = listing.Results.SingleOrDefault(static r => r.DataName == "LowerBand");
-        lowerbandResult2.Should().NotBeNull();
-        lowerbandResult2?.DisplayName.Should().Be("Lower Band");
+        IndicatorResult lowerbandResult2 = listing.Results.Should().ContainSingle(static r => r.DataName == "LowerBand").Subject;
+        lowerbandResult2.DisplayName.Should().Be("Lower Band");
         lowerbandResult2.IsReusable.Should().Be(false);
     }
 
