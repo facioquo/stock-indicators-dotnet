@@ -60,7 +60,7 @@ public class RocWbHub
 
         int i = indexHint ?? ProviderCache.IndexOf(item, true);
 
-        double roc = Roc(i);
+        double roc = RocAt(i);
 
         (double rocEma, double rocDev) = RocWb.Increment(
             rocEmaBuffer, rocSqBuffer, ref prevEma, roc, k, EmaPeriods, StdDevPeriods);
@@ -87,7 +87,7 @@ public class RocWbHub
         for (int p = 0; p <= restoreIndex; p++)
         {
             _ = RocWb.Increment(
-                rocEmaBuffer, rocSqBuffer, ref prevEma, Roc(p), k, EmaPeriods, StdDevPeriods);
+                rocEmaBuffer, rocSqBuffer, ref prevEma, RocAt(p), k, EmaPeriods, StdDevPeriods);
         }
     }
 
@@ -97,7 +97,7 @@ public class RocWbHub
         for (int p = 0; p < providerCount; p++)
         {
             _ = RocWb.Increment(
-                boundaryEmaBuffer, boundarySqBuffer, ref boundaryEma, Roc(p), k, EmaPeriods, StdDevPeriods);
+                boundaryEmaBuffer, boundarySqBuffer, ref boundaryEma, RocAt(p), k, EmaPeriods, StdDevPeriods);
         }
     }
 
@@ -106,19 +106,10 @@ public class RocWbHub
     /// </summary>
     /// <param name="index">Position in the provider cache.</param>
     /// <returns>Rate of change, in percent.</returns>
-    private double Roc(int index)
-    {
-        if (index + ProviderPrunedCount < LookbackPeriods)
-        {
-            return double.NaN;
-        }
-
-        double back = ProviderAt(index - LookbackPeriods).Value;
-
-        return back != 0
-            ? 100d * (ProviderAt(index).Value - back) / back
+    private double RocAt(int index)
+        => index + ProviderPrunedCount >= LookbackPeriods
+            ? Roc.Increment(ProviderAt(index).Value, ProviderAt(index - LookbackPeriods).Value)
             : double.NaN;
-    }
 
     // the EMA and windows at the prune boundary, which the rebuild after a restore replays from
     /// <inheritdoc/>
