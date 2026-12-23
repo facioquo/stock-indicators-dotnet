@@ -5,9 +5,9 @@ namespace FacioQuo.Stock.Indicators;
 /// </summary>
 public class RocWbList : BufferList<RocWbResult>, IIncrementFromChain, IRocWb
 {
-    private readonly Queue<double> _rocBuffer;
-    private readonly Queue<double> _rocSqBuffer;
-    private readonly Queue<double> _rocEmaBuffer;
+    private readonly RollingWindow<double> _rocBuffer;
+    private readonly RollingWindow<double> _rocSqBuffer;
+    private readonly RollingWindow<double> _rocEmaBuffer;
     private double prevEma = double.NaN;
     private readonly double k;
 
@@ -24,9 +24,9 @@ public class RocWbList : BufferList<RocWbResult>, IIncrementFromChain, IRocWb
         LookbackPeriods = lookbackPeriods;
         EmaPeriods = emaPeriods;
         StdDevPeriods = stdDevPeriods;
-        _rocBuffer = new Queue<double>(lookbackPeriods + 1);
-        _rocSqBuffer = new Queue<double>(stdDevPeriods);
-        _rocEmaBuffer = new Queue<double>(emaPeriods);
+        _rocBuffer = new RollingWindow<double>(lookbackPeriods + 1);
+        _rocSqBuffer = new RollingWindow<double>(stdDevPeriods);
+        _rocEmaBuffer = new RollingWindow<double>(emaPeriods);
         k = 2d / (emaPeriods + 1);
 
         Name = $"ROCWB({lookbackPeriods}, {emaPeriods}, {stdDevPeriods})";
@@ -55,13 +55,13 @@ public class RocWbList : BufferList<RocWbResult>, IIncrementFromChain, IRocWb
     public void Add(DateTime timestamp, double value)
     {
         // Update the ROC buffer
-        _rocBuffer.Update(LookbackPeriods + 1, value);
+        _rocBuffer.Add(value);
 
         // Calculate ROC
         double roc;
         if (_rocBuffer.Count > LookbackPeriods)
         {
-            double backValue = _rocBuffer.Peek();
+            double backValue = _rocBuffer.Span[0];
             roc = backValue == 0 ? double.NaN : 100d * (value - backValue) / backValue;
         }
         else
