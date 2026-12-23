@@ -60,7 +60,10 @@ public class CorrelationCatalogTests : TestBase
 
         foreach (Style style in (Style[])[Style.Buffer, Style.Stream])
         {
-            Catalog.Get("CORR", style)
+            IndicatorListing? listing = Catalog.Get("CORR", style);
+            listing.Should().NotBeNull();
+
+            listing
                 .WithParams(new Dictionary<string, object> {
                     ["sourceA"] = OtherBars,
                     ["sourceB"] = Bars
@@ -80,6 +83,7 @@ public class CorrelationCatalogTests : TestBase
         listing.Category.Should().Be(Category.PriceCharacteristic);
         listing.MethodName.Should().Be(methodName);
 
+        listing.Parameters.Should().NotBeNull();
         listing.Parameters.Select(static p => p.ParameterName)
             .Should().Equal("sourceA", "sourceB", "lookbackPeriods");
         listing.Results.Select(static r => r.DataName)

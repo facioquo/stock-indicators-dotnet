@@ -25,7 +25,8 @@ public class BufferListMaxListSize : TestBase
 
         foreach (IndicatorListing buffer in Catalog.Get(Style.Buffer))
         {
-            IndicatorListing series = Catalog.Get(buffer.Uiid, Style.Series);
+            IndicatorListing? series = Catalog.Get(buffer.Uiid, Style.Series);
+            series.Should().NotBeNull();
             List<object> expected = [.. ListingExecutor.Execute<object>(Bars, series, SeriesArgs(series))];
 
             foreach (int size in Sizes)
@@ -64,12 +65,17 @@ public class BufferListMaxListSize : TestBase
         object list = ListingExecutor.Execute<object>(Bars, listing, SeriesArgs(listing));
         Type type = list.GetType();
 
-        type.GetMethod("Clear", Type.EmptyTypes).Invoke(list, null);
-        type.GetProperty("MaxListSize").SetValue(list, maxListSize);
+        MethodInfo? clear = type.GetMethod("Clear", Type.EmptyTypes);
+        clear.Should().NotBeNull();
+        clear.Invoke(list, null);
 
-        MethodInfo addBars = FindAdd(type, typeof(IReadOnlyList<IBar>));
-        MethodInfo addChain = FindAdd(type, typeof(IReadOnlyList<IReusable>));
-        MethodInfo addPair = type.GetMethod("Add", [typeof(IReusable), typeof(IReusable)]);
+        PropertyInfo? limit = type.GetProperty("MaxListSize");
+        limit.Should().NotBeNull();
+        limit.SetValue(list, maxListSize);
+
+        MethodInfo? addBars = FindAdd(type, typeof(IReadOnlyList<IBar>));
+        MethodInfo? addChain = FindAdd(type, typeof(IReadOnlyList<IReusable>));
+        MethodInfo? addPair = type.GetMethod("Add", [typeof(IReusable), typeof(IReusable)]);
 
         if (addPair is not null)
         {
@@ -84,13 +90,14 @@ public class BufferListMaxListSize : TestBase
         }
         else
         {
+            addChain.Should().NotBeNull();
             addChain.Invoke(list, [Bars.Cast<IReusable>().ToList()]);
         }
 
         return [.. ((IEnumerable)list).Cast<object>()];
     }
 
-    private static MethodInfo FindAdd(Type type, Type parameterType)
+    private static MethodInfo? FindAdd(Type type, Type parameterType)
         => type.GetMethod("Add", [parameterType]);
 
     private static Dictionary<string, object> SeriesArgs(IndicatorListing listing)
@@ -106,7 +113,7 @@ public class BufferListMaxListSize : TestBase
         return args;
     }
 
-    private static IEnumerable<object> PublicValues(object result)
+    private static IEnumerable<object?> PublicValues(object result)
         => PublicProperties(result).Select(p => p.GetValue(result));
 
     private static IOrderedEnumerable<PropertyInfo> PublicProperties(object result)

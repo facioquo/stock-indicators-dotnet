@@ -171,6 +171,8 @@ public class CatalogListingBuilderTests : TestBase
         series.Parameters.Should().BeEquivalentTo(common.Parameters);
         series.Results.Should().BeEquivalentTo(common.Results);
 
+        series.Parameters.Should().NotBeNull();
+        common.Parameters.Should().NotBeNull();
         series.Parameters[1].EnumOptions.Should()
             .NotBeSameAs(common.Parameters[1].EnumOptions);
     }
@@ -194,7 +196,8 @@ public class CatalogListingBuilderTests : TestBase
     [TestMethod]
     public void PaneWithOnlyThresholds_AutoscalesItsAxis()
     {
-        IndicatorPane pane = BuildWithPane(static b => b.WithPane("Osc", null, null, 0)).Panes[0];
+        IndicatorPane pane = BuildWithPane(static b => b.WithPane("Osc", null, null, 0))
+            .Panes.Should().ContainSingle().Subject;
 
         pane.Minimum.Should().BeNull();
         pane.Maximum.Should().BeNull();
@@ -204,7 +207,8 @@ public class CatalogListingBuilderTests : TestBase
     [TestMethod]
     public void OneSidedRange_ChecksOnlyTheSetBound()
     {
-        BuildWithPane(static b => b.WithPane("Osc", 0, null, 150)).Panes[0].Maximum.Should().BeNull();
+        BuildWithPane(static b => b.WithPane("Osc", 0, null, 150))
+            .Panes.Should().ContainSingle().Subject.Maximum.Should().BeNull();
 
         Assert.ThrowsExactly<InvalidOperationException>(
             static () => BuildWithPane(static b => b.WithPane("Osc", 0, null, -1)));
@@ -213,7 +217,8 @@ public class CatalogListingBuilderTests : TestBase
     [TestMethod]
     public void ThresholdOnBound_IsAccepted()
     {
-        IndicatorPane pane = BuildWithPane(static b => b.WithPane("Osc", 0, 100, 0, 100)).Panes[0];
+        IndicatorPane pane = BuildWithPane(static b => b.WithPane("Osc", 0, 100, 0, 100))
+            .Panes.Should().ContainSingle().Subject;
         pane.Thresholds.Should().Equal(0d, 100d);
     }
 

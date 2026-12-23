@@ -126,7 +126,7 @@ public class SnapshotCoverage : TestBase
     }
 
     private static void AssertTickRestore(
-        string name, Func<TradeTickHub, IReadOnlyList<ISeries>> attach, int? cacheSize, List<TradeTick> ticks = null)
+        string name, Func<TradeTickHub, IReadOnlyList<ISeries>> attach, int? cacheSize, List<TradeTick>? ticks = null)
     {
         ArgumentNullException.ThrowIfNull(attach);
 

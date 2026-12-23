@@ -12,10 +12,10 @@ internal static class SnapshotBytes
 {
     internal static ChainSnapshot Open(this byte[] snapshot) => ChainSnapshot.Read(snapshot);
 
-    internal static NodeRecord RecordFor(this ChainSnapshot snapshot, string lineage)
+    internal static NodeRecord RecordFor(this ChainSnapshot snapshot, string? lineage)
         => NodeRecord.Parse(snapshot.Records.Single(r => r.Lineage == lineage).Bytes);
 
-    internal static byte[] WithRecord(this ChainSnapshot snapshot, string lineage, byte[] record)
+    internal static byte[] WithRecord(this ChainSnapshot snapshot, string? lineage, byte[] record)
         => (snapshot with {
             Records = [.. snapshot.Records.Select(r => r.Lineage == lineage ? r with { Bytes = record } : r)]
         }).Write();
@@ -122,7 +122,7 @@ public abstract class StateSnapshotCases<TIn, TResult> : TestBase
     /// Gets the member whose entry count the encoding writes right after the boundary members,
     /// or <c>null</c> when the members end the encoding.
     /// </summary>
-    private protected virtual string CountMemberAfterState => null;
+    private protected virtual string? CountMemberAfterState => null;
 
     /// <summary>
     /// Gets the number of bytes the encoding writes after the boundary members on an unpruned hub,
@@ -183,7 +183,7 @@ public abstract class StateSnapshotCases<TIn, TResult> : TestBase
             .Max(c => c.GetParameters().Count(p => !IsProvider(p.ParameterType) && !NonIdentityParameters.Contains(p.Name)));
         Variants.Should().HaveCount(parameters, "each constructor parameter after the provider needs a variant");
 
-        string[] lineages = [hub.SnapshotLineage, .. Variants.Select(static v => v(new BarHub()).SnapshotLineage)];
+        string?[] lineages = [hub.SnapshotLineage, .. Variants.Select(static v => v(new BarHub()).SnapshotLineage)];
 
         lineages.Should().NotContainNulls();
         lineages.Should().OnlyHaveUniqueItems();
@@ -355,7 +355,7 @@ public abstract class StateSnapshotCases<TIn, TResult> : TestBase
     {
         (BarHub source, StreamHub<TIn, TResult> sourceHub) = Chain(Bars.Take(200), PrunedCacheSize);
         ChainSnapshot snapshot = source.CaptureSnapshot().Open();
-        string lineage = sourceHub.SnapshotLineage;
+        string? lineage = sourceHub.SnapshotLineage;
         byte[] record = snapshot.Records.Single(r => r.Lineage == lineage).Bytes;
 
         byte[] otherVersion = [.. record];
@@ -500,7 +500,9 @@ public abstract class StateSnapshotCases<TIn, TResult> : TestBase
         }
         else
         {
-            type.GetProperty(name, MemberFlags).SetValue(hub, value);
+            PropertyInfo? property = type.GetProperty(name, MemberFlags);
+            property.Should().NotBeNull();
+            property.SetValue(hub, value);
         }
     }
 

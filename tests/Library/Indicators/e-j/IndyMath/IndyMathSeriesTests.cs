@@ -304,17 +304,17 @@ public class IndyMathSeriesTests : StaticSeriesTestBase
     {
         List<TimeValue> a = Series(1);
 
-        FluentActions.Invoking(static () => ((IReadOnlyList<IReusable>)null).Plus(1))
+        FluentActions.Invoking(static () => ((IReadOnlyList<IReusable>)null!).Plus(1))
             .Should().ThrowExactly<ArgumentNullException>().WithParameterName("source");
-        FluentActions.Invoking(static () => ((IReadOnlyList<IReusable>)null).DividedBy(double.NaN))
+        FluentActions.Invoking(static () => ((IReadOnlyList<IReusable>)null!).DividedBy(double.NaN))
             .Should().ThrowExactly<ArgumentNullException>().WithParameterName("source");
-        FluentActions.Invoking(() => ((IReadOnlyList<IReusable>)null).Minus(a))
+        FluentActions.Invoking(() => ((IReadOnlyList<IReusable>)null!).Minus(a))
             .Should().ThrowExactly<ArgumentNullException>().WithParameterName("basisSource");
-        FluentActions.Invoking(() => a.MaxWith(null))
+        FluentActions.Invoking(() => a.MaxWith(null!))
             .Should().ThrowExactly<ArgumentNullException>().WithParameterName("otherSource");
-        FluentActions.Invoking(static () => ((IReadOnlyList<IReusable>)null).RollingMin(2))
+        FluentActions.Invoking(static () => ((IReadOnlyList<IReusable>)null!).RollingMin(2))
             .Should().ThrowExactly<ArgumentNullException>();
-        FluentActions.Invoking(static () => ((IReadOnlyList<IReusable>)null).RollingMedian(2))
+        FluentActions.Invoking(static () => ((IReadOnlyList<IReusable>)null!).RollingMedian(2))
             .Should().ThrowExactly<ArgumentNullException>();
     }
 

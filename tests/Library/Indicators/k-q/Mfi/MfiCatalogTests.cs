@@ -95,8 +95,8 @@ public class MfiCatalogTests : TestBase
         IndicatorListing listing = Mfi.SeriesListing;
 
         // Get default parameter value from catalog
-        IndicatorParam lookbackParam = listing.Parameters.First(static p => p.ParameterName == "lookbackPeriods");
-        int lookbackValue = (int)lookbackParam.DefaultValue;
+        IndicatorParam lookbackParam = listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "lookbackPeriods").Subject;
+        int lookbackValue = lookbackParam.DefaultValue.Should().BeOfType<int>().Subject;
 
         // Act - Call using catalog metadata (via ListingExecutor)
         IReadOnlyList<MfiResult> catalogResults = ListingExecutor.Execute<MfiResult>(bars, listing);

@@ -20,14 +20,17 @@ public class ObsoleteTrixTests : TestBase
     [TestMethod]
     public void ErrorLevelGetTrixOverloadMessageNamesSignalPeriods()
     {
-        MethodInfo overload = typeof(Trix).Assembly
-            .GetType("FacioQuo.Stock.Indicators.Indicator")
+        Type? indicator = typeof(Trix).Assembly
+            .GetType("FacioQuo.Stock.Indicators.Indicator");
+        indicator.Should().NotBeNull();
+
+        MethodInfo overload = indicator
             .GetMethods(BindingFlags.Public | BindingFlags.Static)
             .Single(static m => m.Name == "GetTrix"
                       && m.GetParameters().Length == 3
                       && m.GetParameters()[0].ParameterType == typeof(IEnumerable<IBar>));
 
-        ObsoleteAttribute obsolete = overload.GetCustomAttribute<ObsoleteAttribute>();
+        ObsoleteAttribute? obsolete = overload.GetCustomAttribute<ObsoleteAttribute>();
 
         obsolete.Should().NotBeNull();
 

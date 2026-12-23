@@ -31,7 +31,7 @@ public class CatalogChartPaneTests : TestBase
 
         foreach (IndicatorListing listing in Catalog.Get())
         {
-            Type resultType = CatalogReflection.GetOverloads(listing)
+            Type? resultType = CatalogReflection.GetOverloads(listing)
                 .Select(CatalogReflection.GetResultType)
                 .FirstOrDefault(static t => t is not null);
 
@@ -42,7 +42,7 @@ public class CatalogChartPaneTests : TestBase
 
             foreach (IndicatorResult result in listing.Results)
             {
-                PropertyInfo property = resultType.GetProperty(result.DataName);
+                PropertyInfo? property = resultType.GetProperty(result.DataName);
 
                 if (property is null)
                 {
@@ -74,7 +74,7 @@ public class CatalogChartPaneTests : TestBase
 
         foreach (IndicatorListing listing in Catalog.Get(Style.Series))
         {
-            Type resultType = CatalogReflection.GetOverloads(listing)
+            Type? resultType = CatalogReflection.GetOverloads(listing)
                 .Select(CatalogReflection.GetResultType)
                 .FirstOrDefault(static t => t is not null);
 
@@ -87,7 +87,7 @@ public class CatalogChartPaneTests : TestBase
 
             foreach (IndicatorResult result in listing.Results.Where(static r => r.ChartPane is not null))
             {
-                PropertyInfo property = resultType.GetProperty(result.DataName);
+                PropertyInfo? property = resultType.GetProperty(result.DataName);
 
                 if (property is null)
                 {
@@ -153,10 +153,12 @@ public class CatalogChartPaneTests : TestBase
 
         builder = builder.FromSource((IEnumerable<IBar>)Bars);
 
-        return (IList)typeof(ListingExecutionBuilder)
-            .GetMethod(nameof(ListingExecutionBuilder.Execute))
-            .MakeGenericMethod(resultType)
-            .Invoke(builder, null);
+        MethodInfo? execute = typeof(ListingExecutionBuilder)
+            .GetMethod(nameof(ListingExecutionBuilder.Execute));
+        execute.Should().NotBeNull();
+
+        return execute.MakeGenericMethod(resultType).Invoke(builder, null)
+            .Should().BeAssignableTo<IList>().Subject;
     }
 
     private static bool IsNumeric(Type type)

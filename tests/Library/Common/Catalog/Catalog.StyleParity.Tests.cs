@@ -30,7 +30,7 @@ public class CatalogStyleParityTests : TestBase
 
         foreach (IGrouping<string, IndicatorListing> family in Catalog.Get().GroupBy(static l => l.Uiid))
         {
-            IndicatorListing series = family.FirstOrDefault(static l => l.Style == Style.Series);
+            IndicatorListing? series = family.FirstOrDefault(static l => l.Style == Style.Series);
 
             if (series is null)
             {
@@ -147,7 +147,7 @@ public class CatalogStyleParityTests : TestBase
         return [.. ListingExecutor.Execute<object>(Bars, listing, args)];
     }
 
-    private static IEnumerable<object> PublicValues(object result)
+    private static IEnumerable<object?> PublicValues(object result)
         => PublicProperties(result).Select(p => p.GetValue(result));
 
     private static IOrderedEnumerable<PropertyInfo> PublicProperties(object result)
