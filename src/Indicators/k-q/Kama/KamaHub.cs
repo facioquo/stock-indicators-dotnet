@@ -77,6 +77,10 @@ public class KamaHub
 
         return (result, i);
     }
+
+    /// <inheritdoc/>
+    private protected override string SnapshotIdentity
+        => string.Create(CultureInfo.InvariantCulture, $"KAMA({ErPeriods},{FastPeriods},{SlowPeriods})");
 }
 
 public static partial class Kama

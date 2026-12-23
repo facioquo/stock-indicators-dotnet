@@ -66,6 +66,10 @@ public class AlmaHub
 
         return (r, i);
     }
+
+    /// <inheritdoc/>
+    private protected override string SnapshotIdentity
+        => string.Create(CultureInfo.InvariantCulture, $"ALMA({LookbackPeriods},{Offset},{Sigma})");
 }
 
 public static partial class Alma

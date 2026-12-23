@@ -103,6 +103,7 @@ IReadOnlyList<TemaResult> results = observer.Results;
 - `observer.Results` holds the results, one for each bar in the `BarHub` cache, in timestamp order.
 - Results update as bars arrive, including bars that arrive late or are revised.
 - The cache keeps up to 100,000 results by default; set `maxCacheSize` on the `BarHub` to keep fewer.
+- The hub supports [persisting and restoring state](/guide/styles/stream/persistence): a snapshot captured from its `BarHub` restores it after a restart, when every other hub in that chain supports snapshots too.
 - The first `N-1` periods will have `null` values since there's not enough data to calculate.  Also note that we are using the proper [weighted variant](https://en.wikipedia.org/wiki/Triple_exponential_moving_average) for TEMA.  If you prefer the unweighted raw 3 EMAs value, please use the `Ema3` output from the [TRIX](/indicators/trix) oscillator instead.
 :::
 

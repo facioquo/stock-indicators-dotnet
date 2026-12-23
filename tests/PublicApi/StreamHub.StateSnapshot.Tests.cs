@@ -118,13 +118,23 @@ public class StateSnapshotTests : TestBase
         // a chain that could not be restored is never written
         BarHub barHub = new();
         barHub.ToEmaHub(20);
-        barHub.ToWmaHub(20);
+        _ = new PassThroughHub(barHub);
         barHub.Add(Bars.Take(50).ToList());
 
         barHub.SupportsSnapshots.Should().BeFalse();
 
         Action capture = () => barHub.CaptureSnapshot();
 
-        capture.Should().ThrowExactly<NotSupportedException>().WithMessage("*WMA(20)*");
+        capture.Should().ThrowExactly<NotSupportedException>().WithMessage("*no snapshot support*");
+    }
+
+    // an app's own hub, which has no snapshot identity
+    private sealed class PassThroughHub : ChainHub<IReusable, TimeValue>
+    {
+        public PassThroughHub(IChainProvider<IReusable> provider) : base(provider) => Reinitialize();
+
+        // the base always passes the item's index
+        protected override (TimeValue result, int index) ToIndicator(IReusable item, int? indexHint)
+            => (new TimeValue(item.Timestamp, item.Value), indexHint ?? (ProviderCache.Count - 1));
     }
 }

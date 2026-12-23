@@ -116,8 +116,8 @@ public class StateSnapshot : TestBase
         // a chain that could not be restored is never written
         BarHub barHub = new();
         barHub.ToRsiHub(Lookback);
-        barHub.ToWmaHub(10);
-        barHub.ToT3Hub(5, 0.74).ToEmaHub(5);
+        _ = new NoSnapshotHub(barHub, "FIRST");
+        new NoSnapshotHub(barHub, "SECOND").ToEmaHub(5);
         barHub.Add(Bars.Take(60).ToList());
 
         barHub.SupportsSnapshots.Should().BeFalse();
@@ -125,7 +125,7 @@ public class StateSnapshot : TestBase
         Action capture = () => barHub.CaptureSnapshot();
 
         capture.Should().ThrowExactly<NotSupportedException>()
-            .WithMessage("*WMA(10) (no snapshot support yet); T3*(no snapshot support yet), and any hubs chained after them*")
+            .WithMessage("*FIRST (no snapshot support yet); SECOND (no snapshot support yet), and any hubs chained after them*")
             .Which.Message.Should().NotContain("EMA(5)", "a hub after an unsupported one is covered by naming that one");
     }
 

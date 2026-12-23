@@ -64,6 +64,33 @@ public class T3Hub
     /// <inheritdoc/>
     protected override void RollbackState(int restoreIndex)
         => prior = HasResultAt(restoreIndex) ? ResultAt(restoreIndex) : null;
+
+    // a rollback to the cache head reads the running EMAs from the kept pruned result
+    /// <inheritdoc/>
+    private protected override void WritePrunedResultState(BinaryWriter writer, T3Result result)
+    {
+        writer.Write(result.Ema1);
+        writer.Write(result.Ema2);
+        writer.Write(result.Ema3);
+        writer.Write(result.Ema4);
+        writer.Write(result.Ema5);
+        writer.Write(result.Ema6);
+    }
+
+    /// <inheritdoc/>
+    private protected override T3Result ReadPrunedResultState(BinaryReader reader, T3Result result)
+        => result with {
+            Ema1 = reader.ReadDouble(),
+            Ema2 = reader.ReadDouble(),
+            Ema3 = reader.ReadDouble(),
+            Ema4 = reader.ReadDouble(),
+            Ema5 = reader.ReadDouble(),
+            Ema6 = reader.ReadDouble()
+        };
+
+    /// <inheritdoc/>
+    private protected override string SnapshotIdentity
+        => string.Create(CultureInfo.InvariantCulture, $"T3({LookbackPeriods},{VolumeFactor})");
 }
 
 public static partial class T3
