@@ -23,15 +23,13 @@ public class TemaCatalogTests : TestBase
         listing.Parameters.Should().NotBeNull();
         listing.Parameters.Should().HaveCount(1);
 
-        IndicatorParam lookbackPeriodsParam = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "lookbackPeriods");
-        lookbackPeriodsParam.Should().NotBeNull();
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "lookbackPeriods");
 
         listing.Results.Should().NotBeNull();
         listing.Results.Should().HaveCount(1);
 
-        IndicatorResult temaResult = listing.Results.SingleOrDefault(static r => r.DataName == "Tema");
-        temaResult.Should().NotBeNull();
-        temaResult?.DisplayName.Should().Be("TEMA");
+        IndicatorResult temaResult = listing.Results.Should().ContainSingle(static r => r.DataName == "Tema").Subject;
+        temaResult.DisplayName.Should().Be("TEMA");
         temaResult.IsReusable.Should().Be(true);
     }
 
@@ -52,15 +50,13 @@ public class TemaCatalogTests : TestBase
         listing.Parameters.Should().NotBeNull();
         listing.Parameters.Should().HaveCount(1);
 
-        IndicatorParam lookbackPeriodsParam = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "lookbackPeriods");
-        lookbackPeriodsParam.Should().NotBeNull();
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "lookbackPeriods");
 
         listing.Results.Should().NotBeNull();
         listing.Results.Should().HaveCount(1);
 
-        IndicatorResult temaResult = listing.Results.SingleOrDefault(static r => r.DataName == "Tema");
-        temaResult.Should().NotBeNull();
-        temaResult?.DisplayName.Should().Be("TEMA");
+        IndicatorResult temaResult = listing.Results.Should().ContainSingle(static r => r.DataName == "Tema").Subject;
+        temaResult.DisplayName.Should().Be("TEMA");
         temaResult.IsReusable.Should().Be(true);
     }
 
@@ -81,15 +77,13 @@ public class TemaCatalogTests : TestBase
         listing.Parameters.Should().NotBeNull();
         listing.Parameters.Should().HaveCount(1);
 
-        IndicatorParam lookbackPeriodsParam = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "lookbackPeriods");
-        lookbackPeriodsParam.Should().NotBeNull();
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "lookbackPeriods");
 
         listing.Results.Should().NotBeNull();
         listing.Results.Should().HaveCount(1);
 
-        IndicatorResult temaResult = listing.Results.SingleOrDefault(static r => r.DataName == "Tema");
-        temaResult.Should().NotBeNull();
-        temaResult?.DisplayName.Should().Be("TEMA");
+        IndicatorResult temaResult = listing.Results.Should().ContainSingle(static r => r.DataName == "Tema").Subject;
+        temaResult.DisplayName.Should().Be("TEMA");
         temaResult.IsReusable.Should().Be(true);
     }
 }

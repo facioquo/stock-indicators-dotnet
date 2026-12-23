@@ -23,23 +23,18 @@ public class PmoCatalogTests : TestBase
         listing.Parameters.Should().NotBeNull();
         listing.Parameters.Should().HaveCount(3);
 
-        IndicatorParam timePeriodsParam = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "timePeriods");
-        timePeriodsParam.Should().NotBeNull();
-        IndicatorParam smoothPeriodsParam1 = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "smoothPeriods");
-        smoothPeriodsParam1.Should().NotBeNull();
-        IndicatorParam signalPeriodsParam2 = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "signalPeriods");
-        signalPeriodsParam2.Should().NotBeNull();
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "timePeriods");
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "smoothPeriods");
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "signalPeriods");
 
         listing.Results.Should().NotBeNull();
         listing.Results.Should().HaveCount(2);
 
-        IndicatorResult pmoResult = listing.Results.SingleOrDefault(static r => r.DataName == "Pmo");
-        pmoResult.Should().NotBeNull();
-        pmoResult?.DisplayName.Should().Be("PMO");
+        IndicatorResult pmoResult = listing.Results.Should().ContainSingle(static r => r.DataName == "Pmo").Subject;
+        pmoResult.DisplayName.Should().Be("PMO");
         pmoResult.IsReusable.Should().Be(true);
-        IndicatorResult signalResult1 = listing.Results.SingleOrDefault(static r => r.DataName == "Signal");
-        signalResult1.Should().NotBeNull();
-        signalResult1?.DisplayName.Should().Be("Signal");
+        IndicatorResult signalResult1 = listing.Results.Should().ContainSingle(static r => r.DataName == "Signal").Subject;
+        signalResult1.DisplayName.Should().Be("Signal");
         signalResult1.IsReusable.Should().Be(false);
     }
 
@@ -60,23 +55,18 @@ public class PmoCatalogTests : TestBase
         listing.Parameters.Should().NotBeNull();
         listing.Parameters.Should().HaveCount(3);
 
-        IndicatorParam timePeriodsParam = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "timePeriods");
-        timePeriodsParam.Should().NotBeNull();
-        IndicatorParam smoothPeriodsParam1 = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "smoothPeriods");
-        smoothPeriodsParam1.Should().NotBeNull();
-        IndicatorParam signalPeriodsParam2 = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "signalPeriods");
-        signalPeriodsParam2.Should().NotBeNull();
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "timePeriods");
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "smoothPeriods");
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "signalPeriods");
 
         listing.Results.Should().NotBeNull();
         listing.Results.Should().HaveCount(2);
 
-        IndicatorResult pmoResult = listing.Results.SingleOrDefault(static r => r.DataName == "Pmo");
-        pmoResult.Should().NotBeNull();
-        pmoResult?.DisplayName.Should().Be("PMO");
+        IndicatorResult pmoResult = listing.Results.Should().ContainSingle(static r => r.DataName == "Pmo").Subject;
+        pmoResult.DisplayName.Should().Be("PMO");
         pmoResult.IsReusable.Should().Be(true);
-        IndicatorResult signalResult1 = listing.Results.SingleOrDefault(static r => r.DataName == "Signal");
-        signalResult1.Should().NotBeNull();
-        signalResult1?.DisplayName.Should().Be("Signal");
+        IndicatorResult signalResult1 = listing.Results.Should().ContainSingle(static r => r.DataName == "Signal").Subject;
+        signalResult1.DisplayName.Should().Be("Signal");
         signalResult1.IsReusable.Should().Be(false);
     }
 }

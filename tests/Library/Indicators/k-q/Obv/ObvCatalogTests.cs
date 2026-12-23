@@ -20,15 +20,14 @@ public class ObvCatalogTests : TestBase
         listing.Category.Should().Be(Category.VolumeBased);
         listing.MethodName.Should().Be("ToObv");
 
-        listing.Parameters?.Count.Should().Be(0);
+        listing.Parameters.Should().BeNull();
         // No parameters for this indicator
 
         listing.Results.Should().NotBeNull();
         listing.Results.Should().HaveCount(1);
 
-        IndicatorResult obvResult = listing.Results.SingleOrDefault(static r => r.DataName == "Obv");
-        obvResult.Should().NotBeNull();
-        obvResult?.DisplayName.Should().Be("OBV");
+        IndicatorResult obvResult = listing.Results.Should().ContainSingle(static r => r.DataName == "Obv").Subject;
+        obvResult.DisplayName.Should().Be("OBV");
         obvResult.IsReusable.Should().Be(true);
     }
 
@@ -46,7 +45,7 @@ public class ObvCatalogTests : TestBase
         listing.Category.Should().Be(Category.VolumeBased);
         listing.MethodName.Should().Be("ToObvHub");
 
-        listing.Parameters?.Count.Should().Be(0);
+        listing.Parameters.Should().BeNull();
 
         listing.Results.Should().NotBeNull();
         listing.Results.Should().HaveCount(1);
@@ -66,7 +65,7 @@ public class ObvCatalogTests : TestBase
         listing.Category.Should().Be(Category.VolumeBased);
         listing.MethodName.Should().Be("ToObvList");
 
-        listing.Parameters?.Count.Should().Be(0);
+        listing.Parameters.Should().BeNull();
 
         listing.Results.Should().NotBeNull();
         listing.Results.Should().HaveCount(1);

@@ -23,25 +23,19 @@ public class StochRsiCatalogTests : TestBase
         listing.Parameters.Should().NotBeNull();
         listing.Parameters.Should().HaveCount(4);
 
-        IndicatorParam rsiPeriodsParam = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "rsiPeriods");
-        rsiPeriodsParam.Should().NotBeNull();
-        IndicatorParam stochPeriodsParam1 = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "stochPeriods");
-        stochPeriodsParam1.Should().NotBeNull();
-        IndicatorParam signalPeriodsParam2 = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "signalPeriods");
-        signalPeriodsParam2.Should().NotBeNull();
-        IndicatorParam smoothPeriodsParam3 = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "smoothPeriods");
-        smoothPeriodsParam3.Should().NotBeNull();
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "rsiPeriods");
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "stochPeriods");
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "signalPeriods");
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "smoothPeriods");
 
         listing.Results.Should().NotBeNull();
         listing.Results.Should().HaveCount(2);
 
-        IndicatorResult stochrsiResult = listing.Results.SingleOrDefault(static r => r.DataName == "StochRsi");
-        stochrsiResult.Should().NotBeNull();
-        stochrsiResult?.DisplayName.Should().Be("%K");
+        IndicatorResult stochrsiResult = listing.Results.Should().ContainSingle(static r => r.DataName == "StochRsi").Subject;
+        stochrsiResult.DisplayName.Should().Be("%K");
         stochrsiResult.IsReusable.Should().Be(true);
-        IndicatorResult signalResult1 = listing.Results.SingleOrDefault(static r => r.DataName == "Signal");
-        signalResult1.Should().NotBeNull();
-        signalResult1?.DisplayName.Should().Be("%D");
+        IndicatorResult signalResult1 = listing.Results.Should().ContainSingle(static r => r.DataName == "Signal").Subject;
+        signalResult1.DisplayName.Should().Be("%D");
         signalResult1.IsReusable.Should().Be(false);
     }
 

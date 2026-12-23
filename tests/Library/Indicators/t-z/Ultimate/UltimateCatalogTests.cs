@@ -23,19 +23,15 @@ public class UltimateCatalogTests : TestBase
         listing.Parameters.Should().NotBeNull();
         listing.Parameters.Should().HaveCount(3);
 
-        IndicatorParam shortPeriodsParam = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "shortPeriods");
-        shortPeriodsParam.Should().NotBeNull();
-        IndicatorParam middlePeriodsParam1 = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "middlePeriods");
-        middlePeriodsParam1.Should().NotBeNull();
-        IndicatorParam longPeriodsParam2 = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "longPeriods");
-        longPeriodsParam2.Should().NotBeNull();
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "shortPeriods");
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "middlePeriods");
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "longPeriods");
 
         listing.Results.Should().NotBeNull();
         listing.Results.Should().HaveCount(1);
 
-        IndicatorResult ultimateResult = listing.Results.SingleOrDefault(static r => r.DataName == "Ultimate");
-        ultimateResult.Should().NotBeNull();
-        ultimateResult?.DisplayName.Should().Be("Ultimate Oscillator");
+        IndicatorResult ultimateResult = listing.Results.Should().ContainSingle(static r => r.DataName == "Ultimate").Subject;
+        ultimateResult.DisplayName.Should().Be("Ultimate Oscillator");
         ultimateResult.IsReusable.Should().Be(true);
     }
 
@@ -59,9 +55,8 @@ public class UltimateCatalogTests : TestBase
         listing.Results.Should().NotBeNull();
         listing.Results.Should().HaveCount(1);
 
-        IndicatorResult ultimateResult = listing.Results.SingleOrDefault(static r => r.DataName == "Ultimate");
-        ultimateResult.Should().NotBeNull();
-        ultimateResult?.IsReusable.Should().Be(true);
+        IndicatorResult ultimateResult = listing.Results.Should().ContainSingle(static r => r.DataName == "Ultimate").Subject;
+        ultimateResult.IsReusable.Should().Be(true);
     }
 
     [TestMethod]
@@ -84,8 +79,7 @@ public class UltimateCatalogTests : TestBase
         listing.Results.Should().NotBeNull();
         listing.Results.Should().HaveCount(1);
 
-        IndicatorResult ultimateResult = listing.Results.SingleOrDefault(static r => r.DataName == "Ultimate");
-        ultimateResult.Should().NotBeNull();
-        ultimateResult?.IsReusable.Should().Be(true);
+        IndicatorResult ultimateResult = listing.Results.Should().ContainSingle(static r => r.DataName == "Ultimate").Subject;
+        ultimateResult.IsReusable.Should().Be(true);
     }
 }
