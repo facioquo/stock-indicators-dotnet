@@ -40,6 +40,19 @@ public class WilliamsRSeriesTests : StaticSeriesTestBase
     }
 
     [TestMethod]
+    public void NoPriceRange_IsNull_UntilPricesMove()
+    {
+        IReadOnlyList<Bar> bars = [.. Bars.Select(static (b, i) => i is >= 100 and < 200
+            ? b with { High = 100, Low = 100, Close = 100 } : b)];
+
+        IReadOnlyList<WilliamsResult> sut = bars.ToWilliamsR(14);
+
+        // the first full window without a range ends at 113
+        sut.Skip(113).Take(87).Should().OnlyContain(static x => x.WilliamsR == null);
+        sut.Skip(200).Should().OnlyContain(static x => x.WilliamsR != null);
+    }
+
+    [TestMethod]
     public override void BadBars_DoesNotFail()
     {
         IReadOnlyList<WilliamsResult> sut = BadBars

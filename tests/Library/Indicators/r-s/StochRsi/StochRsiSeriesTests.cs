@@ -121,6 +121,16 @@ public class StochRsiSeriesTests : StaticSeriesTestBase
     }
 
     [TestMethod]
+    public void NoRsiRange_IsNull()
+    {
+        IReadOnlyList<Bar> rise = [.. Bars.Select(static (b, i) => b with { Close = 100 + i })];
+
+        // RSI is at its highest and its lowest at once
+        rise.ToRsi(14).Skip(14).Should().OnlyContain(static x => x.Rsi == 100);
+        rise.ToStochRsi(14, 14, 3).Should().OnlyContain(static x => x.StochRsi == null && x.Signal == null);
+    }
+
+    [TestMethod]
     public override void BadBars_DoesNotFail()
     {
         IReadOnlyList<StochRsiResult> r = BadBars
