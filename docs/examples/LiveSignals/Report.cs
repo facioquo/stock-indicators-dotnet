@@ -64,7 +64,7 @@ static class Report
 
         foreach (Regime r in rotating)
         {
-            string color = Colors[r.Quadrant!];
+            string color = Colors[Analysis.QuadrantOf(r.Tail[^1])];
             string path = string.Join(' ', r.Tail.Select(p => $"{N(X(p.Ratio))},{N(Y(p.Momentum))}"));
             svg.Append(CultureInfo.InvariantCulture,
                 $"""<polyline points="{path}" fill="none" stroke="{color}" stroke-opacity="0.4" stroke-width="1.5" stroke-linejoin="round"/>""");

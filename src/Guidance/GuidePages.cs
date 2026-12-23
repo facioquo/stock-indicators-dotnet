@@ -182,8 +182,8 @@ internal static partial class GuidePages
                 ? VersionedFile.Absent
                 : await content.GetAsync(source.Repository, source.Commit, target, cancellationToken).ConfigureAwait(false);
 
-            text.Append(file.Text is { } part
-                ? (await InlineAsync(content, source, target!, StripFrontMatter(part), depth + 1, cancellationToken).ConfigureAwait(false)).Trim()
+            text.Append(target is not null && file.Text is { } part
+                ? (await InlineAsync(content, source, target, StripFrontMatter(part), depth + 1, cancellationToken).ConfigureAwait(false)).Trim()
                 : $"(The included part {include.Groups[1].Value} is missing.)");
         }
 

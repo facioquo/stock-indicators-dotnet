@@ -96,9 +96,9 @@ public class RenkoHub
         int start = 0;
 
         // a brick from a pruned bar is already in the boundary state, with the bars after it
-        if (brickIndex >= 0)
+        if (brick is not null && brickIndex >= 0)
         {
-            _state.Restore(brick!);
+            _state.Restore(brick);
             start = brickIndex + 1;
         }
 

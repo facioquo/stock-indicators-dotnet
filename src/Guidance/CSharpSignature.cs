@@ -52,9 +52,9 @@ internal static class CSharpSignature
 
         string suffix = nullability is { ReadState: NullabilityState.Nullable } && !type.IsValueType ? "?" : string.Empty;
 
-        if (type.IsArray)
+        if (type.IsArray && type.GetElementType() is { } element)
         {
-            return $"{Name(type.GetElementType()!, nullability?.ElementType)}[]{suffix}";
+            return $"{Name(element, nullability?.ElementType)}[]{suffix}";
         }
 
         if (type.IsGenericParameter)

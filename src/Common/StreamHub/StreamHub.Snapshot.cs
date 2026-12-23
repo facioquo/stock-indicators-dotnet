@@ -304,9 +304,9 @@ public abstract partial class StreamHub<TIn, TOut> : IChainSnapshotNode, IPersis
 
         lock (CacheLock)
         {
-            foreach (IChainSnapshotNode node in RequireSnapshotDescendants())
+            foreach ((IChainSnapshotNode node, string nodeLineage) in RequireSnapshotDescendants())
             {
-                records.Add((node.SnapshotLineage!, node.CopySnapshotRecord()));
+                records.Add((nodeLineage, node.CopySnapshotRecord()));
             }
 
             items = Cache.ToArray();
@@ -401,16 +401,16 @@ public abstract partial class StreamHub<TIn, TOut> : IChainSnapshotNode, IPersis
             // pair every hub with its record before anything changes, so a mismatch leaves the chain as it was
             List<(IChainSnapshotNode Node, Range Record)> pairs = [];
             List<string> missing = [];
-            foreach (IChainSnapshotNode node in RequireSnapshotDescendants())
+            foreach ((IChainSnapshotNode node, string nodeLineage) in RequireSnapshotDescendants())
             {
-                if (records.TryGetValue(node.SnapshotLineage!, out Queue<Range>? queue)
+                if (records.TryGetValue(nodeLineage, out Queue<Range>? queue)
                     && queue.TryDequeue(out Range record))
                 {
                     pairs.Add((node, record));
                 }
                 else
                 {
-                    missing.Add(node.SnapshotLineage!);
+                    missing.Add(nodeLineage);
                 }
             }
 
@@ -734,14 +734,15 @@ public abstract partial class StreamHub<TIn, TOut> : IChainSnapshotNode, IPersis
     /// <summary>
     /// Lists every hub subscribed to this one, however deep. The caller holds <see cref="CacheLock"/>.
     /// </summary>
-    /// <returns>The subscribed hubs, each with a snapshot lineage.</returns>
+    /// <returns>The subscribed hubs, each with its snapshot lineage.</returns>
     /// <exception cref="NotSupportedException">A hub keeps the chain from being captured; the message names each one.</exception>
-    private List<IChainSnapshotNode> RequireSnapshotDescendants()
+    private List<(IChainSnapshotNode Node, string Lineage)> RequireSnapshotDescendants()
     {
         List<IChainSnapshotNode> nodes = SnapshotDescendants(out List<string> unsupported);
 
         return unsupported.Count == 0
-            ? nodes
+            ? [.. nodes.Select(static node => (node, node.SnapshotLineage
+                ?? throw new NotSupportedException($"{node.Name} has no snapshot support yet.")))]
             : throw new NotSupportedException(
                 $"The chain from {Name} cannot be saved or restored because of {string.Join("; ", unsupported)}, "
                 + "and any hubs chained after them.");

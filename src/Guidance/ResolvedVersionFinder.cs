@@ -116,7 +116,8 @@ internal static partial class ResolvedVersionFinder
             return new ProjectResolution(displayPath, projectFile, RestoreState.Missing, []);
         }
 
-        string assetsFile = Path.Combine(Path.GetDirectoryName(projectFile)!, "obj", "project.assets.json");
+        string assetsFolder = Path.GetFullPath(Path.Combine(projectFile, "..", "obj"));
+        string assetsFile = Path.Combine(assetsFolder, "project.assets.json");
 
         if (!File.Exists(assetsFile))
         {
@@ -127,7 +128,7 @@ internal static partial class ResolvedVersionFinder
         {
             using FileStream stream = File.OpenRead(assetsFile);
             using JsonDocument assets = JsonDocument.Parse(stream);
-            List<TargetResolution> targets = ReadTargets(assets.RootElement, Path.GetDirectoryName(assetsFile)!, trusted);
+            List<TargetResolution> targets = ReadTargets(assets.RootElement, assetsFolder, trusted);
 
             // Declared but unresolved means the last restore failed or is stale, not that the library is absent.
             RestoreState state = targets.Count > 0 ? RestoreState.Resolved
@@ -229,7 +230,7 @@ internal static partial class ResolvedVersionFinder
     internal static string RealPath(string path)
     {
         string full = Path.GetFullPath(path);
-        string current = Path.GetPathRoot(full)!;
+        string current = Path.GetPathRoot(full) ?? string.Empty;
 
         foreach (string part in full[current.Length..].Split(Path.DirectorySeparatorChar, StringSplitOptions.RemoveEmptyEntries))
         {

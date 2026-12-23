@@ -204,14 +204,14 @@ sealed class Desk : IDisposable
         }
 
         Regime? top = regimes.Values.Where(r => r.DayChange is not null).MaxBy(r => r.DayChange);
-        if (top is not null && top.Symbol != leader)
+        if (top is { DayChange: { } change } && top.Symbol != leader)
         {
             string? was = leader;
             leader = top.Symbol;
             if (!quietly && was is not null && regimes.TryGetValue(was, out Regime? prior))
             {
                 Say(top.Symbol, "leader",
-                    $"takes today's lead at {Fmt.Pct(top.DayChange!.Value)}, passing {was} ({Fmt.Pct(prior.DayChange ?? 0)}).");
+                    $"takes today's lead at {Fmt.Pct(change)}, passing {was} ({Fmt.Pct(prior.DayChange ?? 0)}).");
             }
         }
     }
