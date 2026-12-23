@@ -33,9 +33,7 @@ public static partial class StdDev
         int lookbackPeriods,
         double value)
     {
-        window.Add(value);
-
-        double mean = window.Average(lookbackPeriods);
+        double mean = Sma.Increment(window, lookbackPeriods, value);
 
         if (double.IsNaN(mean))
         {

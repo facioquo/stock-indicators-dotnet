@@ -31,12 +31,9 @@ public static partial class Sma
         {
             IReusable s = source[i];
 
-            // advance the rolling window and emit once it is full
-            buffer.Add(s.Value);
-
             results[i] = new SmaResult(
                 Timestamp: s.Timestamp,
-                Sma: buffer.Average(lookbackPeriods).NaN2Null());
+                Sma: Increment(buffer, lookbackPeriods, s.Value).NaN2Null());
         }
 
         return results;

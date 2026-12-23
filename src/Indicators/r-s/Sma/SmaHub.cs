@@ -33,11 +33,9 @@ public class SmaHub
         ArgumentNullException.ThrowIfNull(item);
         int i = indexHint ?? ProviderCache.IndexOf(item, true);
 
-        buffer.Add(item.Value);
-
         SmaResult r = new(
             Timestamp: item.Timestamp,
-            Sma: buffer.Average(LookbackPeriods).NaN2Null());
+            Sma: Sma.Increment(buffer, LookbackPeriods, item.Value).NaN2Null());
 
         return (r, i);
     }

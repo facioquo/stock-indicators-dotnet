@@ -30,6 +30,7 @@ public static partial class Alligator
         int lipsOffset = 3)
     {
         // check parameter arguments
+        ArgumentNullException.ThrowIfNull(source);
         Validate(
             jawPeriods,
             jawOffset,
@@ -38,12 +39,9 @@ public static partial class Alligator
             lipsPeriods,
             lipsOffset);
 
-        // prefer HL2 when IBar
-        IReadOnlyList<IReusable> values
-            = source.ToPreferredList(CandlePart.HL2);
-
         // initialize
-        int length = values.Count;
+        int length = source.Count;
+        double[] values = new double[length];
         List<AlligatorResult> results = [with(length)];
 
         double prevJaw = double.NaN;
@@ -53,6 +51,9 @@ public static partial class Alligator
         // roll through source values
         for (int i = 0; i < length; i++)
         {
+            // prefer HL2 when IBar
+            values[i] = source[i].Hl2OrValue();
+
             double jaw = double.NaN;
             double lips = double.NaN;
             double teeth = double.NaN;
@@ -66,7 +67,7 @@ public static partial class Alligator
                     double sum = 0;
                     for (int p = i - jawPeriods - jawOffset + 1; p <= i - jawOffset; p++)
                     {
-                        sum += values[p].Value;
+                        sum += values[p];
                     }
 
                     jaw = sum / jawPeriods;
@@ -75,7 +76,7 @@ public static partial class Alligator
                 // remaining values: SMMA
                 else
                 {
-                    jaw = Smma.Increment(jawPeriods, prevJaw, values[i - jawOffset].Value);
+                    jaw = Smma.Increment(jawPeriods, prevJaw, values[i - jawOffset]);
                 }
             }
 
@@ -88,7 +89,7 @@ public static partial class Alligator
                     double sum = 0;
                     for (int p = i - teethPeriods - teethOffset + 1; p <= i - teethOffset; p++)
                     {
-                        sum += values[p].Value;
+                        sum += values[p];
                     }
 
                     teeth = sum / teethPeriods;
@@ -97,7 +98,7 @@ public static partial class Alligator
                 // remaining values: SMMA
                 else
                 {
-                    teeth = Smma.Increment(teethPeriods, prevTeeth, values[i - teethOffset].Value);
+                    teeth = Smma.Increment(teethPeriods, prevTeeth, values[i - teethOffset]);
                 }
             }
 
@@ -110,7 +111,7 @@ public static partial class Alligator
                     double sum = 0;
                     for (int p = i - lipsPeriods - lipsOffset + 1; p <= i - lipsOffset; p++)
                     {
-                        sum += values[p].Value;
+                        sum += values[p];
                     }
 
                     lips = sum / lipsPeriods;
@@ -119,13 +120,13 @@ public static partial class Alligator
                 // remaining values: SMMA
                 else
                 {
-                    lips = Smma.Increment(lipsPeriods, prevLips, values[i - lipsOffset].Value);
+                    lips = Smma.Increment(lipsPeriods, prevLips, values[i - lipsOffset]);
                 }
             }
 
             // result
             results.Add(new AlligatorResult(
-                values[i].Timestamp,
+                source[i].Timestamp,
                 jaw.NaN2Null(),
                 teeth.NaN2Null(),
                 lips.NaN2Null()));
