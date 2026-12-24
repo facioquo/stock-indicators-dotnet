@@ -102,7 +102,10 @@ The catalog describes every indicator, its parameters, and its results, and exec
 ```csharp
 int listings = Catalog.Get(Style.Series).Count; // 85 when this guide was written
 
-IReadOnlyList<RsiResult> rsi = Catalog.Get("RSI", Style.Series)!
+IndicatorListing listing = Catalog.Get("RSI", Style.Series)
+    ?? throw new InvalidOperationException("RSI is not in the catalog.");
+
+IReadOnlyList<RsiResult> rsi = listing
     .WithParamValue("lookbackPeriods", 14)
     .FromSource((IEnumerable<IBar>)msft)
     .Execute<RsiResult>();

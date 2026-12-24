@@ -52,7 +52,7 @@ static class Analysis
         string strength = adx switch { null => "n/a", >= 25 => $"strong {side}", >= 20 => $"moderate {side}", _ => "weak trend" };
 
         // today's ATR as a percent of price, ranked against its own past year
-        List<double> atrp = tape.DailyAtr.Results.TakeLast(year).Where(r => r.Atrp is not null).Select(r => r.Atrp!.Value).ToList();
+        List<double> atrp = tape.DailyAtr.Results.TakeLast(year).Select(r => r.Atrp).OfType<double>().ToList();
         double? volPct = atrp.Count > 20 ? 100.0 * atrp.Count(v => v <= atrp[^1]) / atrp.Count : null;
         string volatility = volPct switch { null => "n/a", >= 80 => "stressed", <= 20 => "calm", _ => "normal" };
 
@@ -148,11 +148,11 @@ static class Analysis
         Regime? mover = others
             .Where(r => r.Tail.Count > 1 && QuadrantOf(r.Tail[0]) != r.Quadrant)
             .MaxBy(r => Distance(r.Tail[0], r.Tail[^1]));
-        if (mover is not null)
+        if (mover is { Quadrant: { } quadrant })
         {
             RotationPoint a = mover.Tail[0], b = mover.Tail[^1];
             notes.Add((mover.Symbol, "rotation",
-                $"{mover.Symbol} rotated from {QuadrantOf(a).ToLowerInvariant()} to {mover.Quadrant!.ToLowerInvariant()} against {benchmark} over {Weeks(mover.Tail)} "
+                $"{mover.Symbol} rotated from {QuadrantOf(a).ToLowerInvariant()} to {quadrant.ToLowerInvariant()} against {benchmark} over {Weeks(mover.Tail)} "
                 + $"(RS-ratio {a.Ratio:F1} → {b.Ratio:F1}, RS-momentum {a.Momentum:F1} → {b.Momentum:F1})."));
         }
 
@@ -191,7 +191,7 @@ static class Analysis
         }
 
         // an uptrend far below its high is a recovery, not a bull market
-        List<double> drawdowns = [.. all.Where(r => r.Trend == "Uptrend" && r.Drawdown is not null).Select(r => r.Drawdown!.Value).Order()];
+        List<double> drawdowns = [.. all.Where(r => r.Trend == "Uptrend").Select(r => r.Drawdown).OfType<double>().Order()];
         if (up * 2 > all.Count && drawdowns.Count > 0 && drawdowns[drawdowns.Count / 2] < -30)
         {
             notes.Add((null, "drawdown",
@@ -200,9 +200,9 @@ static class Analysis
         }
 
         Regime? deepest = all.Where(r => r.Drawdown < -20).MinBy(r => r.Drawdown);
-        if (deepest is not null)
+        if (deepest is { Drawdown: { } drawdown })
         {
-            notes.Add((deepest.Symbol, "drawdown", $"{deepest.Symbol} trades {Math.Abs(deepest.Drawdown!.Value):F0}% below its one-year high."));
+            notes.Add((deepest.Symbol, "drawdown", $"{deepest.Symbol} trades {Math.Abs(drawdown):F0}% below its one-year high."));
         }
 
         return notes;

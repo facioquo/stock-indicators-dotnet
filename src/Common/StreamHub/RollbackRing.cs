@@ -1,3 +1,5 @@
+using System.Diagnostics.CodeAnalysis;
+
 namespace FacioQuo.Stock.Indicators;
 
 /// <summary>
@@ -82,7 +84,7 @@ internal sealed class RollbackRing<TState>
     /// <param name="timestamp">Restore-point timestamp to find.</param>
     /// <param name="state">Recovered state, when found.</param>
     /// <returns>True when a snapshot was found.</returns>
-    internal bool TryGet(DateTime timestamp, out TState state)
+    internal bool TryGet(DateTime timestamp, [MaybeNullWhen(false)] out TState state)
     {
         for (int back = 1; back <= _count; back++)
         {
@@ -95,7 +97,7 @@ internal sealed class RollbackRing<TState>
             }
         }
 
-        state = default!;
+        state = default;
         return false;
     }
 

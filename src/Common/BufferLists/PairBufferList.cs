@@ -135,12 +135,12 @@ public abstract class PairBufferList<TResult> : BufferList<TResult>, IIncrementF
                 ? other[o] ?? throw new ArgumentNullException(nameof(other))
                 : null;
 
-            if (b is null || (a is not null && a.Timestamp <= b.Timestamp))
+            if (a is not null && (b is null || a.Timestamp <= b.Timestamp))
             {
-                Stage(PairSide.Source, a!.Timestamp, a.Value);
+                Stage(PairSide.Source, a.Timestamp, a.Value);
                 s++;
             }
-            else
+            else if (b is not null)
             {
                 Stage(PairSide.Other, b.Timestamp, b.Value);
                 o++;

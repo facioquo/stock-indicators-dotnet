@@ -48,11 +48,11 @@ sealed class KrakenFeed(Desk desk, ILogger<KrakenFeed> log) : BackgroundService
         JsonElement rows = doc.RootElement.GetProperty("result").EnumerateObject().First(p => p.Name != "last").Value;
         return rows.EnumerateArray().Select(r => new Bar(
             Timestamp: DateTimeOffset.FromUnixTimeSeconds(r[0].GetInt64()).UtcDateTime,
-            Open: decimal.Parse(r[1].GetString()!, CultureInfo.InvariantCulture),
-            High: decimal.Parse(r[2].GetString()!, CultureInfo.InvariantCulture),
-            Low: decimal.Parse(r[3].GetString()!, CultureInfo.InvariantCulture),
-            Close: decimal.Parse(r[4].GetString()!, CultureInfo.InvariantCulture),
-            Volume: decimal.Parse(r[6].GetString()!, CultureInfo.InvariantCulture))).ToList();
+            Open: decimal.Parse(r[1].Text(), CultureInfo.InvariantCulture),
+            High: decimal.Parse(r[2].Text(), CultureInfo.InvariantCulture),
+            Low: decimal.Parse(r[3].Text(), CultureInfo.InvariantCulture),
+            Close: decimal.Parse(r[4].Text(), CultureInfo.InvariantCulture),
+            Volume: decimal.Parse(r[6].Text(), CultureInfo.InvariantCulture))).ToList();
     }
 
     private async Task Seed(CancellationToken ct)
@@ -116,7 +116,7 @@ sealed class KrakenFeed(Desk desk, ILogger<KrakenFeed> log) : BackgroundService
             if (!root.TryGetProperty("channel", out JsonElement ch) || ch.GetString() != "ohlc") { continue; }
 
             List<(string Symbol, Bar Bar)> bars = root.GetProperty("data").EnumerateArray()
-                .Select(d => (d.GetProperty("symbol").GetString()!, new Bar(
+                .Select(d => (d.GetProperty("symbol").Text(), new Bar(
                     Timestamp: d.GetProperty("interval_begin").GetDateTime().ToUniversalTime(),
                     Open: d.GetProperty("open").GetDecimal(),
                     High: d.GetProperty("high").GetDecimal(),

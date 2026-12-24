@@ -72,6 +72,19 @@ public class StringOutFormats : TestBase
     }
 
     [TestMethod]
+    public void ToStringOut_AutoDateTimeOffset_FormatsToTheMinute()
+    {
+        ValueProbe[] source = [
+            new(new DateTime(2024, 1, 2), new DateOnly(2024, 1, 2), new DateTimeOffset(2024, 1, 2, 9, 30, 0, TimeSpan.FromHours(-5)), 1, 2),
+            new(new DateTime(2024, 1, 3), new DateOnly(2024, 1, 3), new DateTimeOffset(2024, 1, 3, 9, 45, 0, TimeSpan.FromHours(-5)), 1, 2)
+        ];
+
+        Dictionary<string, string> args = new() { { "DateTimeOffset", "auto" } };
+
+        source.ToStringOut(args).Should().Contain("2024-01-02 09:30 ").And.Contain("2024-01-03 09:45 ");
+    }
+
+    [TestMethod]
     public void ToStringOut_CsvProbes_QuotesAndBlanksNullAndNaN()
     {
         string sut = Probes.ToStringOut(OutType.Csv);

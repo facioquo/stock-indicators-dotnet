@@ -60,12 +60,12 @@ internal sealed partial class GuidanceTools(
     [McpServerTool(Name = "get_library_version", Title = "Get the restored library version", ReadOnly = true, Idempotent = true, Destructive = false, OpenWorld = false)]
     public partial CallToolResult GetLibraryVersion(string? project = null)
     {
-        (LibraryVersionReport? report, LibraryGuidance? guidance, string? problem) = Resolve(project);
+        (LoadedLibrary? library, LibraryVersionReport? report, string problem) = Resolve(project);
 
         // No single version, such as projects on different versions or none using the library, is still this tool's answer.
-        return guidance is not null ? Text($"{report!.Summary}\n\n{guidance.Overview}")
-            : report is { Version: null } ? Text(problem!)
-            : Error(problem!);
+        return library is not null ? Text($"{library.Report.Summary}\n\n{library.Guidance.Overview}")
+            : report is { Version: null } ? Text(problem)
+            : Error(problem);
     }
 
     /// <summary>
@@ -102,12 +102,14 @@ internal sealed partial class GuidanceTools(
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(id);
-        (LibraryVersionReport? report, LibraryGuidance? guidance, string? problem) = Resolve(project);
+        (LoadedLibrary? library, _, string problem) = Resolve(project);
 
-        if (guidance is null)
+        if (library is null)
         {
-            return Error(problem!);
+            return Error(problem);
         }
+
+        (LibraryVersionReport report, LibraryGuidance guidance) = library;
 
         string wanted = id.Trim();
 
@@ -115,7 +117,7 @@ internal sealed partial class GuidanceTools(
         if (!guidance.IndicatorIds.Contains(wanted, StringComparer.OrdinalIgnoreCase))
         {
             string[] close = [.. guidance.FindIds(wanted).Take(5)];
-            return Error($"\"{wanted}\" is not an indicator id in {ResolvedVersionFinder.PackageId} {report!.Version}'s catalog. "
+            return Error($"\"{wanted}\" is not an indicator id in {ResolvedVersionFinder.PackageId} {report.Version}'s catalog. "
                 + (close.Length > 0 ? $"Indicators whose id or name contains it: {string.Join(", ", close)}. " : string.Empty)
                 + "Call find_indicators to list the ids, with a query such as \"rsi\" to narrow them.");
         }
@@ -144,11 +146,11 @@ internal sealed partial class GuidanceTools(
         string? project = null,
         CancellationToken cancellationToken = default)
     {
-        (GuideSource? source, string? problem) = GuideSourceFor(project);
+        (GuideSource? source, string problem) = GuideSourceFor(project);
 
         if (source is null)
         {
-            return Error(problem!);
+            return Error(problem);
         }
 
         if (string.IsNullOrWhiteSpace(page))
@@ -175,16 +177,16 @@ internal sealed partial class GuidanceTools(
     }
 
     // The commit the restored version was built from; with no project on the library yet, this server's own release.
-    private (GuideSource? Source, string? Problem) GuideSourceFor(string? project)
+    private (GuideSource? Source, string Problem) GuideSourceFor(string? project)
     {
-        (LibraryVersionReport? report, LibraryGuidance? guidance, string? problem) = Resolve(project);
+        (LoadedLibrary? library, LibraryVersionReport? report, string problem) = Resolve(project);
 
-        if (guidance is not null)
+        if (library is not null)
         {
-            LibraryPackage package = guidance.Package;
+            LibraryPackage package = library.Guidance.Package;
             return package is { Repository: { } repository, RepositoryCommit: { } commit }
-                ? (new GuideSource(repository, commit, $"{package.SourceName}, the commit {ResolvedVersionFinder.PackageId} {package.Version} was built from"), null)
-                : (null, $"{report!.Summary}\n\n{ResolvedVersionFinder.PackageId} {package.Version}'s .nuspec names no source commit, so its guide pages are missing.");
+                ? (new GuideSource(repository, commit, $"{package.SourceName}, the commit {ResolvedVersionFinder.PackageId} {package.Version} was built from"), string.Empty)
+                : (null, $"{library.Report.Summary}\n\n{ResolvedVersionFinder.PackageId} {package.Version}'s .nuspec names no source commit, so its guide pages are missing.");
         }
 
         if (report is { Versions.Count: 0 } && content.Packed is { } packed)
@@ -193,7 +195,7 @@ internal sealed partial class GuidanceTools(
             return (new GuideSource(packed.Repository, packed.Commit,
                 $"{LibraryPackage.RepositoryPath(packed.Repository)}@{packed.Commit[..Math.Min(7, packed.Commit.Length)]}, the commit {release} was built from",
                 $"No project in the workspace restores {ResolvedVersionFinder.PackageId} yet, so these pages are {release}'s, the release this server "
-                + "came with. Once a project restores the library, the pages follow its version."), null);
+                + "came with. Once a project restores the library, the pages follow its version."), string.Empty);
         }
 
         return (null, problem);
@@ -204,13 +206,13 @@ internal sealed partial class GuidanceTools(
 
     private CallToolResult Answer(string? project, Func<LibraryVersionReport, LibraryGuidance, string> answer)
     {
-        (LibraryVersionReport? report, LibraryGuidance? guidance, string? problem) = Resolve(project);
-        return guidance is null ? Error(problem!) : Text(answer(report!, guidance));
+        (LoadedLibrary? library, _, string problem) = Resolve(project);
+        return library is null ? Error(problem) : Text(answer(library.Report, library.Guidance));
     }
 
     // The one version the named projects resolve, loaded once per package folder and target framework;
-    // otherwise why there is none, in words an agent can act on.
-    private (LibraryVersionReport? Report, LibraryGuidance? Guidance, string? Problem) Resolve(string? project)
+    // otherwise why there is none, in words an agent can act on. The problem is empty when the library loaded.
+    private (LoadedLibrary? Library, LibraryVersionReport? Report, string Problem) Resolve(string? project)
     {
         LibraryVersionReport report;
 
@@ -232,7 +234,7 @@ internal sealed partial class GuidanceTools(
 
         if (report.Version is not { } version)
         {
-            return (report, null, report.Versions.Count <= 1
+            return (null, report, report.Versions.Count <= 1
                 ? report.Summary
                 : $"{report.Summary}\n\nPass `project` naming one of these projects to answer for its version.");
         }
@@ -244,7 +246,7 @@ internal sealed partial class GuidanceTools(
 
         if (target is null && Array.Find(matching, t => t.RefusedPackageFolder is not null) is { RefusedPackageFolder: { } refused })
         {
-            return (report, null, $"{report.Summary}\n\n{ResolvedVersionFinder.PackageId} {version} was restored to '{refused}', outside NuGet's "
+            return (null, report, $"{report.Summary}\n\n{ResolvedVersionFinder.PackageId} {version} was restored to '{refused}', outside NuGet's "
                 + "global packages folder, so the server won't load code from it. Ask the person to restore the project into the global "
                 + "packages folder (.nuget/packages in their home folder), or to set NUGET_PACKAGES to the folder their restore uses in "
                 + "the server's environment, then call this tool again.");
@@ -252,7 +254,7 @@ internal sealed partial class GuidanceTools(
 
         if (target is null)
         {
-            return (report, null, $"{report.Summary}\n\n{ResolvedVersionFinder.PackageId} {version} is not in any packages folder the restore lists: run `dotnet restore` again.");
+            return (null, report, $"{report.Summary}\n\n{ResolvedVersionFinder.PackageId} {version} is not in any packages folder the restore lists: run `dotnet restore` again.");
         }
 
         try
@@ -267,7 +269,7 @@ internal sealed partial class GuidanceTools(
                     _loaded[key] = guidance;
                 }
 
-                return (report, guidance, null);
+                return (new LoadedLibrary(report, guidance), report, string.Empty);
             }
         }
         // Loading reads the package's .nuspec, XML docs, and assembly, and runs its catalog code, so any of those can fail.
@@ -276,9 +278,11 @@ internal sealed partial class GuidanceTools(
             or TargetInvocationException)
         {
             string reason = (ex as TargetInvocationException)?.InnerException?.Message ?? ex.Message;
-            return (report, null, $"{report.Summary}\n\n{ResolvedVersionFinder.PackageId} {version} could not be loaded: {reason}");
+            return (null, report, $"{report.Summary}\n\n{ResolvedVersionFinder.PackageId} {version} could not be loaded: {reason}");
         }
     }
+
+    private sealed record LoadedLibrary(LibraryVersionReport Report, LibraryGuidance Guidance);
 
     // Links are resolved first, so a link inside the workspace can't reach outside it.
     private bool Inside(string path)
