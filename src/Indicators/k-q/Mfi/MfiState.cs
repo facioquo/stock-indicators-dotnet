@@ -28,7 +28,7 @@ internal sealed class MfiState
     /// <param name="low">Low price of the period.</param>
     /// <param name="close">Close price of the period.</param>
     /// <param name="volume">Volume of the period.</param>
-    /// <returns>MFI, or NaN during warmup.</returns>
+    /// <returns>MFI: 100 when there is only positive money flow, NaN when incalculable.</returns>
     internal double Increment(long i, double high, double low, double close, double volume)
     {
         Push(high, low, close, volume);
@@ -55,7 +55,7 @@ internal sealed class MfiState
 
         if (sumNegMFs == 0)
         {
-            return 100;
+            return sumPosMFs > 0 ? 100 : double.NaN;
         }
 
         double mfRatio = sumPosMFs / sumNegMFs;

@@ -70,6 +70,29 @@ public class MfiSeriesTests : StaticSeriesTestBase
     }
 
     [TestMethod]
+    public void NoMoneyFlow_IsNull_UntilPricesMove()
+    {
+        IReadOnlyList<Bar> flat = [.. Bars.Select(static (b, i) => i < 50
+            ? b with { High = 100, Low = 100, Close = 100 } : b)];
+        IReadOnlyList<Bar> untraded = [.. Bars.Select(static (b, i) => i < 50 ? b with { Volume = 0 } : b)];
+        IReadOnlyList<Bar> rise = [.. Bars.Select(static (b, i) => b with { High = 101 + i, Low = 99 + i, Close = 100 + i })];
+
+        foreach (IReadOnlyList<Bar> bars in (IReadOnlyList<Bar>[])[flat, untraded])
+        {
+            IReadOnlyList<MfiResult> sut = bars.ToMfi(14);
+
+            sut.Take(50).Should().OnlyContain(static x => x.Mfi == null);
+            sut.Skip(50).Should().OnlyContain(static x => x.Mfi != null);
+
+            bars.ToMfiList(14).IsExactly(sut);
+            bars.ToMfiHub(14).Results.IsExactly(sut);
+        }
+
+        // positive money flow alone is a true extreme
+        rise.ToMfi(14).Skip(14).Should().OnlyContain(static x => x.Mfi == 100);
+    }
+
+    [TestMethod]
     public override void BadBars_DoesNotFail()
     {
         IReadOnlyList<MfiResult> r = BadBars
