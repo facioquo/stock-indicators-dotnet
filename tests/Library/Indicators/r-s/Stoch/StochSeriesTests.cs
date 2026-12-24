@@ -170,6 +170,28 @@ public class StochSeriesTests : StaticSeriesTestBase
     }
 
     [TestMethod]
+    public void NoPriceRange_IsNull_UntilPricesMove()
+    {
+        IReadOnlyList<Bar> bars = [.. Bars.Select(static (b, i) => i is >= 100 and < 200
+            ? b with { High = 100, Low = 100, Close = 100 } : b)];
+
+        IReadOnlyList<StochResult> sut = bars.ToStoch(14, 3, 3);
+
+        // the first full window without a range ends at 113
+        sut.Skip(113).Take(87).Should().OnlyContain(static x => x.Oscillator == null);
+        sut.Skip(202).Should().OnlyContain(static x => x.Oscillator != null);
+        sut.Skip(204).Should().OnlyContain(static x => x.Signal != null);
+
+        foreach (MaType maType in (MaType[])[MaType.SMA, MaType.SMMA])
+        {
+            IReadOnlyList<StochResult> expected = bars.ToStoch(14, 3, 3, 3, 2, maType);
+
+            bars.ToStochList(14, 3, 3, 3, 2, maType).IsExactly(expected);
+            bars.ToBarHub().ToStochHub(14, 3, 3, 3, 2, maType).Results.IsExactly(expected);
+        }
+    }
+
+    [TestMethod]
     public override void BadBars_DoesNotFail()
     {
         IReadOnlyList<StochResult> r = BadBars
