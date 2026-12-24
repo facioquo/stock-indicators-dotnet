@@ -282,7 +282,7 @@ public class ConnorsRsiHub
                 _avgGain = sumGain / _streakPeriods;
                 _avgLoss = sumLoss / _streakPeriods;
 
-                return double.IsNaN(_avgGain / _avgLoss) ? double.NaN : Rsi(_avgGain, _avgLoss);
+                return Rsi.Score(_avgGain, _avgLoss);
             }
 
             // Wilder's smoothing
@@ -291,13 +291,10 @@ public class ConnorsRsiHub
                 _avgGain = Smma.Increment(_streakPeriods, _avgGain, gain);
                 _avgLoss = Smma.Increment(_streakPeriods, _avgLoss, loss);
 
-                return double.IsNaN(_avgLoss) ? double.NaN : Rsi(_avgGain, _avgLoss);
+                return Rsi.Score(_avgGain, _avgLoss);
             }
 
             return double.NaN;
-
-            static double Rsi(double avgGain, double avgLoss)
-                => avgLoss > 0 ? 100 - (100 / (1 + (avgGain / avgLoss))) : 100;
         }
 
         // streak counted back from the newest, where 0 is the newest

@@ -69,9 +69,7 @@ public static partial class Rsi
                 avgGain = sumGain / lookbackPeriods;
                 avgLoss = sumLoss / lookbackPeriods;
 
-                rsi = !double.IsNaN(avgGain / avgLoss)
-                      ? avgLoss > 0 ? 100 - (100 / (1 + (avgGain / avgLoss))) : 100
-                      : null;
+                rsi = Score(avgGain, avgLoss).NaN2Null();
             }
 
             // calculate RSI normally
@@ -79,21 +77,8 @@ public static partial class Rsi
             {
                 avgGain = Smma.Increment(lookbackPeriods, avgGain, gain[i]);
                 avgLoss = Smma.Increment(lookbackPeriods, avgLoss, loss[i]);
-
                 // NaN input leaves the averages NaN, and the next period re-initializes
-                if (double.IsNaN(avgLoss))
-                {
-                    rsi = null;
-                }
-                else if (avgLoss > 0)
-                {
-                    double rs = avgGain / avgLoss;
-                    rsi = 100 - (100 / (1 + rs));
-                }
-                else
-                {
-                    rsi = 100;
-                }
+                rsi = Score(avgGain, avgLoss).NaN2Null();
             }
 
             RsiResult r = new(

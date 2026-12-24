@@ -25,7 +25,7 @@ IReadOnlyList<AdxResult> custom =
   bars.ToAdx(14).RemoveWarmupPeriods(114);
 ```
 
-For most indicators, the automatic amount is every leading result with no calculated value. Indicators whose values converge gradually, such as EMA and RSI, also remove the periods they need to converge. See [individual indicator pages](/indicators) for each indicator's recommended pruning amount. Common values:
+For most indicators, the automatic amount is every leading result with no calculated value. Indicators whose values converge gradually, such as EMA and RSI, also remove the periods they need to converge. The amount to remove is based on the first calculated value, so it grows when that comes late, such as for RSI when prices don't move at first. Use the `removePeriods` overload for an exact amount. See [individual indicator pages](/indicators) for each indicator's recommended pruning amount. Common values:
 
 | Indicator | Removed warmup |
 | --------- | -------------- |

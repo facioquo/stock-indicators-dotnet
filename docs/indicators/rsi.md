@@ -81,6 +81,7 @@ IReadOnlyList<RsiResult>
 - It always returns the same number of elements as there are in the historical price bars.
 - It does not return a single incremental indicator value.
 - The first `N` periods will have `null` values since there's not enough data to calculate.
+- Any later period is `null` when incalculable.
 :::
 
 ::: buffer
@@ -92,6 +93,7 @@ RsiList : IReadOnlyList<RsiResult>
 - The list itself holds the results, one for each bar or value added, in timestamp order.
 - It keeps up to 100,000 results by default and drops the oldest beyond that; set `MaxListSize` to keep fewer.
 - The first `N` periods will have `null` values since there's not enough data to calculate.
+- Any later period is `null` when incalculable.
 :::
 
 ::: stream
@@ -105,6 +107,7 @@ IReadOnlyList<RsiResult> results = observer.Results;
 - The cache keeps up to 100,000 results by default; set `maxCacheSize` on the `BarHub` to keep fewer.
 - The hub supports [persisting and restoring state](/guide/styles/stream/persistence): a snapshot captured from its `BarHub` restores it after a restart, when every other hub in that chain supports snapshots too.
 - The first `N` periods will have `null` values since there's not enough data to calculate.
+- Any later period is `null` when incalculable.
 :::
 
 ::: warning 🚩 ⚞ Convergence warning
