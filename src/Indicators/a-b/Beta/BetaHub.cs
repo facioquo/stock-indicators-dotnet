@@ -73,8 +73,8 @@ public class BetaHub
         {
             return (new BetaResult(
                 Timestamp: item.Timestamp,
-                ReturnsEval: returnsEval,
-                ReturnsMrkt: returnsMrkt), i);
+                ReturnsEval: returnsEval.NaN2Null(),
+                ReturnsMrkt: returnsMrkt.NaN2Null()), i);
         }
 
         int z = 0;

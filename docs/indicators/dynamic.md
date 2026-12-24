@@ -88,6 +88,7 @@ IReadOnlyList<DynamicResult>
 - It always returns the same number of elements as there are in the historical price bars.
 - It does not return a single incremental indicator value.
 - The first period will have a `null` value since there's not enough data to calculate.
+- Any later period is `null` when incalculable.
 :::
 
 ::: buffer
@@ -99,6 +100,7 @@ DynamicList : IReadOnlyList<DynamicResult>
 - The list itself holds the results, one for each bar or value added, in timestamp order.
 - It keeps up to 100,000 results by default and drops the oldest beyond that; set `MaxListSize` to keep fewer.
 - The first period will have a `null` value since there's not enough data to calculate.
+- Any later period is `null` when incalculable.
 :::
 
 ::: stream
@@ -111,6 +113,7 @@ IReadOnlyList<DynamicResult> results = observer.Results;
 - Results update as bars arrive, including bars that arrive late or are revised.
 - The cache keeps up to 100,000 results by default; set `maxCacheSize` on the `BarHub` to keep fewer.
 - The first period will have a `null` value since there's not enough data to calculate.
+- Any later period is `null` when incalculable.
 :::
 
 ::: warning 🚩 ⚞ Convergence warning

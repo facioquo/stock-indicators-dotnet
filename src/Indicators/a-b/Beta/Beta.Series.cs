@@ -66,8 +66,8 @@ public static partial class Beta
             {
                 results.Add(new(
                     Timestamp: eval.Timestamp,
-                    ReturnsEval: evalReturns[i],
-                    ReturnsMrkt: mrktReturns[i]));
+                    ReturnsEval: evalReturns[i].NaN2Null(),
+                    ReturnsMrkt: mrktReturns[i].NaN2Null()));
 
                 continue;
             }
