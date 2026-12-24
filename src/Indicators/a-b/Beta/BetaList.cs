@@ -13,8 +13,8 @@ public class BetaList : PairBufferList<BetaResult>, IBeta
     private readonly Queue<double> _mrktReturns;
     private readonly double[] _evalWindow;
     private readonly double[] _mrktWindow;
-    private double _prevEval;
-    private double _prevMrkt;
+    private double _prevEval = double.NaN;
+    private double _prevMrkt = double.NaN;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="BetaList"/> class.
@@ -68,8 +68,8 @@ public class BetaList : PairBufferList<BetaResult>, IBeta
         base.Clear();
         _evalReturns.Clear();
         _mrktReturns.Clear();
-        _prevEval = 0;
-        _prevMrkt = 0;
+        _prevEval = double.NaN;
+        _prevMrkt = double.NaN;
     }
 
     /// <inheritdoc />

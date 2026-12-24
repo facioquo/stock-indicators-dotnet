@@ -129,6 +129,59 @@ public class BetaSeriesTests : StaticSeriesTestBase
     }
 
     [TestMethod]
+    public void IncalculableReturn_InWindow_GivesNullBeta()
+    {
+        List<Bar> evalBars = [.. OtherBars];
+        evalBars[200] = evalBars[200] with { Close = 0 };
+
+        IReadOnlyList<BetaResult> sut = evalBars.ToBeta(Bars, 20);
+
+        // nothing before the first period to return from
+        sut[0].ReturnsEval.Should().BeNull();
+        sut[0].ReturnsMrkt.Should().BeNull();
+
+        sut[200].ReturnsEval.Should().Be(-1);
+        sut[200].Beta.Should().NotBeNull();
+
+        sut[201].ReturnsEval.Should().BeNull();
+        sut.Skip(201).Take(20).Should().OnlyContain(static x => x.Beta == null);
+
+        // recovers once the window has passed it
+        sut[221].Should().BeEquivalentTo(OtherBars.ToBeta(Bars, 20)[221]);
+    }
+
+    [TestMethod]
+    public void IncalculableReturn_InWindow_GivesNullForItsMarketDirection()
+    {
+        List<Bar> evalBars = [.. OtherBars];
+        evalBars[200] = evalBars[200] with { Close = 0 };
+
+        IReadOnlyList<BetaResult> sut = evalBars.ToBeta(Bars, 20, BetaType.All);
+        IReadOnlyList<BetaResult> clean = OtherBars.ToBeta(Bars, 20, BetaType.All);
+
+        // the market rose in the period without an evaluated return
+        sut[201].ReturnsMrkt.Should().BePositive();
+        sut.Skip(201).Take(20).Should().OnlyContain(static x => x.BetaUp == null
+            && x.BetaDown != null && x.Ratio == null && x.Convexity == null);
+
+        // recovers once the window has passed it
+        sut.Skip(221).Should().BeEquivalentTo(clean.Skip(221));
+    }
+
+    [TestMethod]
+    public void IncalculableMarketReturn_InWindow_IsLeftOutOfUpAndDown()
+    {
+        List<Bar> mrktBars = [.. Bars];
+        mrktBars[200] = mrktBars[200] with { Close = 0 };
+
+        IReadOnlyList<BetaResult> sut = OtherBars.ToBeta(mrktBars, 20, BetaType.All);
+
+        sut[201].ReturnsMrkt.Should().BeNull();
+        sut.Skip(201).Take(20).Should().OnlyContain(static x => x.Beta == null
+            && x.BetaUp != null && x.BetaDown != null && x.Ratio != null && x.Convexity != null);
+    }
+
+    [TestMethod]
     public override void BadBars_DoesNotFail()
     {
         IReadOnlyList<BetaResult> r1 = BadBars

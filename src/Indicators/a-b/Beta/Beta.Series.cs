@@ -33,8 +33,8 @@ public static partial class Beta
         // convert bars to returns
         double[] evalReturns = new double[length];
         double[] mrktReturns = new double[length];
-        double prevE = 0;
-        double prevM = 0;
+        double prevE = double.NaN;
+        double prevM = double.NaN;
 
         for (int i = 0; i < length; i++)
         {

@@ -49,10 +49,10 @@ public static partial class Beta
     /// Calculates the period return of a value.
     /// </summary>
     /// <param name="value">Current value.</param>
-    /// <param name="previous">Previous value, or 0 before the first.</param>
-    /// <returns>The return; 0 when the previous value is 0.</returns>
+    /// <param name="previous">Previous value, or NaN before the first.</param>
+    /// <returns>The return; NaN when incalculable.</returns>
     internal static double Return(double value, double previous)
-        => previous != 0 ? (value / previous) - 1d : 0;
+        => previous != 0 ? (value / previous) - 1d : double.NaN;
 
     /// <summary>
     /// Calculates a Beta result from a full lookback window of returns.

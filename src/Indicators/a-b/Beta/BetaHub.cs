@@ -66,8 +66,8 @@ public class BetaHub
         int i = indexHint ?? ProviderCache.IndexOf(item, true);
 
         PairedValue? prev = HasProviderAt(i - 1) ? ProviderAt(i - 1) : null;
-        double returnsEval = Beta.Return(item.Value, prev?.Value ?? 0);
-        double returnsMrkt = Beta.Return(item.Other, prev?.Other ?? 0);
+        double returnsEval = Beta.Return(item.Value, prev?.Value ?? double.NaN);
+        double returnsMrkt = Beta.Return(item.Other, prev?.Other ?? double.NaN);
 
         if (i + ProviderPrunedCount < LookbackPeriods)
         {
