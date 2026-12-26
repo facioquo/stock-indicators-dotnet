@@ -126,6 +126,27 @@ IReadOnlyList<IchimokuResult> results = observer.Results;
 - The first `T-1`, `K-1`, and `S-1` periods will have various `null` values since there's not enough data to calculate.  Custom offset periods may also increase `null` results for warmup periods.
 :::
 
+### Forward cloud
+
+::: series
+The Senkou spans lead price by the Senkou offset, so the last offset periods of the cloud fall past the final bar and are not in `.ToIchimoku()` results.  Get them with `.ToIchimokuForward()`, giving the time between bars so it can extrapolate forward timestamps:
+
+```csharp
+// forward Senkou spans past the last bar
+IReadOnlyList<IchimokuResult> forward =
+  bars.ToIchimokuForward(TimeSpan.FromDays(1), tenkanPeriods, kijunPeriods, senkouBPeriods);
+
+// usage with custom Senkou offset
+IReadOnlyList<IchimokuResult> forward =
+  bars.ToIchimokuForward(barInterval, tenkanPeriods, kijunPeriods, senkouBPeriods, senkouOffset);
+```
+
+- It returns one result per forward period, as many as the Senkou offset, or none when `bars` is empty.
+- Only `SenkouSpanA` and `SenkouSpanB` carry values; the other properties are `null`.
+- Each `Timestamp` is the last bar's timestamp plus a multiple of `barInterval`.  It does not skip weekends, holidays, or other market closures; remap timestamps to your own trading calendar when needed.
+- `barInterval` must be greater than zero.
+:::
+
 ### `IchimokuResult`
 
 | property | description |
