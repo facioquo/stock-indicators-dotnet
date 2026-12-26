@@ -663,21 +663,24 @@ Method: ToDoji
 Parameters:
   - maxPriceChangePercent : Double : optional
 Results:
-  - Match : Default : reusable=true : pane=(none)
+  - Price : Default : reusable=true : pane=Price
+  - Match : Default : reusable=false : pane=(none)
 
 ### DOJI / Buffer
 Method: ToDojiList
 Parameters:
   - maxPriceChangePercent : Double : optional
 Results:
-  - Match : Default : reusable=true : pane=(none)
+  - Price : Default : reusable=true : pane=Price
+  - Match : Default : reusable=false : pane=(none)
 
 ### DOJI / Stream
 Method: ToDojiHub
 Parameters:
   - maxPriceChangePercent : Double : optional
 Results:
-  - Match : Default : reusable=true : pane=(none)
+  - Price : Default : reusable=true : pane=Price
+  - Match : Default : reusable=false : pane=(none)
 
 ### DONCHIAN / Series
 Method: ToDonchian
@@ -1293,21 +1296,24 @@ Method: ToMarubozu
 Parameters:
   - minBodyPercent : Double : optional
 Results:
-  - Match : Default : reusable=true : pane=(none)
+  - Price : Default : reusable=true : pane=Price
+  - Match : Default : reusable=false : pane=(none)
 
 ### MARUBOZU / Buffer
 Method: ToMarubozuList
 Parameters:
   - minBodyPercent : Double : optional
 Results:
-  - Match : Default : reusable=true : pane=(none)
+  - Price : Default : reusable=true : pane=Price
+  - Match : Default : reusable=false : pane=(none)
 
 ### MARUBOZU / Stream
 Method: ToMarubozuHub
 Parameters:
   - minBodyPercent : Double : optional
 Results:
-  - Match : Default : reusable=true : pane=(none)
+  - Price : Default : reusable=true : pane=Price
+  - Match : Default : reusable=false : pane=(none)
 
 ### MAX-WITH / Series
 Method: MaxWith

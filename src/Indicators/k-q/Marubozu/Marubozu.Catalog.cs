@@ -11,7 +11,8 @@ public static partial class Marubozu
             .WithId("MARUBOZU")
             .WithCategory(Category.CandlestickPattern)
             .AddParameter<double>("minBodyPercent", "Min Body %", defaultValue: 95.0, minimum: 80.0, maximum: 100.0) // Default from C# method signature
-            .AddResult(nameof(CandleResult.Match), "Match", null, ResultType.Default, isReusable: true) // Based on CandleResult.Match
+            .AddResult(nameof(CandleResult.Price), "Price", IndicatorResult.PricePane, ResultType.Default, isReusable: true)
+            .AddResult(nameof(CandleResult.Match), "Match", null, ResultType.Default)
             .Build();
 
     /// <summary>
