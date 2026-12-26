@@ -22,6 +22,18 @@ features:
       src: /assets/thumbs/indicators/doji.png
     link: /indicators/doji
 
+  - title: Hammer
+    details: Small-body candle pattern with a long lower wick that is bullish in a downtrend and bearish in an uptrend
+    icon:
+      src: /assets/thumbs/_placeholder.svg
+    link: /indicators/hammer
+
+  - title: Inverted Hammer
+    details: Small-body candle pattern with a long upper wick that is bullish in a downtrend and bearish in an uptrend
+    icon:
+      src: /assets/thumbs/_placeholder.svg
+    link: /indicators/inverted-hammer
+
   - title: Marubozu
     details: Uni-directional solid-body momentum candle pattern with consistent price movement
     icon:

@@ -427,6 +427,8 @@ export default defineConfig({
           collapsed: true,
           items: [
             { text: "Doji", link: "/indicators/doji" },
+            { text: "Hammer", link: "/indicators/hammer" },
+            { text: "Inverted Hammer", link: "/indicators/inverted-hammer" },
             { text: "Marubozu", link: "/indicators/marubozu" },
             {
               // No `collapsed` key: these entries show whenever the parent group is open
