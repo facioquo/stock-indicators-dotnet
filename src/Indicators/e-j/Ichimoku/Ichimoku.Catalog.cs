@@ -13,7 +13,7 @@ public static partial class Ichimoku
             .AddParameter<int>("tenkanPeriods", "Tenkan Periods", defaultValue: 9, minimum: 1, maximum: 250)
             .AddParameter<int>("kijunPeriods", "Kijun Periods", defaultValue: 26, minimum: 1, maximum: 250)
             .AddParameter<int>("senkouBPeriods", "Senkou B Periods", defaultValue: 52, minimum: 2, maximum: 250)
-            .AddResult(nameof(IchimokuResult.TenkanSen), "Tenkan-sen", IndicatorResult.PricePane, ResultType.Default, isReusable: true)
+            .AddResult(nameof(IchimokuResult.TenkanSen), "Tenkan-sen", IndicatorResult.PricePane, ResultType.Default)
             .AddResult(nameof(IchimokuResult.KijunSen), "Kijun-sen", IndicatorResult.PricePane, ResultType.Default)
             .AddResult(nameof(IchimokuResult.SenkouSpanA), "Senkou Span A", IndicatorResult.PricePane, ResultType.Default)
             .AddResult(nameof(IchimokuResult.SenkouSpanB), "Senkou Span B", IndicatorResult.PricePane, ResultType.Default)

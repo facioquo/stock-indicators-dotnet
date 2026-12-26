@@ -14,7 +14,7 @@ public static partial class StarcBands
             .AddParameter<double>("multiplier", "Multiplier", description: "Multiplier for the ATR calculation", isRequired: false, defaultValue: 2.0, minimum: 1.0, maximum: 10.0)
             .AddParameter<int>("atrPeriods", "ATR Periods", description: "Number of periods for the ATR calculation", isRequired: false, defaultValue: 10, minimum: 2, maximum: 50)
             .AddResult(nameof(StarcBandsResult.UpperBand), "Upper Band", IndicatorResult.PricePane, ResultType.Default)
-            .AddResult(nameof(StarcBandsResult.Centerline), "Centerline", IndicatorResult.PricePane, ResultType.Default, isReusable: true)
+            .AddResult(nameof(StarcBandsResult.Centerline), "Centerline", IndicatorResult.PricePane, ResultType.Default)
             .AddResult(nameof(StarcBandsResult.LowerBand), "Lower Band", IndicatorResult.PricePane, ResultType.Default)
             .Build();
 

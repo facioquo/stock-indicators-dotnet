@@ -35,7 +35,7 @@ public class StarcBandsCatalogTests : TestBase
         upperbandResult.IsReusable.Should().Be(false);
         IndicatorResult centerlineResult1 = listing.Results.Should().ContainSingle(static r => r.DataName == "Centerline").Subject;
         centerlineResult1.DisplayName.Should().Be("Centerline");
-        centerlineResult1.IsReusable.Should().Be(true);
+        centerlineResult1.IsReusable.Should().Be(false);
         IndicatorResult lowerbandResult2 = listing.Results.Should().ContainSingle(static r => r.DataName == "LowerBand").Subject;
         lowerbandResult2.DisplayName.Should().Be("Lower Band");
         lowerbandResult2.IsReusable.Should().Be(false);
