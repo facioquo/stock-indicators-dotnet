@@ -5,7 +5,7 @@ namespace FacioQuo.Stock.Indicators;
 /// </summary>
 public class SlopeList : BufferList<SlopeResult>, IIncrementFromChain, ISlope
 {
-    private readonly Queue<double> _buffer;
+    private readonly RollingWindow<double> _buffer;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="SlopeList"/> class.
@@ -16,7 +16,7 @@ public class SlopeList : BufferList<SlopeResult>, IIncrementFromChain, ISlope
     {
         Slope.Validate(lookbackPeriods);
         LookbackPeriods = lookbackPeriods;
-        _buffer = new Queue<double>(lookbackPeriods);
+        _buffer = new RollingWindow<double>(lookbackPeriods);
 
         Name = $"SLOPE({lookbackPeriods})";
     }
@@ -38,7 +38,7 @@ public class SlopeList : BufferList<SlopeResult>, IIncrementFromChain, ISlope
     /// <inheritdoc />
     public void Add(DateTime timestamp, double value)
     {
-        _buffer.Update(LookbackPeriods, value);
+        _buffer.Add(value);
 
         if (_buffer.Count < LookbackPeriods)
         {

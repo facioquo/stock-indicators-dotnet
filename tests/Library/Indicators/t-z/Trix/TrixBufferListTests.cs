@@ -13,6 +13,12 @@ public class TrixBufferListTests : BufferListTestBase, ITestChainBufferList
     private static readonly IReadOnlyList<TrixResult> series
        = Bars.ToTrix(lookbackPeriods);
 
+    // the seed window is all zeros, so the first change is from a zero EMA
+    private static readonly IReadOnlyList<Bar> zeroSeedBars
+        = [.. Bars.Take(60).Select(static (b, i) => i < 20
+            ? b with { Open = 0, High = 0, Low = 0, Close = 0 }
+            : b)];
+
     [TestMethod]
     public void AddBar_IncrementsResults()
     {
@@ -101,6 +107,15 @@ public class TrixBufferListTests : BufferListTestBase, ITestChainBufferList
 
         sut.Should().HaveCount(Bars.Count);
         sut.IsExactly(series);
+    }
+
+    [TestMethod]
+    public void ZeroPriorEma_MatchesSeriesExactly()
+    {
+        TrixList sut = new(lookbackPeriods, zeroSeedBars);
+
+        sut[20].Trix.Should().BeNull();
+        sut.IsExactly(zeroSeedBars.ToTrix(lookbackPeriods));
     }
 
     [TestMethod]

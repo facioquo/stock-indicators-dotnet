@@ -3,6 +3,7 @@
 root = false
 
 [*.cs]
+dotnet_diagnostic.CA1031.severity = none   # Do not catch general exception types (tool entry points report and continue)
 dotnet_diagnostic.CA1303.severity = none   # Do not pass literals as localized parameters
 dotnet_diagnostic.CA1308.severity = none   # Normalize strings to uppercase
 dotnet_diagnostic.CA1707.severity = none   # Identifiers should not contain underscores

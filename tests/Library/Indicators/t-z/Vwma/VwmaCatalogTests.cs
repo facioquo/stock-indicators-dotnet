@@ -23,15 +23,13 @@ public class VwmaCatalogTests : TestBase
         listing.Parameters.Should().NotBeNull();
         listing.Parameters.Should().HaveCount(1);
 
-        IndicatorParam lookbackPeriodsParam = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "lookbackPeriods");
-        lookbackPeriodsParam.Should().NotBeNull();
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "lookbackPeriods");
 
         listing.Results.Should().NotBeNull();
         listing.Results.Should().HaveCount(1);
 
-        IndicatorResult vwmaResult = listing.Results.SingleOrDefault(static r => r.DataName == "Vwma");
-        vwmaResult.Should().NotBeNull();
-        vwmaResult?.DisplayName.Should().Be("VWMA");
+        IndicatorResult vwmaResult = listing.Results.Should().ContainSingle(static r => r.DataName == "Vwma").Subject;
+        vwmaResult.DisplayName.Should().Be("VWMA");
         vwmaResult.IsReusable.Should().Be(true);
     }
 }

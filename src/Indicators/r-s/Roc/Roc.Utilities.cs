@@ -32,13 +32,20 @@ public static partial class Roc
     {
         double momentum = value - backValue;
 
-        double roc = backValue == 0
-            ? double.NaN
-            : 100d * momentum / backValue;
-
         return new RocResult(
             Timestamp: timestamp,
             Momentum: momentum.NaN2Null(),
-            Roc: roc.NaN2Null());
+            Roc: Increment(value, backValue).NaN2Null());
     }
+
+    /// <summary>
+    /// Calculates one rate of change from a value and the value a lookback before it.
+    /// </summary>
+    /// <param name="value">Value of the period.</param>
+    /// <param name="backValue">Value the lookback periods before it.</param>
+    /// <returns>Rate of change in percent; NaN when the earlier value is zero.</returns>
+    internal static double Increment(double value, double backValue)
+        => backValue == 0
+            ? double.NaN
+            : 100d * (value - backValue) / backValue;
 }

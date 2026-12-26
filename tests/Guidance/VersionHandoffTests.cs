@@ -3,10 +3,8 @@ using System.Runtime.CompilerServices;
 namespace FacioQuo.Stock.Indicators.Guidance.Tests;
 
 [TestClass]
-public sealed class VersionHandoffTests : IDisposable
+public sealed class VersionHandoffTests(TestContext testContext) : IDisposable
 {
-    public TestContext TestContext { get; set; } = null!;
-
     private readonly Workspace _workspace = new();
 
     [TestMethod]
@@ -74,7 +72,7 @@ public sealed class VersionHandoffTests : IDisposable
         StringWriter log = new();
         await using ConfiguredAsyncDisposable disposeLog = log.ConfigureAwait(false);
 
-        int? exitCode = await VersionHandoff.RunAsync("0.0.0-none", TimeSpan.Zero, input, output, log, TestContext.CancellationToken).ConfigureAwait(false);
+        int? exitCode = await VersionHandoff.RunAsync("0.0.0-none", TimeSpan.Zero, input, output, log, testContext.CancellationToken).ConfigureAwait(false);
 
         Assert.IsNull(exitCode);
         Assert.AreEqual(0, input.Position);

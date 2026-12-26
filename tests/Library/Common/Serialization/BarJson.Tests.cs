@@ -27,7 +27,7 @@ public class BarJsonTests : TestBase
             [{"Timestamp":"2026-01-02T00:00:00Z","Open":100,"High":102,"Low":99,"Close":101,"Volume":1500}]
             """;
 
-        IReadOnlyList<Bar> actual = JsonSerializer.Deserialize(json, IndicatorJsonContext.Default.IReadOnlyListBar);
+        IReadOnlyList<Bar>? actual = JsonSerializer.Deserialize(json, IndicatorJsonContext.Default.IReadOnlyListBar);
 
         actual.Should().Equal(Sample);
     }
@@ -39,8 +39,9 @@ public class BarJsonTests : TestBase
             {"Date":"2026-01-02T00:00:00Z","Open":100,"High":102,"Low":99,"Close":101,"Volume":1500}
             """;
 
-        Bar actual = JsonSerializer.Deserialize<Bar>(json);
+        Bar? actual = JsonSerializer.Deserialize<Bar>(json);
 
+        actual.Should().NotBeNull();
         actual.Timestamp.Should().Be(default);
     }
 
@@ -49,7 +50,7 @@ public class BarJsonTests : TestBase
     {
         string json = JsonSerializer.Serialize(Bars, IndicatorJsonContext.Default.IReadOnlyListBar);
 
-        IReadOnlyList<Bar> actual = JsonSerializer.Deserialize(json, IndicatorJsonContext.Default.IReadOnlyListBar);
+        IReadOnlyList<Bar>? actual = JsonSerializer.Deserialize(json, IndicatorJsonContext.Default.IReadOnlyListBar);
 
         actual.Should().Equal(Bars);
     }

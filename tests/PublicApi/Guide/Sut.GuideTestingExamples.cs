@@ -51,7 +51,7 @@ internal sealed class RsiAlertObserver : IStreamObserver<RsiResult>, IDisposable
 {
     private readonly double _threshold;
     private readonly Action<RsiResult> _onAlert;
-    private IDisposable _subscription;
+    private IDisposable? _subscription;
 
     public RsiAlertObserver(
         IStreamObservable<RsiResult> source,

@@ -5,16 +5,6 @@
     <TargetFramework>net11.0</TargetFramework>
     <OutputType>Exe</OutputType>
 
-    <ImplicitUsings>enable</ImplicitUsings>
-    <Nullable>enable</Nullable>
-
-    <EnableNETAnalyzers>true</EnableNETAnalyzers>
-    <AnalysisLevel>latest</AnalysisLevel>
-    <AnalysisMode>all</AnalysisMode>
-    <RunAnalyzersDuringLiveAnalysis>true</RunAnalyzersDuringLiveAnalysis>
-    <RunAnalyzersDuringBuild>true</RunAnalyzersDuringBuild>
-    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
-
     <!-- Suppress MSTest parallel execution warning (not applicable for SSE server) -->
     <NoWarn>$(NoWarn);CA1591;MSTEST0001</NoWarn>
 

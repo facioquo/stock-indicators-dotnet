@@ -33,8 +33,8 @@ public static partial class Beta
         // convert bars to returns
         double[] evalReturns = new double[length];
         double[] mrktReturns = new double[length];
-        double prevE = 0;
-        double prevM = 0;
+        double prevE = double.NaN;
+        double prevM = double.NaN;
 
         for (int i = 0; i < length; i++)
         {
@@ -66,8 +66,8 @@ public static partial class Beta
             {
                 results.Add(new(
                     Timestamp: eval.Timestamp,
-                    ReturnsEval: evalReturns[i],
-                    ReturnsMrkt: mrktReturns[i]));
+                    ReturnsEval: evalReturns[i].NaN2Null(),
+                    ReturnsMrkt: mrktReturns[i].NaN2Null()));
 
                 continue;
             }

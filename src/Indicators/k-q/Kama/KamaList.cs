@@ -5,8 +5,7 @@ namespace FacioQuo.Stock.Indicators;
 /// </summary>
 public class KamaList : BufferList<KamaResult>, IIncrementFromChain, IKama
 {
-    private readonly Queue<double> _buffer;
-    private readonly double[] _window;
+    private readonly RollingWindow<double> _buffer;
     private readonly double _scFast;
     private readonly double _scSlow;
     private double _prevKama = double.NaN;
@@ -33,8 +32,7 @@ public class KamaList : BufferList<KamaResult>, IIncrementFromChain, IKama
         _scFast = 2d / (fastPeriods + 1);
         _scSlow = 2d / (slowPeriods + 1);
 
-        _buffer = new Queue<double>(erPeriods + 1);
-        _window = new double[erPeriods + 1];
+        _buffer = new RollingWindow<double>(erPeriods + 1);
 
         Name = $"KAMA({erPeriods}, {fastPeriods}, {slowPeriods})";
     }
@@ -66,7 +64,7 @@ public class KamaList : BufferList<KamaResult>, IIncrementFromChain, IKama
     /// <inheritdoc />
     public void Add(DateTime timestamp, double value)
     {
-        _buffer.Update(ErPeriods + 1, value);
+        _buffer.Add(value);
 
         if (_buffer.Count < ErPeriods)
         {
@@ -80,13 +78,13 @@ public class KamaList : BufferList<KamaResult>, IIncrementFromChain, IKama
 
         if (_buffer.Count > ErPeriods && !double.IsNaN(_prevKama))
         {
-            _buffer.CopyTo(_window, 0);
-            double change = Math.Abs(value - _window[0]);
+            ReadOnlySpan<double> window = _buffer.Span;
+            double change = Math.Abs(value - window[0]);
 
             double sumPv = 0;
-            for (int p = 1; p < _window.Length; p++)
+            for (int p = 1; p < window.Length; p++)
             {
-                sumPv += Math.Abs(_window[p] - _window[p - 1]);
+                sumPv += Math.Abs(window[p] - window[p - 1]);
             }
 
             (er, kama) = Kama.Increment(_scFast, _scSlow, _prevKama, value, change, sumPv);

@@ -7,7 +7,7 @@ public class ConnorsRsiList : BufferList<ConnorsRsiResult>, IIncrementFromChain
 {
     private readonly RsiList _rsiClose;
     private readonly RsiList _rsiStreak;
-    private readonly Queue<double> _gainBuffer;
+    private readonly RollingWindow<double> _gainBuffer;
     private double _prevValue = double.NaN;
     private double _streak;
     private int _processedCount;
@@ -32,7 +32,7 @@ public class ConnorsRsiList : BufferList<ConnorsRsiResult>, IIncrementFromChain
 
         _rsiClose = new RsiList(rsiPeriods);
         _rsiStreak = new RsiList(streakPeriods);
-        _gainBuffer = new Queue<double>(rankPeriods + 1);
+        _gainBuffer = new RollingWindow<double>(rankPeriods + 1);
         _processedCount = 0;
 
         Name = $"CONNORSRSI({rsiPeriods}, {streakPeriods}, {rankPeriods})";
@@ -76,8 +76,10 @@ public class ConnorsRsiList : BufferList<ConnorsRsiResult>, IIncrementFromChain
 
         // Calculate gain and percent rank
         double gain = CalculateGain(value);
-        _gainBuffer.Update(RankPeriods + 1, gain);
-        double? percentRank = CalculatePercentRank(gain);
+        _gainBuffer.Add(gain);
+        double? percentRank = _processedCount >= RankPeriods
+            ? ConnorsRsi.PercentRank(_gainBuffer.Span, RankPeriods)
+            : null;
 
         // Calculate Connors RSI
         double? connorsRsi = CalculateConnorsRsi(rsi, rsiStreak, percentRank);
@@ -120,30 +122,6 @@ public class ConnorsRsiList : BufferList<ConnorsRsiResult>, IIncrementFromChain
         => double.IsNaN(value) || double.IsNaN(_prevValue) || _prevValue <= 0
             ? double.NaN
             : (value - _prevValue) / _prevValue;
-
-    private double? CalculatePercentRank(double gain)
-    {
-        if (_processedCount < RankPeriods || double.IsNaN(gain))
-        {
-            return null;
-        }
-
-        int qty = 0;
-        foreach (double g in _gainBuffer)
-        {
-            if (double.IsNaN(g))
-            {
-                return null;
-            }
-
-            if (g < gain)
-            {
-                qty++;
-            }
-        }
-
-        return 100.0 * qty / RankPeriods;
-    }
 
     private double? CalculateConnorsRsi(double? rsi, double? rsiStreak, double? percentRank)
     {

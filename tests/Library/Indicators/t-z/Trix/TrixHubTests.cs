@@ -3,6 +3,12 @@ namespace StreamHubs;
 [TestClass]
 public class TrixHubTests : StreamHubTestBase, ITestChainObserver, ITestChainProvider
 {
+    // the seed window is all zeros, so the first change is from a zero EMA
+    private static readonly IReadOnlyList<Bar> zeroSeedBars
+        = [.. Bars.Take(60).Select(static (b, i) => i < 20
+            ? b with { Open = 0, High = 0, Low = 0, Close = 0 }
+            : b)];
+
     [TestMethod]
     public void BarObserver_WithWarmupLateArrivalAndRemoval_MatchesSeriesExactly()
     {
@@ -63,6 +69,26 @@ public class TrixHubTests : StreamHubTestBase, ITestChainObserver, ITestChainPro
             observer.Rebuild(i);
             observer.Results.IsExactly(expected);
         }
+
+        observer.Unsubscribe();
+        barHub.EndTransmission();
+    }
+
+    [TestMethod]
+    public void ZeroPriorEma_MatchesSeriesExactly()
+    {
+        BarHub barHub = new();
+        TrixHub observer = barHub.ToTrixHub(14);
+        barHub.Add(zeroSeedBars);
+
+        IReadOnlyList<TrixResult> expected = zeroSeedBars.ToTrix(14);
+
+        observer.Results[20].Trix.Should().BeNull();
+        observer.Results.IsExactly(expected);
+
+        // a rollback resumes from the zero EMA
+        observer.Rebuild(20);
+        observer.Results.IsExactly(expected);
 
         observer.Unsubscribe();
         barHub.EndTransmission();

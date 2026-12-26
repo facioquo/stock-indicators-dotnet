@@ -27,7 +27,7 @@ SKIPPED_FOLDERS=(
 )
 
 # find root directory
-ROOT_DIR="$(cd "$(dirname "$0")/../.." && pwd)"
+ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT_DIR" || exit 1
 
 echo ""

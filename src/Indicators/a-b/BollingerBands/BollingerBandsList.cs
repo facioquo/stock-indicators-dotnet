@@ -5,7 +5,7 @@ namespace FacioQuo.Stock.Indicators;
 /// </summary>
 public class BollingerBandsList : BufferList<BollingerBandsResult>, IIncrementFromChain, IBollingerBands
 {
-    private readonly Queue<double> _buffer;
+    private readonly RollingWindow<double> _buffer;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="BollingerBandsList"/> class.
@@ -18,7 +18,7 @@ public class BollingerBandsList : BufferList<BollingerBandsResult>, IIncrementFr
         BollingerBands.Validate(lookbackPeriods, standardDeviations);
         LookbackPeriods = lookbackPeriods;
         StandardDeviations = standardDeviations;
-        _buffer = new Queue<double>(lookbackPeriods);
+        _buffer = new RollingWindow<double>(lookbackPeriods);
 
         Name = FormattableString.Invariant($"BOLLINGERBANDS({lookbackPeriods}, {standardDeviations})");
     }
@@ -45,40 +45,9 @@ public class BollingerBandsList : BufferList<BollingerBandsResult>, IIncrementFr
     /// <param name="value">Value to add.</param>
     public void Add(DateTime timestamp, double value)
     {
-        // Use universal buffer extension method for consistent buffer management
-        _buffer.Update(LookbackPeriods, value);
+        (double sma, double stdDev) = StdDev.Increment(_buffer, LookbackPeriods, value);
 
-        // Calculate Bollinger Bands when we have enough values
-        if (_buffer.Count == LookbackPeriods)
-        {
-            // Calculate SMA (sum then divide, same as LINQ Average)
-            double sum = 0;
-            foreach (double val in _buffer)
-            {
-                sum += val;
-            }
-
-            double sma = sum / _buffer.Count;
-
-            // Calculate standard deviation using the same
-            // algorithm as the static series (Numerical.StdDev),
-            // where the mean is computed identically to SMA above
-            double sumSq = 0;
-            foreach (double val in _buffer)
-            {
-                sumSq += (val - sma) * (val - sma);
-            }
-
-            double stdDev = Math.Sqrt(sumSq / LookbackPeriods);
-
-            AddInternal(BollingerBands.ToResult(
-                timestamp, value, sma, stdDev, StandardDeviations));
-        }
-        else
-        {
-            // Initialization period - return null values
-            AddInternal(new BollingerBandsResult(timestamp));
-        }
+        AddInternal(BollingerBands.ToResult(timestamp, value, sma, stdDev, StandardDeviations));
     }
 
     /// <summary>

@@ -6,7 +6,7 @@ namespace Customization;
 // CUSTOM INDICATORS
 
 [TestClass, TestCategory("Integration")]
-public class CustomIndicators
+public class CustomIndicators : TestBaseWithPrecision
 {
     private static readonly CultureInfo EnglishCulture = new("en-US", false);
 
@@ -27,11 +27,11 @@ public class CustomIndicators
 
         // sample values
         Assert.IsNull(results[18].Sma);
-        Assert.AreEqual(214.5250, Math.Round(results[19].Sma.Value, 4));
-        Assert.AreEqual(215.0310, Math.Round(results[24].Sma.Value, 4));
-        Assert.AreEqual(234.9350, Math.Round(results[149].Sma.Value, 4));
-        Assert.AreEqual(255.5500, Math.Round(results[249].Sma.Value, 4));
-        Assert.AreEqual(251.8600, Math.Round(results[501].Sma.Value, 4));
+        results[19].Sma.Should().BeApproximately(214.5250, Money4);
+        results[24].Sma.Should().BeApproximately(215.0310, Money4);
+        results[149].Sma.Should().BeApproximately(234.9350, Money4);
+        results[249].Sma.Should().BeApproximately(255.5500, Money4);
+        results[501].Sma.Should().BeApproximately(251.8600, Money4);
     }
 
     [TestMethod]
@@ -46,11 +46,11 @@ public class CustomIndicators
 
         // sample values
         Assert.IsNull(results[18].Sma);
-        Assert.AreEqual(214.3795, Math.Round(results[19].Sma.Value, 4));
-        Assert.AreEqual(214.9535, Math.Round(results[24].Sma.Value, 4));
-        Assert.AreEqual(234.8280, Math.Round(results[149].Sma.Value, 4));
-        Assert.AreEqual(255.6915, Math.Round(results[249].Sma.Value, 4));
-        Assert.AreEqual(253.1725, Math.Round(results[501].Sma.Value, 4));
+        results[19].Sma.Should().BeApproximately(214.3795, Money4);
+        results[24].Sma.Should().BeApproximately(214.9535, Money4);
+        results[149].Sma.Should().BeApproximately(234.8280, Money4);
+        results[249].Sma.Should().BeApproximately(255.6915, Money4);
+        results[501].Sma.Should().BeApproximately(253.1725, Money4);
     }
 
     [TestMethod]
@@ -150,7 +150,7 @@ public class CustomIndicators
             .RemoveWarmupPeriods(19);
 
         Assert.HasCount(502 - 19, results);
-        Assert.AreEqual(251.8600, Math.Round(results[^1].Sma.Value, 4));
+        results[^1].Sma.Should().BeApproximately(251.8600, Money4);
     }
 
     // bad lookback period

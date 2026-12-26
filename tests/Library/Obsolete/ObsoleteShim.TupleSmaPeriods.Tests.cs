@@ -35,13 +35,13 @@ public class ObsoleteTupleTests : TestBase
     /// </remarks>
     private static MethodInfo TupleOverload(string name)
     {
-        Type indicator = typeof(Catalog).Assembly
+        Type? indicator = typeof(Catalog).Assembly
             .GetType("FacioQuo.Stock.Indicators.Indicator");
 
         indicator.Should().NotBeNull(
             "the obsolete shim class must exist for these shims to be reachable at all");
 
-        MethodInfo method = indicator
+        MethodInfo? method = indicator
             .GetMethods(BindingFlags.Public | BindingFlags.Static)
             .SingleOrDefault(m => m.Name == name
                                && m.GetParameters()[0].ParameterType
@@ -64,7 +64,7 @@ public class ObsoleteTupleTests : TestBase
 
     private static void AssertMessageDisclosesIgnoredArgument(string method, string absentResult)
     {
-        ObsoleteAttribute obsolete = TupleOverload(method)
+        ObsoleteAttribute? obsolete = TupleOverload(method)
             .GetCustomAttribute<ObsoleteAttribute>();
 
         obsolete.Should().NotBeNull();

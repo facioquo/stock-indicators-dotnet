@@ -178,10 +178,14 @@ public static partial class StringOutExtensions
         string memberPrefix = "P:" + type.FullName + ".";
 
         // Query property members and populate descriptions
-        foreach (XElement memberElement in xdoc.Descendants("member")
-            .Where(m => m.Attribute("name")?.Value?.StartsWith(memberPrefix, StringComparison.OrdinalIgnoreCase) == true))
+        foreach (XElement memberElement in xdoc.Descendants("member"))
         {
-            string nameAttribute = memberElement.Attribute("name")!.Value;
+            if (memberElement.Attribute("name")?.Value is not { } nameAttribute
+                || !nameAttribute.StartsWith(memberPrefix, StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
             string propName = nameAttribute[memberPrefix.Length..];
             XElement? summaryElement = memberElement.Element("summary");
             descriptions[propName] = summaryElement?.ParseXmlElement() ?? string.Empty;

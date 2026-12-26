@@ -15,11 +15,11 @@ public class ForceIndexSeriesTests : StaticSeriesTestBase
         // sample values
         r[12].ForceIndex.Should().BeNull();
 
-        Assert.AreEqual(10668240.778, Math.Round(r[13].ForceIndex.Value, 3));
-        Assert.AreEqual(15883211.364, Math.Round(r[24].ForceIndex.Value, 3));
-        Assert.AreEqual(7598218.196, Math.Round(r[149].ForceIndex.Value, 3));
-        Assert.AreEqual(23612118.994, Math.Round(r[249].ForceIndex.Value, 3));
-        Assert.AreEqual(-16824018.428, Math.Round(r[501].ForceIndex.Value, 3));
+        r[13].ForceIndex.Should().BeApproximately(10668240.778, Money3);
+        r[24].ForceIndex.Should().BeApproximately(15883211.364, Money3);
+        r[149].ForceIndex.Should().BeApproximately(7598218.196, Money3);
+        r[249].ForceIndex.Should().BeApproximately(23612118.994, Money3);
+        r[501].ForceIndex.Should().BeApproximately(-16824018.428, Money3);
     }
 
     [TestMethod]
@@ -68,7 +68,7 @@ public class ForceIndexSeriesTests : StaticSeriesTestBase
         sut.Should().HaveCount(502 - (13 + 100));
 
         ForceIndexResult last = sut[^1];
-        Assert.AreEqual(-16824018.428, Math.Round(last.ForceIndex.Value, 3));
+        last.ForceIndex.Should().BeApproximately(-16824018.428, Money3);
     }
 
     /// <summary>

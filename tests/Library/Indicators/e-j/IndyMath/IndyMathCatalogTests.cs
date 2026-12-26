@@ -1,3 +1,5 @@
+using System.Diagnostics.CodeAnalysis;
+
 namespace Catalogging;
 
 /// <summary>
@@ -33,7 +35,7 @@ public class IndyMathCatalogTests : TestBase
     {
         foreach ((string uiid, string name, string method, string parameter) in SingleSeries)
         {
-            IndicatorListing listing = Catalog.Get(uiid, Style.Series);
+            IndicatorListing? listing = Catalog.Get(uiid, Style.Series);
 
             AssertListing(listing, uiid, name, Style.Series, method);
             listing.Parameters.Should().ContainSingle()
@@ -42,9 +44,10 @@ public class IndyMathCatalogTests : TestBase
 
         foreach ((string uiid, string name, string method) in Pairwise)
         {
-            IndicatorListing listing = Catalog.Get(uiid, Style.Series);
+            IndicatorListing? listing = Catalog.Get(uiid, Style.Series);
 
             AssertListing(listing, uiid, name, Style.Series, method);
+            listing.Parameters.Should().NotBeNull();
             listing.Parameters.Select(static p => p.ParameterName)
                 .Should().Equal("basisSource", "otherSource");
         }
@@ -61,7 +64,7 @@ public class IndyMathCatalogTests : TestBase
                 continue;
             }
 
-            IndicatorListing listing = Catalog.Get(uiid, Style.Buffer);
+            IndicatorListing? listing = Catalog.Get(uiid, Style.Buffer);
 
             AssertListing(listing, uiid, name, Style.Buffer, $"To{method}List");
             listing.Parameters.Should().ContainSingle()
@@ -79,7 +82,7 @@ public class IndyMathCatalogTests : TestBase
     {
         foreach ((string uiid, string name, string method, string parameter) in SingleSeries)
         {
-            IndicatorListing listing = Catalog.Get(uiid, Style.Stream);
+            IndicatorListing? listing = Catalog.Get(uiid, Style.Stream);
 
             AssertListing(listing, uiid, name, Style.Stream, method);
             listing.Parameters.Should().ContainSingle()
@@ -88,9 +91,10 @@ public class IndyMathCatalogTests : TestBase
 
         foreach ((string uiid, string name, string method) in Pairwise)
         {
-            IndicatorListing listing = Catalog.Get(uiid, Style.Stream);
+            IndicatorListing? listing = Catalog.Get(uiid, Style.Stream);
 
             AssertListing(listing, uiid, name, Style.Stream, method);
+            listing.Parameters.Should().NotBeNull();
             listing.Parameters.Select(static p => p.ParameterName)
                 .Should().Equal("basisSource", "otherSource");
         }
@@ -99,7 +103,10 @@ public class IndyMathCatalogTests : TestBase
     [TestMethod]
     public void IndyMathPairwiseSeries_ExplicitSources_MatchesDirectCall()
     {
-        IReadOnlyList<MathResult> viaCatalog = Catalog.Get("MINUS-SERIES", Style.Series)
+        IndicatorListing? listing = Catalog.Get("MINUS-SERIES", Style.Series);
+        listing.Should().NotBeNull();
+
+        IReadOnlyList<MathResult> viaCatalog = listing
             .WithParamValue("otherSource", OtherBars)
             .FromSource((IEnumerable<IBar>)Bars)
             .Execute<MathResult>();
@@ -110,7 +117,10 @@ public class IndyMathCatalogTests : TestBase
     [TestMethod]
     public void IndyMathPairwiseStream_ExplicitSources_MatchesDirectCall()
     {
-        IReadOnlyList<MathResult> viaCatalog = Catalog.Get("MINUS-SERIES", Style.Stream)
+        IndicatorListing? listing = Catalog.Get("MINUS-SERIES", Style.Stream);
+        listing.Should().NotBeNull();
+
+        IReadOnlyList<MathResult> viaCatalog = listing
             .WithParamValue("otherSource", OtherBars)
             .FromSource((IEnumerable<IBar>)Bars)
             .Execute<MathResult>();
@@ -123,7 +133,10 @@ public class IndyMathCatalogTests : TestBase
     {
         IReadOnlyList<IReusable> sma = OtherBars.ToSma(10);
 
-        FluentActions.Invoking(() => Catalog.Get("MINUS-SERIES", Style.Stream)
+        IndicatorListing? listing = Catalog.Get("MINUS-SERIES", Style.Stream);
+        listing.Should().NotBeNull();
+
+        FluentActions.Invoking(() => listing
                 .WithParamValue("otherSource", sma)
                 .FromSource((IEnumerable<IBar>)Bars)
                 .Execute<MathResult>())
@@ -136,7 +149,10 @@ public class IndyMathCatalogTests : TestBase
     public void IndyMathScalarSeries_SharedMethodName_BindsScalarOverload()
     {
         // PLUS and PLUS-SERIES both bind "Plus"; the double argument selects the scalar form
-        IReadOnlyList<MathResult> viaCatalog = Catalog.Get("PLUS", Style.Series)
+        IndicatorListing? listing = Catalog.Get("PLUS", Style.Series);
+        listing.Should().NotBeNull();
+
+        IReadOnlyList<MathResult> viaCatalog = listing
             .WithParamValue("amount", 5.0)
             .FromSource((IEnumerable<IBar>)Bars)
             .Execute<MathResult>();
@@ -145,7 +161,7 @@ public class IndyMathCatalogTests : TestBase
     }
 
     private static void AssertListing(
-        IndicatorListing listing, string uiid, string name, Style style, string methodName)
+        [NotNull] IndicatorListing? listing, string uiid, string name, Style style, string methodName)
     {
         listing.Should().NotBeNull();
         listing.Name.Should().Be(name);

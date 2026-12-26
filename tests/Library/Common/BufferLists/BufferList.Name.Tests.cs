@@ -28,4 +28,8 @@ public class BufferListNameTests : TestBase
         ArgumentNullException.ThrowIfNull(list);
         list.ToString().Should().Be(expected);
     }
+
+    [TestMethod]
+    public void ToString_UnnamedList_ReturnsEmptyString()
+        => new ObvList().ToString().Should().BeEmpty();
 }

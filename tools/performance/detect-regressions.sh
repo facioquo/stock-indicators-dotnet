@@ -151,7 +151,7 @@ echo
 r2() { echo "($1*100|round)/100"; }
 
 # A change is a regression when the method got slower or allocates more.
-SELECT_MODE='select(if $mode == "reg" then (.pct == null or .pct > 0) else (.pct != null and .pct < 0) end)'
+SELECT_MODE="select(if \$mode == \"reg\" then (.pct == null or .pct > 0) else (.pct != null and .pct < 0) end)"
 
 print_table() {
   # $1 = "reg" | "imp", $2 = "time" | "memory"

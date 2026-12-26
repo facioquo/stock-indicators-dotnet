@@ -157,10 +157,11 @@ public class GatorHubTests : StreamHubTestBase, ITestChainObserver
         BarHub barHub = new();
         GatorHub observer = barHub.ToGatorHub();
 
-        System.Reflection.PropertyInfo property = typeof(StreamHub<AlligatorResult, GatorResult>)
+        System.Reflection.PropertyInfo? property = typeof(StreamHub<AlligatorResult, GatorResult>)
             .GetProperty("Provider", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
 
-        object provider = property.GetValue(observer);
+        property.Should().NotBeNull();
+        object? provider = property.GetValue(observer);
         provider.Should().BeOfType<AlligatorHub>();
 
         observer.Unsubscribe();
@@ -225,13 +226,13 @@ public class GatorHubTests : StreamHubTestBase, ITestChainObserver
         AlligatorHub alligatorHub = barHub.ToAlligatorHub();
 
         // test null alligatorHub parameter (throws NullReferenceException from base constructor)
-        Action act1 = () => _ = new GatorHub(alligatorHub: null);
+        Action act1 = () => _ = new GatorHub(alligatorHub: null!);
         act1.Should().Throw<NullReferenceException>("AlligatorHub cannot be null");
 
         // test null item in ToIndicator (via reflection to access protected method)
         GatorHub gatorHub = alligatorHub.ToGatorHub();
         Action act2 = () => {
-            System.Reflection.MethodInfo method = typeof(GatorHub).GetMethod(
+            System.Reflection.MethodInfo? method = typeof(GatorHub).GetMethod(
                 "ToIndicator",
                 System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
 

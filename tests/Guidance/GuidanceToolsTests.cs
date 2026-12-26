@@ -5,13 +5,16 @@ namespace FacioQuo.Stock.Indicators.Guidance.Tests;
 [TestClass]
 public sealed class GuidanceToolsTests : IDisposable
 {
-    public TestContext TestContext { get; set; } = null!;
+    private readonly TestContext _testContext;
 
     private readonly Workspace _workspace = new();
     private readonly FakeContent _content = new();
 
-    public GuidanceToolsTests() =>
+    public GuidanceToolsTests(TestContext testContext)
+    {
+        _testContext = testContext;
         _content.Add(TwoVersions.NewCommit, "docs/indicators/stoch.md", "```csharp\nnew.ToStoch();\n```");
+    }
 
     [TestMethod]
     public void GetLibraryVersion_OneProject_ReportsItsVersionAndSource()
@@ -56,7 +59,9 @@ public sealed class GuidanceToolsTests : IDisposable
             File.WriteAllText(Path.Combine(server, "docs", "source.json"),
                 $$"""{ "repository": "https://github.com/facioquo/stock-indicators-dotnet", "commit": "{{TwoVersions.NewCommit}}" }""");
             _workspace.AddProject("App", "3.0.4");
-            using GuidanceTools tools = new(_workspace.Root, PackedContent.Find(server)!);
+            PackedContent? packed = PackedContent.Find(server);
+            Assert.IsNotNull(packed);
+            using GuidanceTools tools = new(_workspace.Root, packed);
 
             CallToolResult result = tools.GetLibraryVersion();
 
@@ -117,7 +122,7 @@ public sealed class GuidanceToolsTests : IDisposable
         _workspace.AddProject("App", "3.1.0");
         using GuidanceTools tools = new(_workspace.Root, _content);
 
-        CallToolResult result = await tools.DescribeIndicator(" STOCH ", cancellationToken: TestContext.CancellationToken).ConfigureAwait(false);
+        CallToolResult result = await tools.DescribeIndicator(" STOCH ", cancellationToken: _testContext.CancellationToken).ConfigureAwait(false);
 
         Assert.StartsWith("# STOCH in FacioQuo.Stock.Indicators 3.1.0", Text(result), StringComparison.Ordinal);
         Assert.Contains("new.ToStoch();", Text(result), StringComparison.Ordinal);
@@ -131,7 +136,7 @@ public sealed class GuidanceToolsTests : IDisposable
         _workspace.AddProject("App", "3.1.0");
         using GuidanceTools tools = new(_workspace.Root, _content);
 
-        CallToolResult result = await tools.DescribeIndicator(id, cancellationToken: TestContext.CancellationToken).ConfigureAwait(false);
+        CallToolResult result = await tools.DescribeIndicator(id, cancellationToken: _testContext.CancellationToken).ConfigureAwait(false);
 
         Assert.IsTrue(result.IsError);
         Assert.StartsWith($"\"{id}\" is not an indicator id in FacioQuo.Stock.Indicators 3.1.0's catalog.", Text(result), StringComparison.Ordinal);
@@ -283,7 +288,7 @@ public sealed class GuidanceToolsTests : IDisposable
         foreach (string file in Directory.EnumerateFiles(source, "*", SearchOption.AllDirectories))
         {
             string copy = Path.Combine(destination, Path.GetRelativePath(source, file));
-            Directory.CreateDirectory(Path.GetDirectoryName(copy)!);
+            new FileInfo(copy).Directory?.Create();
             File.Copy(file, copy);
         }
     }

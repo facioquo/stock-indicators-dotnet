@@ -180,7 +180,7 @@ public sealed class StochRsiHub
     /// Raw %K of the RSI within its lookback window.
     /// </summary>
     /// <param name="rsiValue">Current RSI value.</param>
-    /// <returns>%K oscillator value.</returns>
+    /// <returns>%K oscillator value, NaN when the window has no range.</returns>
     private double Oscillator(double rsiValue)
     {
         double highRsi = _rsiBuffer.GetMax();
@@ -189,7 +189,7 @@ public sealed class StochRsiHub
         // Boundary detection to avoid floating-point precision errors at 0 and 100
         if (lowRsi == highRsi)
         {
-            return 0d;
+            return double.NaN;
         }
 
         if (rsiValue >= highRsi)

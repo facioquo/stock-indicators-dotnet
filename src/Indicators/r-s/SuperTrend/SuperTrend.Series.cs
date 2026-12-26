@@ -49,15 +49,15 @@ public static partial class SuperTrend
         {
             BarD q = bars[i];
 
-            double? superTrend;
-            double? upperOnly;
-            double? lowerOnly;
+            decimal? superTrend = null;
+            decimal? upperOnly = null;
+            decimal? lowerOnly = null;
 
             if (i >= lookbackPeriods)
             {
-                double? mid = (q.High + q.Low) / 2;
+                double mid = (q.High + q.Low) / 2;
                 double? atr = atrResults[i].Atr;
-                double? prevClose = bars[i - 1].Close;
+                double prevClose = bars[i - 1].Close;
 
                 // potential bands
                 double? upperEval = mid + (multiplier * atr);
@@ -87,31 +87,21 @@ public static partial class SuperTrend
                 // supertrend
                 if (q.Close <= (isBullish ? lowerBand : upperBand))
                 {
-                    superTrend = upperBand;
-                    upperOnly = upperBand;
-                    lowerOnly = null;
+                    superTrend = upperOnly = DeMath.ToDecimal(upperBand);
                     isBullish = false;
                 }
                 else
                 {
-                    superTrend = lowerBand;
-                    lowerOnly = lowerBand;
-                    upperOnly = null;
+                    superTrend = lowerOnly = DeMath.ToDecimal(lowerBand);
                     isBullish = true;
                 }
-            }
-            else
-            {
-                superTrend = null;
-                upperOnly = null;
-                lowerOnly = null;
             }
 
             results.Add(new(
                 Timestamp: q.Timestamp,
-                SuperTrend: DeMath.ToDecimal(superTrend),
-                UpperBand: DeMath.ToDecimal(upperOnly),
-                LowerBand: DeMath.ToDecimal(lowerOnly)));
+                SuperTrend: superTrend,
+                UpperBand: upperOnly,
+                LowerBand: lowerOnly));
         }
 
         return results;

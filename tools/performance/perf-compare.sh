@@ -123,11 +123,11 @@ BOOST_BEFORE=""
 
 restore() {
   if [[ -n "$BOOST_BEFORE" ]]; then
-    powercfg //setacvalueindex SCHEME_CURRENT SUB_PROCESSOR $BOOST_GUID "$BOOST_BEFORE" >/dev/null || true
+    powercfg //setacvalueindex SCHEME_CURRENT SUB_PROCESSOR "$BOOST_GUID" "$BOOST_BEFORE" >/dev/null || true
     powercfg //setactive SCHEME_CURRENT >/dev/null || true
   fi
   for d in "$WORK"/*/; do
-    [[ -d "$d" ]] && git -C "$REPO_ROOT" worktree remove --force "$d" >/dev/null 2>&1 || true
+    if [[ -d "$d" ]]; then git -C "$REPO_ROOT" worktree remove --force "$d" >/dev/null 2>&1 || true; fi
   done
   rm -rf "$WORK"
 }
@@ -135,10 +135,10 @@ trap restore EXIT
 
 BOOST_NOTE="unchanged (not Windows)"
 if $IS_WINDOWS; then
-  hex="$(powercfg //qh SCHEME_CURRENT SUB_PROCESSOR $BOOST_GUID | grep 'Current AC' | grep -oE '0x[0-9a-fA-F]+' || true)"
+  hex="$(powercfg //qh SCHEME_CURRENT SUB_PROCESSOR "$BOOST_GUID" | grep 'Current AC' | grep -oE '0x[0-9a-fA-F]+' || true)"
   if [[ -n "$hex" ]]; then
     BOOST_BEFORE=$((hex))
-    powercfg //setacvalueindex SCHEME_CURRENT SUB_PROCESSOR $BOOST_GUID 0 >/dev/null
+    powercfg //setacvalueindex SCHEME_CURRENT SUB_PROCESSOR "$BOOST_GUID" 0 >/dev/null
     powercfg //setactive SCHEME_CURRENT >/dev/null
     BOOST_NOTE="off for the session (was $BOOST_BEFORE)"
   else
@@ -254,7 +254,11 @@ awk -F'\t' -v ref="${LABELS[0]}" -v control="$CONTROL" -v order="$ORDER" -v tol=
     printf "\nSession valid: the control is within the %s%% tolerance. Treat a ratio inside the worst control difference as noise.\n", tol
   }' "$TSV" >"$SUMMARY" && status=0 || status=$?
 
-cat "$SUMMARY"
-echo
-echo "Results: $OUT"
-exit "$status"
+# Returning, rather than calling exit, from the last command keeps ShellCheck able to see the EXIT trap.
+report() {
+  cat "$SUMMARY"
+  echo
+  echo "Results: $OUT"
+  return "$status"
+}
+report

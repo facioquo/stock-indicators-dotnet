@@ -20,7 +20,7 @@ public static partial class Atr
         double prevAtr)
     {
         double tr = Tr.Increment(high, low, prevClose);
-        return ((prevAtr * (lookbackPeriods - 1)) + tr) / lookbackPeriods;
+        return Smma.Increment(lookbackPeriods, prevAtr, tr);
     }
 
     /// <summary>
@@ -44,7 +44,7 @@ public static partial class Atr
         double close = (double)bar.Close;
 
         double tr = Tr.Increment(high, low, prevClose);
-        double atr = (((prevAtr ?? double.NaN) * (lookbackPeriods - 1)) + tr) / lookbackPeriods;
+        double atr = Smma.Increment(lookbackPeriods, prevAtr ?? double.NaN, tr);
         double atrp = close == 0 ? double.NaN : atr / close * 100;
 
         return new AtrResult(

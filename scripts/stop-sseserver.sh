@@ -13,7 +13,7 @@ if command -v powershell.exe >/dev/null 2>&1; then
   netstat -ano 2>/dev/null | grep -E ':5001\s' | awk '{print $NF}' | sort -u \
     | xargs -r -I {} taskkill //PID {} //F 2>/dev/null && stopped=1
 
-  powershell.exe -NoProfile -Command '
+  command=$(cat <<'PS'
     $procs = @(Get-CimInstance Win32_Process | Where-Object {
       ($_.Name -eq "Test.SseServer.exe" -or $_.Name -eq "dotnet.exe") -and
       ($_.CommandLine -match "Test\.SseServer" -or $_.CommandLine -match "tools[\\/]sse-server")
@@ -24,7 +24,9 @@ if command -v powershell.exe >/dev/null 2>&1; then
       exit 0
     }
     exit 1
-  ' && stopped=1
+PS
+  )
+  powershell.exe -NoProfile -Command "$command" && stopped=1
 else
   lsof -ti:5001 2>/dev/null | xargs -r kill -9 2>/dev/null && stopped=1
   pkill -9 -f 'dotnet.*(Test\.SseServer|tools/sse-server)' 2>/dev/null && stopped=1

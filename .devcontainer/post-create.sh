@@ -11,9 +11,6 @@ dotnet --version
 echo "🔍 Verifying pnpm..."
 pnpm --version
 
-echo "🧰 Installing .NET-based tools..."
-dotnet tool restore
-
 # Claude Code only discovers skills under .claude/skills, and some filesystems
 # materialize the symlink as a plain file on clone.
 if [ "$(readlink .claude/skills 2>/dev/null)" != "../.agents/skills" ]; then
@@ -32,5 +29,9 @@ dotnet restore
 # Writes to pnpm's global auth.ini; pnpm ignores ${ENV_VAR} in a project .npmrc.
 echo "📦 Set user scope .npmrc auth..."
 pnpm config set "//npm.pkg.github.com/:_authToken=${GITHUB_TOKEN}"
+
+echo "🧰 Installing Node packages and developer tools..."
+pnpm install --config.confirmModulesPurge=false
+bash scripts/setup-tools.sh
 
 echo "✅ Dev environment setup complete!"

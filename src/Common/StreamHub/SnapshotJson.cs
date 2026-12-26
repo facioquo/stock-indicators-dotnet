@@ -103,7 +103,8 @@ internal static class SnapshotJson
     {
         try
         {
-            return reader.GetString()!;
+            return reader.GetString()
+                ?? throw new InvalidDataException("A snapshot result has a member with no name.");
         }
         catch (InvalidOperationException ex)
         {
@@ -141,6 +142,7 @@ internal static class SnapshotJson
 /// </summary>
 /// <typeparam name="T">Result type.</typeparam>
 internal static class SnapshotJson<T>
+    where T : notnull
 {
     private static readonly JsonTypeInfo<IReadOnlyList<T>>? ListInfo
         = SnapshotJson.Context.GetTypeInfo(typeof(IReadOnlyList<T>)) as JsonTypeInfo<IReadOnlyList<T>>;
@@ -159,14 +161,13 @@ internal static class SnapshotJson<T>
             .Select(static p => $"{p.Name}:{TypeName(p.PropertyType)}"))}}}";
 
     // each enum member with the values its enumerators define: JSON stores an enum as any number
-    private static readonly (JsonPropertyInfo Property, HashSet<long> Defined)[] EnumProperties = ListInfo is null
+    private static readonly (string Name, Func<object, object?> Get, HashSet<long> Defined)[] EnumProperties = ListInfo is null
         ? []
-        : [.. ElementInfo.Properties
-            .Where(static p => p.Get is not null && (Nullable.GetUnderlyingType(p.PropertyType) ?? p.PropertyType).IsEnum)
-            .Select(static p => (p, DefinedValues(Nullable.GetUnderlyingType(p.PropertyType) ?? p.PropertyType)))];
+        : FindEnumProperties();
 
     private static JsonTypeInfo ElementInfo
-        => SnapshotJson.Context.GetTypeInfo(typeof(T))!;
+        => SnapshotJson.Context.GetTypeInfo(typeof(T))
+        ?? throw new NotSupportedException($"{typeof(T).Name} has no generated metadata.");
 
     /// <summary>
     /// Writes results as a JSON array.
@@ -210,7 +211,8 @@ internal static class SnapshotJson<T>
         {
             SnapshotJson.CheckMembers(json, Members, maxCount, limit);
 
-            results = [.. JsonSerializer.Deserialize(json, listInfo)!];
+            results = [.. JsonSerializer.Deserialize(json, listInfo)
+                ?? throw new InvalidDataException("Snapshot results are not a JSON array.")];
         }
         catch (JsonException ex)
         {
@@ -223,18 +225,35 @@ internal static class SnapshotJson<T>
 
     private static void ThrowIfEnumUndefined(T[] results)
     {
-        foreach ((JsonPropertyInfo property, HashSet<long> defined) in EnumProperties)
+        foreach ((string name, Func<object, object?> get, HashSet<long> defined) in EnumProperties)
         {
             foreach (T result in results)
             {
-                if (property.Get!(result!) is object value
+                if (get(result) is object value
                     && !defined.Contains(Convert.ToInt64(value, CultureInfo.InvariantCulture)))
                 {
                     throw new InvalidDataException(
-                        $"A snapshot result's {property.Name} holds {value:D}, which its enum type does not define.");
+                        $"A snapshot result's {name} holds {value:D}, which its enum type does not define.");
                 }
             }
         }
+    }
+
+    private static (string Name, Func<object, object?> Get, HashSet<long> Defined)[] FindEnumProperties()
+    {
+        List<(string, Func<object, object?>, HashSet<long>)> found = [];
+
+        foreach (JsonPropertyInfo property in ElementInfo.Properties)
+        {
+            Type type = Nullable.GetUnderlyingType(property.PropertyType) ?? property.PropertyType;
+
+            if (type.IsEnum && property.Get is { } get)
+            {
+                found.Add((property.Name, get, DefinedValues(type)));
+            }
+        }
+
+        return [.. found];
     }
 
     private static HashSet<long> DefinedValues(Type enumType)

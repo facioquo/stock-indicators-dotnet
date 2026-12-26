@@ -11,7 +11,7 @@ Ensure developers and AI agents can correctly execute complex, domain-specific t
 ## Secondary directives
 
 1. Keep every skill accurate against the current code, so an agent following it produces work that builds and passes review (not as important as primary)
-2. Keep each skill self-contained and under 16K characters, so it loads cheaply and never depends on another file to make sense (not as important as #1)
+2. Keep each skill short, so it loads cheaply (not as important as #1)
 
 ## Skill layout
 
@@ -31,6 +31,8 @@ Every skill except vitepress is written for this repository only: repository pat
 
 ## Authoring rules
 
+- Apply the markdown skill's prose rules. Record what the code cannot say: invariants, choices, traps, and which file to copy. Do not restate code, configuration, script headers, or what a test or the compiler already enforces.
+- Add a `references/` file only for detail that most uses of the skill skip.
 - Write for the executing agent: imperative, present tense, sentence-case headings, one source line per paragraph or bullet.
 - Write the `description` as a trigger — what the skill covers and when to load it.
 - Link every file in `references/`, `assets/`, and `scripts/` from `SKILL.md` at the point where the agent decides to load it.
@@ -42,7 +44,7 @@ Every skill except vitepress is written for this repository only: repository pat
 ```bash
 pnpm dlx skills list                        # List installed skills
 pnpm dlx skills check                       # Check community skills for updates
-pnpm dlx skills update --project --all      # Update community skills from their sources
+pnpm dlx skills update --project --yes      # Update community skills from their sources
 pnpm dlx skills find <query>                # Search the skills.sh registry
 pnpm dlx skills init .agents/skills/<name>  # Scaffold a new skill
 pnpm dlx skills add <owner/repo> --skill <name> --agent universal --yes  # Add --copy for a private source
@@ -57,7 +59,7 @@ pnpm dlx skills remove <name>
 
 ⚠️ Ask before deleting a skill — first remove every reference to it
 
-🚫 Never edit a skill listed in `skills-lock.json` directly, including its version notes and references; update it only with `pnpm dlx skills update --project --all`
+🚫 Never edit a skill listed in `skills-lock.json` directly, including its version notes and references; update it only with `pnpm dlx skills update --project --yes`
 
 🚫 Never add files under `.claude/skills/` — it is a symlink to this folder
 

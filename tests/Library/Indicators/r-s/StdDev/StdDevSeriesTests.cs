@@ -124,4 +124,22 @@ public class StdDevSeriesTests : StaticSeriesTestBase
             .Invoking(static () => Bars.ToStdDev(1))
             .Should()
             .ThrowExactly<ArgumentOutOfRangeException>();
+
+    [TestMethod]
+    public void Increment_KnownValues_UsesPopulationVariance()
+    {
+        double[] values = [2, 4, 4, 4, 5, 5, 7, 9];
+        RollingWindow<double> window = new(values.Length);
+
+        (double Mean, double StdDev) sut = default;
+        foreach (double value in values)
+        {
+            sut = StdDev.Increment(window, values.Length, value);
+        }
+
+        // squared deviations sum to 32: divided by n = 8, not by n - 1 = 7
+        sut.Mean.Should().Be(5);
+        sut.StdDev.Should().Be(2);
+        sut.StdDev.Should().NotBeApproximately(Math.Sqrt(32d / 7), Money4);
+    }
 }

@@ -30,16 +30,16 @@ public static partial class RocWb
     /// <param name="stdDevPeriods">Quantity of periods for the deviation bands.</param>
     /// <returns>The ROC EMA and the RMS deviation, each NaN while incalculable.</returns>
     internal static (double rocEma, double rocDev) Increment(
-        Queue<double> emaBuffer,
-        Queue<double> sqBuffer,
+        RollingWindow<double> emaBuffer,
+        RollingWindow<double> sqBuffer,
         ref double prevEma,
         double roc,
         double k,
         int emaPeriods,
         int stdDevPeriods)
     {
-        emaBuffer.Update(emaPeriods, roc);
-        sqBuffer.Update(stdDevPeriods, roc * roc);
+        emaBuffer.Add(roc);
+        sqBuffer.Add(roc * roc);
 
         prevEma = double.IsNaN(prevEma)
             ? emaBuffer.Average(emaPeriods)

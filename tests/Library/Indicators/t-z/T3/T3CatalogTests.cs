@@ -23,17 +23,14 @@ public class T3CatalogTests : TestBase
         listing.Parameters.Should().NotBeNull();
         listing.Parameters.Should().HaveCount(2);
 
-        IndicatorParam lookbackPeriodsParam = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "lookbackPeriods");
-        lookbackPeriodsParam.Should().NotBeNull();
-        IndicatorParam volumeFactorParam1 = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "volumeFactor");
-        volumeFactorParam1.Should().NotBeNull();
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "lookbackPeriods");
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "volumeFactor");
 
         listing.Results.Should().NotBeNull();
         listing.Results.Should().HaveCount(1);
 
-        IndicatorResult t3Result = listing.Results.SingleOrDefault(static r => r.DataName == "T3");
-        t3Result.Should().NotBeNull();
-        t3Result?.DisplayName.Should().Be("T3");
+        IndicatorResult t3Result = listing.Results.Should().ContainSingle(static r => r.DataName == "T3").Subject;
+        t3Result.DisplayName.Should().Be("T3");
         t3Result.IsReusable.Should().Be(true);
     }
 

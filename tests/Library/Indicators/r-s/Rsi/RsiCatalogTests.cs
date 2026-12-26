@@ -23,15 +23,13 @@ public class RsiCatalogTests : TestBase
         listing.Parameters.Should().NotBeNull();
         listing.Parameters.Should().HaveCount(1);
 
-        IndicatorParam lookbackPeriodsParam = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "lookbackPeriods");
-        lookbackPeriodsParam.Should().NotBeNull();
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "lookbackPeriods");
 
         listing.Results.Should().NotBeNull();
         listing.Results.Should().HaveCount(1);
 
-        IndicatorResult rsiResult = listing.Results.SingleOrDefault(static r => r.DataName == "Rsi");
-        rsiResult.Should().NotBeNull();
-        rsiResult?.DisplayName.Should().Be("RSI");
+        IndicatorResult rsiResult = listing.Results.Should().ContainSingle(static r => r.DataName == "Rsi").Subject;
+        rsiResult.DisplayName.Should().Be("RSI");
         rsiResult.IsReusable.Should().Be(true);
     }
 
@@ -52,15 +50,13 @@ public class RsiCatalogTests : TestBase
         listing.Parameters.Should().NotBeNull();
         listing.Parameters.Should().HaveCount(1);
 
-        IndicatorParam lookbackPeriodsParam = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "lookbackPeriods");
-        lookbackPeriodsParam.Should().NotBeNull();
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "lookbackPeriods");
 
         listing.Results.Should().NotBeNull();
         listing.Results.Should().HaveCount(1);
 
-        IndicatorResult rsiResult = listing.Results.SingleOrDefault(static r => r.DataName == "Rsi");
-        rsiResult.Should().NotBeNull();
-        rsiResult?.DisplayName.Should().Be("RSI");
+        IndicatorResult rsiResult = listing.Results.Should().ContainSingle(static r => r.DataName == "Rsi").Subject;
+        rsiResult.DisplayName.Should().Be("RSI");
         rsiResult.IsReusable.Should().Be(true);
     }
 
@@ -81,15 +77,13 @@ public class RsiCatalogTests : TestBase
         listing.Parameters.Should().NotBeNull();
         listing.Parameters.Should().HaveCount(1);
 
-        IndicatorParam lookbackPeriodsParam = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "lookbackPeriods");
-        lookbackPeriodsParam.Should().NotBeNull();
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "lookbackPeriods");
 
         listing.Results.Should().NotBeNull();
         listing.Results.Should().HaveCount(1);
 
-        IndicatorResult rsiResult = listing.Results.SingleOrDefault(static r => r.DataName == "Rsi");
-        rsiResult.Should().NotBeNull();
-        rsiResult?.DisplayName.Should().Be("RSI");
+        IndicatorResult rsiResult = listing.Results.Should().ContainSingle(static r => r.DataName == "Rsi").Subject;
+        rsiResult.DisplayName.Should().Be("RSI");
         rsiResult.IsReusable.Should().Be(true);
     }
 }

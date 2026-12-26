@@ -87,7 +87,7 @@ public class SmaAnalysisSeriesTests : StaticSeriesTestBase
 
         // assertions
         sut.Should().HaveCount(502 - 19);
-        (sut[^1].Sma.Value).Should().BeApproximately(251.8600, Money4);
+        sut[^1].Sma.Should().BeApproximately(251.8600, Money4);
     }
 
     /// <summary>

@@ -22,7 +22,7 @@ public class Numericals : TestBase
     [TestMethod]
     public void StdDevNull()
         => FluentActions
-            .Invoking(static () => Numerical.StdDev(null))
+            .Invoking(static () => Numerical.StdDev(null!))
             .Should()
             .ThrowExactly<ArgumentNullException>()
             .WithParameterName("values");
@@ -38,7 +38,7 @@ public class Numericals : TestBase
     [TestMethod]
     public void SlopeXnull()
         => FluentActions
-            .Invoking(() => Numerical.Slope(null, _x))
+            .Invoking(() => Numerical.Slope(null!, _x))
             .Should()
             .ThrowExactly<ArgumentNullException>()
             .WithParameterName("x");
@@ -46,7 +46,7 @@ public class Numericals : TestBase
     [TestMethod]
     public void SlopeYnull()
         => FluentActions
-            .Invoking(() => Numerical.Slope(_x, null))
+            .Invoking(() => Numerical.Slope(_x, null!))
             .Should()
             .ThrowExactly<ArgumentNullException>()
             .WithParameterName("y");

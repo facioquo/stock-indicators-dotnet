@@ -1,89 +1,59 @@
 ---
 name: indicator-series
-description: Implement Series-style batch indicators (`To{Name}()` in `{Name}.Series.cs`), the canonical numerical reference every BufferList and StreamHub must match exactly. Owns the full per-indicator file set and the completion checklist across all styles, tests, catalog, docs, regression baseline, and benchmark. Use when adding a new indicator, creating or editing a `src/Indicators/**/{Name}.Series.cs`, `{Name}Result.cs`, or `{Name}.Utilities.cs` file, choosing a result or input interface, optimizing a Series calculation, or checking whether an indicator is complete.
+description: Implement Series-style batch indicators (`To{Name}()` in `{Name}.Series.cs`), the canonical numerical reference every BufferList and StreamHub must match exactly. Owns the full per-indicator file set, result and input interface choice, overload rules, and the completion checklist across all styles. Use when adding a new indicator, creating or editing a `src/Indicators/**/{Name}.Series.cs`, `{Name}Result.cs`, or `{Name}.Utilities.cs` file, or checking whether an indicator is complete.
 ---
 
 # Series indicator development
 
-Series results are the source of truth. A BufferList or StreamHub that disagrees with Series is wrong unless the Series result is proven wrong against reference data.
+Series results are the source of truth. A BufferList or StreamHub that disagrees is wrong unless the Series value is shown wrong against `{Name}.Calc.xlsx` or the reference publication. Implement formulas only from an authoritative publication, and never change an expected value or precision to make a calculation pass.
 
-Load [result interface selection](references/decision-tree.md) before writing a `{Name}Result.cs` record or choosing the `this` parameter type of `To{Name}()`.
+## File set
 
-## Per-indicator file set
+An indicator lives in `src/Indicators/{bucket}/{Name}/` with tests in `tests/Library/Indicators/{bucket}/{Name}/`. Copy the file set of a close peer. What the names do not say:
 
-Source files live in `src/Indicators/{folder}/{Name}/`, where `{folder}` is the alphabetical bucket `a-b`, `c-d`, `e-j`, `k-q`, `r-s`, or `t-z`:
+- `{Name}.Utilities.cs` holds `Validate(...)`, any `Increment(...)` kernel shared across styles, and any `RemoveWarmupPeriods()` overload. Add that overload only when values keep converging after the first calculated one (`Ema.Utilities.cs`) or the result is not `IReusable`.
+- `{Name}State.cs` is for per-step state the List and Hub both carry (`TsiState`).
+- `I{Name}.cs` exposes configuration properties and derived constants, never results.
+- `{Name}.Calc.xlsx` holds the manually calculated reference values.
 
-| File | Contents |
-| ---- | -------- |
-| `{Name}.Series.cs` | `public static partial class {Name}` with the `To{Name}()` extension |
-| `{Name}List.cs` | `{Name}List` BufferList class plus the `To{Name}List()` extension |
-| `{Name}Hub.cs` | `{Name}Hub` class with an `internal` constructor plus the `To{Name}Hub()` extension |
-| `{Name}.Catalog.cs` | `CommonListing`, `SeriesListing`, `BufferListing`, `StreamListing` |
-| `{Name}Result.cs` | Positional result `record` |
-| `{Name}.Utilities.cs` | `internal static void Validate(...)`, any shared `Increment(...)` kernel, and any `RemoveWarmupPeriods()` overload |
-| `{Name}State.cs` | Optional `internal sealed class {Name}State` with `Increment` and `Reset`, when the List and Hub carry the same per-step state (`TsiState`) |
-| `I{Name}.cs` | Public interface of configuration properties (`LookbackPeriods`, derived constants such as `K`); never result properties |
+## Result and input types
 
-Add a `RemoveWarmupPeriods()` overload only when values keep converging after the first calculated one (see `Ema.Utilities.cs`) or the result is not `IReusable`; otherwise the generic `PruningExtensions.RemoveWarmupPeriods<T>()` covers it.
+A result is a `[Serializable]` positional record: `Timestamp` first, nullable values that are `null` during warmup (`EmaResult`).
 
-Tests live in `tests/Library/Indicators/{folder}/{Name}/`: `{Name}SeriesTests.cs`, `{Name}BufferListTests.cs`, `{Name}HubTests.cs`, `{Name}CatalogTests.cs`, `{Name}RegressionTests.cs`, and the `{Name}.Calc.xlsx` spreadsheet holding the manually calculated reference values.
+- One output, or one natural chaining value among several: implement `IReusable`, with a `[JsonIgnore]` computed `Value` returning that property's `.Null2NaN()`.
+- No natural chaining value: implement `ISeries`.
 
-## Completion checklist
-
-An indicator is complete when every item holds. Series-only indicators skip the List, Hub, and their tests, listings, and benchmarks.
-
-- [ ] Every applicable source file in the table above exists (Series-only indicators omit `{Name}List.cs` and `{Name}Hub.cs`); the indicator-buffer and indicator-stream skills own the List and Hub specifics.
-- [ ] `{Name}SeriesTests` inherits `StaticSeriesTestBase` and asserts spot values from `{Name}.Calc.xlsx`; assert a documented value range with `IsBetween` where the indicator has one. The testing-standards skill owns base classes, required methods, and precision constants.
-- [ ] `{Name}BufferListTests` and `{Name}HubTests` assert `IsExactly` parity with the Series output.
-- [ ] Catalog listings are registered in `src/Common/Catalog/Catalog.Listings.cs`, the catalog shape snapshot is regenerated, and `{Name}CatalogTests` covers each listing; the indicator-catalog skill owns listing rules, registration order, and the catalog shape snapshot.
-- [ ] `tests/Library/TestData/results/{uiid-lowercase}.standard.json` exists, generated by `dotnet run --project tools/baselining -- --indicator {UIID}`.
-- [ ] `{Name}RegressionTests` inherits `RegressionTestBase<TResult>`, carries `[TestClass, TestCategory("Regression")]`, passes the baseline filename to the base constructor, and calls each style with the catalog default parameters, because the baseline is generated from those defaults.
-- [ ] Benchmarks exist in `tools/performance/Perf.Series.cs`, `Perf.Buffer.cs`, `Perf.Stream.cs`, and `Perf.StreamPruned.cs`, and the indicator has a `Perf.ManualTestDirect.cs` keyword listed in `test-performance-manual.yml`, and `bash tools/performance/perf.sh spot {Name}` runs them (no full-suite run); the performance-testing skill owns their shape.
-- [ ] `docs/indicators/{kebab-name}.md` exists or is updated; the documentation skill owns page structure.
-- [ ] `docs/migration/v3.md` is updated when the indicator existed in v2 and its API or results changed.
+Take `IReadOnlyList<IReusable>` when one value per period is enough, and `IReadOnlyList<IBar>` only when the math needs other bar fields. The choice fixes the BufferList increment interface and the StreamHub provider type.
 
 ## Implementation rules
 
-- Validate arguments first: `ArgumentNullException.ThrowIfNull(source)`, then `Validate(...)`, which throws `ArgumentOutOfRangeException` naming the parameter and offending value.
-- Calculate in `double`, use `double.NaN` for incalculable internal state, and convert with `.NaN2Null()` only when constructing the result.
-- Accept NaN inputs and let them propagate. Guard every variable denominator with `denom != 0 ? num / denom : double.NaN`, comparing to exactly zero.
-- Keep the calculation single-pass O(n) and allocate only the result array plus minimal working buffers.
-- Carry the prior value and the warmup state in locals (`double prevEma = double.NaN;`), and test warmup with `double.IsNaN(prev)`. Do not read them back from the results list (`results[i - 1].Ema is null`): the read costs time on every period. `Macd.Series.cs` is the reference.
-- When the List or Hub repeats the per-step math, put it in an `Increment(...)` kernel in `{Name}.Utilities.cs` (`Ema.Increment`), or in a `{Name}State` class when the step carries state (`TsiState`), and call it from every style instead of re-deriving the formula. A shared step must keep the Series' operand order, since parity is exact.
-
-When the result count equals the input count, fill a preallocated array, then copy it into the returned list:
-
-```csharp
-TResult[] results = new TResult[length];
-// results[i] = new TResult(...);
-return new List<TResult>(results);
-```
-
-Benchmark this against `List<T>.Add()` before committing to it; some indicators, such as ADL, are faster with `Add()`.
+- Validate first: `ArgumentNullException.ThrowIfNull(source)`, then `Validate(...)`, throwing `ArgumentOutOfRangeException` with the parameter and value.
+- Calculate in `double`, hold incalculable state as `double.NaN`, and apply `.NaN2Null()` only when constructing the result.
+- Let NaN input propagate. Guard variable denominators with a ternary, comparing to exactly zero, and choose NaN, 0, or null by mathematical meaning.
+- Single pass, O(n). Carry the prior value and warmup state in locals, not by reading back from the results (`Macd.Series.cs`).
+- Math the List or Hub repeats goes in one shared kernel or state class, keeping the Series operand order, since parity is exact.
+- Filling a preallocated array and copying it to the list is usually fastest, but benchmark against `List<T>.Add()`.
 
 ## Overloads and default values
 
-These rules hold for every public method and constructor in all three styles:
+These cover every public method and constructor in all three styles:
 
-1. A new method is one method, with default values for its optional parameters.
-2. Adding a parameter to a shipped method keeps the old signature as an overload with required parameters only, which calls the longer one and passes the new parameter's value explicitly. The new parameter goes last on the longer overload, and only that overload declares optional parameters ([Roslyn guidance](https://github.com/dotnet/roslyn/blob/main/docs/Adding%20Optional%20Parameters%20in%20Public%20API.md)):
-   - When the shipped method had optional parameters, the longer overload takes over their defaults and also defaults the new parameter (`ToStoch`).
-   - When it had none, the new parameter is required. A default there is unreachable, because the shorter overload binds every call that omits it; `OptionalParametersTests` rejects one.
-3. A replaced or renamed signature keeps an `[Obsolete]` shim in `src/Obsolete/` until the next major version, and the docs leave it out.
+1. A new method is one method, with defaults for its optional parameters.
+2. A parameter added to a shipped method goes last on a new, longer overload. The old signature stays, with required parameters only, and passes the new value explicitly. Only the longer overload declares optional parameters ([Roslyn guidance](https://github.com/dotnet/roslyn/blob/main/docs/Adding%20Optional%20Parameters%20in%20Public%20API.md)):
+   - If the shipped method had optional parameters, the longer overload takes over their defaults and defaults the new one too (`ToStoch`).
+   - If it had none, the new parameter is required: a default there is unreachable.
+3. A replaced or renamed signature keeps an `[Obsolete]` shim in `src/Obsolete/`, left out of the docs.
 
-Rule 2 covers only a shorter overload that equals the longer one with a fixed value. An overload that derives the omitted value from other arguments (`ToIchimoku`, `ToParabolicSar`), computes something different (`ToPrs` without `lookbackPeriods`, `ToVwap` without `startDate`), or offers an alternative form (`ToFractal` with `windowSpan`) keeps its own shape. Optional parameters may sit on more than one overload only when no call can bind to both, such as `windowSpan` beside `leftSpan` and `rightSpan`; `OptionalParametersTests` enforces this.
+An overload that derives the omitted value, computes something different, or offers another form (`ToIchimoku`, `ToVwap`, `ToFractal`) keeps its own shape. `OptionalParametersTests` enforces that no call can bind to two overloads with optional parameters.
 
-## Reference examples
+## Completion checklist
 
-- Single value, chainable: `src/Indicators/r-s/Sma/Sma.Series.cs`
-- Exponential smoothing with an SMA seed: `src/Indicators/e-j/Ema/Ema.Series.cs`
-- Multi-stage from bars: `src/Indicators/a-b/Adx/Adx.Series.cs`
-- Multi-value `ISeries` result: `src/Indicators/a-b/Alligator/Alligator.Series.cs`
+Series-only indicators skip the List and Hub items.
 
-## Do not do these
-
-- Do not verify a formula against anything but an authoritative reference publication.
-- Do not change a test's expected value or loosen its precision constant to make a failing calculation pass; fix the formula.
-- Do not reject or filter NaN inputs; downstream chaining depends on propagation.
-- Do not use epsilon comparisons for zero checks.
-- Do not fix a BufferList or StreamHub mismatch by changing Series unless the Series value is shown wrong against `{Name}.Calc.xlsx` or the reference publication.
+- [ ] Series, List, and Hub (indicator-buffer and indicator-stream skills).
+- [ ] Series tests assert spot values from the spreadsheet; List and Hub tests assert `IsExactly` parity (testing-standards skill).
+- [ ] Catalog listings, their registration and shape snapshot, and `{Name}CatalogTests` (indicator-catalog skill).
+- [ ] Regression baseline and `{Name}RegressionTests` (testing-standards skill).
+- [ ] Benchmarks for each style (performance-testing skill).
+- [ ] `docs/indicators/{slug}.md` (documentation skill).
+- [ ] `docs/migration/v3.md`, when the indicator existed in v2 and its API or results changed.

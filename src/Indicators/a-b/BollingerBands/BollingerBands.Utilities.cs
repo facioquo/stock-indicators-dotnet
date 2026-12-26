@@ -13,62 +13,6 @@ public static partial class BollingerBands
         => results.RemoveBeforeFirstValue(static x => x.Width != null);
 
     /// <summary>
-    /// Bollinger Bands calculation for streaming scenarios.
-    /// </summary>
-    /// <param name="source">List of chainable values.</param>
-    /// <param name="lookbackPeriods">Quantity of periods in lookback window.</param>
-    /// <param name="standardDeviations">Number of standard deviations for bands.</param>
-    /// <param name="endIndex">Index position to evaluate.</param>
-    /// <typeparam name="T">IReusable (chainable) type.</typeparam>
-    /// <returns>Bollinger Bands result or null result when insufficient data.</returns>
-    /// <exception cref="ArgumentOutOfRangeException">Thrown when a parameter is out of the valid range</exception>
-    internal static BollingerBandsResult Increment<T>(
-        IReadOnlyList<T> source,
-        int lookbackPeriods,
-        double standardDeviations,
-        int endIndex)
-        where T : IReusable
-    {
-        ArgumentNullException.ThrowIfNull(source);
-
-        if ((uint)endIndex >= (uint)source.Count)
-        {
-            throw new ArgumentOutOfRangeException(
-                nameof(endIndex), endIndex,
-                "End index must refer to an existing element in the source cache.");
-        }
-
-        DateTime timestamp = source[endIndex].Timestamp;
-
-        if (endIndex < lookbackPeriods - 1)
-        {
-            return new BollingerBandsResult(timestamp);
-        }
-
-        // Calculate SMA
-        double sum = 0;
-        for (int i = endIndex - lookbackPeriods + 1; i <= endIndex; i++)
-        {
-            sum += source[i].Value;
-        }
-
-        double sma = sum / lookbackPeriods;
-
-        // Calculate standard deviation
-        double sumSquaredDiff = 0;
-        for (int i = endIndex - lookbackPeriods + 1; i <= endIndex; i++)
-        {
-            double diff = source[i].Value - sma;
-            sumSquaredDiff += diff * diff;
-        }
-
-        double stdDev = Math.Sqrt(sumSquaredDiff / lookbackPeriods);
-
-        return ToResult(
-            timestamp, source[endIndex].Value, sma, stdDev, standardDeviations);
-    }
-
-    /// <summary>
     /// Builds a result from the window's mean and standard deviation, or an
     /// empty result when either is NaN from a NaN value in the window.
     /// </summary>

@@ -60,13 +60,13 @@ Console.WriteLine(bars.ToMarubozu().TakeLast(2).ToStringOut(OutType.Json));
 IReadOnlyList<IReusable> closes = bars.Use(CandlePart.Close);
 IReadOnlyList<IReusable> opens = bars.Use(CandlePart.Open);
 
-Require("two-series/CORR", () => Catalog.Get("CORR", Style.Series)!
+Require("two-series/CORR", () => SeriesListing("CORR")
     .FromSource(closes, "sourceA")
     .WithParamValue("sourceB", opens)
     .FromSource(source)
     .Execute<object>());
 
-Require("omitted/ALMA", () => Catalog.Get("ALMA", Style.Series)!
+Require("omitted/ALMA", () => SeriesListing("ALMA")
     .WithoutParam("sigma")
     .FromSource(source)
     .Execute<object>());
@@ -77,8 +77,8 @@ Console.WriteLine($"json/EMA {emaJson.Length} {emaJson[^60..]}");
 
 // Bars round-trip through generated metadata, without the obsolete Date alias
 string barsJson = JsonSerializer.Serialize(bars, IndicatorJsonContext.Default.IReadOnlyListBar);
-IReadOnlyList<Bar> parsed = JsonSerializer.Deserialize(barsJson, IndicatorJsonContext.Default.IReadOnlyListBar)!;
-bool barsMatch = parsed.SequenceEqual(bars) && !barsJson.Contains("\"Date\"", StringComparison.Ordinal);
+IReadOnlyList<Bar>? parsed = JsonSerializer.Deserialize(barsJson, IndicatorJsonContext.Default.IReadOnlyListBar);
+bool barsMatch = parsed?.SequenceEqual(bars) == true && !barsJson.Contains("\"Date\"", StringComparison.Ordinal);
 
 if (!barsMatch)
 {
@@ -112,6 +112,9 @@ if (!resumed)
 Console.WriteLine($"snapshot {snapshot.Length} {(resumed ? "ok" : "MISMATCH")}");
 
 return failures;
+
+static IndicatorListing SeriesListing(string id)
+    => Catalog.Get(id, Style.Series) ?? throw new InvalidOperationException($"The catalog has no {id} series.");
 
 // a case that must execute; a regression rejects it under both runtimes, so the diff alone misses it
 void Require(string label, Func<IReadOnlyList<object>> run)

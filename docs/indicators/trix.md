@@ -80,7 +80,7 @@ IReadOnlyList<TrixResult>
 - This method returns a time series of all available indicator values for the `bars` provided.
 - It always returns the same number of elements as there are in the historical price bars.
 - It does not return a single incremental indicator value.
-- The first `3×N-3` periods will have `null` values since there's not enough data to calculate.
+- The first `N` periods will have `null` values since there's not enough data to calculate.
 :::
 
 ::: buffer
@@ -91,7 +91,7 @@ TrixList : IReadOnlyList<TrixResult>
 
 - The list itself holds the results, one for each bar or value added, in timestamp order.
 - It keeps up to 100,000 results by default and drops the oldest beyond that; set `MaxListSize` to keep fewer.
-- The first `3×N-3` periods will have `null` values since there's not enough data to calculate.
+- The first `N` periods will have `null` values since there's not enough data to calculate.
 :::
 
 ::: stream
@@ -103,7 +103,7 @@ IReadOnlyList<TrixResult> results = observer.Results;
 - `observer.Results` holds the results, one for each bar in the `BarHub` cache, in timestamp order.
 - Results update as bars arrive, including bars that arrive late or are revised.
 - The cache keeps up to 100,000 results by default; set `maxCacheSize` on the `BarHub` to keep fewer.
-- The first `3×N-3` periods will have `null` values since there's not enough data to calculate.
+- The first `N` periods will have `null` values since there's not enough data to calculate.
 :::
 
 ::: warning 🚩 ⚞ Convergence warning

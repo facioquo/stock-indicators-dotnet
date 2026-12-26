@@ -12,6 +12,7 @@ public static partial class Mama
     /// <param name="fastLimit">Fast limit for the MAMA calculation. Default is 0.5.</param>
     /// <param name="slowLimit">Slow limit for the MAMA calculation. Default is 0.05.</param>
     /// <returns>A list of MESA Adaptive Moving Average (MAMA) results.</returns>
+    /// <exception cref="ArgumentNullException">Thrown when <paramref name="source"/> is null.</exception>
     /// <exception cref="ArgumentOutOfRangeException">Thrown when the fast or slow limit is out of range.</exception>
     /// <exception cref="OverflowException">Thrown when a bar's High and Low prices sum outside the <see cref="decimal"/> range.</exception>
     public static IReadOnlyList<MamaResult> ToMama(
@@ -20,14 +21,11 @@ public static partial class Mama
         double slowLimit = 0.05)
     {
         // check parameter arguments
+        ArgumentNullException.ThrowIfNull(source);
         Validate(fastLimit, slowLimit);
 
-        // prefer HL2 when IBar
-        IReadOnlyList<IReusable> values
-            = source.ToPreferredList(CandlePart.HL2);
-
         // initialize
-        int length = values.Count;
+        int length = source.Count;
         List<MamaResult> results = [with(length)];
 
         double prevMama = double.NaN;
@@ -52,8 +50,8 @@ public static partial class Mama
         // roll through source values
         for (int i = 0; i < length; i++)
         {
-            IReusable s = values[i];
-            pr[i] = s.Value;
+            IReusable s = source[i];
+            pr[i] = s.Hl2OrValue();
 
             // skip incalculable periods
             if (i < 5)

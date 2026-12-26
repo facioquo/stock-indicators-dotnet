@@ -83,6 +83,7 @@ IReadOnlyList<ConnorsRsiResult>
 - It always returns the same number of elements as there are in the historical price bars.
 - It does not return a single incremental indicator value.
 - The first `MAX(R,S,P)+1` periods will have `null` `ConnorsRsi` values since there's not enough data to calculate all three component scores (RSI of close, RSI of streak, percent rank) and combine them.
+- Any later period is `null` when incalculable.
 :::
 
 ::: buffer
@@ -94,6 +95,7 @@ ConnorsRsiList : IReadOnlyList<ConnorsRsiResult>
 - The list itself holds the results, one for each bar or value added, in timestamp order.
 - It keeps up to 100,000 results by default and drops the oldest beyond that; set `MaxListSize` to keep fewer.
 - The first `MAX(R,S,P)+1` periods will have `null` `ConnorsRsi` values since there's not enough data to calculate all three component scores (RSI of close, RSI of streak, percent rank) and combine them.
+- Any later period is `null` when incalculable.
 :::
 
 ::: stream
@@ -107,6 +109,7 @@ IReadOnlyList<ConnorsRsiResult> results = observer.Results;
 - The cache keeps up to 100,000 results by default; set `maxCacheSize` on the `BarHub` to keep fewer.
 - The hub supports [persisting and restoring state](/guide/styles/stream/persistence): a snapshot captured from its `BarHub` restores it after a restart, when every other hub in that chain supports snapshots too.
 - The first `MAX(R,S,P)+1` periods will have `null` `ConnorsRsi` values since there's not enough data to calculate all three component scores (RSI of close, RSI of streak, percent rank) and combine them.
+- Any later period is `null` when incalculable.
 :::
 
 ::: warning 🚩 ⚞ Convergence warning

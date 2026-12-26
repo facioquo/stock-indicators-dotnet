@@ -24,7 +24,7 @@ public class ObsoleteCatalogTests : TestBase
 
         foreach (IndicatorListing listing in Catalog.Get())
         {
-            string alias = listing.ReturnType;
+            string? alias = listing.ReturnType;
 
             if (!string.Equals(alias, listing.ResultRecordType, StringComparison.Ordinal))
             {

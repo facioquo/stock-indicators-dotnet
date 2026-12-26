@@ -254,21 +254,21 @@ public class PairBufferListPairingTests : TestBase
     {
         CorrelationList list = new(LookbackPeriods);
 
-        FluentActions.Invoking(() => list.AddSource((IReusable)null))
+        FluentActions.Invoking(() => list.AddSource((IReusable)null!))
             .Should().ThrowExactly<ArgumentNullException>();
-        FluentActions.Invoking(() => list.AddOther((IReusable)null))
+        FluentActions.Invoking(() => list.AddOther((IReusable)null!))
             .Should().ThrowExactly<ArgumentNullException>();
-        FluentActions.Invoking(() => list.AddSource((IReadOnlyList<IReusable>)null))
+        FluentActions.Invoking(() => list.AddSource((IReadOnlyList<IReusable>)null!))
             .Should().ThrowExactly<ArgumentNullException>();
-        FluentActions.Invoking(() => list.AddOther((IReadOnlyList<IReusable>)null))
+        FluentActions.Invoking(() => list.AddOther((IReadOnlyList<IReusable>)null!))
             .Should().ThrowExactly<ArgumentNullException>();
-        FluentActions.Invoking(() => list.Add(null, Other[0]))
+        FluentActions.Invoking(() => list.Add(null!, Other[0]))
             .Should().ThrowExactly<ArgumentNullException>();
-        FluentActions.Invoking(() => list.Add(Source[0], null))
+        FluentActions.Invoking(() => list.Add(Source[0], null!))
             .Should().ThrowExactly<ArgumentNullException>();
 
         // a null element in a batch is reported, not dereferenced
-        List<IReusable> withNull = [Source[0], null];
+        List<IReusable> withNull = [Source[0], null!];
         FluentActions.Invoking(() => list.AddSource(withNull))
             .Should().ThrowExactly<ArgumentNullException>().WithParameterName("values");
         FluentActions.Invoking(() => new CorrelationList(LookbackPeriods, withNull, Other))

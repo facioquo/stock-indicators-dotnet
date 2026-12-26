@@ -23,35 +23,27 @@ public class IchimokuCatalogTests : TestBase
         listing.Parameters.Should().NotBeNull();
         listing.Parameters.Should().HaveCount(3);
 
-        IndicatorParam tenkanPeriodsParam = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "tenkanPeriods");
-        tenkanPeriodsParam.Should().NotBeNull();
-        IndicatorParam kijunPeriodsParam1 = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "kijunPeriods");
-        kijunPeriodsParam1.Should().NotBeNull();
-        IndicatorParam senkouBPeriodsParam2 = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "senkouBPeriods");
-        senkouBPeriodsParam2.Should().NotBeNull();
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "tenkanPeriods");
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "kijunPeriods");
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "senkouBPeriods");
 
         listing.Results.Should().NotBeNull();
         listing.Results.Should().HaveCount(5);
 
-        IndicatorResult tenkansenResult = listing.Results.SingleOrDefault(static r => r.DataName == "TenkanSen");
-        tenkansenResult.Should().NotBeNull();
-        tenkansenResult?.DisplayName.Should().Be("Tenkan-sen");
+        IndicatorResult tenkansenResult = listing.Results.Should().ContainSingle(static r => r.DataName == "TenkanSen").Subject;
+        tenkansenResult.DisplayName.Should().Be("Tenkan-sen");
         tenkansenResult.IsReusable.Should().Be(true);
-        IndicatorResult kijunsenResult1 = listing.Results.SingleOrDefault(static r => r.DataName == "KijunSen");
-        kijunsenResult1.Should().NotBeNull();
-        kijunsenResult1?.DisplayName.Should().Be("Kijun-sen");
+        IndicatorResult kijunsenResult1 = listing.Results.Should().ContainSingle(static r => r.DataName == "KijunSen").Subject;
+        kijunsenResult1.DisplayName.Should().Be("Kijun-sen");
         kijunsenResult1.IsReusable.Should().Be(false);
-        IndicatorResult senkouspanaResult2 = listing.Results.SingleOrDefault(static r => r.DataName == "SenkouSpanA");
-        senkouspanaResult2.Should().NotBeNull();
-        senkouspanaResult2?.DisplayName.Should().Be("Senkou Span A");
+        IndicatorResult senkouspanaResult2 = listing.Results.Should().ContainSingle(static r => r.DataName == "SenkouSpanA").Subject;
+        senkouspanaResult2.DisplayName.Should().Be("Senkou Span A");
         senkouspanaResult2.IsReusable.Should().Be(false);
-        IndicatorResult senkouspanbResult3 = listing.Results.SingleOrDefault(static r => r.DataName == "SenkouSpanB");
-        senkouspanbResult3.Should().NotBeNull();
-        senkouspanbResult3?.DisplayName.Should().Be("Senkou Span B");
+        IndicatorResult senkouspanbResult3 = listing.Results.Should().ContainSingle(static r => r.DataName == "SenkouSpanB").Subject;
+        senkouspanbResult3.DisplayName.Should().Be("Senkou Span B");
         senkouspanbResult3.IsReusable.Should().Be(false);
-        IndicatorResult chikouspanResult4 = listing.Results.SingleOrDefault(static r => r.DataName == "ChikouSpan");
-        chikouspanResult4.Should().NotBeNull();
-        chikouspanResult4?.DisplayName.Should().Be("Chikou Span");
+        IndicatorResult chikouspanResult4 = listing.Results.Should().ContainSingle(static r => r.DataName == "ChikouSpan").Subject;
+        chikouspanResult4.DisplayName.Should().Be("Chikou Span");
         chikouspanResult4.IsReusable.Should().Be(false);
     }
 
@@ -72,35 +64,27 @@ public class IchimokuCatalogTests : TestBase
         listing.Parameters.Should().NotBeNull();
         listing.Parameters.Should().HaveCount(3);
 
-        IndicatorParam tenkanPeriodsParam = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "tenkanPeriods");
-        tenkanPeriodsParam.Should().NotBeNull();
-        IndicatorParam kijunPeriodsParam1 = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "kijunPeriods");
-        kijunPeriodsParam1.Should().NotBeNull();
-        IndicatorParam senkouBPeriodsParam2 = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "senkouBPeriods");
-        senkouBPeriodsParam2.Should().NotBeNull();
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "tenkanPeriods");
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "kijunPeriods");
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "senkouBPeriods");
 
         listing.Results.Should().NotBeNull();
         listing.Results.Should().HaveCount(5);
 
-        IndicatorResult tenkansenResult = listing.Results.SingleOrDefault(static r => r.DataName == "TenkanSen");
-        tenkansenResult.Should().NotBeNull();
-        tenkansenResult?.DisplayName.Should().Be("Tenkan-sen");
+        IndicatorResult tenkansenResult = listing.Results.Should().ContainSingle(static r => r.DataName == "TenkanSen").Subject;
+        tenkansenResult.DisplayName.Should().Be("Tenkan-sen");
         tenkansenResult.IsReusable.Should().Be(true);
-        IndicatorResult kijunsenResult1 = listing.Results.SingleOrDefault(static r => r.DataName == "KijunSen");
-        kijunsenResult1.Should().NotBeNull();
-        kijunsenResult1?.DisplayName.Should().Be("Kijun-sen");
+        IndicatorResult kijunsenResult1 = listing.Results.Should().ContainSingle(static r => r.DataName == "KijunSen").Subject;
+        kijunsenResult1.DisplayName.Should().Be("Kijun-sen");
         kijunsenResult1.IsReusable.Should().Be(false);
-        IndicatorResult senkouspanaResult2 = listing.Results.SingleOrDefault(static r => r.DataName == "SenkouSpanA");
-        senkouspanaResult2.Should().NotBeNull();
-        senkouspanaResult2?.DisplayName.Should().Be("Senkou Span A");
+        IndicatorResult senkouspanaResult2 = listing.Results.Should().ContainSingle(static r => r.DataName == "SenkouSpanA").Subject;
+        senkouspanaResult2.DisplayName.Should().Be("Senkou Span A");
         senkouspanaResult2.IsReusable.Should().Be(false);
-        IndicatorResult senkouspanbResult3 = listing.Results.SingleOrDefault(static r => r.DataName == "SenkouSpanB");
-        senkouspanbResult3.Should().NotBeNull();
-        senkouspanbResult3?.DisplayName.Should().Be("Senkou Span B");
+        IndicatorResult senkouspanbResult3 = listing.Results.Should().ContainSingle(static r => r.DataName == "SenkouSpanB").Subject;
+        senkouspanbResult3.DisplayName.Should().Be("Senkou Span B");
         senkouspanbResult3.IsReusable.Should().Be(false);
-        IndicatorResult chikouspanResult4 = listing.Results.SingleOrDefault(static r => r.DataName == "ChikouSpan");
-        chikouspanResult4.Should().NotBeNull();
-        chikouspanResult4?.DisplayName.Should().Be("Chikou Span");
+        IndicatorResult chikouspanResult4 = listing.Results.Should().ContainSingle(static r => r.DataName == "ChikouSpan").Subject;
+        chikouspanResult4.DisplayName.Should().Be("Chikou Span");
         chikouspanResult4.IsReusable.Should().Be(false);
     }
 
@@ -121,35 +105,27 @@ public class IchimokuCatalogTests : TestBase
         listing.Parameters.Should().NotBeNull();
         listing.Parameters.Should().HaveCount(3);
 
-        IndicatorParam tenkanPeriodsParam = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "tenkanPeriods");
-        tenkanPeriodsParam.Should().NotBeNull();
-        IndicatorParam kijunPeriodsParam1 = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "kijunPeriods");
-        kijunPeriodsParam1.Should().NotBeNull();
-        IndicatorParam senkouBPeriodsParam2 = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "senkouBPeriods");
-        senkouBPeriodsParam2.Should().NotBeNull();
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "tenkanPeriods");
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "kijunPeriods");
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "senkouBPeriods");
 
         listing.Results.Should().NotBeNull();
         listing.Results.Should().HaveCount(5);
 
-        IndicatorResult tenkansenResult = listing.Results.SingleOrDefault(static r => r.DataName == "TenkanSen");
-        tenkansenResult.Should().NotBeNull();
-        tenkansenResult?.DisplayName.Should().Be("Tenkan-sen");
+        IndicatorResult tenkansenResult = listing.Results.Should().ContainSingle(static r => r.DataName == "TenkanSen").Subject;
+        tenkansenResult.DisplayName.Should().Be("Tenkan-sen");
         tenkansenResult.IsReusable.Should().Be(true);
-        IndicatorResult kijunsenResult1 = listing.Results.SingleOrDefault(static r => r.DataName == "KijunSen");
-        kijunsenResult1.Should().NotBeNull();
-        kijunsenResult1?.DisplayName.Should().Be("Kijun-sen");
+        IndicatorResult kijunsenResult1 = listing.Results.Should().ContainSingle(static r => r.DataName == "KijunSen").Subject;
+        kijunsenResult1.DisplayName.Should().Be("Kijun-sen");
         kijunsenResult1.IsReusable.Should().Be(false);
-        IndicatorResult senkouspanaResult2 = listing.Results.SingleOrDefault(static r => r.DataName == "SenkouSpanA");
-        senkouspanaResult2.Should().NotBeNull();
-        senkouspanaResult2?.DisplayName.Should().Be("Senkou Span A");
+        IndicatorResult senkouspanaResult2 = listing.Results.Should().ContainSingle(static r => r.DataName == "SenkouSpanA").Subject;
+        senkouspanaResult2.DisplayName.Should().Be("Senkou Span A");
         senkouspanaResult2.IsReusable.Should().Be(false);
-        IndicatorResult senkouspanbResult3 = listing.Results.SingleOrDefault(static r => r.DataName == "SenkouSpanB");
-        senkouspanbResult3.Should().NotBeNull();
-        senkouspanbResult3?.DisplayName.Should().Be("Senkou Span B");
+        IndicatorResult senkouspanbResult3 = listing.Results.Should().ContainSingle(static r => r.DataName == "SenkouSpanB").Subject;
+        senkouspanbResult3.DisplayName.Should().Be("Senkou Span B");
         senkouspanbResult3.IsReusable.Should().Be(false);
-        IndicatorResult chikouspanResult4 = listing.Results.SingleOrDefault(static r => r.DataName == "ChikouSpan");
-        chikouspanResult4.Should().NotBeNull();
-        chikouspanResult4?.DisplayName.Should().Be("Chikou Span");
+        IndicatorResult chikouspanResult4 = listing.Results.Should().ContainSingle(static r => r.DataName == "ChikouSpan").Subject;
+        chikouspanResult4.DisplayName.Should().Be("Chikou Span");
         chikouspanResult4.IsReusable.Should().Be(false);
     }
 }

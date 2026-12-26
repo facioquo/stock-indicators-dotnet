@@ -45,7 +45,7 @@ public static partial class Slope
     /// and drifts from the static series.
     /// </remarks>
     internal static (double slope, double intercept, double stdDev, double rSquared) Increment(
-        Queue<double> window,
+        RollingWindow<double> window,
         int lookbackPeriods,
         long index)
     {

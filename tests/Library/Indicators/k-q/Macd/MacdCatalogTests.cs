@@ -23,23 +23,18 @@ public class MacdCatalogTests : TestBase
         listing.Parameters.Should().NotBeNull();
         listing.Parameters.Should().HaveCount(3);
 
-        IndicatorParam fastPeriodsParam = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "fastPeriods");
-        fastPeriodsParam.Should().NotBeNull();
-        IndicatorParam slowPeriodsParam1 = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "slowPeriods");
-        slowPeriodsParam1.Should().NotBeNull();
-        IndicatorParam signalPeriodsParam2 = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "signalPeriods");
-        signalPeriodsParam2.Should().NotBeNull();
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "fastPeriods");
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "slowPeriods");
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "signalPeriods");
 
         listing.Results.Should().NotBeNull();
         listing.Results.Should().HaveCount(3);
 
-        IndicatorResult macdResult = listing.Results.SingleOrDefault(static r => r.DataName == "Macd");
-        macdResult.Should().NotBeNull();
-        macdResult?.DisplayName.Should().Be("MACD");
+        IndicatorResult macdResult = listing.Results.Should().ContainSingle(static r => r.DataName == "Macd").Subject;
+        macdResult.DisplayName.Should().Be("MACD");
         macdResult.IsReusable.Should().Be(true);
-        IndicatorResult signalResult1 = listing.Results.SingleOrDefault(static r => r.DataName == "Signal");
-        signalResult1.Should().NotBeNull();
-        signalResult1?.DisplayName.Should().Be("Signal");
+        IndicatorResult signalResult1 = listing.Results.Should().ContainSingle(static r => r.DataName == "Signal").Subject;
+        signalResult1.DisplayName.Should().Be("Signal");
         signalResult1.IsReusable.Should().Be(false);
     }
 
@@ -60,30 +55,24 @@ public class MacdCatalogTests : TestBase
         listing.Parameters.Should().NotBeNull();
         listing.Parameters.Should().HaveCount(3);
 
-        IndicatorParam fastPeriodsParam = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "fastPeriods");
-        fastPeriodsParam.Should().NotBeNull();
-        fastPeriodsParam?.DefaultValue.Should().Be(12);
-        IndicatorParam slowPeriodsParam = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "slowPeriods");
-        slowPeriodsParam.Should().NotBeNull();
-        slowPeriodsParam?.DefaultValue.Should().Be(26);
-        IndicatorParam signalPeriodsParam = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "signalPeriods");
-        signalPeriodsParam.Should().NotBeNull();
-        signalPeriodsParam?.DefaultValue.Should().Be(9);
+        IndicatorParam fastPeriodsParam = listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "fastPeriods").Subject;
+        fastPeriodsParam.DefaultValue.Should().Be(12);
+        IndicatorParam slowPeriodsParam = listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "slowPeriods").Subject;
+        slowPeriodsParam.DefaultValue.Should().Be(26);
+        IndicatorParam signalPeriodsParam = listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "signalPeriods").Subject;
+        signalPeriodsParam.DefaultValue.Should().Be(9);
 
         listing.Results.Should().NotBeNull();
         listing.Results.Should().HaveCount(3);
 
-        IndicatorResult macdResult = listing.Results.SingleOrDefault(static r => r.DataName == "Macd");
-        macdResult.Should().NotBeNull();
-        macdResult?.DisplayName.Should().Be("MACD");
+        IndicatorResult macdResult = listing.Results.Should().ContainSingle(static r => r.DataName == "Macd").Subject;
+        macdResult.DisplayName.Should().Be("MACD");
         macdResult.IsReusable.Should().Be(true);
-        IndicatorResult signalResult = listing.Results.SingleOrDefault(static r => r.DataName == "Signal");
-        signalResult.Should().NotBeNull();
-        signalResult?.DisplayName.Should().Be("Signal");
+        IndicatorResult signalResult = listing.Results.Should().ContainSingle(static r => r.DataName == "Signal").Subject;
+        signalResult.DisplayName.Should().Be("Signal");
         signalResult.IsReusable.Should().Be(false);
-        IndicatorResult histogramResult = listing.Results.SingleOrDefault(static r => r.DataName == "Histogram");
-        histogramResult.Should().NotBeNull();
-        histogramResult?.DisplayName.Should().Be("Histogram");
+        IndicatorResult histogramResult = listing.Results.Should().ContainSingle(static r => r.DataName == "Histogram").Subject;
+        histogramResult.DisplayName.Should().Be("Histogram");
         histogramResult.IsReusable.Should().Be(false);
     }
 
@@ -104,30 +93,24 @@ public class MacdCatalogTests : TestBase
         listing.Parameters.Should().NotBeNull();
         listing.Parameters.Should().HaveCount(3);
 
-        IndicatorParam fastPeriodsParam = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "fastPeriods");
-        fastPeriodsParam.Should().NotBeNull();
-        fastPeriodsParam?.DefaultValue.Should().Be(12);
-        IndicatorParam slowPeriodsParam = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "slowPeriods");
-        slowPeriodsParam.Should().NotBeNull();
-        slowPeriodsParam?.DefaultValue.Should().Be(26);
-        IndicatorParam signalPeriodsParam = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "signalPeriods");
-        signalPeriodsParam.Should().NotBeNull();
-        signalPeriodsParam?.DefaultValue.Should().Be(9);
+        IndicatorParam fastPeriodsParam = listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "fastPeriods").Subject;
+        fastPeriodsParam.DefaultValue.Should().Be(12);
+        IndicatorParam slowPeriodsParam = listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "slowPeriods").Subject;
+        slowPeriodsParam.DefaultValue.Should().Be(26);
+        IndicatorParam signalPeriodsParam = listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "signalPeriods").Subject;
+        signalPeriodsParam.DefaultValue.Should().Be(9);
 
         listing.Results.Should().NotBeNull();
         listing.Results.Should().HaveCount(3);
 
-        IndicatorResult macdResult = listing.Results.SingleOrDefault(static r => r.DataName == "Macd");
-        macdResult.Should().NotBeNull();
-        macdResult?.DisplayName.Should().Be("MACD");
+        IndicatorResult macdResult = listing.Results.Should().ContainSingle(static r => r.DataName == "Macd").Subject;
+        macdResult.DisplayName.Should().Be("MACD");
         macdResult.IsReusable.Should().Be(true);
-        IndicatorResult signalResult = listing.Results.SingleOrDefault(static r => r.DataName == "Signal");
-        signalResult.Should().NotBeNull();
-        signalResult?.DisplayName.Should().Be("Signal");
+        IndicatorResult signalResult = listing.Results.Should().ContainSingle(static r => r.DataName == "Signal").Subject;
+        signalResult.DisplayName.Should().Be("Signal");
         signalResult.IsReusable.Should().Be(false);
-        IndicatorResult histogramResult = listing.Results.SingleOrDefault(static r => r.DataName == "Histogram");
-        histogramResult.Should().NotBeNull();
-        histogramResult?.DisplayName.Should().Be("Histogram");
+        IndicatorResult histogramResult = listing.Results.Should().ContainSingle(static r => r.DataName == "Histogram").Subject;
+        histogramResult.DisplayName.Should().Be("Histogram");
         histogramResult.IsReusable.Should().Be(false);
     }
 }

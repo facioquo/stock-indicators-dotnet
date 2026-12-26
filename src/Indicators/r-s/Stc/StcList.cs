@@ -6,9 +6,7 @@ namespace FacioQuo.Stock.Indicators;
 public class StcList : BufferList<StcResult>, IIncrementFromChain, IStc
 {
     private readonly MacdList _macdList;
-    private readonly Queue<double> _rawKBuffer = new(3);
-    private CircularDoubleBuffer _macdBuffer;  // mutable struct: never readonly
-    private int _index;  // position in the full series, capped once warmup ends
+    private readonly StcState _state;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="StcList"/> class.
@@ -29,7 +27,7 @@ public class StcList : BufferList<StcResult>, IIncrementFromChain, IStc
         SlowPeriods = slowPeriods;
 
         _macdList = new MacdList(fastPeriods, slowPeriods, 1);
-        _macdBuffer = new CircularDoubleBuffer(cyclePeriods);
+        _state = new StcState(cyclePeriods);
 
         Name = $"STC({cyclePeriods}, {fastPeriods}, {slowPeriods})";
     }
@@ -61,49 +59,9 @@ public class StcList : BufferList<StcResult>, IIncrementFromChain, IStc
     public void Add(DateTime timestamp, double value)
     {
         _macdList.Add(timestamp, value);
-        double macd = _macdList[^1].Macd ?? double.NaN;
+        double stc = _state.Increment(_macdList[^1].Macd.Null2NaN());
 
-        // the stochastic's warmup counts every input, as Series does,
-        // not only those with a MACD value
-        int i = _index;
-        if (_index < SlowPeriods + CyclePeriods)
-        {
-            _index++;
-        }
-
-        // a NaN MACD in the cycle window gives NaN, as in Series
-        if (double.IsNaN(macd))
-        {
-            _macdBuffer.Clear();
-        }
-        else
-        {
-            _macdBuffer.Add(macd);
-        }
-
-        double rawK = _macdBuffer.IsFull
-            ? Stc.RawK(macd, _macdBuffer.GetMax(), _macdBuffer.GetMin())
-            : double.NaN;
-
-        _rawKBuffer.Enqueue(rawK);
-        if (_rawKBuffer.Count > 3)
-        {
-            _ = _rawKBuffer.Dequeue();
-        }
-
-        double? stc = null;
-        if (i >= SlowPeriods + CyclePeriods)
-        {
-            double sum = 0;
-            foreach (double k in _rawKBuffer)
-            {
-                sum += k;
-            }
-
-            stc = (sum / 3).NaN2Null();
-        }
-
-        AddInternal(new StcResult(timestamp, stc));
+        AddInternal(new StcResult(timestamp, stc.NaN2Null()));
     }
 
     /// <inheritdoc />
@@ -129,9 +87,7 @@ public class StcList : BufferList<StcResult>, IIncrementFromChain, IStc
     {
         base.Clear();
         _macdList.Clear();
-        _macdBuffer.Clear();
-        _rawKBuffer.Clear();
-        _index = 0;
+        _state.Reset(StcState.NoRawK);
     }
 
     /// <summary>

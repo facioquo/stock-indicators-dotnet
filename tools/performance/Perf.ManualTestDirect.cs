@@ -132,7 +132,7 @@ public class ManualTestDirect
         // Create BufferList and set MaxListSize to match test data size
         // This prevents O(n²) pruning behavior when Periods > default MaxListSize (100,000)
         // the pair-input lists need their own construction; every other keyword is handled below
-        object pairList = Keyword switch {
+        object? pairList = Keyword switch {
             "BETA" => AddPairs(new BetaList(20, BetaType.Standard) { MaxListSize = Cap }),
             "CORR" => AddPairs(new CorrelationList(20) { MaxListSize = Cap }),
             "PRS" => AddPairs(new PrsList() { MaxListSize = Cap }),

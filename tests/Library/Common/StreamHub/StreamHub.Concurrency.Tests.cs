@@ -12,10 +12,8 @@ namespace Observables;
 /// that the observer set survives concurrent mutation).
 /// </summary>
 [TestClass]
-public class Concurrency : TestBase
+public class Concurrency(TestContext testContext) : TestBase
 {
-    public TestContext TestContext { get; set; }
-
     // Generous failsafe for rendezvous waits and thread joins. It costs nothing
     // on the normal path (each Wait/Join returns the instant the threads signal
     // or finish) and turns a regression deadlock into a fast, clear test failure
@@ -135,7 +133,7 @@ public class Concurrency : TestBase
 
         // ensure every reader is live before feeding (assert, so a thread that
         // dies before signaling fails loudly instead of silently under-testing)
-        readersStarted.Wait(ThreadBudget, TestContext.CancellationToken)
+        readersStarted.Wait(ThreadBudget, testContext.CancellationToken)
             .Should().BeTrue("all reader threads must be live before feeding");
 
         foreach (Bar q in bars)
@@ -202,7 +200,7 @@ public class Concurrency : TestBase
         churn.Start();
 
         // ensure the churn is live before feeding (assert, per the reader analog)
-        churnStarted.Wait(ThreadBudget, TestContext.CancellationToken)
+        churnStarted.Wait(ThreadBudget, testContext.CancellationToken)
             .Should().BeTrue("the churn thread must overlap the live feed");
 
         try

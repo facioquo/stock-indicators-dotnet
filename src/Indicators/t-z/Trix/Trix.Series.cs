@@ -67,7 +67,7 @@ public static partial class Trix
                 ema2 = lastEma2 + (k * (ema1 - lastEma2));
                 ema3 = lastEma3 + (k * (ema2 - lastEma3));
 
-                double trix = 100 * (ema3 - lastEma3) / lastEma3;
+                double trix = Roc.Increment(ema3, lastEma3);
 
                 results.Add(new TrixResult(
                     Timestamp: s.Timestamp,

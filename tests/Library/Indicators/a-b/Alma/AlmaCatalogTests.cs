@@ -23,19 +23,15 @@ public class AlmaCatalogTests : TestBase
         listing.Parameters.Should().NotBeNull();
         listing.Parameters.Should().HaveCount(3);
 
-        IndicatorParam lookbackPeriodsParam = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "lookbackPeriods");
-        lookbackPeriodsParam.Should().NotBeNull();
-        IndicatorParam offsetParam1 = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "offset");
-        offsetParam1.Should().NotBeNull();
-        IndicatorParam sigmaParam2 = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "sigma");
-        sigmaParam2.Should().NotBeNull();
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "lookbackPeriods");
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "offset");
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "sigma");
 
         listing.Results.Should().NotBeNull();
         listing.Results.Should().HaveCount(1);
 
-        IndicatorResult almaResult = listing.Results.SingleOrDefault(static r => r.DataName == "Alma");
-        almaResult.Should().NotBeNull();
-        almaResult?.DisplayName.Should().Be("ALMA");
+        IndicatorResult almaResult = listing.Results.Should().ContainSingle(static r => r.DataName == "Alma").Subject;
+        almaResult.DisplayName.Should().Be("ALMA");
         almaResult.IsReusable.Should().Be(true);
     }
 
@@ -56,19 +52,15 @@ public class AlmaCatalogTests : TestBase
         listing.Parameters.Should().NotBeNull();
         listing.Parameters.Should().HaveCount(3);
 
-        IndicatorParam lookbackPeriodsParam = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "lookbackPeriods");
-        lookbackPeriodsParam.Should().NotBeNull();
-        IndicatorParam offsetParam1 = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "offset");
-        offsetParam1.Should().NotBeNull();
-        IndicatorParam sigmaParam2 = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "sigma");
-        sigmaParam2.Should().NotBeNull();
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "lookbackPeriods");
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "offset");
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "sigma");
 
         listing.Results.Should().NotBeNull();
         listing.Results.Should().HaveCount(1);
 
-        IndicatorResult almaResult = listing.Results.SingleOrDefault(static r => r.DataName == "Alma");
-        almaResult.Should().NotBeNull();
-        almaResult?.DisplayName.Should().Be("ALMA");
+        IndicatorResult almaResult = listing.Results.Should().ContainSingle(static r => r.DataName == "Alma").Subject;
+        almaResult.DisplayName.Should().Be("ALMA");
         almaResult.IsReusable.Should().Be(true);
     }
 
@@ -89,19 +81,15 @@ public class AlmaCatalogTests : TestBase
         listing.Parameters.Should().NotBeNull();
         listing.Parameters.Should().HaveCount(3);
 
-        IndicatorParam lookbackPeriodsParam = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "lookbackPeriods");
-        lookbackPeriodsParam.Should().NotBeNull();
-        IndicatorParam offsetParam1 = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "offset");
-        offsetParam1.Should().NotBeNull();
-        IndicatorParam sigmaParam2 = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "sigma");
-        sigmaParam2.Should().NotBeNull();
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "lookbackPeriods");
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "offset");
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "sigma");
 
         listing.Results.Should().NotBeNull();
         listing.Results.Should().HaveCount(1);
 
-        IndicatorResult almaResult = listing.Results.SingleOrDefault(static r => r.DataName == "Alma");
-        almaResult.Should().NotBeNull();
-        almaResult?.DisplayName.Should().Be("ALMA");
+        IndicatorResult almaResult = listing.Results.Should().ContainSingle(static r => r.DataName == "Alma").Subject;
+        almaResult.DisplayName.Should().Be("ALMA");
         almaResult.IsReusable.Should().Be(true);
     }
 }

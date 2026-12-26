@@ -23,15 +23,13 @@ public class UlcerIndexCatalogTests : TestBase
         listing.Parameters.Should().NotBeNull();
         listing.Parameters.Should().HaveCount(1);
 
-        IndicatorParam lookbackPeriodsParam = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "lookbackPeriods");
-        lookbackPeriodsParam.Should().NotBeNull();
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "lookbackPeriods");
 
         listing.Results.Should().NotBeNull();
         listing.Results.Should().HaveCount(1);
 
-        IndicatorResult ulcerindexResult = listing.Results.SingleOrDefault(static r => r.DataName == "UlcerIndex");
-        ulcerindexResult.Should().NotBeNull();
-        ulcerindexResult?.DisplayName.Should().Be("Ulcer Index");
+        IndicatorResult ulcerindexResult = listing.Results.Should().ContainSingle(static r => r.DataName == "UlcerIndex").Subject;
+        ulcerindexResult.DisplayName.Should().Be("Ulcer Index");
         ulcerindexResult.IsReusable.Should().Be(true);
     }
 }

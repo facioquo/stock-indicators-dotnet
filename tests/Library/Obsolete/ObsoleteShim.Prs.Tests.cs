@@ -42,13 +42,13 @@ public class ObsoletePrsTests : TestBaseWithPrecision
         const int lookbackPeriods = 20;
 
         List<PrsResult> shimResults = Bars.GetPrs(OtherBars, lookbackPeriods).ToList();
-        double shim = shimResults[^1].Prs.Value;
+        double? shim = shimResults[^1].Prs;
 
         IReadOnlyList<PrsResult> invertedResults
             = OtherBars.ToPrs(Bars, lookbackPeriods);
-        double inverted = invertedResults[^1].Prs.Value;
+        double? inverted = invertedResults[^1].Prs;
 
-        shim.Should().BeApproximately(1 / inverted, Money6);
+        shim.Should().NotBeNull().And.BeApproximately(1 / inverted, Money6);
     }
 
     [TestMethod]
@@ -160,15 +160,18 @@ public class ObsoletePrsTests : TestBaseWithPrecision
         // the four-argument overload is Obsolete(.., true), so C# cannot call it at all
         // and CS0619 is not suppressible -- but reflection reaches it, and it carried
         // the same defective mapping, so it is verified the only way it can be
-        MethodInfo overload = typeof(Prs).Assembly
-            .GetType("FacioQuo.Stock.Indicators.Indicator")
+        Type? indicator = typeof(Prs).Assembly
+            .GetType("FacioQuo.Stock.Indicators.Indicator");
+        indicator.Should().NotBeNull();
+
+        MethodInfo overload = indicator
             .GetMethods(BindingFlags.Public | BindingFlags.Static)
             .Single(static m => m.Name == "GetPrs"
                       && m.GetParameters().Length == 4
                       && m.GetParameters()[0].ParameterType == typeof(IEnumerable<IBar>));
 
-        object raw = overload.Invoke(null, [Bars, OtherBars, null, null]);
-        List<PrsResult> shim = ((IEnumerable<PrsResult>)raw).ToList();
+        List<PrsResult> shim = overload.Invoke(null, [Bars, OtherBars, null, null])
+            .Should().BeAssignableTo<IEnumerable<PrsResult>>().Subject.ToList();
 
         shim.Should().HaveCount(Bars.Count);
         shim.Should().OnlyContain(static r => r.PrsPercent == null,

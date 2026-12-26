@@ -23,25 +23,20 @@ public class StdDevChannelsCatalogTests : TestBase
         listing.Parameters.Should().NotBeNull();
         listing.Parameters.Should().HaveCount(2);
 
-        IndicatorParam lookbackPeriodsParam = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "lookbackPeriods");
-        lookbackPeriodsParam.Should().NotBeNull();
-        IndicatorParam stdDeviationsParam1 = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "stdDeviations");
-        stdDeviationsParam1.Should().NotBeNull();
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "lookbackPeriods");
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "stdDeviations");
 
         listing.Results.Should().NotBeNull();
         listing.Results.Should().HaveCount(3);
 
-        IndicatorResult upperchannelResult = listing.Results.SingleOrDefault(static r => r.DataName == "UpperChannel");
-        upperchannelResult.Should().NotBeNull();
-        upperchannelResult?.DisplayName.Should().Be("Upper Channel");
+        IndicatorResult upperchannelResult = listing.Results.Should().ContainSingle(static r => r.DataName == "UpperChannel").Subject;
+        upperchannelResult.DisplayName.Should().Be("Upper Channel");
         upperchannelResult.IsReusable.Should().Be(false);
-        IndicatorResult centerlineResult1 = listing.Results.SingleOrDefault(static r => r.DataName == "Centerline");
-        centerlineResult1.Should().NotBeNull();
-        centerlineResult1?.DisplayName.Should().Be("Centerline");
+        IndicatorResult centerlineResult1 = listing.Results.Should().ContainSingle(static r => r.DataName == "Centerline").Subject;
+        centerlineResult1.DisplayName.Should().Be("Centerline");
         centerlineResult1.IsReusable.Should().Be(true);
-        IndicatorResult lowerchannelResult2 = listing.Results.SingleOrDefault(static r => r.DataName == "LowerChannel");
-        lowerchannelResult2.Should().NotBeNull();
-        lowerchannelResult2?.DisplayName.Should().Be("Lower Channel");
+        IndicatorResult lowerchannelResult2 = listing.Results.Should().ContainSingle(static r => r.DataName == "LowerChannel").Subject;
+        lowerchannelResult2.DisplayName.Should().Be("Lower Channel");
         lowerchannelResult2.IsReusable.Should().Be(false);
     }
 }

@@ -15,12 +15,10 @@ public static partial class HtTrendline
     public static IReadOnlyList<HtlResult> ToHtTrendline(
         this IReadOnlyList<IReusable> source)
     {
-        // prefer HL2 when IBar
-        IReadOnlyList<IReusable> values
-            = source.ToPreferredList(CandlePart.HL2);
+        ArgumentNullException.ThrowIfNull(source);
 
         // initialize
-        int length = values.Count;
+        int length = source.Count;
         List<HtlResult> results = [with(length)];
 
         double[] pr = new double[length]; // price
@@ -43,8 +41,8 @@ public static partial class HtTrendline
         // roll through source values
         for (int i = 0; i < length; i++)
         {
-            IReusable s = values[i];
-            pr[i] = s.Value;
+            IReusable s = source[i];
+            pr[i] = s.Hl2OrValue();
 
             if (i > 5)
             {

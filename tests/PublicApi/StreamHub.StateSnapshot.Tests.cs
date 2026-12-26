@@ -90,7 +90,7 @@ public class StateSnapshotTests : TestBase
     public void SnapshotMember_IsExperimental_WithTheDocumentedDiagnosticAndPage(string member)
     {
         // the persistence page tells callers these members are experimental, under this id and link
-        ExperimentalAttribute experimental = typeof(StreamHub<,>).GetMember(member).Single()
+        ExperimentalAttribute? experimental = typeof(StreamHub<,>).GetMember(member).Single()
             .GetCustomAttribute<ExperimentalAttribute>();
 
         experimental.Should().NotBeNull();
@@ -105,7 +105,7 @@ public class StateSnapshotTests : TestBase
     [DataRow(typeof(FileSnapshotStore))]
     public void PersistenceType_IsExperimental_WithTheDocumentedDiagnosticAndPage(Type type)
     {
-        ExperimentalAttribute experimental = type.GetCustomAttribute<ExperimentalAttribute>();
+        ExperimentalAttribute? experimental = type.GetCustomAttribute<ExperimentalAttribute>();
 
         experimental.Should().NotBeNull();
         experimental.DiagnosticId.Should().Be("FQSI0001");

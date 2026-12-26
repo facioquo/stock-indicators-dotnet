@@ -79,19 +79,17 @@ public class RsiHub
             _avgGain = sumGain / LookbackPeriods;
             _avgLoss = sumLoss / LookbackPeriods;
 
-            // Series leaves a 0/0 start null, but scores a later 0/0 as 100
-            rsi = double.IsNaN(_avgGain / _avgLoss) ? null : CalculateRsi(_avgGain, _avgLoss);
+            rsi = Rsi.Score(_avgGain, _avgLoss).NaN2Null();
         }
         // Incremental update using Wilder's smoothing - O(1)
         else if (i + ProviderPrunedCount > LookbackPeriods)
         {
             if (!double.IsNaN(gain) && !double.IsNaN(_avgGain) && !double.IsNaN(_avgLoss))
             {
-                // Wilder's smoothing: avgGain = ((prevAvgGain * (n-1)) + currentGain) / n
-                _avgGain = ((_avgGain * (LookbackPeriods - 1)) + gain) / LookbackPeriods;
-                _avgLoss = ((_avgLoss * (LookbackPeriods - 1)) + loss) / LookbackPeriods;
+                _avgGain = Smma.Increment(LookbackPeriods, _avgGain, gain);
+                _avgLoss = Smma.Increment(LookbackPeriods, _avgLoss, loss);
 
-                rsi = CalculateRsi(_avgGain, _avgLoss);
+                rsi = Rsi.Score(_avgGain, _avgLoss).NaN2Null();
             }
             else if (double.IsNaN(gain))
             {
@@ -210,8 +208,8 @@ public class RsiHub
             double pGain = pCurrVal > pPrevVal ? pCurrVal - pPrevVal : 0;
             double pLoss = pCurrVal < pPrevVal ? pPrevVal - pCurrVal : 0;
 
-            avgGain = ((avgGain * (LookbackPeriods - 1)) + pGain) / LookbackPeriods;
-            avgLoss = ((avgLoss * (LookbackPeriods - 1)) + pLoss) / LookbackPeriods;
+            avgGain = Smma.Increment(LookbackPeriods, avgGain, pGain);
+            avgLoss = Smma.Increment(LookbackPeriods, avgLoss, pLoss);
         }
         else
         {
@@ -245,18 +243,6 @@ public class RsiHub
         }
 
         return (sumGain, sumLoss);
-    }
-
-    // Calculates RSI from average gain and loss; no loss scores 100.
-    private static double CalculateRsi(double avgGain, double avgLoss)
-    {
-        if (avgLoss > 0)
-        {
-            double rs = avgGain / avgLoss;
-            return 100 - (100 / (1 + rs));
-        }
-
-        return 100;
     }
 }
 
