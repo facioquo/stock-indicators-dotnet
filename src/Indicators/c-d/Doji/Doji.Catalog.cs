@@ -11,7 +11,8 @@ public static partial class Doji
             .WithId("DOJI")
             .WithCategory(Category.CandlestickPattern)
             .AddParameter<double>("maxPriceChangePercent", "Max Price Change %", defaultValue: 0.1, minimum: 0.0, maximum: 0.5)
-            .AddResult(nameof(CandleResult.Match), "Match", null, ResultType.Default, isReusable: true)
+            .AddResult(nameof(CandleResult.Price), "Price", IndicatorResult.PricePane, ResultType.Default, isReusable: true)
+            .AddResult(nameof(CandleResult.Match), "Match", null, ResultType.Default)
             .Build();
 
     /// <summary>
