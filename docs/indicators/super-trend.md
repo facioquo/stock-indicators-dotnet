@@ -127,9 +127,42 @@ the line segment before the first reversal and the first `N+100` periods are unr
 
 ## Chaining
 
-This indicator is not chain-enabled and must be generated from `bars`.  It **cannot** be used for further processing by other chain-enabled indicators.
+This indicator must be generated from `bars` and **cannot** be generated from results of another chain-enabled indicator or method.
+
+::: series
+Results can be further processed on `SuperTrend` with additional chain-enabled indicators.
+
+```csharp
+// example
+var results = bars
+    .ToSuperTrend(..)
+    .ToEma(..);
+```
 
 See [Chaining indicators](/guide/chaining) for more.
+:::
+
+::: buffer
+Add each new result to another chain-enabled buffer list to process `SuperTrend` further.
+
+```csharp
+// example
+SuperTrendList superTrendList = new(..);
+EmaList emaList = new(..);
+
+void OnBarReceived(IBar bar)
+{
+    superTrendList.Add(bar);
+    emaList.Add(superTrendList[^1]);
+}
+```
+
+See [Chaining buffer lists](/guide/styles/buffer#chaining-indicators) for more.
+:::
+
+::: stream
+Stream hub results **cannot** be further chained with additional hubs.
+:::
 
 ## Utilities
 
