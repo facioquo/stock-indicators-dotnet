@@ -18,7 +18,6 @@
     <PublishRepositoryUrl>true</PublishRepositoryUrl>
 
     <GeneratePackageOnBuild>false</GeneratePackageOnBuild>
-    <PackageRequireLicenseAcceptance>true</PackageRequireLicenseAcceptance>
     <PackageProjectUrl>https://dotnet.stockindicators.dev</PackageProjectUrl>
     <PackageId>FacioQuo.Stock.Indicators</PackageId>
     <PackageTags>
