@@ -11,9 +11,6 @@ namespace Utilities;
 [TestClass]
 public class ConfigurationAccessorsTests
 {
-    // VWMA converts with the open pull request that changes VwmaList and VwmaHub (#2472)
-    private static readonly HashSet<string> Pending = ["VwmaList", "VwmaHub"];
-
     // changeable after construction by design, or set only by the base classes
     private static readonly HashSet<string> Settable = [
         nameof(BufferList<>.MaxListSize),
@@ -41,7 +38,7 @@ public class ConfigurationAccessorsTests
     {
         List<string> violations = [];
 
-        foreach (Type type in ListsAndHubs.Where(static t => !Pending.Contains(t.Name)))
+        foreach (Type type in ListsAndHubs)
         {
             foreach (PropertyInfo property in type.GetProperties(BindingFlags.Instance | BindingFlags.Public))
             {

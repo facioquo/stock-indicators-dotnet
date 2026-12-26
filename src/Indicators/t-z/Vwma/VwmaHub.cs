@@ -8,11 +8,15 @@ public class VwmaHub
 {
     internal VwmaHub(
         IBarProvider<IBar> provider,
-        int lookbackPeriods) : base(provider)
+        int lookbackPeriods,
+        CandlePart candlePart) : base(provider)
     {
-        Vwma.Validate(lookbackPeriods);
+        Vwma.Validate(lookbackPeriods, candlePart);
         LookbackPeriods = lookbackPeriods;
-        Name = $"VWMA({lookbackPeriods})";
+        CandlePart = candlePart;
+        Name = candlePart == CandlePart.Close
+            ? $"VWMA({lookbackPeriods})"
+            : $"VWMA({lookbackPeriods},{candlePart.ToString().ToUpperInvariant()})";
 
         // Validate cache size for warmup requirements
         ValidateCacheSize(lookbackPeriods, Name);
@@ -22,7 +26,10 @@ public class VwmaHub
     }
 
     /// <inheritdoc/>
-    public int LookbackPeriods { get; init; }
+    public int LookbackPeriods { get; }
+
+    /// <inheritdoc />
+    public CandlePart CandlePart { get; }
 
     /// <inheritdoc />
     public override string ToString() => Name;
@@ -47,7 +54,7 @@ public class VwmaHub
             for (int p = index - LookbackPeriods + 1; p <= index; p++)
             {
                 IBar bar = ProviderAt(p);
-                double price = (double)bar.Close;
+                double price = Vwma.Price(bar, CandlePart);
                 double volume = (double)bar.Volume;
 
                 priceVolumeSum += price * volume;
@@ -78,8 +85,24 @@ public static partial class Vwma
     public static VwmaHub ToVwmaHub(
         this IBarProvider<IBar> barProvider,
         int lookbackPeriods)
+        => barProvider.ToVwmaHub(lookbackPeriods, CandlePart.Close);
+
+    /// <summary>
+    /// Converts the provider to a VWMA hub using the selected bar component.
+    /// </summary>
+    /// <param name="barProvider">Bar provider.</param>
+    /// <param name="lookbackPeriods">Quantity of periods in lookback window.</param>
+    /// <param name="candlePart">Bar component to weight by volume.</param>
+    /// <returns>A VWMA hub.</returns>
+    /// <exception cref="ArgumentNullException">Thrown when <paramref name="barProvider"/> is null.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when the lookback periods or the bar component are invalid.</exception>
+    /// <exception cref="OverflowException">Thrown when the bar prices that a composite <paramref name="candlePart"/> averages sum outside the <see cref="decimal"/> range.</exception>
+    public static VwmaHub ToVwmaHub(
+        this IBarProvider<IBar> barProvider,
+        int lookbackPeriods,
+        CandlePart candlePart)
     {
         ArgumentNullException.ThrowIfNull(barProvider);
-        return new(barProvider, lookbackPeriods);
+        return new(barProvider, lookbackPeriods, candlePart);
     }
 }
