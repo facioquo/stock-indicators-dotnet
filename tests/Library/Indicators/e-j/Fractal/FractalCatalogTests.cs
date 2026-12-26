@@ -33,7 +33,7 @@ public class FractalCatalogTests : TestBase
         fractalbearResult.IsReusable.Should().Be(false);
         IndicatorResult fractalbullResult1 = listing.Results.Should().ContainSingle(static r => r.DataName == "FractalBull").Subject;
         fractalbullResult1.DisplayName.Should().Be("Bull Fractal");
-        fractalbullResult1.IsReusable.Should().Be(true);
+        fractalbullResult1.IsReusable.Should().Be(false);
     }
 
     [TestMethod]

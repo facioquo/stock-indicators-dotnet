@@ -31,7 +31,7 @@ public class MaEnvelopesCatalogTests : TestBase
 
         IndicatorResult centerlineResult = listing.Results.Should().ContainSingle(static r => r.DataName == "Centerline").Subject;
         centerlineResult.DisplayName.Should().Be("Centerline");
-        centerlineResult.IsReusable.Should().Be(true);
+        centerlineResult.IsReusable.Should().Be(false);
         IndicatorResult upperenvelopeResult1 = listing.Results.Should().ContainSingle(static r => r.DataName == "UpperEnvelope").Subject;
         upperenvelopeResult1.DisplayName.Should().Be("Upper Envelope");
         upperenvelopeResult1.IsReusable.Should().Be(false);

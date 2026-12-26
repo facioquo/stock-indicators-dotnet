@@ -67,7 +67,7 @@ Parameters:
 Results:
   - Jaw : Default : reusable=false : pane=Price
   - Teeth : Default : reusable=false : pane=Price
-  - Lips : Default : reusable=true : pane=Price
+  - Lips : Default : reusable=false : pane=Price
 
 ### ALLIGATOR / Buffer
 Method: ToAlligatorList
@@ -81,7 +81,7 @@ Parameters:
 Results:
   - Jaw : Default : reusable=false : pane=Price
   - Teeth : Default : reusable=false : pane=Price
-  - Lips : Default : reusable=true : pane=Price
+  - Lips : Default : reusable=false : pane=Price
 
 ### ALLIGATOR / Stream
 Method: ToAlligatorHub
@@ -95,7 +95,7 @@ Parameters:
 Results:
   - Jaw : Default : reusable=false : pane=Price
   - Teeth : Default : reusable=false : pane=Price
-  - Lips : Default : reusable=true : pane=Price
+  - Lips : Default : reusable=false : pane=Price
 
 ### ALMA / Series
 Method: ToAlma
@@ -688,7 +688,7 @@ Parameters:
   - lookbackPeriods : Int32 : optional
 Results:
   - UpperBand : Default : reusable=false : pane=Price
-  - Centerline : Default : reusable=true : pane=Price
+  - Centerline : Default : reusable=false : pane=Price
   - LowerBand : Default : reusable=false : pane=Price
   - Width : Default : reusable=false : pane=Width
 
@@ -698,7 +698,7 @@ Parameters:
   - lookbackPeriods : Int32 : optional
 Results:
   - UpperBand : Default : reusable=false : pane=Price
-  - Centerline : Default : reusable=true : pane=Price
+  - Centerline : Default : reusable=false : pane=Price
   - LowerBand : Default : reusable=false : pane=Price
   - Width : Default : reusable=false : pane=Width
 
@@ -708,7 +708,7 @@ Parameters:
   - lookbackPeriods : Int32 : optional
 Results:
   - UpperBand : Default : reusable=false : pane=Price
-  - Centerline : Default : reusable=true : pane=Price
+  - Centerline : Default : reusable=false : pane=Price
   - LowerBand : Default : reusable=false : pane=Price
   - Width : Default : reusable=false : pane=Width
 
@@ -837,7 +837,7 @@ Method: ToFcb
 Parameters:
   - windowSpan : Int32 : optional
 Results:
-  - UpperBand : Default : reusable=true : pane=Price
+  - UpperBand : Default : reusable=false : pane=Price
   - LowerBand : Default : reusable=false : pane=Price
 
 ### FCB / Buffer
@@ -845,7 +845,7 @@ Method: ToFcbList
 Parameters:
   - windowSpan : Int32 : optional
 Results:
-  - UpperBand : Default : reusable=true : pane=Price
+  - UpperBand : Default : reusable=false : pane=Price
   - LowerBand : Default : reusable=false : pane=Price
 
 ### FCB / Stream
@@ -853,7 +853,7 @@ Method: ToFcbHub
 Parameters:
   - windowSpan : Int32 : optional
 Results:
-  - UpperBand : Default : reusable=true : pane=Price
+  - UpperBand : Default : reusable=false : pane=Price
   - LowerBand : Default : reusable=false : pane=Price
 
 ### FISHER / Series
@@ -908,7 +908,7 @@ Parameters:
   - endType : enum : optional
 Results:
   - FractalBear : Default : reusable=false : pane=Price
-  - FractalBull : Default : reusable=true : pane=Price
+  - FractalBull : Default : reusable=false : pane=Price
 
 ### FRACTAL / Buffer
 Method: ToFractalList
@@ -917,7 +917,7 @@ Parameters:
   - endType : enum : optional
 Results:
   - FractalBear : Default : reusable=false : pane=Price
-  - FractalBull : Default : reusable=true : pane=Price
+  - FractalBull : Default : reusable=false : pane=Price
 
 ### FRACTAL / Stream
 Method: ToFractalHub
@@ -926,7 +926,7 @@ Parameters:
   - endType : enum : optional
 Results:
   - FractalBear : Default : reusable=false : pane=Price
-  - FractalBull : Default : reusable=true : pane=Price
+  - FractalBull : Default : reusable=false : pane=Price
 
 ### GATOR / Series
 Method: ToGator
@@ -1070,7 +1070,7 @@ Parameters:
   - kijunPeriods : Int32 : optional
   - senkouBPeriods : Int32 : optional
 Results:
-  - TenkanSen : Default : reusable=true : pane=Price
+  - TenkanSen : Default : reusable=false : pane=Price
   - KijunSen : Default : reusable=false : pane=Price
   - SenkouSpanA : Default : reusable=false : pane=Price
   - SenkouSpanB : Default : reusable=false : pane=Price
@@ -1083,7 +1083,7 @@ Parameters:
   - kijunPeriods : Int32 : optional
   - senkouBPeriods : Int32 : optional
 Results:
-  - TenkanSen : Default : reusable=true : pane=Price
+  - TenkanSen : Default : reusable=false : pane=Price
   - KijunSen : Default : reusable=false : pane=Price
   - SenkouSpanA : Default : reusable=false : pane=Price
   - SenkouSpanB : Default : reusable=false : pane=Price
@@ -1096,7 +1096,7 @@ Parameters:
   - kijunPeriods : Int32 : optional
   - senkouBPeriods : Int32 : optional
 Results:
-  - TenkanSen : Default : reusable=true : pane=Price
+  - TenkanSen : Default : reusable=false : pane=Price
   - KijunSen : Default : reusable=false : pane=Price
   - SenkouSpanA : Default : reusable=false : pane=Price
   - SenkouSpanB : Default : reusable=false : pane=Price
@@ -1140,7 +1140,7 @@ Parameters:
   - atrPeriods : Int32 : optional
 Results:
   - UpperBand : Default : reusable=false : pane=Price
-  - Centerline : Default : reusable=true : pane=Price
+  - Centerline : Default : reusable=false : pane=Price
   - LowerBand : Default : reusable=false : pane=Price
   - Width : Default : reusable=false : pane=Width
 
@@ -1152,7 +1152,7 @@ Parameters:
   - atrPeriods : Int32 : optional
 Results:
   - UpperBand : Default : reusable=false : pane=Price
-  - Centerline : Default : reusable=true : pane=Price
+  - Centerline : Default : reusable=false : pane=Price
   - LowerBand : Default : reusable=false : pane=Price
   - Width : Default : reusable=false : pane=Width
 
@@ -1164,7 +1164,7 @@ Parameters:
   - atrPeriods : Int32 : optional
 Results:
   - UpperBand : Default : reusable=false : pane=Price
-  - Centerline : Default : reusable=true : pane=Price
+  - Centerline : Default : reusable=false : pane=Price
   - LowerBand : Default : reusable=false : pane=Price
   - Width : Default : reusable=false : pane=Width
 
@@ -1205,7 +1205,7 @@ Parameters:
   - percentOffset : Double : optional
   - movingAverageType : enum : optional
 Results:
-  - Centerline : Default : reusable=true : pane=Price
+  - Centerline : Default : reusable=false : pane=Price
   - UpperEnvelope : Default : reusable=false : pane=Price
   - LowerEnvelope : Default : reusable=false : pane=Price
 
@@ -1216,7 +1216,7 @@ Parameters:
   - percentOffset : Double : optional
   - movingAverageType : enum : optional
 Results:
-  - Centerline : Default : reusable=true : pane=Price
+  - Centerline : Default : reusable=false : pane=Price
   - UpperEnvelope : Default : reusable=false : pane=Price
   - LowerEnvelope : Default : reusable=false : pane=Price
 
@@ -1227,7 +1227,7 @@ Parameters:
   - percentOffset : Double : optional
   - movingAverageType : enum : optional
 Results:
-  - Centerline : Default : reusable=true : pane=Price
+  - Centerline : Default : reusable=false : pane=Price
   - UpperEnvelope : Default : reusable=false : pane=Price
   - LowerEnvelope : Default : reusable=false : pane=Price
 
@@ -2060,7 +2060,7 @@ Parameters:
   - atrPeriods : Int32 : optional
 Results:
   - UpperBand : Default : reusable=false : pane=Price
-  - Centerline : Default : reusable=true : pane=Price
+  - Centerline : Default : reusable=false : pane=Price
   - LowerBand : Default : reusable=false : pane=Price
 
 ### STARC / Buffer
@@ -2071,7 +2071,7 @@ Parameters:
   - atrPeriods : Int32 : optional
 Results:
   - UpperBand : Default : reusable=false : pane=Price
-  - Centerline : Default : reusable=true : pane=Price
+  - Centerline : Default : reusable=false : pane=Price
   - LowerBand : Default : reusable=false : pane=Price
 
 ### STARC / Stream
@@ -2082,7 +2082,7 @@ Parameters:
   - atrPeriods : Int32 : optional
 Results:
   - UpperBand : Default : reusable=false : pane=Price
-  - Centerline : Default : reusable=true : pane=Price
+  - Centerline : Default : reusable=false : pane=Price
   - LowerBand : Default : reusable=false : pane=Price
 
 ### STC / Series
@@ -2146,7 +2146,7 @@ Parameters:
   - stdDeviations : Double : optional
 Results:
   - UpperChannel : Default : reusable=false : pane=Price
-  - Centerline : Default : reusable=true : pane=Price
+  - Centerline : Default : reusable=false : pane=Price
   - LowerChannel : Default : reusable=false : pane=Price
 
 ### STOCH / Series
@@ -2236,7 +2236,7 @@ Parameters:
   - lookbackPeriods : Int32 : optional
   - multiplier : Double : optional
 Results:
-  - SuperTrend : Default : reusable=false : pane=Price
+  - SuperTrend : Default : reusable=true : pane=Price
   - UpperBand : Default : reusable=false : pane=Price
   - LowerBand : Default : reusable=false : pane=Price
 
@@ -2246,7 +2246,7 @@ Parameters:
   - lookbackPeriods : Int32 : optional
   - multiplier : Double : optional
 Results:
-  - SuperTrend : Default : reusable=false : pane=Price
+  - SuperTrend : Default : reusable=true : pane=Price
   - UpperBand : Default : reusable=false : pane=Price
   - LowerBand : Default : reusable=false : pane=Price
 
@@ -2256,7 +2256,7 @@ Parameters:
   - lookbackPeriods : Int32 : optional
   - multiplier : Double : optional
 Results:
-  - SuperTrend : Default : reusable=false : pane=Price
+  - SuperTrend : Default : reusable=true : pane=Price
   - UpperBand : Default : reusable=false : pane=Price
   - LowerBand : Default : reusable=false : pane=Price
 
@@ -2496,7 +2496,7 @@ Method: ToVortex
 Parameters:
   - lookbackPeriods : Int32 : optional
 Results:
-  - Pvi : Default : reusable=true : pane=Vortex
+  - Pvi : Default : reusable=false : pane=Vortex
   - Nvi : Default : reusable=false : pane=Vortex
 
 ### VORTEX / Buffer
@@ -2504,7 +2504,7 @@ Method: ToVortexList
 Parameters:
   - lookbackPeriods : Int32 : optional
 Results:
-  - Pvi : Default : reusable=true : pane=Vortex
+  - Pvi : Default : reusable=false : pane=Vortex
   - Nvi : Default : reusable=false : pane=Vortex
 
 ### VORTEX / Stream
@@ -2512,7 +2512,7 @@ Method: ToVortexHub
 Parameters:
   - lookbackPeriods : Int32 : optional
 Results:
-  - Pvi : Default : reusable=true : pane=Vortex
+  - Pvi : Default : reusable=false : pane=Vortex
   - Nvi : Default : reusable=false : pane=Vortex
 
 ### VWAP / Series

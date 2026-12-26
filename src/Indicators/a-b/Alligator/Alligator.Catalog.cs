@@ -18,7 +18,7 @@ public static partial class Alligator
             .AddParameter<int>("lipsOffset", "Lips Offset", description: "Offset periods for the Lips line", isRequired: false, defaultValue: 3, minimum: 1, maximum: 50)
             .AddResult(nameof(AlligatorResult.Jaw), "Jaw", IndicatorResult.PricePane, ResultType.Default)
             .AddResult(nameof(AlligatorResult.Teeth), "Teeth", IndicatorResult.PricePane, ResultType.Default)
-            .AddResult(nameof(AlligatorResult.Lips), "Lips", IndicatorResult.PricePane, ResultType.Default, isReusable: true)
+            .AddResult(nameof(AlligatorResult.Lips), "Lips", IndicatorResult.PricePane, ResultType.Default)
             .Build();
 
     /// <summary>
