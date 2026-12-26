@@ -23,7 +23,8 @@ public class DonchianCatalogTests : TestBase
         listing.Parameters.Should().NotBeNull();
         listing.Parameters.Should().HaveCount(1);
 
-        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "lookbackPeriods");
+        IndicatorParam lookback = listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "lookbackPeriods").Subject;
+        lookback.Maximum.Should().Be(500);
 
         listing.Results.Should().NotBeNull();
         listing.Results.Should().HaveCount(4);

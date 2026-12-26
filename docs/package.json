@@ -1,6 +1,7 @@
 {
   "name": "stock-indicators-docs",
   "version": "1.0.0",
+  "private": true,
   "description": "Stock Indicators for .NET documentation",
   "type": "module",
   "engines": {
