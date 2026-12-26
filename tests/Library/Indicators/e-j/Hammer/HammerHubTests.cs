@@ -202,7 +202,8 @@ public class HammerHubTests : StreamHubTestBase, ITestBarObserver
     [TestMethod]
     public override void ToStringOverride_ReturnsExpectedName()
     {
-        HammerHub hub = new(new BarHub(), 2, 10, 10);
-        hub.ToString().Should().Be("HAMMER(2.0,10.0,10)");
+        HammerHub hub = new(new BarHub(), 2.25, 10.75, 10);
+        hub.ToString().Should().Be("HAMMER(2.25,10.75,10)");
+        hub.Name.Should().Be(new HammerList(2.25, 10.75, 10).Name);
     }
 }

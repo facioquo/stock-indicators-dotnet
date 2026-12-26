@@ -202,7 +202,8 @@ public class InvertedHammerHubTests : StreamHubTestBase, ITestBarObserver
     [TestMethod]
     public override void ToStringOverride_ReturnsExpectedName()
     {
-        InvertedHammerHub hub = new(new BarHub(), 2, 10, 10);
-        hub.ToString().Should().Be("INVERTED-HAMMER(2.0,10.0,10)");
+        InvertedHammerHub hub = new(new BarHub(), 2.25, 10.75, 10);
+        hub.ToString().Should().Be("INVERTED-HAMMER(2.25,10.75,10)");
+        hub.Name.Should().Be(new InvertedHammerList(2.25, 10.75, 10).Name);
     }
 }

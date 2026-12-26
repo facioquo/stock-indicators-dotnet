@@ -25,7 +25,7 @@ public class InvertedHammerHub
         _state = new HammerState(minWickRatio, maxOppositeWickPercent, trendPeriods, inverted: true);
         _boundary = new HammerState(minWickRatio, maxOppositeWickPercent, trendPeriods, inverted: true);
 
-        Name = $"INVERTED-HAMMER({minWickRatio:F1},{maxOppositeWickPercent:F1},{trendPeriods})";
+        Name = $"INVERTED-HAMMER({minWickRatio},{maxOppositeWickPercent},{trendPeriods})";
 
         // the first bar with a trend follows the bars that seed it
         ValidateCacheSize(trendPeriods + 1, Name);

@@ -25,7 +25,7 @@ public class HammerHub
         _state = new HammerState(minWickRatio, maxOppositeWickPercent, trendPeriods, inverted: false);
         _boundary = new HammerState(minWickRatio, maxOppositeWickPercent, trendPeriods, inverted: false);
 
-        Name = $"HAMMER({minWickRatio:F1},{maxOppositeWickPercent:F1},{trendPeriods})";
+        Name = $"HAMMER({minWickRatio},{maxOppositeWickPercent},{trendPeriods})";
 
         // the first bar with a trend follows the bars that seed it
         ValidateCacheSize(trendPeriods + 1, Name);
