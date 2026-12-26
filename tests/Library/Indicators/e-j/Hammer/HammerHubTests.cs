@@ -93,6 +93,64 @@ public class HammerHubTests : StreamHubTestBase, ITestBarObserver
     }
 
     [TestMethod]
+    public void FormingBarUpdate_AfterLowerClose_KeepsPriorTrend()
+    {
+        // the trend is 100 after ten flat bars
+        List<Bar> bars = [];
+
+        for (int i = 0; i < 10; i++)
+        {
+            bars.Add(new Bar(EvalDate.AddDays(i), 100m, 100m, 100m, 100m, 0m));
+        }
+
+        BarHub barHub = new();
+        HammerHub observer = barHub.ToHammerHub(2, 10, 10);
+        barHub.Add(bars);
+
+        // the forming bar would take the trend down to 92.7
+        barHub.Add(new Bar(EvalDate.AddDays(10), 100m, 100m, 60m, 60m, 0m));
+
+        bars.Add(new Bar(EvalDate.AddDays(10), 97m, 98m, 88m, 98m, 0m));
+        barHub.Add(bars[10]);
+
+        // body low 97 < trend 100
+        observer.Results[10].Match.Should().Be(Match.BullSignal);
+        observer.Results.IsExactly(bars.ToHammer(2, 10, 10));
+
+        observer.Unsubscribe();
+        barHub.EndTransmission();
+    }
+
+    [TestMethod]
+    public void Correction_OfBarThatSeedsTrend_ChangesSignal()
+    {
+        // 4 trend periods: 100 after four bars, 80 with the revised bar
+        List<Bar> bars = [
+            new Bar(EvalDate, 100m, 100m, 100m, 100m, 0m),
+            new Bar(EvalDate.AddDays(1), 100m, 100m, 100m, 100m, 0m),
+            new Bar(EvalDate.AddDays(2), 100m, 100m, 100m, 100m, 0m),
+            new Bar(EvalDate.AddDays(3), 100m, 100m, 100m, 100m, 0m),
+            new Bar(EvalDate.AddDays(4), 90m, 91m, 80m, 91m, 0m)];
+
+        BarHub barHub = new();
+        HammerHub observer = barHub.ToHammerHub(2, 10, 4);
+        barHub.Add(bars);
+
+        // body low 90 < trend 100
+        observer.Results[4].Match.Should().Be(Match.BullSignal);
+
+        bars[1] = new Bar(EvalDate.AddDays(1), 20m, 20m, 20m, 20m, 0m);
+        barHub.Add(bars[1]);
+
+        // body low 90 > trend 80
+        observer.Results[4].Match.Should().Be(Match.BearSignal);
+        observer.Results.IsExactly(bars.ToHammer(2, 10, 4));
+
+        observer.Unsubscribe();
+        barHub.EndTransmission();
+    }
+
+    [TestMethod]
     public void RemoveAllBars_ThenShapeBarFirst_ReturnsNone()
     {
         // body low 97 < trend 100 after ten flat bars

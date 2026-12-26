@@ -66,6 +66,18 @@ internal sealed class HammerState
             : Ema.Increment(_k, _trend, close);
 
     /// <summary>
+    /// Copies the trend, which is the whole state once it is seeded.
+    /// </summary>
+    /// <returns>Trend through the last bar added, or NaN while its seed is incomplete.</returns>
+    internal double Capture() => _trend;
+
+    /// <summary>
+    /// Restores a seeded trend taken by <see cref="Capture"/>.
+    /// </summary>
+    /// <param name="trend">Trend to restore, not NaN.</param>
+    internal void Restore(double trend) => _trend = trend;
+
+    /// <summary>
     /// Sets this state to a copy of <paramref name="other"/>, which has the same settings.
     /// </summary>
     /// <param name="other">State to copy.</param>

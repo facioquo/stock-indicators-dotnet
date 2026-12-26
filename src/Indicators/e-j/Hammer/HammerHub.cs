@@ -11,6 +11,9 @@ public class HammerHub
     // state after the provider items pruned so far; a rollback replays from it
     private readonly HammerState _boundary;
 
+    // recent trends for O(1) near-tail rollback
+    private readonly RollbackRing<double> _rollback = new();
+
     internal HammerHub(
         IStreamObservable<IBar> provider,
         double minWickRatio,
@@ -49,7 +52,11 @@ public class HammerHub
     {
         ArgumentNullException.ThrowIfNull(item);
         int i = indexHint ?? ProviderCache.IndexOf(item, true);
-        return (_state.Increment(item, HasResultAt(i - 1) ? ResultAt(i - 1) : null), i);
+
+        CandleResult result = _state.Increment(item, HasResultAt(i - 1) ? ResultAt(i - 1) : null);
+        _rollback.Add(item.Timestamp, _state.Capture());
+
+        return (result, i);
     }
 
     /// <inheritdoc/>
@@ -64,6 +71,16 @@ public class HammerHub
     /// <inheritdoc/>
     protected override void RollbackState(int restoreIndex)
     {
+        // O(1) fast path: restore the trend recorded when the restore-point item was processed;
+        // while it seeds, the state also holds the closes so far, which only a replay restores
+        if (restoreIndex >= 0
+            && _rollback.TryGet(ProviderCache[restoreIndex].Timestamp, out double trend)
+            && !double.IsNaN(trend))
+        {
+            _state.Restore(trend);
+            return;
+        }
+
         _state.CopyFrom(_boundary);
 
         for (int i = 0; i <= restoreIndex; i++)
