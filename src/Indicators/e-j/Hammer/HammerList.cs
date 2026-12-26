@@ -36,6 +36,7 @@ public class HammerList : BufferList<CandleResult>, IIncrementFromBar, IHammer
     /// <param name="maxOppositeWickPercent">Maximum upper wick size, as a percent of total candle size.</param>
     /// <param name="trendPeriods">Number of periods in the EMA that sets the trend.</param>
     /// <param name="bars">Aggregate OHLCV price bars, time sorted.</param>
+    /// <exception cref="OverflowException">Thrown when a bar's body, multiplied by the minimum wick ratio to test its shape, is outside the <see cref="decimal"/> range.</exception>
     public HammerList(
         double minWickRatio,
         double maxOppositeWickPercent,
@@ -53,6 +54,7 @@ public class HammerList : BufferList<CandleResult>, IIncrementFromBar, IHammer
     public int TrendPeriods { get; }
 
     /// <inheritdoc />
+    /// <exception cref="OverflowException">Thrown when the bar's body, multiplied by the minimum wick ratio to test its shape, is outside the <see cref="decimal"/> range.</exception>
     public void Add(IBar bar)
     {
         ArgumentNullException.ThrowIfNull(bar);
@@ -60,6 +62,7 @@ public class HammerList : BufferList<CandleResult>, IIncrementFromBar, IHammer
     }
 
     /// <inheritdoc />
+    /// <exception cref="OverflowException">Thrown when a bar's body, multiplied by the minimum wick ratio to test its shape, is outside the <see cref="decimal"/> range.</exception>
     public void Add(IReadOnlyList<IBar> bars)
     {
         ArgumentNullException.ThrowIfNull(bars);
