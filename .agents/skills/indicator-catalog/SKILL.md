@@ -25,7 +25,7 @@ The catalog drives automated execution, code generation, and charting. Follow `E
 
 - `dataName` is `nameof(TResult.Property)`.
 - `chartPane` is `IndicatorResult.PricePane` for price-level values, a shared pane name for common non-price units, and `null` for non-numeric results.
-- Mark `isReusable: true` on the one property `Value` returns; an `ISeries` result marks none.
+- Mark `isReusable: true` on the one property `Value` returns; an `ISeries` result marks none. A candlestick listing marks none either: `CandleResult.Value` returns `Price`, which the listing leaves out because it only repeats the candle's close.
 - Add `WithPane` only for a chart with a fixed range or conventional levels (RSI 0 to 100, lines at 70 and 30). Match the indicator's `chartConfig` in `docs/.vitepress/public/data/chart-api/indicators.json`.
 
 ## Registration and snapshot

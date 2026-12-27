@@ -26,11 +26,7 @@ public class DojiCatalogTests : TestBase
         listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "maxPriceChangePercent");
 
         listing.Results.Should().NotBeNull();
-        listing.Results.Should().HaveCount(2);
-
-        IndicatorResult priceResult = listing.Results.Should().ContainSingle(static r => r.DataName == "Price").Subject;
-        priceResult.DisplayName.Should().Be("Price");
-        priceResult.IsReusable.Should().Be(true);
+        listing.Results.Should().HaveCount(1);
 
         IndicatorResult matchResult = listing.Results.Should().ContainSingle(static r => r.DataName == "Match").Subject;
         matchResult.DisplayName.Should().Be("Match");
