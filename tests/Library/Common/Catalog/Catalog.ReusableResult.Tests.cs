@@ -64,11 +64,13 @@ public class CatalogReusableResultTests : TestBase
 
     // double.Equals treats two NaN values as equal
     private static bool EqualsValue(IReusable result, PropertyInfo property)
-        => property.GetValue(result) switch {
-            null => double.IsNaN(result.Value),
-            string => false,
-            object value => result.Value.Equals(Convert.ToDouble(value, CultureInfo.InvariantCulture))
-        };
+    {
+        object? value = property.GetValue(result);
+
+        return value is null
+            ? double.IsNaN(result.Value)
+            : value is not string && result.Value.Equals(Convert.ToDouble(value, CultureInfo.InvariantCulture));
+    }
 
     // the first series input is the source; any further one is the comparison
     private static Dictionary<string, object> SeriesArgs(IndicatorListing listing)
