@@ -161,10 +161,25 @@ public class IchimokuSeriesTests : StaticSeriesTestBase
         sut[0].Timestamp.Should().Be(last + interval);
         sut[25].Timestamp.Should().Be(last + (26 * interval));
 
-        // first forward value is projected from the last 26 bars
+        // first forward value is projected from the bar 25 before the last bar
         IReadOnlyList<IchimokuResult> series = Bars.ToIchimoku();
         IchimokuResult s = series[501 - 25];
         sut[0].SenkouSpanA.Should().Be((s.TenkanSen + s.KijunSen) / 2);
+    }
+
+    [TestMethod]
+    public void Forward_ShorterOverload_UsesKijunPeriodsAsOffset()
+    {
+        const int kijunPeriods = 13;
+
+        IReadOnlyList<IchimokuResult> sut = Bars
+            .ToIchimokuForward(TimeSpan.FromDays(1), 9, kijunPeriods, 52);
+
+        IReadOnlyList<IchimokuResult> expected = Bars
+            .ToIchimokuForward(TimeSpan.FromDays(1), 9, kijunPeriods, 52, kijunPeriods);
+
+        sut.Should().HaveCount(kijunPeriods);
+        sut.IsExactly(expected);
     }
 
     [TestMethod]
@@ -222,8 +237,8 @@ public class IchimokuSeriesTests : StaticSeriesTestBase
                 sut[j].SenkouSpanB.Should().Be(series[cut + j].SenkouSpanB);
             }
 
-            // a history that ends at the first Span A bar puts the first
-            // forward value on the #2647 warmup boundary
+            // a history that ends one bar before the first Span A bar puts the
+            // first forward value on the #2647 warmup boundary
             IReadOnlyList<IBar> warmupHistory = Bars.Take(expectedStart).ToList();
 
             IReadOnlyList<IchimokuResult> warmupForward = warmupHistory

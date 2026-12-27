@@ -142,9 +142,17 @@ IReadOnlyList<IchimokuResult> forward =
 ```
 
 - It returns one result per forward period, as many as the Senkou offset, or none when `bars` is empty.
-- Only `SenkouSpanA` and `SenkouSpanB` carry values; the other properties are `null`.
-- Each `Timestamp` is the last bar's timestamp plus a multiple of `barInterval`.  It does not skip weekends, holidays, or other market closures; remap timestamps to your own trading calendar when needed.
+- Only `SenkouSpanA` and `SenkouSpanB` carry values, and they are `null` until `bars` holds enough history.  The other properties are always `null`.
+- Each `Timestamp` is the last bar's timestamp plus a multiple of `barInterval`.  A fixed `TimeSpan` cannot follow calendar intervals such as months, and weekends, holidays, and other market closures are not skipped; remap timestamps to your own calendar when needed.
 - `barInterval` must be greater than zero.
+:::
+
+::: buffer
+The forward cloud is available in the Series style only: a buffer list holds one result for each bar added, so it has no rows past the last bar.  Use `.ToIchimokuForward()` on your bars.
+:::
+
+::: stream
+The forward cloud is available in the Series style only: a stream hub holds one result for each cached bar, so it has no rows past the last bar.  Use `.ToIchimokuForward()` on your bars.
 :::
 
 ### `IchimokuResult`
