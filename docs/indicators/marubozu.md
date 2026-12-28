@@ -115,6 +115,12 @@ IReadOnlyList<CandleResult> results = observer.Results;
 
 <!--@include: ../shared/candle-result.md-->
 
+## Chaining
+
+This indicator is not chain-enabled and must be generated from `bars`.  It **cannot** be used for further processing by other chain-enabled indicators.
+
+See [Chaining indicators](/guide/chaining) for more.
+
 ## Utilities
 
 ::: series

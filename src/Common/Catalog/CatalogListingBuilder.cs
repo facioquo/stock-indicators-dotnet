@@ -438,13 +438,19 @@ internal class CatalogListingBuilder
 
         ValidatePanes();
 
-        // The builder does not know the result type, so it cannot require a reusable mark:
-        // ISeries models have none, nor do listings that leave out the property Value returns.
+        // Validate reusable result rules:
+        // - For IReusable models: exactly one result must be marked as reusable
+        // - For ISeries models: no results should be marked as reusable
         List<IndicatorResult> reusableResults = _results.Where(static r => r.IsReusable).ToList();
 
         if (reusableResults.Count > 1)
         {
             throw new InvalidOperationException("Only one result can be marked as reusable.");
         }
+
+        // Note: We allow both scenarios:
+        // 1. Multiple results with exactly one reusable (IReusable models)
+        // 2. Multiple results with zero reusable (ISeries models)
+        // The catalog instructions specify which to use based on the model type.
     }
 }

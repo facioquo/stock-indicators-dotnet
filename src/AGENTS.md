@@ -42,7 +42,7 @@ Series results come from authoritative publications and manually verified calcul
 Mirror `Indicators/e-j/Ema/EmaResult.cs`: a `[Serializable] public record` with positional parameters, `Timestamp` first, `double?` values that are null during warmup, and one-line XML docs per parameter.
 
 - A result meant to chain implements `IReusable` through a calculated `[JsonIgnore] Value` property (not a constructor parameter) that calls `.Null2NaN()`.
-- A multi-output result maps exactly one property to `Value` — the one its catalog listing flags `isReusable: true`. A listing that leaves that property out, as the candlestick listings do with `Price`, flags none.
+- A multi-output result maps exactly one property to `Value` — the one its catalog listing flags `isReusable: true`.
 
 ## Per-indicator facade class
 
