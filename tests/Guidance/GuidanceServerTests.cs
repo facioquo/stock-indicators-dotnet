@@ -55,15 +55,31 @@ public sealed class GuidanceServerTests(TestContext testContext) : IDisposable
     }
 
     [TestMethod]
+    [DataRow("2024-11-05")]
+    [DataRow("2025-03-26")]
+    [DataRow("2025-06-18")]
+    [DataRow("2025-11-25")]
+    [DataRow("2026-07-28")]
+    public async Task Connect_PinnedToARevision_NegotiatesItAndAnswers(string revision)
+    {
+        _workspace.AddProject("App", "3.1.0");
+        CancellationToken cancel = testContext.CancellationToken;
+
+        // Setting ProtocolVersion stops the client from falling back to another revision.
+        McpClient client = await Connect(Executable, new McpClientOptions { ProtocolVersion = revision }).ConfigureAwait(false);
+        await using ConfiguredAsyncDisposable disposeClient = client.ConfigureAwait(false);
+
+        ModelContextProtocol.Protocol.CallToolResult result = await client.CallToolAsync("get_library_version", cancellationToken: cancel).ConfigureAwait(false);
+
+        Assert.AreEqual(revision, client.NegotiatedProtocolVersion);
+        Assert.Contains("resolves FacioQuo.Stock.Indicators 3.1.0", Text(result), StringComparison.Ordinal);
+    }
+
+    [TestMethod]
     public async Task Connect_ServerInfoCarriesWebsiteAndIcons()
     {
         CancellationToken cancel = testContext.CancellationToken;
-        StdioClientTransport transport = new(new StdioClientTransportOptions {
-            Name = "stock-indicators-guidance",
-            Command = Executable,
-            WorkingDirectory = _workspace.Root,
-        });
-        McpClient client = await McpClient.CreateAsync(transport, cancellationToken: cancel).ConfigureAwait(false);
+        McpClient client = await Connect(Executable).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable disposeClient = client.ConfigureAwait(false);
 
         ModelContextProtocol.Protocol.Implementation? info = client.ServerInfo;
@@ -78,12 +94,7 @@ public sealed class GuidanceServerTests(TestContext testContext) : IDisposable
     public async Task ListTools_MatchesTheBlessedContract()
     {
         CancellationToken cancel = testContext.CancellationToken;
-        StdioClientTransport transport = new(new StdioClientTransportOptions {
-            Name = "stock-indicators-guidance",
-            Command = Executable,
-            WorkingDirectory = _workspace.Root,
-        });
-        McpClient client = await McpClient.CreateAsync(transport, cancellationToken: cancel).ConfigureAwait(false);
+        McpClient client = await Connect(Executable).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable disposeClient = client.ConfigureAwait(false);
 
         IList<McpClientTool> tools = await client.ListToolsAsync(cancellationToken: cancel).ConfigureAwait(false);
@@ -183,17 +194,25 @@ public sealed class GuidanceServerTests(TestContext testContext) : IDisposable
     private async Task<string> Call(string executable, string tool, Dictionary<string, object?> arguments)
     {
         CancellationToken cancel = testContext.CancellationToken;
-        StdioClientTransport transport = new(new StdioClientTransportOptions {
-            Name = "stock-indicators-guidance",
-            Command = executable,
-            WorkingDirectory = _workspace.Root,
-        });
-        McpClient client = await McpClient.CreateAsync(transport, cancellationToken: cancel).ConfigureAwait(false);
+        McpClient client = await Connect(executable).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable disposeClient = client.ConfigureAwait(false);
 
         ModelContextProtocol.Protocol.CallToolResult result = await client.CallToolAsync(tool, arguments, cancellationToken: cancel).ConfigureAwait(false);
-        return string.Join('\n', result.Content.OfType<ModelContextProtocol.Protocol.TextContentBlock>().Select(static b => b.Text));
+        return Text(result);
     }
+
+    private Task<McpClient> Connect(string executable, McpClientOptions? options = null)
+        => McpClient.CreateAsync(
+            new StdioClientTransport(new StdioClientTransportOptions {
+                Name = "stock-indicators-guidance",
+                Command = executable,
+                WorkingDirectory = _workspace.Root,
+            }),
+            options,
+            cancellationToken: testContext.CancellationToken);
+
+    private static string Text(ModelContextProtocol.Protocol.CallToolResult result)
+        => string.Join('\n', result.Content.OfType<ModelContextProtocol.Protocol.TextContentBlock>().Select(static b => b.Text));
 
     private static async Task Send(Process server, string message)
     {
