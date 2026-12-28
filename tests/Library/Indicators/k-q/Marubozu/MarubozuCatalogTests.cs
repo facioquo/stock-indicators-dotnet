@@ -30,7 +30,7 @@ public class MarubozuCatalogTests : TestBase
 
         IndicatorResult matchResult = listing.Results.Should().ContainSingle(static r => r.DataName == "Match").Subject;
         matchResult.DisplayName.Should().Be("Match");
-        matchResult.IsReusable.Should().Be(true);
+        matchResult.IsReusable.Should().Be(false);
     }
 
     [TestMethod]
@@ -57,6 +57,6 @@ public class MarubozuCatalogTests : TestBase
 
         IndicatorResult matchResult = listing.Results.Should().ContainSingle(static r => r.DataName == "Match").Subject;
         matchResult.DisplayName.Should().Be("Match");
-        matchResult.IsReusable.Should().Be(true);
+        matchResult.IsReusable.Should().Be(false);
     }
 }

@@ -1,10 +1,12 @@
+using System.Diagnostics.CodeAnalysis;
+
 namespace FacioQuo.Stock.Indicators;
 
 /// <summary>
 /// Represents the result of a candlestick analysis.
 /// </summary>
 [Serializable]
-public record CandleResult : IReusable
+public record CandleResult : ISeries
 {
     /// <summary>
     /// Initializes a new instance of the <see cref="CandleResult"/> record.
@@ -65,7 +67,11 @@ public record CandleResult : IReusable
     /// </summary>
     public CandleProperties Candle { get; init; }
 
-    /// <inheritdoc/>
+    /// <summary>
+    /// Obsolete. Use <see cref="Price"/> instead.
+    /// </summary>
     [JsonIgnore]
+    [ExcludeFromCodeCoverage]
+    [Obsolete($"Use `{nameof(Price)}` instead. Candlestick results are not chainable.", false)]
     public double Value => Price.Null2NaN();
 }
