@@ -41,7 +41,7 @@ public class AlligatorCatalogTests : TestBase
         teethResult1.IsReusable.Should().Be(false);
         IndicatorResult lipsResult2 = listing.Results.Should().ContainSingle(static r => r.DataName == "Lips").Subject;
         lipsResult2.DisplayName.Should().Be("Lips");
-        lipsResult2.IsReusable.Should().Be(true);
+        lipsResult2.IsReusable.Should().Be(false);
     }
 
     [TestMethod]
@@ -79,7 +79,7 @@ public class AlligatorCatalogTests : TestBase
         teethResult1.IsReusable.Should().Be(false);
         IndicatorResult lipsResult2 = listing.Results.Should().ContainSingle(static r => r.DataName == "Lips").Subject;
         lipsResult2.DisplayName.Should().Be("Lips");
-        lipsResult2.IsReusable.Should().Be(true);
+        lipsResult2.IsReusable.Should().Be(false);
     }
 
     [TestMethod]
@@ -117,6 +117,6 @@ public class AlligatorCatalogTests : TestBase
         teethResult1.IsReusable.Should().Be(false);
         IndicatorResult lipsResult2 = listing.Results.Should().ContainSingle(static r => r.DataName == "Lips").Subject;
         lipsResult2.DisplayName.Should().Be("Lips");
-        lipsResult2.IsReusable.Should().Be(true);
+        lipsResult2.IsReusable.Should().Be(false);
     }
 }

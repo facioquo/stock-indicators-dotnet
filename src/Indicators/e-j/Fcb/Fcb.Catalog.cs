@@ -11,7 +11,7 @@ public static partial class Fcb
             .WithId("FCB")
             .WithCategory(Category.PriceChannel)
             .AddParameter<int>("windowSpan", "Window Span", defaultValue: 2, minimum: 2, maximum: 30)
-            .AddResult(nameof(FcbResult.UpperBand), "Upper Band", IndicatorResult.PricePane, ResultType.Default, isReusable: true)
+            .AddResult(nameof(FcbResult.UpperBand), "Upper Band", IndicatorResult.PricePane, ResultType.Default)
             .AddResult(nameof(FcbResult.LowerBand), "Lower Band", IndicatorResult.PricePane, ResultType.Default)
             .Build();
 

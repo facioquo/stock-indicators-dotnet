@@ -12,7 +12,7 @@ public static partial class Donchian
             .WithCategory(Category.PriceChannel)
             .AddParameter<int>("lookbackPeriods", "Lookback Periods", defaultValue: 20, minimum: 1, maximum: 500)
             .AddResult(nameof(DonchianResult.UpperBand), "Upper Band", IndicatorResult.PricePane, ResultType.Default)
-            .AddResult(nameof(DonchianResult.Centerline), "Centerline", IndicatorResult.PricePane, ResultType.Default, isReusable: true)
+            .AddResult(nameof(DonchianResult.Centerline), "Centerline", IndicatorResult.PricePane, ResultType.Default)
             .AddResult(nameof(DonchianResult.LowerBand), "Lower Band", IndicatorResult.PricePane, ResultType.Default)
             .AddResult(nameof(DonchianResult.Width), "Width", "Width", ResultType.Default)
             .Build();
