@@ -4,8 +4,9 @@ using System.Reflection;
 namespace Catalogging;
 
 /// <summary>
-/// Catalog reusable result tests asserting that a listing marks a result with
-/// <see cref="IndicatorResult.IsReusable"/> exactly when <see cref="IReusable.Value"/> returns it.
+/// Catalog reusable result tests asserting that the result a listing marks with
+/// <see cref="IndicatorResult.IsReusable"/> is the one <see cref="IReusable.Value"/> returns,
+/// and that a listing marks none when its result record is not <see cref="IReusable"/>.
 /// </summary>
 [TestClass]
 public class CatalogReusableResultTests : TestBase
@@ -39,37 +40,38 @@ public class CatalogReusableResultTests : TestBase
                 continue;
             }
 
+            if (marked.Length != 1)
+            {
+                violations.Add($"{identity}: marks {marked.Length} results, but {resultType.Name} is IReusable");
+                continue;
+            }
+
+            PropertyInfo? property = resultType.GetProperty(marked[0]);
+
+            if (property is null)
+            {
+                continue; // reported by EveryResultDataNameExistsOnResultRecord
+            }
+
             IReadOnlyList<object> results = ListingExecutor.Execute<object>(Bars, listing, SeriesArgs(listing));
             results.Should().NotBeEmpty(identity);
 
-            string[] equalToValue = [.. listing.Results
-                .Select(static r => r.DataName)
-                .Where(name => resultType.GetProperty(name) is PropertyInfo property
-                    && results.Cast<IReusable>().All(r => EqualsValue(r, property)))];
+            // double.Equals treats two NaN values as equal
+            IReusable? mismatch = results.Cast<IReusable>().FirstOrDefault(r => !r.Value.Equals(
+                property.GetValue(r) is object value
+                    ? Convert.ToDouble(value, CultureInfo.InvariantCulture)
+                    : double.NaN));
 
-            // a listing may leave out the property that Value returns, and then marks none
-            if (marked.Length == 0 && equalToValue.Length != 0)
+            if (mismatch is not null)
             {
-                violations.Add($"{identity}: marks no result, but Value returns {string.Join(" or ", equalToValue)}");
+                violations.Add(
+                    $"{identity}: '{marked[0]}' is {property.GetValue(mismatch)} "
+                  + $"at {mismatch.Timestamp:d}, but Value is {mismatch.Value}");
             }
-
-            violations.AddRange(marked
-                .Except(equalToValue, StringComparer.Ordinal)
-                .Select(name => $"{identity}: marks {name}, but Value returns something else"));
         }
 
         string.Join(Environment.NewLine, violations).Should().BeEmpty(
             "a caller that chains from the marked result must get the same numbers as Value");
-    }
-
-    // double.Equals treats two NaN values as equal
-    private static bool EqualsValue(IReusable result, PropertyInfo property)
-    {
-        object? value = property.GetValue(result);
-
-        return value is null
-            ? double.IsNaN(result.Value)
-            : value is not string && result.Value.Equals(Convert.ToDouble(value, CultureInfo.InvariantCulture));
     }
 
     // the first series input is the source; any further one is the comparison
