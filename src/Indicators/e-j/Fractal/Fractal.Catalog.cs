@@ -13,7 +13,7 @@ public static partial class Fractal
             .AddParameter<int>("windowSpan", "Window Span", description: "Number of periods to look back and forward for the calculation", isRequired: false, defaultValue: 2, minimum: 2, maximum: 100)
             .AddEnumParameter<EndType>("endType", "End Type", description: "Type of price to use for the calculation", isRequired: false, defaultValue: EndType.HighLow)
             .AddResult(nameof(FractalResult.FractalBear), "Bear Fractal", IndicatorResult.PricePane, ResultType.Default)
-            .AddResult(nameof(FractalResult.FractalBull), "Bull Fractal", IndicatorResult.PricePane, ResultType.Default, isReusable: true)
+            .AddResult(nameof(FractalResult.FractalBull), "Bull Fractal", IndicatorResult.PricePane, ResultType.Default)
             .Build();
 
     /// <summary>

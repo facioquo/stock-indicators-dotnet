@@ -31,7 +31,7 @@ public class SuperTrendCatalogTests : TestBase
 
         IndicatorResult supertrendResult = listing.Results.Should().ContainSingle(static r => r.DataName == "SuperTrend").Subject;
         supertrendResult.DisplayName.Should().Be("SuperTrend");
-        supertrendResult.IsReusable.Should().Be(false);
+        supertrendResult.IsReusable.Should().Be(true);
         IndicatorResult upperbandResult1 = listing.Results.Should().ContainSingle(static r => r.DataName == "UpperBand").Subject;
         upperbandResult1.DisplayName.Should().Be("Upper Band");
         upperbandResult1.IsReusable.Should().Be(false);
@@ -65,7 +65,7 @@ public class SuperTrendCatalogTests : TestBase
 
         IndicatorResult supertrendResult = listing.Results.Should().ContainSingle(static r => r.DataName == "SuperTrend").Subject;
         supertrendResult.DisplayName.Should().Be("SuperTrend");
-        supertrendResult.IsReusable.Should().Be(false);
+        supertrendResult.IsReusable.Should().Be(true);
         IndicatorResult upperbandResult = listing.Results.Should().ContainSingle(static r => r.DataName == "UpperBand").Subject;
         upperbandResult.DisplayName.Should().Be("Upper Band");
         upperbandResult.IsReusable.Should().Be(false);
@@ -99,7 +99,7 @@ public class SuperTrendCatalogTests : TestBase
 
         IndicatorResult supertrendResult = listing.Results.Should().ContainSingle(static r => r.DataName == "SuperTrend").Subject;
         supertrendResult.DisplayName.Should().Be("SuperTrend");
-        supertrendResult.IsReusable.Should().Be(false);
+        supertrendResult.IsReusable.Should().Be(true);
         IndicatorResult upperbandResult = listing.Results.Should().ContainSingle(static r => r.DataName == "UpperBand").Subject;
         upperbandResult.DisplayName.Should().Be("Upper Band");
         upperbandResult.IsReusable.Should().Be(false);
