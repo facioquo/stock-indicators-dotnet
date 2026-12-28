@@ -34,7 +34,7 @@ public class StdDevChannelsCatalogTests : TestBase
         upperchannelResult.IsReusable.Should().Be(false);
         IndicatorResult centerlineResult1 = listing.Results.Should().ContainSingle(static r => r.DataName == "Centerline").Subject;
         centerlineResult1.DisplayName.Should().Be("Centerline");
-        centerlineResult1.IsReusable.Should().Be(true);
+        centerlineResult1.IsReusable.Should().Be(false);
         IndicatorResult lowerchannelResult2 = listing.Results.Should().ContainSingle(static r => r.DataName == "LowerChannel").Subject;
         lowerchannelResult2.DisplayName.Should().Be("Lower Channel");
         lowerchannelResult2.IsReusable.Should().Be(false);

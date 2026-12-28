@@ -30,7 +30,7 @@ public class FcbCatalogTests : TestBase
 
         IndicatorResult upperbandResult = listing.Results.Should().ContainSingle(static r => r.DataName == "UpperBand").Subject;
         upperbandResult.DisplayName.Should().Be("Upper Band");
-        upperbandResult.IsReusable.Should().Be(true);
+        upperbandResult.IsReusable.Should().Be(false);
         IndicatorResult lowerbandResult1 = listing.Results.Should().ContainSingle(static r => r.DataName == "LowerBand").Subject;
         lowerbandResult1.DisplayName.Should().Be("Lower Band");
         lowerbandResult1.IsReusable.Should().Be(false);
@@ -60,7 +60,7 @@ public class FcbCatalogTests : TestBase
 
         IndicatorResult upperbandResult = listing.Results.Should().ContainSingle(static r => r.DataName == "UpperBand").Subject;
         upperbandResult.DisplayName.Should().Be("Upper Band");
-        upperbandResult.IsReusable.Should().Be(true);
+        upperbandResult.IsReusable.Should().Be(false);
         IndicatorResult lowerbandResult1 = listing.Results.Should().ContainSingle(static r => r.DataName == "LowerBand").Subject;
         lowerbandResult1.DisplayName.Should().Be("Lower Band");
         lowerbandResult1.IsReusable.Should().Be(false);
@@ -90,7 +90,7 @@ public class FcbCatalogTests : TestBase
 
         IndicatorResult upperbandResult = listing.Results.Should().ContainSingle(static r => r.DataName == "UpperBand").Subject;
         upperbandResult.DisplayName.Should().Be("Upper Band");
-        upperbandResult.IsReusable.Should().Be(true);
+        upperbandResult.IsReusable.Should().Be(false);
         IndicatorResult lowerbandResult1 = listing.Results.Should().ContainSingle(static r => r.DataName == "LowerBand").Subject;
         lowerbandResult1.DisplayName.Should().Be("Lower Band");
         lowerbandResult1.IsReusable.Should().Be(false);

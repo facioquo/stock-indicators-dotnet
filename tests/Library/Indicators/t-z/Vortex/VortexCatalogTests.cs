@@ -30,7 +30,7 @@ public class VortexCatalogTests : TestBase
 
         IndicatorResult pviResult = listing.Results.Should().ContainSingle(static r => r.DataName == "Pvi").Subject;
         pviResult.DisplayName.Should().Be("VI+");
-        pviResult.IsReusable.Should().Be(true);
+        pviResult.IsReusable.Should().Be(false);
         IndicatorResult nviResult1 = listing.Results.Should().ContainSingle(static r => r.DataName == "Nvi").Subject;
         nviResult1.DisplayName.Should().Be("VI-");
         nviResult1.IsReusable.Should().Be(false);

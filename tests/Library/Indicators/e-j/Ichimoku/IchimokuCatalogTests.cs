@@ -32,7 +32,7 @@ public class IchimokuCatalogTests : TestBase
 
         IndicatorResult tenkansenResult = listing.Results.Should().ContainSingle(static r => r.DataName == "TenkanSen").Subject;
         tenkansenResult.DisplayName.Should().Be("Tenkan-sen");
-        tenkansenResult.IsReusable.Should().Be(true);
+        tenkansenResult.IsReusable.Should().Be(false);
         IndicatorResult kijunsenResult1 = listing.Results.Should().ContainSingle(static r => r.DataName == "KijunSen").Subject;
         kijunsenResult1.DisplayName.Should().Be("Kijun-sen");
         kijunsenResult1.IsReusable.Should().Be(false);
@@ -73,7 +73,7 @@ public class IchimokuCatalogTests : TestBase
 
         IndicatorResult tenkansenResult = listing.Results.Should().ContainSingle(static r => r.DataName == "TenkanSen").Subject;
         tenkansenResult.DisplayName.Should().Be("Tenkan-sen");
-        tenkansenResult.IsReusable.Should().Be(true);
+        tenkansenResult.IsReusable.Should().Be(false);
         IndicatorResult kijunsenResult1 = listing.Results.Should().ContainSingle(static r => r.DataName == "KijunSen").Subject;
         kijunsenResult1.DisplayName.Should().Be("Kijun-sen");
         kijunsenResult1.IsReusable.Should().Be(false);
@@ -114,7 +114,7 @@ public class IchimokuCatalogTests : TestBase
 
         IndicatorResult tenkansenResult = listing.Results.Should().ContainSingle(static r => r.DataName == "TenkanSen").Subject;
         tenkansenResult.DisplayName.Should().Be("Tenkan-sen");
-        tenkansenResult.IsReusable.Should().Be(true);
+        tenkansenResult.IsReusable.Should().Be(false);
         IndicatorResult kijunsenResult1 = listing.Results.Should().ContainSingle(static r => r.DataName == "KijunSen").Subject;
         kijunsenResult1.DisplayName.Should().Be("Kijun-sen");
         kijunsenResult1.IsReusable.Should().Be(false);
