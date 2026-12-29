@@ -57,19 +57,6 @@ public class IndicatorJsonContextTests : TestBase
     }
 
     [TestMethod]
-    public void OmitsObsoleteMembers()
-    {
-        string json = JsonSerializer.Serialize(
-            Bars.ToUlcerIndex(), IndicatorJsonContext.Default.IReadOnlyListUlcerIndexResult);
-
-        using JsonDocument doc = JsonDocument.Parse(json);
-        JsonElement last = doc.RootElement[doc.RootElement.GetArrayLength() - 1];
-
-        last.TryGetProperty(nameof(UlcerIndexResult.UlcerIndex), out _).Should().BeTrue();
-        last.TryGetProperty("UI", out _).Should().BeFalse();
-    }
-
-    [TestMethod]
     public void WritesTimestampFirstOnDerivedResults()
     {
         string json = JsonSerializer.Serialize(

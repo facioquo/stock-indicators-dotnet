@@ -34,5 +34,4 @@ Run `pnpm run test:links` when links or anchors changed; a 429 or 503 from an ex
 
 A public v3 member is renamed or removed only behind an `[Obsolete]`, `[ExcludeFromCodeCoverage]` shim in `src/Obsolete/`, with a message naming the replacement.
 
-- v2 → v3 changes go in the `Obsolete.V3.*.cs` files and are also recorded in `docs/migration/v3.md`.
-- A rename within v3 adds a delegating member to `Obsolete.V4.cs` with `[Obsolete("Use … instead.", false)]`, so existing callers compile with a warning.
+A rename adds a delegating member to `Obsolete.V4.cs` with `[Obsolete("Use … instead.", false)]`, so existing callers compile with a warning.

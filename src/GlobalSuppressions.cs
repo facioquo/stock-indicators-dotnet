@@ -2,7 +2,6 @@ using System.Diagnostics.CodeAnalysis;
 
 // Code Analysis suppressions specifically covering intended or accepted overrides.
 // These must remain specific and targeted and never be used to hide genuine issues.
-// Suppressions for the obsolete shims are in Obsolete.*.Suppressions.cs, not here.
 
 [assembly: SuppressMessage(
     "Naming",

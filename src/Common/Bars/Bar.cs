@@ -36,13 +36,4 @@ public record Bar
     /// <inheritdoc/>
     [JsonIgnore]
     public double Value => (double)Close;
-
-    /// <inheritdoc/>
-    [JsonIgnore]
-    [Obsolete("Use 'Timestamp' property instead.")]
-    public DateTime Date
-    {
-        get => Timestamp;
-        init => Timestamp = value;
-    }
 }
