@@ -9,14 +9,13 @@ public class BarJsonTests : TestBase
         new DateTime(2026, 1, 2, 0, 0, 0, DateTimeKind.Utc), 100m, 102m, 99m, 101m, 1500m);
 
     [TestMethod]
-    public void Serialize_ObsoleteDateAlias_IsOmitted()
+    public void Serialize_ChainableValue_IsOmitted()
     {
         string json = JsonSerializer.Serialize(Sample);
 
         using JsonDocument doc = JsonDocument.Parse(json);
 
         doc.RootElement.TryGetProperty(nameof(Bar.Timestamp), out _).Should().BeTrue();
-        doc.RootElement.TryGetProperty("Date", out _).Should().BeFalse();
         doc.RootElement.TryGetProperty(nameof(Bar.Value), out _).Should().BeFalse();
     }
 
@@ -33,7 +32,7 @@ public class BarJsonTests : TestBase
     }
 
     [TestMethod]
-    public void Deserialize_OnlyObsoleteDate_LeavesTimestampDefault()
+    public void Deserialize_OnlyDate_LeavesTimestampDefault()
     {
         const string json = """
             {"Date":"2026-01-02T00:00:00Z","Open":100,"High":102,"Low":99,"Close":101,"Volume":1500}

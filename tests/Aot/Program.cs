@@ -75,10 +75,10 @@ Require("omitted/ALMA", () => SeriesListing("ALMA")
 string emaJson = JsonSerializer.Serialize(bars.ToEma(20), IndicatorJsonContext.Default.IReadOnlyListEmaResult);
 Console.WriteLine($"json/EMA {emaJson.Length} {emaJson[^60..]}");
 
-// Bars round-trip through generated metadata, without the obsolete Date alias
+// Bars round-trip through generated metadata
 string barsJson = JsonSerializer.Serialize(bars, IndicatorJsonContext.Default.IReadOnlyListBar);
 IReadOnlyList<Bar>? parsed = JsonSerializer.Deserialize(barsJson, IndicatorJsonContext.Default.IReadOnlyListBar);
-bool barsMatch = parsed?.SequenceEqual(bars) == true && !barsJson.Contains("\"Date\"", StringComparison.Ordinal);
+bool barsMatch = parsed?.SequenceEqual(bars) == true;
 
 if (!barsMatch)
 {
