@@ -14,7 +14,9 @@ public static partial class Marubozu
     internal static CandleResult Increment(IBar bar, double minBodyFraction)
     {
         CandleProperties candle = bar.ToCandle();
-        bool isMatch = candle.BodyPct >= minBodyFraction;
+
+        // BodyPct is 1 for a bar with no range, which has no body or direction
+        bool isMatch = candle.Size != 0 && candle.BodyPct >= minBodyFraction;
 
         return new CandleResult(
             timestamp: bar.Timestamp,
