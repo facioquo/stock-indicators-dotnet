@@ -118,7 +118,10 @@ function guideSidebar(withStreamPages: boolean): DefaultTheme.SidebarItem[] {
                 items: [
                   { text: "Threading and live feeds", link: "/guide/styles/stream/threading" },
                   { text: "Corrections and memory", link: "/guide/styles/stream/corrections" },
-                  { text: "Persist and restore state", link: "/guide/styles/stream/persistence" }
+                  {
+                    text: 'Persist and restore state <span class="VPBadge warning">experimental</span>',
+                    link: "/guide/styles/stream/persistence"
+                  }
                 ]
               })
             }

@@ -65,7 +65,7 @@ Choose a size that covers:
 
 A correction or late bar that reaches back to the oldest bars the hub still holds recalculates the same results as a hub that received the corrected bars in order. Each hub keeps the little history it needs from the bars it dropped, such as the end of a lookback window or a running total. A bar older than every bar the hub holds is refused; see [Refused bars](#refused-bars).
 
-A [snapshot](/guide/styles/stream/persistence) carries that history too, so corrections after a restore are just as exact.
+An experimental [snapshot](/guide/styles/stream/persistence) carries that history too, so corrections after a restore are just as exact. <Badge type="warning" text="experimental" />
 
 ## Faults
 

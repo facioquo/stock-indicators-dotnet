@@ -128,13 +128,14 @@ function mapLines(
 }
 
 /**
- * Removes VitePress-only markup: `{#id}` heading anchors in prose, and
+ * Removes VitePress-only markup: `{#id}` heading anchors in prose, the encoded
+ * space the llms plugin leaves where it strips a trailing badge, and
  * `[!code ...]` line annotations in code (diff markers become plain words).
  */
 export function stripVitePressSyntax(content: string): string {
   return mapLines(
     content,
-    (line) => line.replace(/^(#{1,6}\s.*?)\s*\{#[\w-]+\}\s*$/, "$1"),
+    (line) => line.replace(/&#x20;$/, "").replace(/^(#{1,6}\s.*?)\s*\{#[\w-]+\}\s*$/, "$1"),
     (line) =>
       line
         .replace(/\[!code --\]/g, "removed")
