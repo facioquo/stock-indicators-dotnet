@@ -3,7 +3,7 @@ title: Persist and restore state
 description: Capture a stream chain's state from its bar hub, persist it, and resume streaming after a restart (warm start) without adding the history again
 ---
 
-# Persist and restore state
+# Persist and restore state <Badge type="warning" text="experimental" />
 
 A restarted process normally rebuilds a chain by adding the full bar history again. A snapshot holds what the chain needs to resume instead: the bar hub's cached bars, how far it has pruned, and for each hub subscribed to it, what that hub kept from before its cache. Capture one snapshot from the `BarHub` before you stop, restore it into the same chain after restarting, and keep adding live bars. Every hub recomputes its results from the snapshot as it would have while streaming, so they match a chain that never stopped. For the basics, start with [Stream hubs](/guide/styles/stream).
 
