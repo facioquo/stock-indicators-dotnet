@@ -145,7 +145,7 @@ An optional `fillGaps` boolean overload also remains for convenience: `fillGaps:
 
 `Interpolate` also looks ahead: each synthesized bar uses the next real bar's `Open`, so its value is not knowable at its own timestamp. A backtest that trades on interpolated bars acts on data it could not have had yet; use `ForwardFill` when look-ahead matters. When a late or revised input changes that next bar, the hub regenerates the affected gap bars, so revising the `Open` of the bar after a long gap costs time proportional to the gap length.
 
-When the source hub prunes the start of a period, the aggregator drops that period's bar and never rebuilds it from the inputs that remain, so a correction at the cache head cannot turn it into a partial bar. Both hubs support [persisting and restoring state](/guide/styles/stream/persistence) from their root `BarHub` or `TradeTickHub`.
+When the source hub prunes the start of a period, the aggregator drops that period's bar and never rebuilds it from the inputs that remain, so a correction at the cache head cannot turn it into a partial bar. Both hubs have experimental support for [persisting and restoring state](/guide/styles/stream/persistence) from their root `BarHub` or `TradeTickHub`. <Badge type="warning" text="experimental" />
 
 ## Extended candle properties
 

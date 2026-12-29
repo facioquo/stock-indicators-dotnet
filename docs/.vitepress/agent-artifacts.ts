@@ -135,7 +135,7 @@ function mapLines(
 export function stripVitePressSyntax(content: string): string {
   return mapLines(
     content,
-    (line) => line.replace(/^(#{1,6}\s.*?)\s*\{#[\w-]+\}\s*$/, "$1").replace(/&#x20;$/, ""),
+    (line) => line.replace(/&#x20;$/, "").replace(/^(#{1,6}\s.*?)\s*\{#[\w-]+\}\s*$/, "$1"),
     (line) =>
       line
         .replace(/\[!code --\]/g, "removed")

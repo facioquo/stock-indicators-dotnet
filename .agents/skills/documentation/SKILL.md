@@ -28,7 +28,7 @@ One page serves all three styles. Usage, Response, Chaining, and Utilities go in
 - **Intro** — the author when known, the most authoritative source, what it measures, and the Discuss link.
 - **Parameters** — each description names the formula variable, the constraint, and any default. Omit the section when there are none.
 - **Historical price bars requirements** (that exact heading, which the guidance server reads) — the minimum count in formula variables, plus a larger recommendation for recursive algorithms, which also get the convergence warning after the Response containers.
-- **Response** — drop the warmup bullet when no period is null. Add the snapshot persistence sentence, with its `experimental` badge, only when the hub supports snapshots.
+- **Response** — drop the warmup bullet when no period is null. Add the snapshot persistence sentence, which says the support is experimental and ends with the `experimental` badge, only when the hub supports snapshots.
 - **Chaining** — document only the directions each style supports: input needs `IIncrementFromChain` or a hub factory that takes `IChainProvider<IReusable>`, output needs an `IReusable` result or a `ChainHub`.
 - **Utilities** — list `.RemoveWarmupPeriods()` without an argument only when it removes the warmup. Buffer and stream containers leave warmup removal out, because a full list or cache already drops its oldest results.
 

@@ -176,7 +176,7 @@ test.describe("Markdown normalization", () => {
 
   test("strips heading anchors, badge remnants, and code annotations", () => {
     const input = [
-      "## Aroon Indicator {#aroon-indicator}",
+      "## Aroon Indicator {#aroon-indicator}&#x20;",
       "- Supports saving state.&#x20;",
       "```csharp",
       "var a = quotes.GetSma(20); // [!code --]",
