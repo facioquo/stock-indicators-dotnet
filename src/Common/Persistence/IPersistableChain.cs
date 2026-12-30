@@ -23,10 +23,11 @@ internal interface IPersistableChain
     byte[] CaptureSnapshot();
 
     /// <summary>
-    /// Replaces the chain's state with a snapshot's.
+    /// Restores an empty chain from a snapshot. No item can arrive between the check and the restore.
     /// </summary>
     /// <param name="snapshot">The snapshot.</param>
     /// <exception cref="InvalidDataException">The snapshot does not fit the chain.</exception>
+    /// <exception cref="InvalidOperationException">The chain holds items.</exception>
     void RestoreSnapshot(ReadOnlySpan<byte> snapshot);
 
     /// <summary>
@@ -34,6 +35,12 @@ internal interface IPersistableChain
     /// </summary>
     /// <exception cref="NotSupportedException">The chain cannot be captured; the message names every hub in the way.</exception>
     void ThrowIfNotPersistable();
+
+    /// <summary>
+    /// Checks that the chain holds no items, which a restore would replace.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">The chain holds items.</exception>
+    void ThrowIfHoldsItems();
 
     /// <summary>
     /// Releases the chain for another <see cref="ChainPersistence"/>.

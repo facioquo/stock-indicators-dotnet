@@ -118,19 +118,19 @@ public sealed class ChainPersistence : IAsyncDisposable
 
             chain.ThrowIfNotPersistable();
 
-            // a restore replaces what the chain holds, so items added before opening would be lost
-            if (chain.NewestTimestamp is not null)
-            {
-                throw new InvalidOperationException(
-                    "The chain already holds items. Open persistence before adding any, so a saved snapshot can restore it.");
-            }
+            chain.ThrowIfHoldsItems();
 
             byte[]? saved = await store.LoadAsync(stream, cancellationToken).ConfigureAwait(false);
 
             DateTime? resumeAfter = null;
             InvalidDataException? rejection = null;
 
-            if (saved is not null)
+            if (saved is null)
+            {
+                // refused as with a snapshot, so the mistake shows on the first run
+                chain.ThrowIfHoldsItems();
+            }
+            else
             {
                 try
                 {

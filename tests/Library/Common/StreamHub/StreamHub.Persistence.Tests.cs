@@ -287,6 +287,32 @@ public class Persistence(TestContext testContext) : TestBase
     }
 
     [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public async Task PersistAsync_ItemAddedWhileLoading_ThrowsAndKeepsTheItem(bool hasRecord)
+    {
+        MemoryStore store = new();
+
+        if (hasRecord)
+        {
+            Chain first = new();
+            ChainPersistence saved = await first.Root.PersistAsync(store, Stream, Options(), testContext.CancellationToken).ConfigureAwait(true);
+            await using ConfiguredAsyncDisposable disposeSaved = saved.ConfigureAwait(true);
+            first.Root.Add(History.Take(100).ToList());
+        }
+
+        byte[]? record = store.Records.GetValueOrDefault(Stream);
+        Chain chain = new();
+        ActsOnLoadStore busy = new(store, () => chain.Root.Add(History[100]));
+
+        Func<Task> open = () => chain.Root.PersistAsync(busy, Stream, Options(), testContext.CancellationToken);
+        await open.Should().ThrowExactlyAsync<InvalidOperationException>().WithMessage("*already holds items*").ConfigureAwait(true);
+
+        chain.Root.Results.Should().ContainSingle().Which.Timestamp.Should().Be(History[100].Timestamp);
+        store.Records.GetValueOrDefault(Stream).Should().BeSameAs(record);
+    }
+
+    [TestMethod]
     public async Task PersistAsync_OneAlreadyOpen_Throws()
     {
         MemoryStore store = new();
@@ -471,11 +497,20 @@ public class Persistence(TestContext testContext) : TestBase
             Interlocked.Increment(ref _saves);
             return ValueTask.CompletedTask;
         }
+    }
 
-        public ValueTask DeleteAsync(string stream, CancellationToken cancellationToken)
+    /// <summary>
+    /// A store whose load runs an action first, as a feed that started too early would.
+    /// </summary>
+    private sealed class ActsOnLoadStore(MemoryStore inner, Action onLoad) : ISnapshotStore
+    {
+        public ValueTask<byte[]?> LoadAsync(string stream, CancellationToken cancellationToken)
         {
-            Records.TryRemove(stream, out _);
-            return ValueTask.CompletedTask;
+            onLoad();
+            return inner.LoadAsync(stream, cancellationToken);
         }
+
+        public ValueTask SaveAsync(string stream, ReadOnlyMemory<byte> snapshot, CancellationToken cancellationToken)
+            => inner.SaveAsync(stream, snapshot, cancellationToken);
     }
 }

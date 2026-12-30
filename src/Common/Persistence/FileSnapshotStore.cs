@@ -72,7 +72,12 @@ public sealed class FileSnapshotStore(string directory) : ISnapshotStore
         }
     }
 
-    /// <inheritdoc/>
+    /// <summary>
+    /// Deletes a stream's snapshot, if any, such as for a stream you no longer run.
+    /// </summary>
+    /// <param name="stream">Your name for the stream.</param>
+    /// <param name="cancellationToken">Cancels the delete.</param>
+    /// <returns>A task that completes when nothing is saved for the stream.</returns>
     public ValueTask DeleteAsync(string stream, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();

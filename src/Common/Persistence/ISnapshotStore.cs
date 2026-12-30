@@ -30,12 +30,4 @@ public interface ISnapshotStore
     /// <param name="cancellationToken">Cancels the save.</param>
     /// <returns>A task that completes when the snapshot is saved.</returns>
     ValueTask SaveAsync(string stream, ReadOnlyMemory<byte> snapshot, CancellationToken cancellationToken);
-
-    /// <summary>
-    /// Deletes a stream's snapshot, if any.
-    /// </summary>
-    /// <param name="stream">Your name for the stream.</param>
-    /// <param name="cancellationToken">Cancels the delete.</param>
-    /// <returns>A task that completes when nothing is saved for the stream.</returns>
-    ValueTask DeleteAsync(string stream, CancellationToken cancellationToken);
 }

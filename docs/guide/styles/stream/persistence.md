@@ -54,7 +54,7 @@ else
 }
 ```
 
-- **Order.** Build every hub, open persistence, then add bars. Opening restores the chain, so it throws `InvalidOperationException` for a chain that already holds bars.
+- **Order.** Build every hub, wait for `PersistAsync()` to complete, then add bars. Opening restores the chain, so it throws `InvalidOperationException` when the chain holds bars, including one added while it opens.
 - **Resume point.** `ResumeAfter` is the newest restored bar. Add the source's bars from it on, that bar included: a bar equal to the cached one changes nothing, and a corrected one replaces it.
 - **Saving.** Every 5 minutes by default (`ChainPersistenceOptions.Interval`, at least 1 second), the saver compares `ChainRevision` with the revision it last saved and captures only when they differ. Adding bars does no extra work: the capture holds the chain's lock only to copy references, and encodes the copy outside it.
 - **Size.** Each save writes the whole chain, about 90 bytes per cached bar: about 0.9 MB for 10,000 bars. A shorter interval writes that much more often, and loses less on a crash.
@@ -79,7 +79,7 @@ The store keeps one record for each stream name you give, such as the symbol and
 
 ### Stores
 
-`FileSnapshotStore` keeps one file per stream in a directory, named for the stream, such as `MSFT_1m-3f2a9c41d0b7.fqhs`. It writes each save to a temporary file and moves it over the old one, so a failed save leaves the previous snapshot readable. For a database or blob storage, implement `ISnapshotStore`: load, save, and delete bytes by stream name, replacing a record whole. One process writes a stream's record at a time.
+`FileSnapshotStore` keeps one file per stream in a directory, named for the stream, such as `MSFT_1m-3f2a9c41d0b7.fqhs`. It writes each save to a temporary file and moves it over the old one, so a failed save leaves the previous snapshot readable. For a database or blob storage, implement `ISnapshotStore`: load and save bytes by stream name, replacing a record whole. One process writes a stream's record at a time.
 
 ## Capture before stopping
 
