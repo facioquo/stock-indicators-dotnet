@@ -19,7 +19,7 @@ namespace FacioQuo.Stock.Indicators;
 /// A background save that fails is reported to <see cref="ChainPersistenceOptions.SaveFailed"/>,
 /// kept in <see cref="LastSaveError"/>, and retried on the next interval. It never faults the chain.
 /// An unplanned stop loses what changed since the last successful save; after a restore, add the
-/// source's items from <see cref="ResumeAfter"/> on.
+/// source's items from <see cref="ResumeAfter"/> on, or after it when the root holds no items.
 /// </para>
 /// <para>
 /// With a <see cref="StreamFeed{TIn}"/>, dispose the feed first, so its queued items reach the chain

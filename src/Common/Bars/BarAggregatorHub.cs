@@ -396,6 +396,9 @@ public class BarAggregatorHub
     private protected override bool SharesTimestamps => false;
 
     /// <inheritdoc/>
+    private protected override bool CanOutgrowProvider => FillGaps;
+
+    /// <inheritdoc/>
     public override string ToString()
         => $"BAR-AGG<{AggregationPeriod}>: {Cache.Count} items";
 

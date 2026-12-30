@@ -124,6 +124,12 @@ public abstract partial class StreamHub<TIn, TOut> : IStreamObserver<TIn>, IRele
     /// </summary>
     protected virtual bool ShouldPruneOnProviderPrune => true;
 
+    /// <summary>
+    /// Gets a value indicating whether this hub can hold more results than its provider holds items,
+    /// so it can reach the cache limit first and prune further.
+    /// </summary>
+    private protected virtual bool CanOutgrowProvider => !ShouldPruneOnProviderPrune;
+
     /// <inheritdoc/>
     /// <remarks>
     /// The provider calls this before it removes the pruned items, and this hub
