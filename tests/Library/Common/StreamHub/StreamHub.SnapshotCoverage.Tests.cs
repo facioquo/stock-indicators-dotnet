@@ -47,6 +47,38 @@ public class SnapshotCoverage : TestBase
     public void Restore_Unpruned_MatchesAnUninterruptedChain(string name, Func<BarHub, IReadOnlyList<ISeries>> attach)
         => AssertRestore(name, attach, null);
 
+    [TestMethod]
+    [DynamicData(nameof(PrunedCorrection.Hubs), typeof(PrunedCorrection))]
+    [DynamicData(nameof(Aggregators))]
+    public void Restore_PrunedThenEmptied_MatchesAnUninterruptedChain(string name, Func<BarHub, IReadOnlyList<ISeries>> attach)
+    {
+        ArgumentNullException.ThrowIfNull(attach);
+
+        List<Bar> bars = [.. Bars.Take(Total + LaterBars)];
+
+        BarHub uninterruptedBars = new(CacheSize);
+        IReadOnlyList<ISeries> uninterrupted = attach(uninterruptedBars);
+        uninterruptedBars.Add(bars.Take(Total).ToList());
+        uninterruptedBars.RemoveRange(0, notify: true);
+
+        if (Unsupported.Contains(name))
+        {
+            return;
+        }
+
+        BarHub restoredBars = new(CacheSize);
+        IReadOnlyList<ISeries> restored = attach(restoredBars);
+        restoredBars.RestoreSnapshot(uninterruptedBars.CaptureSnapshot());
+
+        // the state from before the cache is all a hub has to continue from
+        foreach (Bar bar in bars.Skip(Total))
+        {
+            uninterruptedBars.Add(bar);
+            restoredBars.Add(bar);
+            restored.SequenceEqual(uninterrupted).Should().BeTrue($"{name} must match at {bar.Timestamp:d}");
+        }
+    }
+
     private static void AssertRestore(string name, Func<BarHub, IReadOnlyList<ISeries>> attach, int? cacheSize)
     {
         ArgumentNullException.ThrowIfNull(attach);
