@@ -208,6 +208,24 @@ public abstract partial class StreamHub<TIn, TOut> : IChainSnapshotNode, IPersis
     private protected virtual TOut[] ReadSnapshotResults(ReadOnlySpan<byte> items, int maxCount, string limit)
         => SnapshotJson<TOut>.Read(items, maxCount, limit);
 
+    /// <summary>
+    /// Reads items this hub held in its cache. A prune never splits a timestamp, so they pass
+    /// the cache limit only when the newest timestamp alone reaches back that far.
+    /// </summary>
+    /// <param name="encoded">Encoded items.</param>
+    /// <param name="limit">Names the limit for the error.</param>
+    /// <returns>The items.</returns>
+    /// <exception cref="InvalidDataException">There are more items than a prune would keep, or they cannot be read.</exception>
+    private TOut[] ReadCachedItems(ReadOnlySpan<byte> encoded, string limit)
+    {
+        TOut[] items = ReadSnapshotResults(encoded, SharesTimestamps ? int.MaxValue : MaxCacheSize, limit);
+        int excess = items.Length - MaxCacheSize;
+
+        return excess > 0 && items[excess - 1].Timestamp != items[^1].Timestamp
+            ? throw new InvalidDataException($"Snapshot holds more items than {limit}.")
+            : items;
+    }
+
     /// <inheritdoc/>
     string? ISnapshotLineage.SnapshotLineage => SnapshotLineage;
 
@@ -406,7 +424,7 @@ public abstract partial class StreamHub<TIn, TOut> : IChainSnapshotNode, IPersis
                 $"Snapshot items have the shape {envelope.ResultShape}, not {SnapshotResultShape}.");
         }
 
-        TOut[] items = ReadSnapshotResults(envelope.Items, MaxCacheSize, $"the cache limit of {MaxCacheSize}");
+        TOut[] items = ReadCachedItems(envelope.Items, $"the cache limit of {MaxCacheSize}");
 
         ThrowIfNotAscending(items, "items", SharesTimestamps);
 
@@ -662,7 +680,7 @@ public abstract partial class StreamHub<TIn, TOut> : IChainSnapshotNode, IPersis
 
         TOut[] leading = leadingJson.Length == 0
             ? []
-            : ReadSnapshotResults(leadingJson, MaxCacheSize, $"the cache limit of {MaxCacheSize} of {Name}");
+            : ReadCachedItems(leadingJson, $"the cache limit of {MaxCacheSize} of {Name}");
 
         ThrowIfNotAscending(leading, "leading results", SharesTimestamps);
 

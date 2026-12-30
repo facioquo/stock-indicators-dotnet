@@ -557,6 +557,36 @@ public class StateSnapshot : TestBase
     }
 
     [TestMethod]
+    public void Restore_MoreTicksAtTheNewestTimestampThanTheCacheHolds_Restores()
+    {
+        DateTime time = new(2024, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        TradeTickHub source = new(maxCacheSize: 50);
+        source.Add(new TradeTick(time, 100m, 1m));
+
+        for (int i = 0; i < 80; i++)
+        {
+            source.Add(new TradeTick(time.AddSeconds(1), 100m + i, 1m, $"{i}"));
+        }
+
+        source.Cache.Count.Should().BeGreaterThan(50);
+
+        TradeTickHub target = new(maxCacheSize: 50);
+        target.RestoreSnapshot(source.CaptureSnapshot());
+        target.Results.Should().Equal(source.Results);
+
+        // spread over timestamps, as many ticks could not have outlived a prune
+        TradeTickHub roomy = new(maxCacheSize: 100);
+
+        for (int i = 0; i < 80; i++)
+        {
+            roomy.Add(new TradeTick(time.AddSeconds(i), 100m + i, 1m));
+        }
+
+        Action restore = () => new TradeTickHub(maxCacheSize: 50).RestoreSnapshot(roomy.CaptureSnapshot());
+        restore.Should().ThrowExactly<InvalidDataException>().WithMessage("Snapshot holds more items than the cache limit of 50.");
+    }
+
+    [TestMethod]
     public void Restore_OversizedItems_FailsBeforeBuildingAnyItem()
     {
         BarHub source = new();

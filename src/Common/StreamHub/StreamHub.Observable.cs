@@ -266,22 +266,24 @@ public abstract partial class StreamHub<TIn, TOut> : IStreamObservable<TOut>
             earliest = oldestRemoved.Value;
         }
 
+        DateTime rebuildFrom = fromTimestamp;
+
         if (_isRestored)
         {
             // observers restored what they keep from before a pruned hub's first item, such as gap-fill bars
-            fromTimestamp = PrunedThrough is not null && Cache.Count > 0 ? Cache[0].Timestamp : earliest;
+            rebuildFrom = PrunedThrough is not null && Cache.Count > 0 ? Cache[0].Timestamp : earliest;
             _isRestored = false;
         }
-        else if (fromTimestamp < earliest)
+        else if (rebuildFrom < earliest)
         {
-            fromTimestamp = earliest;
+            rebuildFrom = earliest;
         }
 
         foreach (IStreamObserver<TOut> o in SnapshotObservers())
         {
             try
             {
-                o.OnRebuild(fromTimestamp);
+                o.OnRebuild(rebuildFrom);
             }
             catch (Exception ex)
             {
