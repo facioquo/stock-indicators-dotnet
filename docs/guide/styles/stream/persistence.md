@@ -143,7 +143,7 @@ The restore loads the bars, gives each hub its record, then rebuilds every hub f
 
 ## Restore rules
 
-- **The same chain, hub for hub.** `RestoreSnapshot()` refuses anything else; [`PersistAsync()` restores what matches](#when-you-change-the-chain). Each hub's record is bound to the hub's parameters and to the hubs it is chained after. The chain you restore into must have exactly the hubs the snapshot holds. A hub with no record, such as `EMA(50)` where the snapshot holds `EMA(20)`, or an `EMA(20)` chained after `RSI(14)` where it was chained after the bars, rejects the snapshot. So does a record with no hub. The exception names each missing and extra hub.
+- **The same chain, hub for hub.** `RestoreSnapshot()` refuses anything else; [`PersistAsync()` restores what matches](#when-you-change-the-chain). Each hub's record is bound to the hub's parameters and to the hubs it is chained after. The chain you restore into must have exactly the hubs the snapshot holds. A hub with no record, such as `EMA(50)` where the snapshot holds `EMA(20)`, or an `EMA(20)` chained after `RSI(14)` where it was chained after the bars, makes `RestoreSnapshot()` reject the snapshot. So does a record with no hub. The exception names each missing and extra hub.
 - **Add hubs after restoring.** To add a hub to a restored chain, restore first and then subscribe it. It starts from the restored bars, as a hub that subscribes to an already pruned bar hub does.
 - **Fresh hubs.** Restore into newly created hubs. A bar hub that already pruned further than the snapshot keeps its own later boundary and refuses bars the snapshot's hub accepted.
 - **Same or larger cache.** A bar hub whose `maxCacheSize` is smaller than the snapshot's bar count throws `InvalidDataException`, so keep the cache size at least as large between deployments.
@@ -162,7 +162,7 @@ Keep that identity yourself. Store each snapshot under a key for its stream, suc
 | A bar at a timestamp the snapshot holds | Takes it as a correction of that bar |
 | Bars from another instrument, interval, or source | Takes them as the next bars of the same stream |
 
-A restore itself rejects a snapshot from another kind of root, with bars of another shape, or for a chain with other hubs or parameters.
+A restore itself rejects a snapshot from another kind of root or with bars of another shape. `RestoreSnapshot()` also rejects one for a chain with other hubs or parameters.
 
 ## Persist a snapshot
 

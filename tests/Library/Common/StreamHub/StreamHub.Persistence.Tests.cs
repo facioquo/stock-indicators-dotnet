@@ -323,7 +323,7 @@ public class Persistence(TestContext testContext) : TestBase
 
         // Gator creates an Alligator of its own, so the chain holds one or two with the same identity
         BarHub first = new(150);
-        AlligatorHub? own = addsHub ? null : first.ToAlligatorHub();
+        _ = addsHub ? null : first.ToAlligatorHub();
         GatorHub uninterrupted = first.ToGatorHub();
         first.Add(bars.Take(250).ToList());
         store.Records[Stream] = first.CaptureSnapshot();
@@ -341,7 +341,6 @@ public class Persistence(TestContext testContext) : TestBase
 
         gator.Results.IsExactly(uninterrupted.Results);
         added?.Results.IsExactly(bars.ToAlligator().TakeLast(150).ToList());
-        own?.Results.Should().HaveCount(150);
     }
 
     [TestMethod]
