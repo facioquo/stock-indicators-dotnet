@@ -23,23 +23,18 @@ public class KvoCatalogTests : TestBase
         listing.Parameters.Should().NotBeNull();
         listing.Parameters.Should().HaveCount(3);
 
-        IndicatorParam fastPeriodsParam = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "fastPeriods");
-        fastPeriodsParam.Should().NotBeNull();
-        IndicatorParam slowPeriodsParam1 = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "slowPeriods");
-        slowPeriodsParam1.Should().NotBeNull();
-        IndicatorParam signalPeriodsParam2 = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "signalPeriods");
-        signalPeriodsParam2.Should().NotBeNull();
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "fastPeriods");
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "slowPeriods");
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "signalPeriods");
 
         listing.Results.Should().NotBeNull();
         listing.Results.Should().HaveCount(2);
 
-        IndicatorResult oscillatorResult = listing.Results.SingleOrDefault(static r => r.DataName == "Oscillator");
-        oscillatorResult.Should().NotBeNull();
-        oscillatorResult?.DisplayName.Should().Be("Oscillator");
+        IndicatorResult oscillatorResult = listing.Results.Should().ContainSingle(static r => r.DataName == "Oscillator").Subject;
+        oscillatorResult.DisplayName.Should().Be("Oscillator");
         oscillatorResult.IsReusable.Should().Be(true);
-        IndicatorResult signalResult1 = listing.Results.SingleOrDefault(static r => r.DataName == "Signal");
-        signalResult1.Should().NotBeNull();
-        signalResult1?.DisplayName.Should().Be("Signal");
+        IndicatorResult signalResult1 = listing.Results.Should().ContainSingle(static r => r.DataName == "Signal").Subject;
+        signalResult1.DisplayName.Should().Be("Signal");
         signalResult1.IsReusable.Should().Be(false);
     }
 
@@ -60,23 +55,18 @@ public class KvoCatalogTests : TestBase
         listing.Parameters.Should().NotBeNull();
         listing.Parameters.Should().HaveCount(3);
 
-        IndicatorParam fastPeriodsParam = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "fastPeriods");
-        fastPeriodsParam.Should().NotBeNull();
-        IndicatorParam slowPeriodsParam = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "slowPeriods");
-        slowPeriodsParam.Should().NotBeNull();
-        IndicatorParam signalPeriodsParam = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "signalPeriods");
-        signalPeriodsParam.Should().NotBeNull();
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "fastPeriods");
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "slowPeriods");
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "signalPeriods");
 
         listing.Results.Should().NotBeNull();
         listing.Results.Should().HaveCount(2);
 
-        IndicatorResult oscillatorResult = listing.Results.SingleOrDefault(static r => r.DataName == "Oscillator");
-        oscillatorResult.Should().NotBeNull();
-        oscillatorResult?.DisplayName.Should().Be("Oscillator");
+        IndicatorResult oscillatorResult = listing.Results.Should().ContainSingle(static r => r.DataName == "Oscillator").Subject;
+        oscillatorResult.DisplayName.Should().Be("Oscillator");
         oscillatorResult.IsReusable.Should().Be(true);
-        IndicatorResult signalResult = listing.Results.SingleOrDefault(static r => r.DataName == "Signal");
-        signalResult.Should().NotBeNull();
-        signalResult?.DisplayName.Should().Be("Signal");
+        IndicatorResult signalResult = listing.Results.Should().ContainSingle(static r => r.DataName == "Signal").Subject;
+        signalResult.DisplayName.Should().Be("Signal");
         signalResult.IsReusable.Should().Be(false);
     }
 }

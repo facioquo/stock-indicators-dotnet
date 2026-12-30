@@ -490,7 +490,7 @@ public class TradeTickAggregatorHubTests : StreamHubTestBase, ITestBarObserver, 
         foreach (TradeTick tick in ticks)
         {
             DateTime barTimestamp = tick.Timestamp.RoundDown(TimeSpan.FromMinutes(1));
-            Bar q = barSequence.FirstOrDefault(x => x.Timestamp == barTimestamp);
+            Bar? q = barSequence.FirstOrDefault(x => x.Timestamp == barTimestamp);
             if (q == null)
             {
                 q = new Bar(barTimestamp, tick.Price, tick.Price, tick.Price, tick.Price, tick.Volume);
@@ -526,9 +526,9 @@ public class TradeTickAggregatorHubTests : StreamHubTestBase, ITestBarObserver, 
             }
 
             // Verify EMA values match
-            if (referenceEma[i].Ema.HasValue)
+            if (referenceEma[i].Ema is double ema)
             {
-                sut[i].Ema.Should().BeApproximately(referenceEma[i].Ema.Value, Money4,
+                sut[i].Ema.Should().BeApproximately(ema, Money4,
                     $"EMA at index {i} should match reference series");
             }
             else

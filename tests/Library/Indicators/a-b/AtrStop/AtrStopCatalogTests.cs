@@ -23,29 +23,23 @@ public class AtrStopCatalogTests : TestBase
         listing.Parameters.Should().NotBeNull();
         listing.Parameters.Should().HaveCount(3);
 
-        IndicatorParam lookbackPeriodsParam = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "lookbackPeriods");
-        lookbackPeriodsParam.Should().NotBeNull();
-        IndicatorParam multiplierParam1 = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "multiplier");
-        multiplierParam1.Should().NotBeNull();
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "lookbackPeriods");
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "multiplier");
 
         listing.Results.Should().NotBeNull();
         listing.Results.Should().HaveCount(4);
 
-        IndicatorResult atrstopResult = listing.Results.SingleOrDefault(static r => r.DataName == "AtrStop");
-        atrstopResult.Should().NotBeNull();
-        atrstopResult?.DisplayName.Should().Be("ATR Trailing Stop");
+        IndicatorResult atrstopResult = listing.Results.Should().ContainSingle(static r => r.DataName == "AtrStop").Subject;
+        atrstopResult.DisplayName.Should().Be("ATR Trailing Stop");
         atrstopResult.IsReusable.Should().Be(true);
-        IndicatorResult buystopResult1 = listing.Results.SingleOrDefault(static r => r.DataName == "BuyStop");
-        buystopResult1.Should().NotBeNull();
-        buystopResult1?.DisplayName.Should().Be("Buy Stop");
+        IndicatorResult buystopResult1 = listing.Results.Should().ContainSingle(static r => r.DataName == "BuyStop").Subject;
+        buystopResult1.DisplayName.Should().Be("Buy Stop");
         buystopResult1.IsReusable.Should().Be(false);
-        IndicatorResult sellstopResult2 = listing.Results.SingleOrDefault(static r => r.DataName == "SellStop");
-        sellstopResult2.Should().NotBeNull();
-        sellstopResult2?.DisplayName.Should().Be("Sell Stop");
+        IndicatorResult sellstopResult2 = listing.Results.Should().ContainSingle(static r => r.DataName == "SellStop").Subject;
+        sellstopResult2.DisplayName.Should().Be("Sell Stop");
         sellstopResult2.IsReusable.Should().Be(false);
-        IndicatorResult atrResult3 = listing.Results.SingleOrDefault(static r => r.DataName == "Atr");
-        atrResult3.Should().NotBeNull();
-        atrResult3?.DisplayName.Should().Be("ATR");
+        IndicatorResult atrResult3 = listing.Results.Should().ContainSingle(static r => r.DataName == "Atr").Subject;
+        atrResult3.DisplayName.Should().Be("ATR");
         atrResult3.IsReusable.Should().Be(false);
     }
 
@@ -66,29 +60,23 @@ public class AtrStopCatalogTests : TestBase
         listing.Parameters.Should().NotBeNull();
         listing.Parameters.Should().HaveCount(3);
 
-        IndicatorParam lookbackPeriodsParam = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "lookbackPeriods");
-        lookbackPeriodsParam.Should().NotBeNull();
-        IndicatorParam multiplierParam1 = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "multiplier");
-        multiplierParam1.Should().NotBeNull();
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "lookbackPeriods");
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "multiplier");
 
         listing.Results.Should().NotBeNull();
         listing.Results.Should().HaveCount(4);
 
-        IndicatorResult atrstopResult = listing.Results.SingleOrDefault(static r => r.DataName == "AtrStop");
-        atrstopResult.Should().NotBeNull();
-        atrstopResult?.DisplayName.Should().Be("ATR Trailing Stop");
+        IndicatorResult atrstopResult = listing.Results.Should().ContainSingle(static r => r.DataName == "AtrStop").Subject;
+        atrstopResult.DisplayName.Should().Be("ATR Trailing Stop");
         atrstopResult.IsReusable.Should().Be(true);
-        IndicatorResult buystopResult1 = listing.Results.SingleOrDefault(static r => r.DataName == "BuyStop");
-        buystopResult1.Should().NotBeNull();
-        buystopResult1?.DisplayName.Should().Be("Buy Stop");
+        IndicatorResult buystopResult1 = listing.Results.Should().ContainSingle(static r => r.DataName == "BuyStop").Subject;
+        buystopResult1.DisplayName.Should().Be("Buy Stop");
         buystopResult1.IsReusable.Should().Be(false);
-        IndicatorResult sellstopResult2 = listing.Results.SingleOrDefault(static r => r.DataName == "SellStop");
-        sellstopResult2.Should().NotBeNull();
-        sellstopResult2?.DisplayName.Should().Be("Sell Stop");
+        IndicatorResult sellstopResult2 = listing.Results.Should().ContainSingle(static r => r.DataName == "SellStop").Subject;
+        sellstopResult2.DisplayName.Should().Be("Sell Stop");
         sellstopResult2.IsReusable.Should().Be(false);
-        IndicatorResult atrResult3 = listing.Results.SingleOrDefault(static r => r.DataName == "Atr");
-        atrResult3.Should().NotBeNull();
-        atrResult3?.DisplayName.Should().Be("ATR");
+        IndicatorResult atrResult3 = listing.Results.Should().ContainSingle(static r => r.DataName == "Atr").Subject;
+        atrResult3.DisplayName.Should().Be("ATR");
         atrResult3.IsReusable.Should().Be(false);
     }
 
@@ -109,29 +97,23 @@ public class AtrStopCatalogTests : TestBase
         listing.Parameters.Should().NotBeNull();
         listing.Parameters.Should().HaveCount(3);
 
-        IndicatorParam lookbackPeriodsParam = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "lookbackPeriods");
-        lookbackPeriodsParam.Should().NotBeNull();
-        IndicatorParam multiplierParam1 = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "multiplier");
-        multiplierParam1.Should().NotBeNull();
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "lookbackPeriods");
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "multiplier");
 
         listing.Results.Should().NotBeNull();
         listing.Results.Should().HaveCount(4);
 
-        IndicatorResult atrstopResult = listing.Results.SingleOrDefault(static r => r.DataName == "AtrStop");
-        atrstopResult.Should().NotBeNull();
-        atrstopResult?.DisplayName.Should().Be("ATR Trailing Stop");
+        IndicatorResult atrstopResult = listing.Results.Should().ContainSingle(static r => r.DataName == "AtrStop").Subject;
+        atrstopResult.DisplayName.Should().Be("ATR Trailing Stop");
         atrstopResult.IsReusable.Should().Be(true);
-        IndicatorResult buystopResult1 = listing.Results.SingleOrDefault(static r => r.DataName == "BuyStop");
-        buystopResult1.Should().NotBeNull();
-        buystopResult1?.DisplayName.Should().Be("Buy Stop");
+        IndicatorResult buystopResult1 = listing.Results.Should().ContainSingle(static r => r.DataName == "BuyStop").Subject;
+        buystopResult1.DisplayName.Should().Be("Buy Stop");
         buystopResult1.IsReusable.Should().Be(false);
-        IndicatorResult sellstopResult2 = listing.Results.SingleOrDefault(static r => r.DataName == "SellStop");
-        sellstopResult2.Should().NotBeNull();
-        sellstopResult2?.DisplayName.Should().Be("Sell Stop");
+        IndicatorResult sellstopResult2 = listing.Results.Should().ContainSingle(static r => r.DataName == "SellStop").Subject;
+        sellstopResult2.DisplayName.Should().Be("Sell Stop");
         sellstopResult2.IsReusable.Should().Be(false);
-        IndicatorResult atrResult3 = listing.Results.SingleOrDefault(static r => r.DataName == "Atr");
-        atrResult3.Should().NotBeNull();
-        atrResult3?.DisplayName.Should().Be("ATR");
+        IndicatorResult atrResult3 = listing.Results.Should().ContainSingle(static r => r.DataName == "Atr").Subject;
+        atrResult3.DisplayName.Should().Be("ATR");
         atrResult3.IsReusable.Should().Be(false);
     }
 }

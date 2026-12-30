@@ -22,7 +22,7 @@ public class CatalogExecutabilityTests : TestBase
         // ICHIMOKU's Buffer method takes senkouOffset and chikouOffset, which the
         // listing does not declare. The executor must supply their defaults rather
         // than fail to find a matching overload.
-        IndicatorListing listing = Catalog.Get("ICHIMOKU", Style.Buffer);
+        IndicatorListing? listing = Catalog.Get("ICHIMOKU", Style.Buffer);
         listing.Should().NotBeNull();
 
         IReadOnlyList<IchimokuResult> results = listing.Execute<IchimokuResult>(Bars);
@@ -34,18 +34,18 @@ public class CatalogExecutabilityTests : TestBase
     [TestMethod]
     public void ListingExecutesWhenParametersAreDecimal()
     {
-        IndicatorListing renko = Catalog.Get("RENKO", Style.Series);
+        IndicatorListing? renko = Catalog.Get("RENKO", Style.Series);
         renko.Should().NotBeNull();
-        renko.Parameters.Single(static p => p.ParameterName == "brickSize")
-            .DataType.Should().Be("Decimal", "the bound method takes a decimal brick size");
+        renko.Parameters.Should().ContainSingle(static p => p.ParameterName == "brickSize")
+            .Subject.DataType.Should().Be("Decimal", "the bound method takes a decimal brick size");
 
         IReadOnlyList<RenkoResult> renkoResults = renko.Execute<RenkoResult>(Bars);
         renkoResults.Should().NotBeNullOrEmpty();
 
-        IndicatorListing zigZag = Catalog.Get("ZIGZAG", Style.Series);
+        IndicatorListing? zigZag = Catalog.Get("ZIGZAG", Style.Series);
         zigZag.Should().NotBeNull();
-        zigZag.Parameters.Single(static p => p.ParameterName == "percentChange")
-            .DataType.Should().Be("Decimal", "the bound method takes a decimal percent change");
+        zigZag.Parameters.Should().ContainSingle(static p => p.ParameterName == "percentChange")
+            .Subject.DataType.Should().Be("Decimal", "the bound method takes a decimal percent change");
 
         IReadOnlyList<ZigZagResult> zigZagResults = zigZag.Execute<ZigZagResult>(Bars);
         zigZagResults.Should().NotBeNullOrEmpty();
@@ -65,7 +65,8 @@ public class CatalogExecutabilityTests : TestBase
                 new DateTime(2000, 1, 1).AddMinutes(i),
                 100m + (i % 7), 101m + (i % 7), 99m + (i % 7), 100m + (i % 5), 1000m))];
 
-        IndicatorListing listing = Catalog.Get("EMA", Style.Stream);
+        IndicatorListing? listing = Catalog.Get("EMA", Style.Stream);
+        listing.Should().NotBeNull();
 
         IReadOnlyList<EmaResult> results = listing.Execute<EmaResult>(history);
 
@@ -75,7 +76,8 @@ public class CatalogExecutabilityTests : TestBase
     [TestMethod]
     public void DecimalParameterRejectsDoubleOverride()
     {
-        IndicatorListing renko = Catalog.Get("RENKO", Style.Series);
+        IndicatorListing? renko = Catalog.Get("RENKO", Style.Series);
+        renko.Should().NotBeNull();
 
         // a double cannot bind to a decimal parameter; fail with a usable message
         // rather than at reflection-invoke time
@@ -88,7 +90,8 @@ public class CatalogExecutabilityTests : TestBase
     [TestMethod]
     public void DecimalParameterAcceptsDecimalOverride()
     {
-        IndicatorListing renko = Catalog.Get("RENKO", Style.Series);
+        IndicatorListing? renko = Catalog.Get("RENKO", Style.Series);
+        renko.Should().NotBeNull();
 
         IReadOnlyList<RenkoResult> results = renko
             .WithParamValue("brickSize", 2.5m)
@@ -134,7 +137,9 @@ public class CatalogExecutabilityTests : TestBase
         {
             // resolve the result record from the listing's own metadata, so this
             // exercises ResultRecordType on the same path a consumer would use
-            Type resultType = CatalogReflection.FindPublicType(listing.ResultRecordType);
+            Type? resultType = listing.ResultRecordType is string name
+                ? CatalogReflection.FindPublicType(name)
+                : null;
 
             if (resultType is null)
             {
@@ -145,7 +150,7 @@ public class CatalogExecutabilityTests : TestBase
 
             try
             {
-                object results = executeDefinition
+                object? results = executeDefinition
                     .MakeGenericMethod(resultType)
                     .Invoke(null, [listing, Bars]);
 

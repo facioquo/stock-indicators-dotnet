@@ -60,7 +60,7 @@ public class BetaBufferListTests : TestBase
     [TestMethod]
     public void ZeroValues_MatchesSeriesExactly()
     {
-        // a 0 value on either side makes the next return 0, and a flat market window gives a null Beta
+        // a 0 value on either side leaves the next return incalculable, and a flat market window gives a null Beta
         List<IReusable> evalValues = [.. Eval];
         List<IReusable> mrktValues = [.. Mrkt];
         evalValues[200] = new TimeValue(evalValues[200].Timestamp, 0);
@@ -73,8 +73,8 @@ public class BetaBufferListTests : TestBase
         BetaList list = evalValues.ToBetaList(mrktValues, LookbackPeriods, Type);
 
         list.IsExactly(evalValues.ToBeta(mrktValues, LookbackPeriods, Type));
-        list[201].ReturnsEval.Should().Be(0);
-        list[251].ReturnsMrkt.Should().Be(0);
+        list[201].ReturnsEval.Should().BeNull();
+        list[251].ReturnsMrkt.Should().BeNull();
         list[300 + LookbackPeriods].Beta.Should().BeNull();
     }
 
@@ -141,13 +141,13 @@ public class BetaBufferListTests : TestBase
     {
         FluentActions.Invoking(static () => new BetaList(0, Type))
             .Should().ThrowExactly<ArgumentOutOfRangeException>().WithParameterName("lookbackPeriods");
-        FluentActions.Invoking(static () => Eval.ToBetaList(null, LookbackPeriods, Type))
+        FluentActions.Invoking(static () => Eval.ToBetaList(null!, LookbackPeriods, Type))
             .Should().ThrowExactly<ArgumentNullException>().WithParameterName("sourceMrkt");
-        FluentActions.Invoking(static () => ((IReadOnlyList<IReusable>)null).ToBetaList(Mrkt, LookbackPeriods, Type))
+        FluentActions.Invoking(static () => ((IReadOnlyList<IReusable>)null!).ToBetaList(Mrkt, LookbackPeriods, Type))
             .Should().ThrowExactly<ArgumentNullException>().WithParameterName("sourceEval");
 
         // a null source is reported before an invalid lookback, as the Series method does
-        FluentActions.Invoking(static () => ((IReadOnlyList<IReusable>)null).ToBetaList(Mrkt, 0))
+        FluentActions.Invoking(static () => ((IReadOnlyList<IReusable>)null!).ToBetaList(Mrkt, 0))
             .Should().ThrowExactly<ArgumentNullException>().WithParameterName("sourceEval");
     }
 }

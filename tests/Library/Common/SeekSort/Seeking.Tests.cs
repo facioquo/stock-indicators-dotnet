@@ -11,7 +11,8 @@ public class Seeking : TestBaseWithPrecision
         // find specific date
         DateTime findDate = DateTime.ParseExact("2018-12-31", "yyyy-MM-dd", invariantCulture);
 
-        EmaResult r = emaResults.Find(findDate);
+        EmaResult? r = emaResults.Find(findDate);
+        r.Should().NotBeNull();
         r.Ema.Should().BeApproximately(249.351896680, Money8);
     }
 }

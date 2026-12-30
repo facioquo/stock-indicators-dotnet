@@ -13,7 +13,7 @@ namespace FacioQuo.Stock.Indicators;
 public class DpoList : BufferList<DpoResult>, IIncrementFromChain
 {
     private readonly int _offset;
-    private readonly Queue<double> _window;
+    private readonly RollingWindow<double> _window;
 
     // the newest values back to the one whose DPO the next SMA completes
     private readonly Queue<double> _values;
@@ -50,7 +50,7 @@ public class DpoList : BufferList<DpoResult>, IIncrementFromChain
     /// <inheritdoc />
     public void Add(DateTime timestamp, double value)
     {
-        _window.Update(LookbackPeriods, value);
+        _window.Add(value);
         _values.Update(_offset + 1, value);
         AddInternal(new DpoResult(timestamp));
 

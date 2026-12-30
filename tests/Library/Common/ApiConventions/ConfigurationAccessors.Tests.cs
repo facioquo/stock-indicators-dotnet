@@ -45,7 +45,7 @@ public class ConfigurationAccessorsTests
         {
             foreach (PropertyInfo property in type.GetProperties(BindingFlags.Instance | BindingFlags.Public))
             {
-                MethodInfo setter = property.SetMethod;
+                MethodInfo? setter = property.SetMethod;
 
                 if (setter is not null
                     && (setter.IsPublic || setter.IsFamily || setter.IsFamilyOrAssembly)
@@ -79,7 +79,7 @@ public class ConfigurationAccessorsTests
 
     private static bool DerivesFrom(Type type, Type openGeneric)
     {
-        for (Type t = type.BaseType; t is not null; t = t.BaseType)
+        for (Type? t = type.BaseType; t is not null; t = t.BaseType)
         {
             if (t.IsGenericType && t.GetGenericTypeDefinition() == openGeneric)
             {

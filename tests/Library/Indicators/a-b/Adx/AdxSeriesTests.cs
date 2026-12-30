@@ -143,6 +143,49 @@ public class AdxSeriesTests : StaticSeriesTestBase
     }
 
     [TestMethod]
+    [DataRow(1)]     // moves before the first DX is due
+    [DataRow(14)]
+    [DataRow(15)]    // moves one period too late for the first DX
+    [DataRow(21)]    // moves before the first ADX is due
+    [DataRow(28)]
+    [DataRow(100)]
+    public void FlatStart_ThenMovement_StartsAdxAfterFullDxWindow(int flatBars)
+    {
+        IReadOnlyList<AdxResult> sut = FlatStart(flatBars, 100).ToAdx(14);
+
+        int firstDx = Math.Max(14, flatBars);
+        int firstAdx = firstDx + 13;
+
+        sut.Take(firstDx).Should().OnlyContain(static x => x.Dx == null);
+        sut.Skip(firstDx).Should().OnlyContain(static x => x.Dx != null);
+        sut.Take(firstAdx).Should().OnlyContain(static x => x.Adx == null);
+        sut.Skip(firstAdx).Should().OnlyContain(static x => x.Adx != null);
+        sut.Take(firstAdx + 14).Should().OnlyContain(static x => x.Adxr == null);
+        sut.Skip(firstAdx + 14).Should().OnlyContain(static x => x.Adxr != null);
+
+        // Wilder's first ADX is the simple average of the first 14 DX values
+        double? average = sut.Skip(firstDx).Take(14).Average(static x => x.Dx);
+        double? seed = sut[firstAdx].Adx;
+        seed.Should().BeApproximately(average, Money12);
+
+        double? next = ((seed * 13) + sut[firstAdx + 1].Dx) / 14;
+        sut[firstAdx + 1].Adx.Should().BeApproximately(next, Money12);
+    }
+
+    [TestMethod]
+    public void ZeroPriceStart_ThenMovement_StartsAdxAfterFullDxWindow()
+    {
+        IReadOnlyList<AdxResult> sut = FlatStart(100, 0).ToAdx(14);
+
+        sut.Take(113).Should().OnlyContain(static x => x.Adx == null);
+        sut.Skip(113).Should().OnlyContain(static x => x.Adx != null);
+    }
+
+    [TestMethod]
+    public void FlatFromStart_WithoutMovement_HasNoAdx()
+        => FlatStart(502, 100).ToAdx(14).Should().OnlyContain(static x => x.Adx == null && x.Dx == null);
+
+    [TestMethod]
     public void Removed_WithWarmupPeriods_TruncatesResults()
     {
         IReadOnlyList<AdxResult> sut = Bars
@@ -165,4 +208,12 @@ public class AdxSeriesTests : StaticSeriesTestBase
             .Invoking(static () => Bars.ToAdx(1))
             .Should()
             .ThrowExactly<ArgumentOutOfRangeException>();
+
+    /// <summary>
+    /// Gets bars with one unmoving price for the first periods.
+    /// </summary>
+    internal static IReadOnlyList<Bar> FlatStart(int flatBars, decimal price)
+        => [.. Bars.Select((b, i) => i < flatBars
+            ? b with { Open = price, High = price, Low = price, Close = price }
+            : b)];
 }

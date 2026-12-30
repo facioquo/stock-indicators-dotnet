@@ -2,7 +2,7 @@ namespace FacioQuo.Stock.Indicators;
 
 /// <summary>
 /// Incremental Stochastic Oscillator state shared by the series, buffer list,
-/// and stream hub. A NaN anywhere in the lookback window voids that period.
+/// and stream hub. A NaN anywhere in the lookback window, or a window without a range, voids that period.
 /// </summary>
 internal sealed class StochState
 {
@@ -194,7 +194,7 @@ internal sealed class StochState
         }
 
         // exact boundaries avoid floating-point error at 0 and 100
-        return highHigh == lowLow ? 0d
+        return highHigh == lowLow ? double.NaN
             : close >= highHigh ? 100d
             : close <= lowLow ? 0d
             : 100d * (close - lowLow) / (highHigh - lowLow);
@@ -218,7 +218,7 @@ internal sealed class StochState
             return double.NaN;
         }
 
-        prev = ((prev * (periods - 1)) + value) / periods;
+        prev = Smma.Increment(periods, prev, value);
         return prev;
     }
 

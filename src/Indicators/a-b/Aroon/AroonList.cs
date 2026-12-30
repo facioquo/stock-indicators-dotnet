@@ -5,7 +5,7 @@ namespace FacioQuo.Stock.Indicators;
 /// </summary>
 public class AroonList : BufferList<AroonResult>, IIncrementFromBar, IAroon
 {
-    private readonly Queue<(double High, double Low)> _buffer;
+    private readonly RollingWindow<(double High, double Low)> _buffer;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="AroonList"/> class.
@@ -16,7 +16,7 @@ public class AroonList : BufferList<AroonResult>, IIncrementFromBar, IAroon
     {
         Aroon.Validate(lookbackPeriods);
         LookbackPeriods = lookbackPeriods;
-        _buffer = new Queue<(double, double)>(lookbackPeriods + 1);
+        _buffer = new RollingWindow<(double, double)>(lookbackPeriods + 1);
 
         Name = $"AROON({lookbackPeriods})";
     }
@@ -42,7 +42,7 @@ public class AroonList : BufferList<AroonResult>, IIncrementFromBar, IAroon
     {
         ArgumentNullException.ThrowIfNull(bar);
 
-        _buffer.Update(LookbackPeriods + 1, ((double)bar.High, (double)bar.Low));
+        _buffer.Add(((double)bar.High, (double)bar.Low));
 
         double? aroonUp = null;
         double? aroonDown = null;

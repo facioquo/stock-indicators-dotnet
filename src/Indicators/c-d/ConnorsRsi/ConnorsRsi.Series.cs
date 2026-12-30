@@ -143,27 +143,9 @@ public static partial class ConnorsRsi
                     ? double.NaN
                     : (s.Value - prevPrice) / prevPrice;
 
-            if (i > rankPeriods - 1 && !double.IsNaN(gain[i]))
+            if (i > rankPeriods - 1)
             {
-                int qty = 0;
-                bool isViableRank = true;
-                for (int p = i - rankPeriods; p <= i; p++)
-                {
-                    // rank is not viable if there
-                    // are incalculable gain values
-                    if (double.IsNaN(gain[p]))
-                    {
-                        isViableRank = false;
-                        break;
-                    }
-
-                    if (gain[p] < gain[i])
-                    {
-                        qty++;
-                    }
-                }
-
-                percentRank = isViableRank ? 100d * qty / rankPeriods : null;
+                percentRank = PercentRank(gain.AsSpan(i - rankPeriods, rankPeriods + 1), rankPeriods);
             }
 
             results.Add(new ConnorsRsiResult(

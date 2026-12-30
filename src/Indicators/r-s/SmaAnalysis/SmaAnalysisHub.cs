@@ -6,7 +6,7 @@ namespace FacioQuo.Stock.Indicators;
 public class SmaAnalysisHub
     : ChainHub<IReusable, SmaAnalysisResult>, ISma
 {
-    private readonly Queue<double> buffer;
+    private readonly RollingWindow<double> buffer;
 
     internal SmaAnalysisHub(
         IChainProvider<IReusable> provider,
@@ -14,7 +14,7 @@ public class SmaAnalysisHub
     {
         Sma.Validate(lookbackPeriods);
         LookbackPeriods = lookbackPeriods;
-        buffer = new Queue<double>(lookbackPeriods);
+        buffer = new RollingWindow<double>(lookbackPeriods);
         Name = $"SMA-ANALYSIS({lookbackPeriods})";
 
         ValidateCacheSize(lookbackPeriods, Name);
@@ -33,7 +33,7 @@ public class SmaAnalysisHub
         ArgumentNullException.ThrowIfNull(item);
         int i = indexHint ?? ProviderCache.IndexOf(item, true);
 
-        buffer.Update(LookbackPeriods, item.Value);
+        buffer.Add(item.Value);
 
         return (SmaAnalysis.Increment(item.Timestamp, buffer, LookbackPeriods), i);
     }
@@ -48,7 +48,7 @@ public class SmaAnalysisHub
 
         for (int p = startIdx; p <= restoreIndex; p++)
         {
-            buffer.Update(LookbackPeriods, ProviderAt(p).Value);
+            buffer.Add(ProviderAt(p).Value);
         }
     }
 

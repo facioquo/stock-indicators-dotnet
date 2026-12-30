@@ -20,51 +20,41 @@ public class PivotsCatalogTests : TestBase
         listing.Category.Should().Be(Category.PricePattern);
         listing.MethodName.Should().Be("ToPivots");
 
-        listing.Parameters?.Count.Should().Be(4);
+        listing.Parameters.Should().HaveCount(4);
 
-        IndicatorParam leftSpanParam = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "leftSpan");
-        leftSpanParam.Should().NotBeNull();
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "leftSpan");
 
-        IndicatorParam rightSpanParam = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "rightSpan");
-        rightSpanParam.Should().NotBeNull();
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "rightSpan");
 
-        IndicatorParam maxTrendPeriodsParam = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "maxTrendPeriods");
-        maxTrendPeriodsParam.Should().NotBeNull();
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "maxTrendPeriods");
 
-        IndicatorParam endTypeParam = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "endType");
-        endTypeParam.Should().NotBeNull();
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "endType");
 
         listing.Results.Should().NotBeNull();
         listing.Results.Should().HaveCount(6);
 
-        IndicatorResult highPointResult = listing.Results.SingleOrDefault(static r => r.DataName == "HighPoint");
-        highPointResult.Should().NotBeNull();
-        highPointResult?.DisplayName.Should().Be("High Point");
+        IndicatorResult highPointResult = listing.Results.Should().ContainSingle(static r => r.DataName == "HighPoint").Subject;
+        highPointResult.DisplayName.Should().Be("High Point");
         highPointResult.IsReusable.Should().Be(false);
 
-        IndicatorResult lowPointResult = listing.Results.SingleOrDefault(static r => r.DataName == "LowPoint");
-        lowPointResult.Should().NotBeNull();
-        lowPointResult?.DisplayName.Should().Be("Low Point");
+        IndicatorResult lowPointResult = listing.Results.Should().ContainSingle(static r => r.DataName == "LowPoint").Subject;
+        lowPointResult.DisplayName.Should().Be("Low Point");
         lowPointResult.IsReusable.Should().Be(false);
 
-        IndicatorResult highLineResult = listing.Results.SingleOrDefault(static r => r.DataName == "HighLine");
-        highLineResult.Should().NotBeNull();
-        highLineResult?.DisplayName.Should().Be("High Line");
+        IndicatorResult highLineResult = listing.Results.Should().ContainSingle(static r => r.DataName == "HighLine").Subject;
+        highLineResult.DisplayName.Should().Be("High Line");
         highLineResult.IsReusable.Should().Be(false);
 
-        IndicatorResult lowLineResult = listing.Results.SingleOrDefault(static r => r.DataName == "LowLine");
-        lowLineResult.Should().NotBeNull();
-        lowLineResult?.DisplayName.Should().Be("Low Line");
+        IndicatorResult lowLineResult = listing.Results.Should().ContainSingle(static r => r.DataName == "LowLine").Subject;
+        lowLineResult.DisplayName.Should().Be("Low Line");
         lowLineResult.IsReusable.Should().Be(false);
 
-        IndicatorResult highTrendResult = listing.Results.SingleOrDefault(static r => r.DataName == "HighTrend");
-        highTrendResult.Should().NotBeNull();
-        highTrendResult?.DisplayName.Should().Be("High Trend");
+        IndicatorResult highTrendResult = listing.Results.Should().ContainSingle(static r => r.DataName == "HighTrend").Subject;
+        highTrendResult.DisplayName.Should().Be("High Trend");
         highTrendResult.IsReusable.Should().Be(false);
 
-        IndicatorResult lowTrendResult = listing.Results.SingleOrDefault(static r => r.DataName == "LowTrend");
-        lowTrendResult.Should().NotBeNull();
-        lowTrendResult?.DisplayName.Should().Be("Low Trend");
+        IndicatorResult lowTrendResult = listing.Results.Should().ContainSingle(static r => r.DataName == "LowTrend").Subject;
+        lowTrendResult.DisplayName.Should().Be("Low Trend");
         lowTrendResult.IsReusable.Should().Be(false);
     }
 
@@ -82,7 +72,7 @@ public class PivotsCatalogTests : TestBase
         listing.Category.Should().Be(Category.PricePattern);
         listing.MethodName.Should().Be("ToPivotsList");
 
-        listing.Parameters?.Count.Should().Be(4);
+        listing.Parameters.Should().HaveCount(4);
         listing.Results.Should().HaveCount(6);
     }
 
@@ -100,7 +90,7 @@ public class PivotsCatalogTests : TestBase
         listing.Category.Should().Be(Category.PricePattern);
         listing.MethodName.Should().Be("ToPivotsHub");
 
-        listing.Parameters?.Count.Should().Be(4);
+        listing.Parameters.Should().HaveCount(4);
         listing.Results.Should().HaveCount(6);
     }
 }

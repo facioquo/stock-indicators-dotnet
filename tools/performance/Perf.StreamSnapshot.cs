@@ -14,9 +14,9 @@ public class StreamSnapshot
 
     private static readonly IReadOnlyList<Bar> q = Data.GetRandom(Bars);
 
-    private byte[] _chainSnapshot;
-    private byte[] _barsSnapshot;
-    private BarHub _chain;
+    private byte[] _chainSnapshot = [];
+    private byte[] _barsSnapshot = [];
+    private BarHub _chain = new();
 
     /* The chain matches the one measured for the persistence store: a bar hub with
      * six indicators. Restore runs into new, empty hubs, as a restarted process does,

@@ -3,7 +3,7 @@ namespace FacioQuo.Stock.Indicators;
 /// <summary>
 /// Extension methods for working with indicator configurations.
 /// </summary>
-public static partial class IndicatorConfigExtensions
+public static class IndicatorConfigExtensions
 {
     /// <summary>
     /// Executes an indicator configuration with the provided bars.

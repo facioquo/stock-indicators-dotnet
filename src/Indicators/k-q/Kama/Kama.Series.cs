@@ -34,6 +34,15 @@ public static partial class Kama
 
         double prevKama = double.NaN;
 
+        double[] values = new double[length];
+        double[] pv = new double[length];
+
+        for (int i = 0; i < length; i++)
+        {
+            values[i] = source[i].Value;
+            pv[i] = i > 0 ? Math.Abs(values[i] - values[i - 1]) : double.NaN;
+        }
+
         // roll through source values
         for (int i = 0; i < length; i++)
         {
@@ -47,15 +56,15 @@ public static partial class Kama
             double er;
             double kama;
 
-            if (i > 0 && results[i - 1].Kama is not null)
+            if (!double.IsNaN(prevKama))
             {
-                double newVal = source[i].Value;
-                double change = Math.Abs(newVal - source[i - erPeriods].Value);
+                double newVal = values[i];
+                double change = Math.Abs(newVal - values[i - erPeriods]);
 
                 double sumPv = 0;
-                for (int p = i - erPeriods + 1; p <= i; p++)
+                foreach (double v in pv.AsSpan(i - erPeriods + 1, erPeriods))
                 {
-                    sumPv += Math.Abs(source[p].Value - source[p - 1].Value);
+                    sumPv += v;
                 }
 
                 (er, kama) = Increment(scFast, scSlow, prevKama, newVal, change, sumPv);
@@ -65,7 +74,7 @@ public static partial class Kama
             else
             {
                 er = double.NaN;
-                kama = source[i].Value;
+                kama = values[i];
             }
 
             results.Add(new KamaResult(

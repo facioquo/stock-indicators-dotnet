@@ -93,19 +93,40 @@ public static partial class Sma
     /// <param name="lookbackPeriods">Size of the lookback window.</param>
     /// <returns>Simple moving average, or NaN during warmup.</returns>
     internal static double Average(this RollingWindow<double> buffer, int lookbackPeriods)
-    {
-        if (buffer.Count != lookbackPeriods)
-        {
-            return double.NaN;
-        }
+        => buffer.Count == lookbackPeriods
+            ? Average(buffer.Span)
+            : double.NaN;
 
+    /// <summary>
+    /// Calculates the mean of a full window, adding the oldest value first.
+    /// </summary>
+    /// <param name="window">Values to average, oldest first.</param>
+    /// <returns>Mean of the values.</returns>
+    internal static double Average(ReadOnlySpan<double> window)
+    {
         double sum = 0;
-        foreach (double value in buffer)
+        foreach (double value in window)
         {
             sum += value;
         }
 
-        return sum / lookbackPeriods;
+        return sum / window.Length;
+    }
+
+    /// <summary>
+    /// Adds a value to the window and calculates its simple moving average.
+    /// </summary>
+    /// <param name="window">Values of the lookback window, updated in place.</param>
+    /// <param name="lookbackPeriods">Quantity of periods in lookback window.</param>
+    /// <param name="value">Current value.</param>
+    /// <returns>Simple moving average, or NaN during warmup.</returns>
+    internal static double Increment(
+        RollingWindow<double> window,
+        int lookbackPeriods,
+        double value)
+    {
+        window.Add(value);
+        return window.Average(lookbackPeriods);
     }
 
     /// <summary>

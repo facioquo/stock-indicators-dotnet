@@ -12,10 +12,10 @@ internal static class SnapshotBytes
 {
     internal static ChainSnapshot Open(this byte[] snapshot) => ChainSnapshot.Read(snapshot);
 
-    internal static NodeRecord RecordFor(this ChainSnapshot snapshot, string lineage)
+    internal static NodeRecord RecordFor(this ChainSnapshot snapshot, string? lineage)
         => NodeRecord.Parse(snapshot.Records.Single(r => r.Lineage == lineage).Bytes);
 
-    internal static byte[] WithRecord(this ChainSnapshot snapshot, string lineage, byte[] record)
+    internal static byte[] WithRecord(this ChainSnapshot snapshot, string? lineage, byte[] record)
         => (snapshot with {
             Records = [.. snapshot.Records.Select(r => r.Lineage == lineage ? r with { Bytes = record } : r)]
         }).Write();
@@ -122,13 +122,18 @@ public abstract class StateSnapshotCases<TIn, TResult> : TestBase
     /// Gets the member whose entry count the encoding writes right after the boundary members,
     /// or <c>null</c> when the members end the encoding.
     /// </summary>
-    private protected virtual string CountMemberAfterState => null;
+    private protected virtual string? CountMemberAfterState => null;
 
     /// <summary>
     /// Gets the number of bytes the encoding writes after the boundary members on an unpruned hub,
     /// when they are not a counted window, such as a flag for a value the hub has not set.
     /// </summary>
     private protected virtual int BytesAfterMembers => 0;
+
+    /// <summary>
+    /// Gets the version of the encoding.
+    /// </summary>
+    private protected virtual byte StateVersion => 1;
 
     /// <summary>
     /// Gets a provider cache limit short enough that the bar hub prunes.
@@ -183,7 +188,7 @@ public abstract class StateSnapshotCases<TIn, TResult> : TestBase
             .Max(c => c.GetParameters().Count(p => !IsProvider(p.ParameterType) && !NonIdentityParameters.Contains(p.Name)));
         Variants.Should().HaveCount(parameters, "each constructor parameter after the provider needs a variant");
 
-        string[] lineages = [hub.SnapshotLineage, .. Variants.Select(static v => v(new BarHub()).SnapshotLineage)];
+        string?[] lineages = [hub.SnapshotLineage, .. Variants.Select(static v => v(new BarHub()).SnapshotLineage)];
 
         lineages.Should().NotContainNulls();
         lineages.Should().OnlyHaveUniqueItems();
@@ -355,7 +360,7 @@ public abstract class StateSnapshotCases<TIn, TResult> : TestBase
     {
         (BarHub source, StreamHub<TIn, TResult> sourceHub) = Chain(Bars.Take(200), PrunedCacheSize);
         ChainSnapshot snapshot = source.CaptureSnapshot().Open();
-        string lineage = sourceHub.SnapshotLineage;
+        string? lineage = sourceHub.SnapshotLineage;
         byte[] record = snapshot.Records.Single(r => r.Lineage == lineage).Bytes;
 
         byte[] otherVersion = [.. record];
@@ -456,7 +461,7 @@ public abstract class StateSnapshotCases<TIn, TResult> : TestBase
             byte[] expected = stream.ToArray();
             NodeRecord record = RecordOf(barHub, hub);
 
-            record.Version.Should().Be(1);
+            record.Version.Should().Be(StateVersion);
             record.State[..expected.Length].Should().Equal(expected, "flag {0} set alone", setFlag);
 
             if (CountMemberAfterState is null)
@@ -500,7 +505,9 @@ public abstract class StateSnapshotCases<TIn, TResult> : TestBase
         }
         else
         {
-            type.GetProperty(name, MemberFlags).SetValue(hub, value);
+            PropertyInfo? property = type.GetProperty(name, MemberFlags);
+            property.Should().NotBeNull();
+            property.SetValue(hub, value);
         }
     }
 
@@ -586,6 +593,8 @@ public class AdxStateSnapshot : StateSnapshotCases<IBar, AdxResult>
         "_boundary._periods", "_boundary._isFirstPeriod", "_boundary._prevHigh", "_boundary._prevLow", "_boundary._prevClose",
         "_boundary._prevTrs", "_boundary._prevPdm", "_boundary._prevMdm", "_boundary._prevAdx",
         "_boundary._sumTr", "_boundary._sumPdm", "_boundary._sumMdm", "_boundary._sumDx"];
+
+    private protected override byte StateVersion => 2;
 
     // first bar, smoothing seed, first ADX, first ADXR
     private protected override int[] WarmupSplits => [0, 1, Lookback, (2 * Lookback) - 1, (3 * Lookback) - 1];

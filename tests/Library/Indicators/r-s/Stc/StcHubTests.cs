@@ -101,6 +101,30 @@ public class StcHubTests : StreamHubTestBase, ITestChainObserver, ITestChainProv
     }
 
     [TestMethod]
+    public void NoMacdRange_WithPruningAndLateBar_MatchesSeriesExactly()
+    {
+        // a constant MACD for longer than the cache, after one that moved
+        List<Bar> bars = [.. Bars.Select(static (b, i) => b with { Close = i < 60 ? 100 : i < 200 ? b.Close : 100 })];
+
+        BarHub barHub = new(120);
+        StcHub observer = barHub.ToStcHub(5, 2, 3);
+
+        foreach (Bar bar in bars.Where(static (_, i) => i != 440))
+        {
+            barHub.Add(bar);
+        }
+
+        barHub.Add(bars[440]);
+
+        IReadOnlyList<StcResult> expected = bars.ToStc(5, 2, 3);
+        expected[^1].Stc.Should().NotBeNull();
+        observer.Results.IsExactly(expected.TakeLast(observer.Results.Count).ToList());
+
+        observer.Unsubscribe();
+        barHub.EndTransmission();
+    }
+
+    [TestMethod]
     public void ChainObserver_ChainedProvider_MatchesSeriesExactly()
     {
         const int smaPeriods = 8;

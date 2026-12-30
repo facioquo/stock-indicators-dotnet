@@ -23,15 +23,13 @@ public class ForceIndexCatalogTests : TestBase
         listing.Parameters.Should().NotBeNull();
         listing.Parameters.Should().HaveCount(1);
 
-        IndicatorParam lookbackPeriodsParam = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "lookbackPeriods");
-        lookbackPeriodsParam.Should().NotBeNull();
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "lookbackPeriods");
 
         listing.Results.Should().NotBeNull();
         listing.Results.Should().HaveCount(1);
 
-        IndicatorResult forceindexResult = listing.Results.SingleOrDefault(static r => r.DataName == "ForceIndex");
-        forceindexResult.Should().NotBeNull();
-        forceindexResult?.DisplayName.Should().Be("Force Index");
+        IndicatorResult forceindexResult = listing.Results.Should().ContainSingle(static r => r.DataName == "ForceIndex").Subject;
+        forceindexResult.DisplayName.Should().Be("Force Index");
         forceindexResult.IsReusable.Should().Be(true);
     }
 
@@ -52,15 +50,13 @@ public class ForceIndexCatalogTests : TestBase
         listing.Parameters.Should().NotBeNull();
         listing.Parameters.Should().HaveCount(1);
 
-        IndicatorParam lookbackPeriodsParam = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "lookbackPeriods");
-        lookbackPeriodsParam.Should().NotBeNull();
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "lookbackPeriods");
 
         listing.Results.Should().NotBeNull();
         listing.Results.Should().HaveCount(1);
 
-        IndicatorResult forceindexResult = listing.Results.SingleOrDefault(static r => r.DataName == "ForceIndex");
-        forceindexResult.Should().NotBeNull();
-        forceindexResult?.DisplayName.Should().Be("Force Index");
+        IndicatorResult forceindexResult = listing.Results.Should().ContainSingle(static r => r.DataName == "ForceIndex").Subject;
+        forceindexResult.DisplayName.Should().Be("Force Index");
         forceindexResult.IsReusable.Should().Be(true);
     }
 
@@ -81,15 +77,13 @@ public class ForceIndexCatalogTests : TestBase
         listing.Parameters.Should().NotBeNull();
         listing.Parameters.Should().HaveCount(1);
 
-        IndicatorParam lookbackPeriodsParam = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "lookbackPeriods");
-        lookbackPeriodsParam.Should().NotBeNull();
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "lookbackPeriods");
 
         listing.Results.Should().NotBeNull();
         listing.Results.Should().HaveCount(1);
 
-        IndicatorResult forceindexResult = listing.Results.SingleOrDefault(static r => r.DataName == "ForceIndex");
-        forceindexResult.Should().NotBeNull();
-        forceindexResult?.DisplayName.Should().Be("Force Index");
+        IndicatorResult forceindexResult = listing.Results.Should().ContainSingle(static r => r.DataName == "ForceIndex").Subject;
+        forceindexResult.DisplayName.Should().Be("Force Index");
         forceindexResult.IsReusable.Should().Be(true);
     }
 }

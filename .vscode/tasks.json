@@ -1,6 +1,4 @@
 {
-  // See https://go.microsoft.com/fwlink/?LinkId=733558
-  // Schema: https://code.visualstudio.com/docs/reference/tasks-appendix
   "$schema": "vscode://schemas/tasks",
   "version": "2.0.0",
   "inputs": [
@@ -73,6 +71,14 @@
     // Install and update dependencies
     // ===================================
     {
+      "label": "Setup: Developer tools",
+      "detail": "Restore .NET tools, then install ShellCheck, actionlint, and Playwright's Chromium",
+      "type": "shell",
+      "command": "bash scripts/setup-tools.sh",
+      "dependsOn": ["Install: Node packages"],
+      "dependsOrder": "sequence"
+    },
+    {
       "label": "Initialize: All",
       "detail": "Git pull, rebuild, fixers, and full test suites",
       "dependsOn": ["Initialize: Docs", "Initialize: .NET"],
@@ -86,8 +92,8 @@
         "Git: pull",
         "Install: Node packages",
         "Clean: Docs (full)",
-        "Install: Browsers for website tests",
-        "Lint: Node (fix)",
+        "Setup: Developer tools",
+        "Lint: Website (fix)",
         "Test: All (website)"
       ],
       "dependsOrder": "sequence"
@@ -99,18 +105,13 @@
       "dependsOn": [
         "Git: pull",
         "Clean: .NET Solution (dotnet clean)",
-        "Setup: Dev tools",
+        "Setup: Developer tools",
+        "Install: .NET packages",
         "Build: .NET Solution (not incremental)",
-        "Lint: .NET code & markdown files (fix)",
+        "Lint: .NET & Markdown (fix)",
         "Test: Unit tests"
       ],
       "dependsOrder": "sequence"
-    },
-    {
-      "label": "Setup: Dev tools",
-      "detail": "Complete one-time environment setup (global tools and packages)",
-      "dependsOn": ["Install: .NET tools", "Install: All code dependencies"],
-      "dependsOrder": "parallel"
     },
     {
       "label": "Git: pull",
@@ -133,11 +134,7 @@
     {
       "label": "Install: All code dependencies",
       "detail": "Restore .NET and NPM packages",
-      "dependsOn": [
-        "Install: .NET packages",
-        "Install: Node packages",
-        "Install: Browsers for website tests"
-      ],
+      "dependsOn": ["Install: .NET packages", "Install: Node packages"],
       "dependsOrder": "parallel"
     },
     {
@@ -145,22 +142,6 @@
       "detail": "Update (upgrade) .NET and NPM packages",
       "dependsOn": ["Update: .NET packages", "Update: Node packages", "Update: Skills"],
       "dependsOrder": "sequence"
-    },
-    {
-      "label": "Install: Browsers for website tests",
-      "detail": "Install the Chromium build Playwright pins, for the chart and a11y suites",
-      "type": "shell",
-      "command": "pnpm exec playwright install chromium",
-      "dependsOn": "Install: Node packages",
-      "dependsOrder": "sequence",
-      "options": {
-        "cwd": "${workspaceFolder}/docs"
-      },
-      "presentation": {
-        "echo": false,
-        "clear": true,
-        "panel": "shared"
-      }
     },
     {
       "label": "Check: .NET packages",
@@ -195,7 +176,7 @@
       "label": "Check: Node packages",
       "detail": "Check for dependency updates in root and all workspace packages",
       "type": "shell",
-      "command": "pnpm dlx npm-check-updates --deep --peer",
+      "command": "pnpm run deps:check",
       "dependsOn": "Install: Node packages",
       "options": {
         "cwd": "${workspaceFolder}"
@@ -214,7 +195,7 @@
       "label": "Update: Node packages",
       "detail": "Update dependencies in root and all workspace packages to latest versions",
       "type": "shell",
-      "command": "pnpm dlx npm-check-updates --deep --peer --upgrade && pnpm install --config.confirmModulesPurge=false",
+      "command": "pnpm run deps:update",
       "dependsOn": "Install: Node packages",
       "options": {
         "cwd": "${workspaceFolder}"
@@ -237,7 +218,7 @@
       "label": "Clean: .NET (full)",
       "detail": "Delete .NET build artifacts and caches (bin, obj, TestResults, BenchmarkDotNet.Artifacts)",
       "type": "shell",
-      "command": "bash tools/scripts/dotnet-clean.sh",
+      "command": "bash scripts/dotnet-clean.sh",
       "problemMatcher": "$msCompile"
     },
     {
@@ -253,7 +234,7 @@
       "label": "Clean: Docs (vitepress)",
       "detail": "Clean VitePress build outputs and docs caches",
       "type": "shell",
-      "command": "bash tools/scripts/docs-clean.sh",
+      "command": "bash scripts/docs-clean.sh",
       "dependsOn": ["Stop: All hosted servers"],
       "dependsOrder": "sequence"
     },
@@ -287,13 +268,10 @@
     // ===================================
     {
       "label": "Build: .NET Solution (incremental)",
-      "detail": "Incremental build of solution, warnings as errors as in CI (default)",
+      "detail": "Incremental build of solution, warnings as errors as in CI",
       "type": "shell",
       "command": "dotnet build \"Stock.Indicators.slnx\" -v minimal --nologo -warnAsError",
-      "group": {
-        "kind": "build",
-        "isDefault": true
-      },
+      "group": "build",
       "problemMatcher": "$msCompile"
     },
     {
@@ -319,14 +297,14 @@
       "label": "Build: Examples ZIP",
       "detail": "Regenerate docs/.vitepress/public/FacioQuo.Stock.Indicators-Examples.zip from docs/examples (source files only)",
       "type": "shell",
-      "command": "bash tools/scripts/examples-zip.sh",
+      "command": "bash scripts/examples-zip.sh",
       "dependsOn": "Update: .NET packages (examples)"
     },
     // ===================================
     // Test, lint, and format
     // ===================================
     {
-      "label": "Lint: .NET format",
+      "label": "Lint: .NET (verify)",
       "detail": "Verify code formatting and style with 'dotnet format'",
       "type": "shell",
       "command": "pnpm run lint:dotnet",
@@ -334,7 +312,7 @@
       "problemMatcher": "$msCompile"
     },
     {
-      "label": "Lint: .NET format (fix)",
+      "label": "Lint: .NET (fix)",
       "detail": "Fix code formatting and style with 'dotnet format'",
       "type": "shell",
       "command": "pnpm run lint:dotnet:fix",
@@ -342,23 +320,7 @@
       "problemMatcher": "$msCompile"
     },
     {
-      "label": "Lint: .NET code",
-      "detail": "Verify .NET code style and analyzer rules (fast for dev loop)",
-      "dependsOn": ["Build: .NET Solution (incremental)", "Lint: .NET format"],
-      "dependsOrder": "sequence",
-      "group": "test",
-      "problemMatcher": "$msCompile"
-    },
-    {
-      "label": "Lint: .NET code (fix)",
-      "detail": "Auto-fix .NET code style and analyzer issues (fast for dev loop)",
-      "dependsOn": ["Lint: .NET format (fix)"],
-      "dependsOrder": "sequence",
-      "group": "none",
-      "problemMatcher": "$msCompile"
-    },
-    {
-      "label": "Lint: Markdown",
+      "label": "Lint: Markdown (verify)",
       "detail": "Run markdownlint over documentation",
       "type": "shell",
       "command": "pnpm run lint:md",
@@ -373,39 +335,90 @@
       "problemMatcher": "$markdownlint"
     },
     {
-      "label": "Lint: Node",
+      "label": "Lint: TypeScript (verify)",
+      "detail": "Lint TypeScript, Vue, and fenced TypeScript with ESLint",
+      "type": "shell",
+      "command": "pnpm run lint:ts",
+      "problemMatcher": "$eslint-stylish"
+    },
+    {
+      "label": "Lint: TypeScript (fix)",
+      "detail": "Apply ESLint fixes",
+      "type": "shell",
+      "command": "pnpm run lint:ts:fix",
+      "problemMatcher": "$eslint-stylish"
+    },
+    {
+      "label": "Lint: Prettier (verify)",
+      "detail": "Check formatting with Prettier",
+      "type": "shell",
+      "command": "pnpm run lint:prettier"
+    },
+    {
+      "label": "Lint: Prettier (fix)",
+      "detail": "Format with Prettier",
+      "type": "shell",
+      "command": "pnpm run lint:prettier:fix"
+    },
+    {
+      "label": "Lint: Workflows",
+      "detail": "Validate GitHub Actions workflows with actionlint",
+      "type": "shell",
+      "command": "pnpm run lint:workflows"
+    },
+    {
+      "label": "Lint: Shell",
+      "detail": "Run ShellCheck on the repository's shell scripts",
+      "type": "shell",
+      "command": "pnpm run lint:sh"
+    },
+    {
+      "label": "Lint: Typecheck",
+      "detail": "Type-check the repository scripts and the website",
+      "type": "shell",
+      "command": "pnpm run typecheck",
+      "problemMatcher": "$tsc"
+    },
+    {
+      "label": "Lint: Website (verify)",
       "detail": "Run ESLint, Prettier, markdownlint, and the TypeScript type check",
       "type": "shell",
-      "command": "pnpm run lint",
+      "command": "pnpm run lint:ts && pnpm run lint:prettier && pnpm run lint:md && pnpm run typecheck",
       "group": "test",
       "problemMatcher": ["$eslint-stylish", "$tsc", "$markdownlint"]
     },
     {
-      "label": "Lint: Node (fix)",
+      "label": "Lint: Website (fix)",
       "detail": "Auto-fix ESLint, Prettier, and markdownlint findings",
       "type": "shell",
-      "command": "pnpm run lint:fix",
+      "command": "pnpm run lint:ts:fix && pnpm run lint:prettier:fix && pnpm run lint:md:fix",
       "problemMatcher": ["$eslint-stylish", "$markdownlint"]
     },
     {
-      "label": "Lint: .NET code & markdown files",
+      "label": "Lint: .NET & Markdown (verify)",
       "detail": "Run .NET code and markdown lint (fast for dev loop)",
-      "dependsOn": ["Lint: .NET code", "Lint: Markdown"],
+      "dependsOn": ["Lint: .NET (verify)", "Lint: Markdown (verify)"],
       "dependsOrder": "sequence",
       "group": "test",
       "problemMatcher": ["$msCompile", "$markdownlint"]
     },
     {
-      "label": "Lint: .NET code & markdown files (fix)",
+      "label": "Lint: .NET & Markdown (fix)",
       "detail": "Auto-fix .NET code and markdown issues (fast for dev loop)",
-      "dependsOn": ["Lint: Markdown (fix)", "Lint: .NET code (fix)"],
+      "dependsOn": ["Lint: Markdown (fix)", "Lint: .NET (fix)"],
       "dependsOrder": "sequence",
       "problemMatcher": ["$msCompile", "$markdownlint"]
     },
     {
-      "label": "Lint: All",
-      "detail": "Run complete linting (build, dotnet format, ESLint, Prettier, markdownlint, and type check)",
-      "dependsOn": ["Build: .NET Solution (incremental)", "Lint: .NET format", "Lint: Node"],
+      "label": "Lint: All (verify)",
+      "detail": "Run complete linting (build, dotnet format, ESLint, Prettier, markdownlint, type check, ShellCheck, and actionlint)",
+      "dependsOn": [
+        "Build: .NET Solution (incremental)",
+        "Lint: .NET (verify)",
+        "Lint: Website (verify)",
+        "Lint: Shell",
+        "Lint: Workflows"
+      ],
       "dependsOrder": "sequence",
       "group": "test",
       "problemMatcher": ["$msCompile", "$eslint-stylish", "$tsc", "$markdownlint"]
@@ -415,8 +428,8 @@
       "detail": "Auto-fix all code and markdown issues (includes dotnet format)",
       "dependsOn": [
         "Build: .NET Solution (incremental)",
-        "Lint: .NET format (fix)",
-        "Lint: Node (fix)"
+        "Lint: .NET (fix)",
+        "Lint: Website (fix)"
       ],
       "dependsOrder": "sequence",
       "problemMatcher": ["$msCompile", "$eslint-stylish", "$markdownlint"]
@@ -444,7 +457,7 @@
       "label": "Test: Integration",
       "detail": "Run integration tests only (requires external dependencies)",
       "type": "shell",
-      "command": "test_exit=0; dotnet test tests/Integration/Tests.Integration.csproj --no-restore || test_exit=1; dotnet test tests/PublicApi/Tests.PublicApi.csproj --no-restore || test_exit=1; bash tools/scripts/stop-sseserver.sh; exit $test_exit",
+      "command": "test_exit=0; dotnet test tests/Integration/Tests.Integration.csproj --no-restore || test_exit=1; dotnet test tests/PublicApi/Tests.PublicApi.csproj --no-restore || test_exit=1; bash scripts/stop-sseserver.sh; exit $test_exit",
       "group": "test",
       "problemMatcher": "$msCompile"
     },
@@ -460,7 +473,7 @@
       "label": "Audit: StreamHub",
       "detail": "Check StreamHub sources and tests for the conventions CI audits",
       "type": "shell",
-      "command": "bash tools/scripts/audit-streamhub.sh",
+      "command": "bash scripts/audit-streamhub.sh",
       "group": "test"
     },
     {
@@ -573,11 +586,7 @@
       "detail": "Build website and run axe-core WCAG 2.1 A/AA checks over every sitemap page, plus the analytics guard",
       "type": "shell",
       "command": "pnpm run test:a11y",
-      "dependsOn": [
-        "Stop: VitePress servers",
-        "Install: Node packages",
-        "Install: Browsers for website tests"
-      ],
+      "dependsOn": ["Stop: VitePress servers", "Install: Node packages"],
       "dependsOrder": "sequence",
       "group": "test",
       "options": {
@@ -589,11 +598,7 @@
       "detail": "Run Playwright chart rendering tests for the website",
       "type": "shell",
       "command": "pnpm run test:charts",
-      "dependsOn": [
-        "Stop: VitePress servers",
-        "Install: Node packages",
-        "Install: Browsers for website tests"
-      ],
+      "dependsOn": ["Stop: VitePress servers", "Install: Node packages"],
       "dependsOrder": "sequence",
       "group": "test",
       "options": {
@@ -617,11 +622,7 @@
       "detail": "Build website and run every Playwright project: charts, offline, a11y, agent features, analytics, layout, and parity",
       "type": "shell",
       "command": "pnpm run test",
-      "dependsOn": [
-        "Stop: VitePress servers",
-        "Install: Node packages",
-        "Install: Browsers for website tests"
-      ],
+      "dependsOn": ["Stop: VitePress servers", "Install: Node packages"],
       "dependsOrder": "sequence",
       "group": "test",
       "options": {
@@ -639,10 +640,15 @@
     // Code review and verification
     // ===================================
     {
-      "label": "Verify: Quick checks (build + lint + unit test)",
-      "detail": "CI checks: build, dotnet format, Node lint and type check, StreamHub audit, unit and guidance tests",
-      "group": "test",
-      "dependsOn": ["Lint: All", "Audit: StreamHub", "Test: Unit tests", "Test: Guidance server"],
+      "label": "Verify: All",
+      "detail": "Run the completion gate: build, lint, type check, StreamHub audit, and unit and guidance tests",
+      "group": { "kind": "build", "isDefault": true },
+      "dependsOn": [
+        "Lint: All (verify)",
+        "Audit: StreamHub",
+        "Test: Unit tests",
+        "Test: Guidance server"
+      ],
       "dependsOrder": "sequence"
     },
     // ===================================
@@ -875,7 +881,7 @@
       "label": "Stop: Simulation hosts",
       "detail": "Stop dotnet processes running tools/simulate or Test.Simulation (including orphaned dotnet.exe hosts)",
       "type": "shell",
-      "command": "bash tools/scripts/stop-simulation.sh",
+      "command": "bash scripts/stop-simulation.sh",
       "problemMatcher": [],
       "presentation": {
         "reveal": "always",
@@ -887,7 +893,7 @@
       "label": "Stop: SseServer hosts",
       "detail": "Stop dotnet/Test.SseServer processes running tools/sse-server or Test.SseServer.exe (including orphaned dotnet.exe hosts)",
       "type": "shell",
-      "command": "bash tools/scripts/stop-sseserver.sh",
+      "command": "bash scripts/stop-sseserver.sh",
       "problemMatcher": [],
       "presentation": {
         "reveal": "always",

@@ -138,7 +138,9 @@ public class VwapHub : ChainHub<IBar, VwapResult>
     // an auto-anchored hub follows its earliest bar, so only a fixed start date configures it
     /// <inheritdoc/>
     private protected override string SnapshotIdentity
-        => _autoAnchor ? "VWAP" : string.Create(CultureInfo.InvariantCulture, $"VWAP({StartDate!.Value.Ticks})");
+        => _autoAnchor || StartDate is not { } start
+            ? "VWAP"
+            : string.Create(CultureInfo.InvariantCulture, $"VWAP({start.Ticks})");
 
     /// <inheritdoc/>
     public override string ToString() =>

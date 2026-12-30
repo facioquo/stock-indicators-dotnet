@@ -594,7 +594,9 @@ public static partial class StringOutExtensions
         {
             List<string> dateValues = list
                 .Take(1000)
-                .Select(item => ((DateTime)property.GetValue(item)!).ToString("o", invariantCulture))
+                .Select(item => property.GetValue(item))
+                .OfType<IFormattable>()
+                .Select(static date => date.ToString("o", invariantCulture))
                 .ToList();
 
             bool sameHour = dateValues.Select(d => d.Substring(11, 2)).Distinct().Count() == 1;
@@ -613,7 +615,7 @@ public static partial class StringOutExtensions
         {
             int decimalPlaces = list
                 .Take(1000)
-                .Max(item => ((decimal)property.GetValue(item)!).GetDecimalPlaces());
+                .Max(item => property.GetValue(item) is decimal value ? value.GetDecimalPlaces() : 0);
 
             return $"F{decimalPlaces}";
         }

@@ -14,10 +14,10 @@ public class StreamCrossover
     private static readonly IReadOnlyList<Bar> history = Data.GetLongish();
 
     private IReadOnlyList<Bar> prefix = [];
-    private Feed ema = null;
-    private Feed sma = null;
-    private Feed rsi = null;
-    private Feed macd = null;
+    private Feed? ema;
+    private Feed? sma;
+    private Feed? rsi;
+    private Feed? macd;
 
     [Params(10, 20, 50, 100, 200, 500, 1000)]
     public int Bars { get; set; }
@@ -37,10 +37,13 @@ public class StreamCrossover
     [Benchmark] public double? RsiSeries() => prefix.ToRsi(14)[^1].Rsi;
     [Benchmark] public double? MacdSeries() => prefix.ToMacd(12, 26, 9)[^1].Macd;
 
-    [Benchmark] public int EmaStream() => ema.Next();
-    [Benchmark] public int SmaStream() => sma.Next();
-    [Benchmark] public int RsiStream() => rsi.Next();
-    [Benchmark] public int MacdStream() => macd.Next();
+    [Benchmark] public int EmaStream() => Next(ema);
+    [Benchmark] public int SmaStream() => Next(sma);
+    [Benchmark] public int RsiStream() => Next(rsi);
+    [Benchmark] public int MacdStream() => Next(macd);
+
+    private static int Next(Feed? feed)
+        => feed?.Next() ?? throw new InvalidOperationException("Setup has not run.");
 
     /// <summary>
     /// A provider holding the history, with one hub attached, that takes one new bar per call.

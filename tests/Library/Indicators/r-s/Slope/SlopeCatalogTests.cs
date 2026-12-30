@@ -23,31 +23,25 @@ public class SlopeCatalogTests : TestBase
         listing.Parameters.Should().NotBeNull();
         listing.Parameters.Should().HaveCount(1);
 
-        IndicatorParam lookbackPeriodsParam = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "lookbackPeriods");
-        lookbackPeriodsParam.Should().NotBeNull();
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "lookbackPeriods");
 
         listing.Results.Should().NotBeNull();
         listing.Results.Should().HaveCount(5);
 
-        IndicatorResult slopeResult = listing.Results.SingleOrDefault(static r => r.DataName == "Slope");
-        slopeResult.Should().NotBeNull();
-        slopeResult?.DisplayName.Should().Be("Slope");
+        IndicatorResult slopeResult = listing.Results.Should().ContainSingle(static r => r.DataName == "Slope").Subject;
+        slopeResult.DisplayName.Should().Be("Slope");
         slopeResult.IsReusable.Should().Be(true);
-        IndicatorResult interceptResult1 = listing.Results.SingleOrDefault(static r => r.DataName == "Intercept");
-        interceptResult1.Should().NotBeNull();
-        interceptResult1?.DisplayName.Should().Be("Intercept");
+        IndicatorResult interceptResult1 = listing.Results.Should().ContainSingle(static r => r.DataName == "Intercept").Subject;
+        interceptResult1.DisplayName.Should().Be("Intercept");
         interceptResult1.IsReusable.Should().Be(false);
-        IndicatorResult stddevResult2 = listing.Results.SingleOrDefault(static r => r.DataName == "StdDev");
-        stddevResult2.Should().NotBeNull();
-        stddevResult2?.DisplayName.Should().Be("Standard Deviation");
+        IndicatorResult stddevResult2 = listing.Results.Should().ContainSingle(static r => r.DataName == "StdDev").Subject;
+        stddevResult2.DisplayName.Should().Be("Standard Deviation");
         stddevResult2.IsReusable.Should().Be(false);
-        IndicatorResult rsquaredResult3 = listing.Results.SingleOrDefault(static r => r.DataName == "RSquared");
-        rsquaredResult3.Should().NotBeNull();
-        rsquaredResult3?.DisplayName.Should().Be("R-squared");
+        IndicatorResult rsquaredResult3 = listing.Results.Should().ContainSingle(static r => r.DataName == "RSquared").Subject;
+        rsquaredResult3.DisplayName.Should().Be("R-squared");
         rsquaredResult3.IsReusable.Should().Be(false);
-        IndicatorResult lineResult4 = listing.Results.SingleOrDefault(static r => r.DataName == "Line");
-        lineResult4.Should().NotBeNull();
-        lineResult4?.DisplayName.Should().Be("Line");
+        IndicatorResult lineResult4 = listing.Results.Should().ContainSingle(static r => r.DataName == "Line").Subject;
+        lineResult4.DisplayName.Should().Be("Line");
         lineResult4.IsReusable.Should().Be(false);
     }
 
@@ -68,32 +62,26 @@ public class SlopeCatalogTests : TestBase
         listing.Parameters.Should().NotBeNull();
         listing.Parameters.Should().HaveCount(1);
 
-        IndicatorParam lookbackPeriodsParam = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "lookbackPeriods");
-        lookbackPeriodsParam.Should().NotBeNull();
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "lookbackPeriods");
 
         listing.Results.Should().NotBeNull();
         listing.Results.Should().HaveCount(5);
 
-        IndicatorResult slopeResult = listing.Results.SingleOrDefault(static r => r.DataName == "Slope");
-        slopeResult.Should().NotBeNull();
-        slopeResult?.DisplayName.Should().Be("Slope");
-        slopeResult?.IsReusable.Should().Be(true);
-        IndicatorResult interceptResult1 = listing.Results.SingleOrDefault(static r => r.DataName == "Intercept");
-        interceptResult1.Should().NotBeNull();
-        interceptResult1?.DisplayName.Should().Be("Intercept");
-        interceptResult1?.IsReusable.Should().Be(false);
-        IndicatorResult stddevResult2 = listing.Results.SingleOrDefault(static r => r.DataName == "StdDev");
-        stddevResult2.Should().NotBeNull();
-        stddevResult2?.DisplayName.Should().Be("Standard Deviation");
-        stddevResult2?.IsReusable.Should().Be(false);
-        IndicatorResult rsquaredResult3 = listing.Results.SingleOrDefault(static r => r.DataName == "RSquared");
-        rsquaredResult3.Should().NotBeNull();
-        rsquaredResult3?.DisplayName.Should().Be("R-squared");
-        rsquaredResult3?.IsReusable.Should().Be(false);
-        IndicatorResult lineResult4 = listing.Results.SingleOrDefault(static r => r.DataName == "Line");
-        lineResult4.Should().NotBeNull();
-        lineResult4?.DisplayName.Should().Be("Line");
-        lineResult4?.IsReusable.Should().Be(false);
+        IndicatorResult slopeResult = listing.Results.Should().ContainSingle(static r => r.DataName == "Slope").Subject;
+        slopeResult.DisplayName.Should().Be("Slope");
+        slopeResult.IsReusable.Should().Be(true);
+        IndicatorResult interceptResult1 = listing.Results.Should().ContainSingle(static r => r.DataName == "Intercept").Subject;
+        interceptResult1.DisplayName.Should().Be("Intercept");
+        interceptResult1.IsReusable.Should().Be(false);
+        IndicatorResult stddevResult2 = listing.Results.Should().ContainSingle(static r => r.DataName == "StdDev").Subject;
+        stddevResult2.DisplayName.Should().Be("Standard Deviation");
+        stddevResult2.IsReusable.Should().Be(false);
+        IndicatorResult rsquaredResult3 = listing.Results.Should().ContainSingle(static r => r.DataName == "RSquared").Subject;
+        rsquaredResult3.DisplayName.Should().Be("R-squared");
+        rsquaredResult3.IsReusable.Should().Be(false);
+        IndicatorResult lineResult4 = listing.Results.Should().ContainSingle(static r => r.DataName == "Line").Subject;
+        lineResult4.DisplayName.Should().Be("Line");
+        lineResult4.IsReusable.Should().Be(false);
     }
 
     [TestMethod]
@@ -113,31 +101,25 @@ public class SlopeCatalogTests : TestBase
         listing.Parameters.Should().NotBeNull();
         listing.Parameters.Should().HaveCount(1);
 
-        IndicatorParam lookbackPeriodsParam = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "lookbackPeriods");
-        lookbackPeriodsParam.Should().NotBeNull();
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "lookbackPeriods");
 
         listing.Results.Should().NotBeNull();
         listing.Results.Should().HaveCount(5);
 
-        IndicatorResult slopeResult = listing.Results.SingleOrDefault(static r => r.DataName == "Slope");
-        slopeResult.Should().NotBeNull();
-        slopeResult?.DisplayName.Should().Be("Slope");
-        slopeResult?.IsReusable.Should().Be(true);
-        IndicatorResult interceptResult1 = listing.Results.SingleOrDefault(static r => r.DataName == "Intercept");
-        interceptResult1.Should().NotBeNull();
-        interceptResult1?.DisplayName.Should().Be("Intercept");
-        interceptResult1?.IsReusable.Should().Be(false);
-        IndicatorResult stddevResult2 = listing.Results.SingleOrDefault(static r => r.DataName == "StdDev");
-        stddevResult2.Should().NotBeNull();
-        stddevResult2?.DisplayName.Should().Be("Standard Deviation");
-        stddevResult2?.IsReusable.Should().Be(false);
-        IndicatorResult rsquaredResult3 = listing.Results.SingleOrDefault(static r => r.DataName == "RSquared");
-        rsquaredResult3.Should().NotBeNull();
-        rsquaredResult3?.DisplayName.Should().Be("R-squared");
-        rsquaredResult3?.IsReusable.Should().Be(false);
-        IndicatorResult lineResult4 = listing.Results.SingleOrDefault(static r => r.DataName == "Line");
-        lineResult4.Should().NotBeNull();
-        lineResult4?.DisplayName.Should().Be("Line");
-        lineResult4?.IsReusable.Should().Be(false);
+        IndicatorResult slopeResult = listing.Results.Should().ContainSingle(static r => r.DataName == "Slope").Subject;
+        slopeResult.DisplayName.Should().Be("Slope");
+        slopeResult.IsReusable.Should().Be(true);
+        IndicatorResult interceptResult1 = listing.Results.Should().ContainSingle(static r => r.DataName == "Intercept").Subject;
+        interceptResult1.DisplayName.Should().Be("Intercept");
+        interceptResult1.IsReusable.Should().Be(false);
+        IndicatorResult stddevResult2 = listing.Results.Should().ContainSingle(static r => r.DataName == "StdDev").Subject;
+        stddevResult2.DisplayName.Should().Be("Standard Deviation");
+        stddevResult2.IsReusable.Should().Be(false);
+        IndicatorResult rsquaredResult3 = listing.Results.Should().ContainSingle(static r => r.DataName == "RSquared").Subject;
+        rsquaredResult3.DisplayName.Should().Be("R-squared");
+        rsquaredResult3.IsReusable.Should().Be(false);
+        IndicatorResult lineResult4 = listing.Results.Should().ContainSingle(static r => r.DataName == "Line").Subject;
+        lineResult4.DisplayName.Should().Be("Line");
+        lineResult4.IsReusable.Should().Be(false);
     }
 }

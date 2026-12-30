@@ -36,7 +36,7 @@ dotnet test tests/Library/Tests.Indicators.csproj --no-restore --settings tests/
 pnpm run lint:fix
 ```
 
-The code-completion skill holds the full quality-gate sequence, its commands, and VS Code task names.
+The code-completion skill holds the full quality-gate sequence.
 
 ## Skills
 
@@ -95,6 +95,8 @@ Do not add `Co-authored-by` trailers to commit messages.
 ⚠️ Ask before suppressing any compiler or linter warning — treat every warning as an error
 
 🚫 Never implement beyond what was asked — no tests of tests, no docs describing state that does not exist
+
+🚫 Never use the null-forgiving operator (`!`) where a null check, a pattern, `?? throw`, or a nullable annotation works
 
 🚫 Never copy an indicator calculation from another implementation — cite the authoritative reference and implement from it
 

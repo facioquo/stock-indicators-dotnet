@@ -162,4 +162,38 @@ public class ConnorsRsiSeriesTests : StaticSeriesTestBase
         Bars.ToConnorsRsiList(3, 2, 3).IsExactly(series);
         Bars.ToConnorsRsiHub(3, 2, 3).Results.IsExactly(series);
     }
+
+    [TestMethod]
+    [DataRow(2)]
+    [DataRow(3)]
+    [DataRow(7)]
+    [DataRow(8)]
+    [DataRow(17)]
+    [DataRow(100)]
+    public void PercentRank_AnyWindowSize_CountsLowerGains(int rankPeriods)
+    {
+        // every other prior gain ties the current one
+        double[] gains = Enumerable
+            .Range(0, rankPeriods + 1)
+            .Select(i => (rankPeriods - i) % 2 == 0 ? 1d : -i)
+            .ToArray();
+
+        double expected = 100d * gains.Count(static g => g < 1d) / rankPeriods;
+
+        ConnorsRsi.PercentRank(gains, rankPeriods).Should().Be(expected);
+    }
+
+    [TestMethod]
+    public void PercentRank_NaNAnywhereInWindow_ReturnsNull()
+    {
+        const int rankPeriods = 17;
+
+        for (int i = 0; i <= rankPeriods; i++)
+        {
+            double[] gains = Enumerable.Range(0, rankPeriods + 1).Select(static x => (double)x).ToArray();
+            gains[i] = double.NaN;
+
+            ConnorsRsi.PercentRank(gains, rankPeriods).Should().BeNull();
+        }
+    }
 }

@@ -1,3 +1,4 @@
+using System.Text.Json;
 using FacioQuo.Stock.Indicators;
 
 // One symbol on the desk: a one-minute stream for live signals, and a daily stream for market context.
@@ -100,6 +101,13 @@ sealed class Tape
 }
 
 sealed record Signal(DateTime Time, string Side, double Price, string Reason, bool Strong);
+
+static class Json
+{
+    // a JSON null where a feed promises text is a broken message
+    public static string Text(this JsonElement value) =>
+        value.GetString() ?? throw new InvalidDataException("The feed sent null instead of text.");
+}
 
 static class Fmt
 {

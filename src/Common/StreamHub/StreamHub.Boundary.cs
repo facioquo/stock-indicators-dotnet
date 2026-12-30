@@ -377,7 +377,7 @@ public abstract partial class StreamHub<TIn, TOut> : IPruneSource, ISnapshotItem
 
     /// <inheritdoc/>
     byte[] ISnapshotItemCodec.WriteSnapshotItems<T>(T[] items)
-        => WriteSnapshotResults(Array.ConvertAll(items, static item => (TOut)(object)item!));
+        => WriteSnapshotResults(Array.ConvertAll(items, static item => (TOut)(object)item));
 
     /// <inheritdoc/>
     T[] ISnapshotItemCodec.ReadSnapshotItems<T>(ReadOnlySpan<byte> items, int maxCount, string limit)
@@ -423,7 +423,8 @@ internal interface ISnapshotItemCodec
     /// <typeparam name="T">The subscriber's input type, which this hub's results implement.</typeparam>
     /// <param name="items">Items from this hub's cache, oldest first.</param>
     /// <returns>The encoded items.</returns>
-    byte[] WriteSnapshotItems<T>(T[] items);
+    byte[] WriteSnapshotItems<T>(T[] items)
+        where T : notnull;
 
     /// <summary>
     /// Reads items written by <see cref="WriteSnapshotItems"/>.

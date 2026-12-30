@@ -247,7 +247,6 @@ if [[ -f "$test_base_file" ]]; then
 
     # Check for key components
     has_interface_definitions=$(grep -c "interface ITest" "$test_base_file" || true)
-    has_assert_helper=$(grep -c "AssertProviderHistoryIntegrity" "$test_base_file" || true)
 
     echo -e "${GREEN}✓${NC} Test interfaces defined: $has_interface_definitions"
     echo -e "${GREEN}✓${NC} Helper methods available: Yes"

@@ -216,6 +216,48 @@ public class AdxHubTests : StreamHubTestBase, ITestBarObserver, ITestChainProvid
     }
 
     [TestMethod]
+    [DataRow(0)]
+    [DataRow(50)]
+    public void FlatStart_WithPruningLateBarAndRemoval_MatchesSeriesExactly(int maxCacheSize)
+    {
+        // the flat periods outlast both warmups, and the shorter cache
+        const int flatBars = 100;
+        const int lateIndex = 104;
+        const int removeIndex = 109;
+
+        IReadOnlyList<Bar> bars = StaticSeries.AdxSeriesTests.FlatStart(flatBars, 100).Take(140).ToList();
+        BarHub barHub = maxCacheSize > 0 ? new(maxCacheSize) : new();
+        AdxHub observer = barHub.ToAdxHub(lookbackPeriods);
+
+        barHub.Add(bars.Take(120).Where((_, i) => i != lateIndex));
+        observer.Results[^1].Adx.Should().NotBeNull();
+
+        barHub.Add(bars[lateIndex]);
+        AssertMatchesSeries(bars.Take(120));
+
+        barHub.Add(bars.Skip(120));
+        AssertMatchesSeries(bars);
+
+        barHub.Remove(bars[removeIndex]);
+        AssertMatchesSeries(bars.Where((_, i) => i != removeIndex));
+
+        // a late bar that ends the flat periods sooner
+        if (maxCacheSize == 0)
+        {
+            Bar early = bars[60] with { High = 101, Low = 99 };
+            barHub.Add(early);
+            AssertMatchesSeries(bars.Select((b, i) => i == 60 ? early : b).Where((_, i) => i != removeIndex));
+        }
+
+        observer.Unsubscribe();
+        barHub.EndTransmission();
+
+        void AssertMatchesSeries(IEnumerable<Bar> expected)
+            => observer.Results.IsExactly(
+                expected.ToList().ToAdx(lookbackPeriods).TakeLast(observer.Results.Count).ToList());
+    }
+
+    [TestMethod]
     public void RollbackValidation_OnRollback_RestoresState()
     {
         BarHub barHub = new();

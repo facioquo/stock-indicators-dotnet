@@ -23,23 +23,19 @@ public class StdDevCatalogTests : TestBase
         listing.Parameters.Should().NotBeNull();
         listing.Parameters.Should().HaveCount(1);
 
-        IndicatorParam lookbackPeriodsParam = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "lookbackPeriods");
-        lookbackPeriodsParam.Should().NotBeNull();
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "lookbackPeriods");
 
         listing.Results.Should().NotBeNull();
         listing.Results.Should().HaveCount(3);
 
-        IndicatorResult stddevResult = listing.Results.SingleOrDefault(static r => r.DataName == "StdDev");
-        stddevResult.Should().NotBeNull();
-        stddevResult?.DisplayName.Should().Be("Standard Deviation");
+        IndicatorResult stddevResult = listing.Results.Should().ContainSingle(static r => r.DataName == "StdDev").Subject;
+        stddevResult.DisplayName.Should().Be("Standard Deviation");
         stddevResult.IsReusable.Should().Be(true);
-        IndicatorResult meanResult = listing.Results.SingleOrDefault(static r => r.DataName == "Mean");
-        meanResult.Should().NotBeNull();
-        meanResult?.DisplayName.Should().Be("Mean");
+        IndicatorResult meanResult = listing.Results.Should().ContainSingle(static r => r.DataName == "Mean").Subject;
+        meanResult.DisplayName.Should().Be("Mean");
         meanResult.IsReusable.Should().Be(false);
-        IndicatorResult zScoreResult = listing.Results.SingleOrDefault(static r => r.DataName == "ZScore");
-        zScoreResult.Should().NotBeNull();
-        zScoreResult?.DisplayName.Should().Be("Z-Score");
+        IndicatorResult zScoreResult = listing.Results.Should().ContainSingle(static r => r.DataName == "ZScore").Subject;
+        zScoreResult.DisplayName.Should().Be("Z-Score");
         zScoreResult.IsReusable.Should().Be(false);
     }
 
@@ -60,23 +56,19 @@ public class StdDevCatalogTests : TestBase
         listing.Parameters.Should().NotBeNull();
         listing.Parameters.Should().HaveCount(1);
 
-        IndicatorParam lookbackPeriodsParam = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "lookbackPeriods");
-        lookbackPeriodsParam.Should().NotBeNull();
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "lookbackPeriods");
 
         listing.Results.Should().NotBeNull();
         listing.Results.Should().HaveCount(3);
 
-        IndicatorResult stddevResult = listing.Results.SingleOrDefault(static r => r.DataName == "StdDev");
-        stddevResult.Should().NotBeNull();
+        IndicatorResult stddevResult = listing.Results.Should().ContainSingle(static r => r.DataName == "StdDev").Subject;
         stddevResult.DisplayName.Should().Be("Standard Deviation");
         stddevResult.IsReusable.Should().Be(true);
-        IndicatorResult meanResult = listing.Results.SingleOrDefault(static r => r.DataName == "Mean");
-        meanResult.Should().NotBeNull();
-        meanResult?.DisplayName.Should().Be("Mean");
+        IndicatorResult meanResult = listing.Results.Should().ContainSingle(static r => r.DataName == "Mean").Subject;
+        meanResult.DisplayName.Should().Be("Mean");
         meanResult.IsReusable.Should().Be(false);
-        IndicatorResult zScoreResult = listing.Results.SingleOrDefault(static r => r.DataName == "ZScore");
-        zScoreResult.Should().NotBeNull();
-        zScoreResult?.DisplayName.Should().Be("Z-Score");
+        IndicatorResult zScoreResult = listing.Results.Should().ContainSingle(static r => r.DataName == "ZScore").Subject;
+        zScoreResult.DisplayName.Should().Be("Z-Score");
         zScoreResult.IsReusable.Should().Be(false);
     }
 
@@ -97,23 +89,19 @@ public class StdDevCatalogTests : TestBase
         listing.Parameters.Should().NotBeNull();
         listing.Parameters.Should().HaveCount(1);
 
-        IndicatorParam lookbackPeriodsParam = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "lookbackPeriods");
-        lookbackPeriodsParam.Should().NotBeNull();
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "lookbackPeriods");
 
         listing.Results.Should().NotBeNull();
         listing.Results.Should().HaveCount(3);
 
-        IndicatorResult stddevResult = listing.Results.SingleOrDefault(static r => r.DataName == "StdDev");
-        stddevResult.Should().NotBeNull();
+        IndicatorResult stddevResult = listing.Results.Should().ContainSingle(static r => r.DataName == "StdDev").Subject;
         stddevResult.DisplayName.Should().Be("Standard Deviation");
         stddevResult.IsReusable.Should().Be(true);
-        IndicatorResult meanResult = listing.Results.SingleOrDefault(static r => r.DataName == "Mean");
-        meanResult.Should().NotBeNull();
-        meanResult?.DisplayName.Should().Be("Mean");
+        IndicatorResult meanResult = listing.Results.Should().ContainSingle(static r => r.DataName == "Mean").Subject;
+        meanResult.DisplayName.Should().Be("Mean");
         meanResult.IsReusable.Should().Be(false);
-        IndicatorResult zScoreResult = listing.Results.SingleOrDefault(static r => r.DataName == "ZScore");
-        zScoreResult.Should().NotBeNull();
-        zScoreResult?.DisplayName.Should().Be("Z-Score");
+        IndicatorResult zScoreResult = listing.Results.Should().ContainSingle(static r => r.DataName == "ZScore").Subject;
+        zScoreResult.DisplayName.Should().Be("Z-Score");
         zScoreResult.IsReusable.Should().Be(false);
     }
 }

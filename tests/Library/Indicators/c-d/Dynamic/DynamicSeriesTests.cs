@@ -72,6 +72,18 @@ public class DynamicSeriesTests : StaticSeriesTestBase
     }
 
     [TestMethod]
+    public void LeadingZeros_ThenPrices_Recovers()
+    {
+        IReadOnlyList<Bar> bars = [.. Bars.Select(static (b, i) => i < 5 ? b with { Close = 0 } : b)];
+
+        IReadOnlyList<DynamicResult> sut = bars.ToDynamic(14);
+
+        sut.Take(6).Should().OnlyContain(static x => x.Dynamic == null);
+        sut.Skip(6).Select(static x => x.Dynamic)
+            .Should().Equal(Bars.Skip(5).ToList().ToDynamic(14).Skip(1).Select(static x => x.Dynamic));
+    }
+
+    [TestMethod]
     public override void NoBars_ReturnsEmpty()
     {
         IReadOnlyList<DynamicResult> r0 = Nobars

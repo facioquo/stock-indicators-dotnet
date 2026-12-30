@@ -73,7 +73,7 @@ public class ParabolicSarHub
 
         if (restoreIndex < 0)
         {
-            CopyBoundary();
+            _state.CopyFrom(_boundary);
             return;
         }
 
@@ -88,14 +88,14 @@ public class ParabolicSarHub
                 if (HasProviderAt(p))
                 {
                     IBar prior = ProviderAt(p);
-                    _state.PriorBars.Add(((double)prior.High, (double)prior.Low));
+                    _state.AddPriorBar((double)prior.High, (double)prior.Low);
                 }
             }
 
             return;
         }
 
-        CopyBoundary();
+        _state.CopyFrom(_boundary);
 
         for (int p = 0; p <= restoreIndex; p++)
         {
@@ -112,12 +112,6 @@ public class ParabolicSarHub
             IBar bar = ProviderCache[p];
             _ = _boundary.Increment((double)bar.High, (double)bar.Low);
         }
-    }
-
-    private void CopyBoundary()
-    {
-        _state.Restore(_boundary.Capture());
-        _state.PriorBars.CopyFrom(_boundary.PriorBars);
     }
 
     /// <inheritdoc/>
@@ -142,14 +136,14 @@ public class ParabolicSarHub
             _boundary.Reset();
             _boundary.Restore(boundary);
 
-            foreach ((double High, double Low) bar in priorBars)
+            foreach ((double high, double low) in priorBars)
             {
-                _boundary.PriorBars.Add(bar);
+                _boundary.AddPriorBar(high, low);
             }
         };
     }
 
-    private static void WritePriorBars(BinaryWriter w, RollingWindow<(double High, double Low)> priorBars)
+    private static void WritePriorBars(BinaryWriter w, IReadOnlyList<(double High, double Low)> priorBars)
     {
         w.Write(priorBars.Count);
 

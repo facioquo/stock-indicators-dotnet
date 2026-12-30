@@ -23,15 +23,13 @@ public class CmoCatalogTests : TestBase
         listing.Parameters.Should().NotBeNull();
         listing.Parameters.Should().HaveCount(1);
 
-        IndicatorParam lookbackPeriodsParam = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "lookbackPeriods");
-        lookbackPeriodsParam.Should().NotBeNull();
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "lookbackPeriods");
 
         listing.Results.Should().NotBeNull();
         listing.Results.Should().HaveCount(1);
 
-        IndicatorResult cmoResult = listing.Results.SingleOrDefault(static r => r.DataName == "Cmo");
-        cmoResult.Should().NotBeNull();
-        cmoResult?.DisplayName.Should().Be("CMO");
+        IndicatorResult cmoResult = listing.Results.Should().ContainSingle(static r => r.DataName == "Cmo").Subject;
+        cmoResult.DisplayName.Should().Be("CMO");
         cmoResult.IsReusable.Should().Be(true);
     }
 
@@ -52,15 +50,13 @@ public class CmoCatalogTests : TestBase
         listing.Parameters.Should().NotBeNull();
         listing.Parameters.Should().HaveCount(1);
 
-        IndicatorParam lookbackPeriodsParam = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "lookbackPeriods");
-        lookbackPeriodsParam.Should().NotBeNull();
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "lookbackPeriods");
 
         listing.Results.Should().NotBeNull();
         listing.Results.Should().HaveCount(1);
 
-        IndicatorResult cmoResult = listing.Results.SingleOrDefault(static r => r.DataName == "Cmo");
-        cmoResult.Should().NotBeNull();
-        cmoResult?.DisplayName.Should().Be("CMO");
+        IndicatorResult cmoResult = listing.Results.Should().ContainSingle(static r => r.DataName == "Cmo").Subject;
+        cmoResult.DisplayName.Should().Be("CMO");
         cmoResult.IsReusable.Should().Be(true);
     }
 
@@ -81,15 +77,13 @@ public class CmoCatalogTests : TestBase
         listing.Parameters.Should().NotBeNull();
         listing.Parameters.Should().HaveCount(1);
 
-        IndicatorParam lookbackPeriodsParam = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "lookbackPeriods");
-        lookbackPeriodsParam.Should().NotBeNull();
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "lookbackPeriods");
 
         listing.Results.Should().NotBeNull();
         listing.Results.Should().HaveCount(1);
 
-        IndicatorResult cmoResult = listing.Results.SingleOrDefault(static r => r.DataName == "Cmo");
-        cmoResult.Should().NotBeNull();
-        cmoResult?.DisplayName.Should().Be("CMO");
+        IndicatorResult cmoResult = listing.Results.Should().ContainSingle(static r => r.DataName == "Cmo").Subject;
+        cmoResult.DisplayName.Should().Be("CMO");
         cmoResult.IsReusable.Should().Be(true);
     }
 }

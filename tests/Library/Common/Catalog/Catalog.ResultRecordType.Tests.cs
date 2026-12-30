@@ -46,7 +46,7 @@ public class CatalogResultRecordTypeTests : TestBase
 
             List<string> resultTypeNames = overloads
                 .Select(CatalogReflection.GetResultType)
-                .Where(static t => t != null)
+                .OfType<Type>()
                 .Select(static t => t.Name)
                 .Distinct(StringComparer.Ordinal)
                 .ToList();
@@ -75,7 +75,7 @@ public class CatalogResultRecordTypeTests : TestBase
         foreach (IGrouping<string, IndicatorListing> group in Catalog.Get()
             .GroupBy(static l => l.Uiid, StringComparer.Ordinal))
         {
-            List<string> distinct = group
+            List<string?> distinct = group
                 .Select(static l => l.ResultRecordType)
                 .Distinct(StringComparer.Ordinal)
                 .ToList();
@@ -98,7 +98,9 @@ public class CatalogResultRecordTypeTests : TestBase
         foreach (IndicatorListing listing in Catalog.Get())
         {
             // resolve by name, exactly as a catalog-driven consumer would
-            Type resultType = CatalogReflection.FindPublicType(listing.ResultRecordType);
+            Type? resultType = listing.ResultRecordType is string recordType
+                ? CatalogReflection.FindPublicType(recordType)
+                : null;
 
             if (resultType is null)
             {

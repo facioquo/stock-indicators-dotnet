@@ -24,19 +24,16 @@ public static partial class Sma
         // initialize
         int length = source.Count;
         SmaResult[] results = new SmaResult[length];
-        Queue<double> buffer = new(lookbackPeriods);
+        RollingWindow<double> buffer = new(lookbackPeriods);
 
         // roll through source values
         for (int i = 0; i < length; i++)
         {
             IReusable s = source[i];
 
-            // advance the rolling window and emit once it is full
-            buffer.Update(lookbackPeriods, s.Value);
-
             results[i] = new SmaResult(
                 Timestamp: s.Timestamp,
-                Sma: buffer.Average(lookbackPeriods).NaN2Null());
+                Sma: Increment(buffer, lookbackPeriods, s.Value).NaN2Null());
         }
 
         return results;

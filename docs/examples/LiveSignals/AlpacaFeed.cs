@@ -65,8 +65,7 @@ sealed class AlpacaFeed(Desk desk, IConfiguration config, ILogger<AlpacaFeed> lo
         if (clock.RootElement.GetProperty("is_open").GetBoolean()) { return "Live · Alpaca IEX feed"; }
 
         // next_open carries the exchange's own offset, so it formats as New York time
-        DateTimeOffset next = DateTimeOffset.Parse(
-            clock.RootElement.GetProperty("next_open").GetString()!, CultureInfo.InvariantCulture);
+        DateTimeOffset next = clock.RootElement.GetProperty("next_open").GetDateTimeOffset();
         return $"Market closed · opens {next:ddd HH:mm} ET";
     }
 
@@ -163,7 +162,7 @@ sealed class AlpacaFeed(Desk desk, IConfiguration config, ILogger<AlpacaFeed> lo
                     case "error":
                         throw new InvalidOperationException($"Alpaca stream error: {m}");
                     case "b" or "u":
-                        OnClosedBar(m.GetProperty("S").GetString()!, ToBar(m));
+                        OnClosedBar(m.GetProperty("S").Text(), ToBar(m));
                         break;
                     case "t":
                         OnTrade(m);
@@ -182,11 +181,11 @@ sealed class AlpacaFeed(Desk desk, IConfiguration config, ILogger<AlpacaFeed> lo
 
     private void OnTrade(JsonElement trade)
     {
-        string symbol = trade.GetProperty("S").GetString()!;
+        string symbol = trade.GetProperty("S").Text();
 
         // nanosecond timestamps; only the minute matters here
         DateTime minute = DateTime.ParseExact(
-            trade.GetProperty("t").GetString()![..16], "yyyy-MM-ddTHH:mm",
+            trade.GetProperty("t").Text()[..16], "yyyy-MM-ddTHH:mm",
             CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal);
         if (minute <= lastClosed.GetValueOrDefault(symbol)) { return; } // that minute's closed bar is authoritative
 

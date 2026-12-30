@@ -107,13 +107,19 @@ IReadOnlyList<CandleResult> results = observer.Results;
 - `observer.Results` holds the results, one for each bar in the `BarHub` cache, in timestamp order.
 - Results update as bars arrive, including bars that arrive late or are revised.
 - The cache keeps up to 100,000 results by default; set `maxCacheSize` on the `BarHub` to keep fewer.
-- The hub supports [persisting and restoring state](/guide/styles/stream/persistence): a snapshot captured from its `BarHub` restores it after a restart, when every other hub in that chain supports snapshots too.
+- The hub has experimental support for [persisting and restoring state](/guide/styles/stream/persistence): a snapshot captured from its `BarHub` restores it after a restart, when every other hub in that chain supports snapshots too. <Badge type="warning" text="experimental" />
 - The candlestick pattern is indicated on dates where `Match` is `Match.Neutral`.
 - `Price` is `Close` price; however, all OHLCV elements are included in `CandleProperties`.
 - There is no intrinsic basis or confirmation signal provided for this pattern.
 :::
 
 <!--@include: ../shared/candle-result.md-->
+
+## Chaining
+
+This indicator is not chain-enabled and must be generated from `bars`.  It **cannot** be used for further processing by other chain-enabled indicators.
+
+See [Chaining indicators](/guide/chaining) for more.
 
 ## Utilities
 

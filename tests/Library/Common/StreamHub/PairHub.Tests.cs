@@ -344,7 +344,7 @@ public class PairHubTests : TestBase
     {
         BarHub source = new();
 
-        FluentActions.Invoking(() => new PairHub(source, null))
+        FluentActions.Invoking(() => new PairHub(source, null!))
             .Should().ThrowExactly<ArgumentNullException>()
             .WithParameterName("other");
     }
@@ -451,7 +451,7 @@ public class PairHubTests : TestBase
 
     private sealed class ErrorSpy : IStreamObserver<PairedValue>
     {
-        internal Exception Error { get; private set; }
+        internal Exception? Error { get; private set; }
 
         public bool IsSubscribed => true;
 

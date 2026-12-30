@@ -209,7 +209,7 @@ public class BetaHubTests : StreamHubTestBase, ITestChainObserver, ITestChainPro
     [TestMethod]
     public void ZeroValues_MatchesSeriesExactly()
     {
-        // a 0 value on either side makes the next return 0, and a flat market window gives a null Beta
+        // a 0 value on either side leaves the next return incalculable, and a flat market window gives a null Beta
         List<Bar> evalBars = [.. OtherBars];
         List<Bar> mrktBars = [.. Bars];
         evalBars[200] = evalBars[200] with { Close = 0 };
@@ -227,8 +227,8 @@ public class BetaHubTests : StreamHubTestBase, ITestChainObserver, ITestChainPro
         mrkt.Add(mrktBars);
 
         observer.Results.IsExactly(evalBars.ToBeta(mrktBars, LookbackPeriods, Type));
-        observer.Results[201].ReturnsEval.Should().Be(0);
-        observer.Results[251].ReturnsMrkt.Should().Be(0);
+        observer.Results[201].ReturnsEval.Should().BeNull();
+        observer.Results[251].ReturnsMrkt.Should().BeNull();
         observer.Results[300 + LookbackPeriods].Beta.Should().BeNull();
 
         eval.EndTransmission();
@@ -257,9 +257,9 @@ public class BetaHubTests : StreamHubTestBase, ITestChainObserver, ITestChainPro
     {
         BarHub barHub = new();
 
-        FluentActions.Invoking(() => ((IChainProvider<IReusable>)null).ToBetaHub(barHub, LookbackPeriods, Type))
+        FluentActions.Invoking(() => ((IChainProvider<IReusable>)null!).ToBetaHub(barHub, LookbackPeriods, Type))
             .Should().ThrowExactly<ArgumentNullException>().WithParameterName("sourceEval");
-        FluentActions.Invoking(() => barHub.ToBetaHub(null, LookbackPeriods, Type))
+        FluentActions.Invoking(() => barHub.ToBetaHub(null!, LookbackPeriods, Type))
             .Should().ThrowExactly<ArgumentNullException>().WithParameterName("sourceMrkt");
 
         // a rejected lookback leaves both providers unsubscribed

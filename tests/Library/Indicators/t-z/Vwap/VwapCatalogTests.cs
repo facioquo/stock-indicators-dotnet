@@ -20,15 +20,13 @@ public class VwapCatalogTests : TestBase
         listing.Category.Should().Be(Category.MovingAverage);
         listing.MethodName.Should().Be("ToVwap");
 
-        listing.Parameters?.Count.Should().Be(1);
-        // No parameters for this indicator
+        listing.Parameters.Should().HaveCount(1);
 
         listing.Results.Should().NotBeNull();
         listing.Results.Should().HaveCount(1);
 
-        IndicatorResult vwapResult = listing.Results.SingleOrDefault(static r => r.DataName == "Vwap");
-        vwapResult.Should().NotBeNull();
-        vwapResult?.DisplayName.Should().Be("VWAP");
+        IndicatorResult vwapResult = listing.Results.Should().ContainSingle(static r => r.DataName == "Vwap").Subject;
+        vwapResult.DisplayName.Should().Be("VWAP");
         vwapResult.IsReusable.Should().Be(true);
     }
 
@@ -46,7 +44,7 @@ public class VwapCatalogTests : TestBase
         listing.Category.Should().Be(Category.MovingAverage);
         listing.MethodName.Should().Be("ToVwapList");
 
-        listing.Parameters?.Count.Should().Be(1);
+        listing.Parameters.Should().HaveCount(1);
 
         listing.Results.Should().NotBeNull();
         listing.Results.Should().HaveCount(1);
@@ -66,7 +64,7 @@ public class VwapCatalogTests : TestBase
         listing.Category.Should().Be(Category.MovingAverage);
         listing.MethodName.Should().Be("ToVwapHub");
 
-        listing.Parameters?.Count.Should().Be(1);
+        listing.Parameters.Should().HaveCount(1);
 
         listing.Results.Should().NotBeNull();
         listing.Results.Should().HaveCount(1);

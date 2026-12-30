@@ -23,15 +23,13 @@ public class WilliamsRCatalogTests : TestBase
         listing.Parameters.Should().NotBeNull();
         listing.Parameters.Should().HaveCount(1);
 
-        IndicatorParam lookbackPeriodsParam = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "lookbackPeriods");
-        lookbackPeriodsParam.Should().NotBeNull();
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "lookbackPeriods");
 
         listing.Results.Should().NotBeNull();
         listing.Results.Should().HaveCount(1);
 
-        IndicatorResult williamsrResult = listing.Results.SingleOrDefault(static r => r.DataName == "WilliamsR");
-        williamsrResult.Should().NotBeNull();
-        williamsrResult?.DisplayName.Should().Be("Williams %R");
+        IndicatorResult williamsrResult = listing.Results.Should().ContainSingle(static r => r.DataName == "WilliamsR").Subject;
+        williamsrResult.DisplayName.Should().Be("Williams %R");
         williamsrResult.IsReusable.Should().Be(true);
     }
 
@@ -52,15 +50,13 @@ public class WilliamsRCatalogTests : TestBase
         listing.Parameters.Should().NotBeNull();
         listing.Parameters.Should().HaveCount(1);
 
-        IndicatorParam lookbackPeriodsParam = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "lookbackPeriods");
-        lookbackPeriodsParam.Should().NotBeNull();
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "lookbackPeriods");
 
         listing.Results.Should().NotBeNull();
         listing.Results.Should().HaveCount(1);
 
-        IndicatorResult williamsrResult = listing.Results.SingleOrDefault(static r => r.DataName == "WilliamsR");
-        williamsrResult.Should().NotBeNull();
-        williamsrResult?.DisplayName.Should().Be("Williams %R");
+        IndicatorResult williamsrResult = listing.Results.Should().ContainSingle(static r => r.DataName == "WilliamsR").Subject;
+        williamsrResult.DisplayName.Should().Be("Williams %R");
         williamsrResult.IsReusable.Should().Be(true);
     }
 
@@ -81,15 +77,13 @@ public class WilliamsRCatalogTests : TestBase
         listing.Parameters.Should().NotBeNull();
         listing.Parameters.Should().HaveCount(1);
 
-        IndicatorParam lookbackPeriodsParam = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "lookbackPeriods");
-        lookbackPeriodsParam.Should().NotBeNull();
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "lookbackPeriods");
 
         listing.Results.Should().NotBeNull();
         listing.Results.Should().HaveCount(1);
 
-        IndicatorResult williamsrResult = listing.Results.SingleOrDefault(static r => r.DataName == "WilliamsR");
-        williamsrResult.Should().NotBeNull();
-        williamsrResult?.DisplayName.Should().Be("Williams %R");
+        IndicatorResult williamsrResult = listing.Results.Should().ContainSingle(static r => r.DataName == "WilliamsR").Subject;
+        williamsrResult.DisplayName.Should().Be("Williams %R");
         williamsrResult.IsReusable.Should().Be(true);
     }
 }

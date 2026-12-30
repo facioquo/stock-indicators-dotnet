@@ -24,7 +24,8 @@ public static partial class StringOutExtensions
         { "DateTimeOffset", IsoDateTime }
     };
 
-    private static readonly PropertyInfo SeriesTimestamp = typeof(ISeries).GetProperty(nameof(ISeries.Timestamp))!;
+    private static readonly PropertyInfo SeriesTimestamp = typeof(ISeries).GetProperty(nameof(ISeries.Timestamp))
+        ?? throw new MissingMemberException(nameof(ISeries), nameof(ISeries.Timestamp));
 
     private static readonly SearchValues<char> CsvQuotedChars = SearchValues.Create(",\"\r\n");
 

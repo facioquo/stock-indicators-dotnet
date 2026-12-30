@@ -27,43 +27,6 @@ public static class Reusable
         => results.Condense();
 }
 
-/// <summary>Obsolete. Use <see cref="PruningExtensions"/> instead.</summary>
-public static class Pruning
-{
-    /// <summary>Obsolete. Use <see cref="PruningExtensions.RemoveWarmupPeriods{T}(IReadOnlyList{T}, int)"/> instead.</summary>
-    [ExcludeFromCodeCoverage]
-    [Obsolete($"Use `{nameof(PruningExtensions)}.{nameof(PruningExtensions.RemoveWarmupPeriods)}` instead.", false)]
-    public static IReadOnlyList<T> RemoveWarmupPeriods<T>(
-        IReadOnlyList<T> series,
-        int removePeriods)
-        => series.RemoveWarmupPeriods(removePeriods);
-}
-
-/// <summary>Obsolete. Use <see cref="SeekingExtensions"/> instead.</summary>
-public static class Seeking
-{
-    /// <summary>Obsolete. Use <see cref="SeekingExtensions.Find{T}(IReadOnlyList{T}, DateTime)"/> instead.</summary>
-    [ExcludeFromCodeCoverage]
-    [Obsolete($"Use `{nameof(SeekingExtensions)}.{nameof(SeekingExtensions.Find)}` instead.", false)]
-    public static T? Find<T>(
-        IReadOnlyList<T> series,
-        DateTime lookupDate)
-        where T : ISeries
-        => series.Find(lookupDate);
-}
-
-/// <summary>Obsolete. Use <see cref="SortingExtensions"/> instead.</summary>
-public static class Sorting
-{
-    /// <summary>Obsolete. Use <see cref="SortingExtensions.ToSortedList{T}(IEnumerable{T})"/> instead.</summary>
-    [ExcludeFromCodeCoverage]
-    [Obsolete($"Use `{nameof(SortingExtensions)}.{nameof(SortingExtensions.ToSortedList)}` instead.", false)]
-    public static IReadOnlyList<T> ToSortedList<T>(
-        IEnumerable<T> series)
-        where T : ISeries
-        => series.ToSortedList();
-}
-
 /// <summary>Obsolete. Use <see cref="StringOutExtensions"/> instead.</summary>
 public static class StringOut
 {
@@ -219,49 +182,4 @@ public static class StringOut
     [Obsolete($"Use `{nameof(StringOutExtensions)}.{nameof(StringOutExtensions.ColloquialTypeName)}` instead.", false)]
     public static string ColloquialTypeName(Type? type)
         => StringOutExtensions.ColloquialTypeName(type);
-}
-
-/// <summary>Obsolete. Use <see cref="CandlesticksExtensions"/> instead.</summary>
-public static class Candlesticks
-{
-    /// <summary>Obsolete. Use <see cref="CandlesticksExtensions.Condense(IReadOnlyList{CandleResult})"/> instead.</summary>
-    [ExcludeFromCodeCoverage]
-    [Obsolete($"Use `{nameof(CandlesticksExtensions)}.{nameof(CandlesticksExtensions.Condense)}` instead.", false)]
-    public static IReadOnlyList<CandleResult> Condense(
-        IReadOnlyList<CandleResult> candleResults) => candleResults.Condense();
-
-    /// <summary>Obsolete. Use <see cref="CandlesticksExtensions.ToCandle{TBar}(TBar)"/> instead.</summary>
-    [ExcludeFromCodeCoverage]
-    [Obsolete($"Use `{nameof(CandlesticksExtensions)}.{nameof(CandlesticksExtensions.ToCandle)}` instead.", false)]
-    public static CandleProperties ToCandle<TBar>(
-        TBar bar)
-        where TBar : IBar
-        => bar.ToCandle();
-
-    /// <summary>Obsolete. Use <see cref="CandlesticksExtensions.ToCandles(IReadOnlyList{IBar})"/> instead.</summary>
-    [ExcludeFromCodeCoverage]
-    [Obsolete($"Use `{nameof(CandlesticksExtensions)}.{nameof(CandlesticksExtensions.ToCandles)}` instead.", false)]
-    public static IReadOnlyList<CandleProperties> ToCandles(
-        IReadOnlyList<IBar> bars)
-        => bars.ToCandles();
-}
-
-public static partial class IndicatorConfigExtensions
-{
-    /// <summary>
-    /// Obsolete. Permanently shadowed by the <see cref="IndicatorConfig.ToBuilder"/> instance
-    /// method, which always takes precedence over this same-named extension method. Removal
-    /// tracked in issue #2139.
-    /// </summary>
-    [ExcludeFromCodeCoverage]
-    [Obsolete("This extension method is permanently shadowed by the `IndicatorConfig.ToBuilder()` instance method and will be removed.", false)]
-    public static ListingExecutionBuilder ToBuilder(this IndicatorConfig config)
-    {
-        ArgumentNullException.ThrowIfNull(config);
-
-        // not recursive: C# overload resolution binds this call to the
-        // IndicatorConfig.ToBuilder() instance method, which always takes
-        // precedence over this same-named extension method
-        return config.ToBuilder();
-    }
 }

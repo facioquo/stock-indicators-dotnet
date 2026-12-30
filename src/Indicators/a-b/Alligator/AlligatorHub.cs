@@ -111,7 +111,7 @@ public class AlligatorHub
         else
         {
             double newVal = ProviderAt(i - offset).Hl2OrValue();
-            prior = ((prior * (periods - 1)) + newVal) / periods;
+            prior = Smma.Increment(periods, prior, newVal);
         }
 
         return prior;

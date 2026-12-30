@@ -6,10 +6,8 @@ using System.Runtime.CompilerServices;
 namespace Observables;
 
 [TestClass]
-public class FileSnapshotStoreTests
+public class FileSnapshotStoreTests(TestContext testContext)
 {
-    public TestContext TestContext { get; set; }
-
     private static string NewDirectory()
         => Path.Combine(Path.GetTempPath(), "fqhs-tests", Guid.NewGuid().ToString("N"));
 
@@ -20,19 +18,19 @@ public class FileSnapshotStoreTests
         FileSnapshotStore store = new(directory);
         const string key = "AAPL:1m";
 
-        (await store.LoadAsync(key, TestContext.CancellationToken).ConfigureAwait(true)).Should().BeNull("nothing is saved yet, not even the directory");
-        await store.DeleteAsync(key, TestContext.CancellationToken).ConfigureAwait(true);
+        (await store.LoadAsync(key, testContext.CancellationToken).ConfigureAwait(true)).Should().BeNull("nothing is saved yet, not even the directory");
+        await store.DeleteAsync(key, testContext.CancellationToken).ConfigureAwait(true);
         Directory.Exists(directory).Should().BeFalse();
 
-        await store.SaveAsync(key, new byte[] { 1, 2, 3 }, TestContext.CancellationToken).ConfigureAwait(true);
-        await store.SaveAsync(key, new byte[] { 4, 5 }, TestContext.CancellationToken).ConfigureAwait(true);
-        (await store.LoadAsync(key, TestContext.CancellationToken).ConfigureAwait(true)).Should().Equal(4, 5);
+        await store.SaveAsync(key, new byte[] { 1, 2, 3 }, testContext.CancellationToken).ConfigureAwait(true);
+        await store.SaveAsync(key, new byte[] { 4, 5 }, testContext.CancellationToken).ConfigureAwait(true);
+        (await store.LoadAsync(key, testContext.CancellationToken).ConfigureAwait(true)).Should().Equal(4, 5);
 
         Path.GetFileName(Directory.GetFiles(directory).Should().ContainSingle().Which).Should().MatchRegex("^AAPL_1m-[0-9a-f]{12}\\.fqhs$");
 
-        await store.DeleteAsync(key, TestContext.CancellationToken).ConfigureAwait(true);
-        await store.DeleteAsync(key, TestContext.CancellationToken).ConfigureAwait(true);
-        (await store.LoadAsync(key, TestContext.CancellationToken).ConfigureAwait(true)).Should().BeNull();
+        await store.DeleteAsync(key, testContext.CancellationToken).ConfigureAwait(true);
+        await store.DeleteAsync(key, testContext.CancellationToken).ConfigureAwait(true);
+        (await store.LoadAsync(key, testContext.CancellationToken).ConfigureAwait(true)).Should().BeNull();
 
         Directory.Delete(directory, recursive: true);
     }
@@ -46,12 +44,12 @@ public class FileSnapshotStoreTests
 
         for (int i = 0; i < streams.Length; i++)
         {
-            await store.SaveAsync(streams[i], new[] { (byte)i }, TestContext.CancellationToken).ConfigureAwait(true);
+            await store.SaveAsync(streams[i], new[] { (byte)i }, testContext.CancellationToken).ConfigureAwait(true);
         }
 
         for (int i = 0; i < streams.Length; i++)
         {
-            (await store.LoadAsync(streams[i], TestContext.CancellationToken).ConfigureAwait(true)).Should().Equal((byte)i);
+            (await store.LoadAsync(streams[i], testContext.CancellationToken).ConfigureAwait(true)).Should().Equal((byte)i);
         }
 
         Directory.GetFiles(directory).Should().HaveCount(streams.Length);
@@ -65,7 +63,7 @@ public class FileSnapshotStoreTests
         FileSnapshotStore store = new(directory);
         const string key = "QQQ";
 
-        await store.SaveAsync(key, new byte[] { 7 }, TestContext.CancellationToken).ConfigureAwait(true);
+        await store.SaveAsync(key, new byte[] { 7 }, testContext.CancellationToken).ConfigureAwait(true);
 
         using CancellationTokenSource canceled = new();
         await canceled.CancelAsync().ConfigureAwait(true);
@@ -73,7 +71,7 @@ public class FileSnapshotStoreTests
         Func<Task> save = async () => await store.SaveAsync(key, new byte[] { 8 }, canceled.Token).ConfigureAwait(true);
         await save.Should().ThrowAsync<OperationCanceledException>().ConfigureAwait(true);
 
-        (await store.LoadAsync(key, TestContext.CancellationToken).ConfigureAwait(true)).Should().Equal(7);
+        (await store.LoadAsync(key, testContext.CancellationToken).ConfigureAwait(true)).Should().Equal(7);
         Directory.GetFiles(directory).Should().ContainSingle();
         Directory.Delete(directory, recursive: true);
     }
@@ -83,7 +81,7 @@ public class FileSnapshotStoreTests
     {
         FileSnapshotStore store = new(NewDirectory());
 
-        Func<Task> empty = async () => await store.LoadAsync("", TestContext.CancellationToken).ConfigureAwait(true);
+        Func<Task> empty = async () => await store.LoadAsync("", testContext.CancellationToken).ConfigureAwait(true);
         await empty.Should().ThrowExactlyAsync<ArgumentException>().ConfigureAwait(true);
 
         Action blank = static () => _ = new FileSnapshotStore(" ");
@@ -98,7 +96,7 @@ public class FileSnapshotStoreTests
 
         BarHub first = new();
         first.ToEmaHub(10);
-        ChainPersistence persistence = await first.PersistAsync(new FileSnapshotStore(directory), "IWM", cancellationToken: TestContext.CancellationToken).ConfigureAwait(true);
+        ChainPersistence persistence = await first.PersistAsync(new FileSnapshotStore(directory), "IWM", cancellationToken: testContext.CancellationToken).ConfigureAwait(true);
         await using (persistence.ConfigureAwait(true))
         {
             first.Add(bars.ToList());
@@ -106,7 +104,7 @@ public class FileSnapshotStoreTests
 
         BarHub restarted = new();
         EmaHub ema = restarted.ToEmaHub(10);
-        ChainPersistence resumed = await restarted.PersistAsync(new FileSnapshotStore(directory), "IWM", cancellationToken: TestContext.CancellationToken).ConfigureAwait(true);
+        ChainPersistence resumed = await restarted.PersistAsync(new FileSnapshotStore(directory), "IWM", cancellationToken: testContext.CancellationToken).ConfigureAwait(true);
         await using ConfiguredAsyncDisposable disposeResumed = resumed.ConfigureAwait(true);
 
         resumed.ResumeAfter.Should().Be(bars[^1].Timestamp);

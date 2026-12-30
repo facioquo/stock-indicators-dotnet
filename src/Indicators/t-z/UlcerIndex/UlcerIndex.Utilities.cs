@@ -48,7 +48,7 @@ public static partial class UlcerIndex
     /// <param name="lookbackPeriods">Quantity of periods in lookback window.</param>
     /// <returns>The Ulcer Index, NaN when incalculable.</returns>
     internal static double Increment(
-        Queue<double> window, int lookbackPeriods)
+        RollingWindow<double> window, int lookbackPeriods)
     {
         double maxValue = 0;
         double sumSquared = 0;

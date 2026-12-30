@@ -20,7 +20,7 @@ public class GatorCatalogTests : TestBase
         listing.Category.Should().Be(Category.Oscillator);
         listing.MethodName.Should().Be("ToGator");
 
-        listing.Parameters?.Count.Should().Be(0);
+        listing.Parameters.Should().BeNull();
         // No parameters for this indicator
 
         listing.Results.Should().NotBeNull();
@@ -41,7 +41,7 @@ public class GatorCatalogTests : TestBase
         listing.Category.Should().Be(Category.Oscillator);
         listing.MethodName.Should().Be("ToGatorHub");
 
-        listing.Parameters?.Count.Should().Be(0);
+        listing.Parameters.Should().BeNull();
         // No parameters for this indicator
 
         listing.Results.Should().NotBeNull();

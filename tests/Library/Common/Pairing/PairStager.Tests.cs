@@ -14,7 +14,7 @@ public class PairStagerTests : TestBase
         stager.Set(PairSide.Source, At(0), 1);
         stager.Set(PairSide.Other, At(0), 10);
 
-        stager.TryGetPair(At(0), out PairedValue pair).Should().BeTrue();
+        stager.TryGetPair(At(0), out PairedValue? pair).Should().BeTrue();
         pair.Should().Be(new PairedValue(At(0), 1, 10));
     }
 
@@ -25,9 +25,9 @@ public class PairStagerTests : TestBase
         stager.Set(PairSide.Source, At(0), 1);
         stager.Set(PairSide.Other, At(1), 10);
 
-        stager.TryGetPair(At(0), out PairedValue sourceOnly).Should().BeFalse();
+        stager.TryGetPair(At(0), out PairedValue? sourceOnly).Should().BeFalse();
         sourceOnly.Should().BeNull();
-        stager.TryGetPair(At(1), out PairedValue otherOnly).Should().BeFalse();
+        stager.TryGetPair(At(1), out PairedValue? otherOnly).Should().BeFalse();
         otherOnly.Should().BeNull();
     }
 
@@ -38,7 +38,8 @@ public class PairStagerTests : TestBase
         stager.Set(PairSide.Source, At(0), double.NaN);
         stager.Set(PairSide.Other, At(0), 2);
 
-        stager.TryGetPair(At(0), out PairedValue pair).Should().BeTrue();
+        stager.TryGetPair(At(0), out PairedValue? pair).Should().BeTrue();
+        pair.Should().NotBeNull();
         pair.Value.Should().Be(double.NaN);
         pair.Other.Should().Be(2);
     }
@@ -55,9 +56,11 @@ public class PairStagerTests : TestBase
         stager.Set(PairSide.Other, At(1), 0);
 
         stager.Count(PairSide.Source).Should().Be(2);
-        stager.TryGetPair(At(0), out PairedValue first).Should().BeTrue();
+        stager.TryGetPair(At(0), out PairedValue? first).Should().BeTrue();
+        first.Should().NotBeNull();
         first.Value.Should().Be(5);
-        stager.TryGetPair(At(1), out PairedValue last).Should().BeTrue();
+        stager.TryGetPair(At(1), out PairedValue? last).Should().BeTrue();
+        last.Should().NotBeNull();
         last.Value.Should().Be(6);
     }
 
@@ -72,7 +75,7 @@ public class PairStagerTests : TestBase
 
         stager.Count(PairSide.Other).Should().Be(3);
         stager.Last(PairSide.Other).Should().Be(At(2));
-        stager.TryGetPair(At(1), out PairedValue pair).Should().BeTrue();
+        stager.TryGetPair(At(1), out PairedValue? pair).Should().BeTrue();
         pair.Should().Be(new PairedValue(At(1), 9, 1));
     }
 

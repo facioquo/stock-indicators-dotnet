@@ -4,7 +4,7 @@ namespace FacioQuo.Stock.Indicators;
 /// Represents the result of a candlestick analysis.
 /// </summary>
 [Serializable]
-public record CandleResult : IReusable
+public record CandleResult : ISeries
 {
     /// <summary>
     /// Initializes a new instance of the <see cref="CandleResult"/> record.
@@ -64,8 +64,4 @@ public record CandleResult : IReusable
     /// Gets the candlestick properties.
     /// </summary>
     public CandleProperties Candle { get; init; }
-
-    /// <inheritdoc/>
-    [JsonIgnore]
-    public double Value => Price.Null2NaN();
 }

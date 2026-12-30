@@ -15,9 +15,4 @@ public record UlcerIndexResult
     /// <inheritdoc/>
     [JsonIgnore]
     public double Value => UlcerIndex.Null2NaN();
-
-    /// <inheritdoc/>
-    [JsonIgnore]
-    [Obsolete("Rename UI to UlcerIndex")]
-    public double? UI => UlcerIndex;
 }

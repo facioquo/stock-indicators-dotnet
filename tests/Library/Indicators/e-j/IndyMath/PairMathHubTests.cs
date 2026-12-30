@@ -360,9 +360,9 @@ public class PairMathHubTests : StreamHubTestBase, ITestChainObserver, ITestChai
     {
         BarHub barHub = new();
 
-        FluentActions.Invoking(() => NewHub(null, barHub))
+        FluentActions.Invoking(() => NewHub(null!, barHub))
             .Should().ThrowExactly<ArgumentNullException>().WithParameterName("basisSource");
-        FluentActions.Invoking(() => NewHub(barHub, null))
+        FluentActions.Invoking(() => NewHub(barHub, null!))
             .Should().ThrowExactly<ArgumentNullException>().WithParameterName("otherSource");
     }
 

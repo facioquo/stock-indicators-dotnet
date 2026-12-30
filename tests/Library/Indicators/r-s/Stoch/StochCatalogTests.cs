@@ -23,12 +23,9 @@ public class StochCatalogTests : TestBase
         listing.Parameters.Should().NotBeNull();
         listing.Parameters.Should().HaveCount(6);
 
-        IndicatorParam lookbackPeriodsParam = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "lookbackPeriods");
-        lookbackPeriodsParam.Should().NotBeNull();
-        IndicatorParam signalPeriodsParam1 = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "signalPeriods");
-        signalPeriodsParam1.Should().NotBeNull();
-        IndicatorParam smoothPeriodsParam2 = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "smoothPeriods");
-        smoothPeriodsParam2.Should().NotBeNull();
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "lookbackPeriods");
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "signalPeriods");
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "smoothPeriods");
 
         IndicatorParam kFactorParam = listing.Parameters.Single(static p => p.ParameterName == "kFactor");
         kFactorParam.DefaultValue.Should().Be(3.0);
@@ -40,13 +37,11 @@ public class StochCatalogTests : TestBase
         listing.Results.Should().NotBeNull();
         listing.Results.Should().HaveCount(3);
 
-        IndicatorResult oscillatorResult = listing.Results.SingleOrDefault(static r => r.DataName == "Oscillator");
-        oscillatorResult.Should().NotBeNull();
-        oscillatorResult?.DisplayName.Should().Be("%K");
+        IndicatorResult oscillatorResult = listing.Results.Should().ContainSingle(static r => r.DataName == "Oscillator").Subject;
+        oscillatorResult.DisplayName.Should().Be("%K");
         oscillatorResult.IsReusable.Should().Be(true);
-        IndicatorResult signalResult1 = listing.Results.SingleOrDefault(static r => r.DataName == "Signal");
-        signalResult1.Should().NotBeNull();
-        signalResult1?.DisplayName.Should().Be("%D");
+        IndicatorResult signalResult1 = listing.Results.Should().ContainSingle(static r => r.DataName == "Signal").Subject;
+        signalResult1.DisplayName.Should().Be("%D");
         signalResult1.IsReusable.Should().Be(false);
         IndicatorResult percentJResult = listing.Results.Single(static r => r.DataName == "PercentJ");
         percentJResult.DisplayName.Should().Be("%J");

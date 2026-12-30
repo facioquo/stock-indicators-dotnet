@@ -19,7 +19,8 @@ public class CatalogOmissionTests : TestBase
     [TestMethod]
     public void OmittedParameterSelectsShorterOverload()
     {
-        IndicatorListing listing = Catalog.Get("PRS", Style.Series);
+        IndicatorListing? listing = Catalog.Get("PRS", Style.Series);
+        listing.Should().NotBeNull();
 
         IReadOnlyList<PrsResult> viaCatalog = listing
             .WithParamValue("sourceBase", OtherBars)
@@ -39,7 +40,8 @@ public class CatalogOmissionTests : TestBase
     {
         // the point of the feature: the shorter overload is a different indicator,
         // not the declared default, so it could not be reached by overriding
-        IndicatorListing listing = Catalog.Get("PRS", Style.Series);
+        IndicatorListing? listing = Catalog.Get("PRS", Style.Series);
+        listing.Should().NotBeNull();
 
         IReadOnlyList<PrsResult> withDefault = listing
             .WithParamValue("sourceBase", OtherBars)
@@ -67,7 +69,8 @@ public class CatalogOmissionTests : TestBase
     {
         // ALMA has no shorter overload, so dropping the trailing argument leaves the
         // method's own default to apply rather than failing to bind
-        IndicatorListing listing = Catalog.Get("ALMA", Style.Series);
+        IndicatorListing? listing = Catalog.Get("ALMA", Style.Series);
+        listing.Should().NotBeNull();
 
         IReadOnlyList<AlmaResult> viaCatalog = listing
             .WithoutParam("sigma")
@@ -85,7 +88,8 @@ public class CatalogOmissionTests : TestBase
     {
         // each builder call returns a new instance, so omissions must be carried
         // forward the way parameter overrides and bars are
-        IndicatorListing listing = Catalog.Get("PRS", Style.Series);
+        IndicatorListing? listing = Catalog.Get("PRS", Style.Series);
+        listing.Should().NotBeNull();
 
         ListingExecutionBuilder builder = listing
             .WithoutParam("lookbackPeriods")
@@ -100,7 +104,8 @@ public class CatalogOmissionTests : TestBase
     [TestMethod]
     public void SupplyingAValueReversesAnEarlierOmission()
     {
-        IndicatorListing listing = Catalog.Get("PRS", Style.Series);
+        IndicatorListing? listing = Catalog.Get("PRS", Style.Series);
+        listing.Should().NotBeNull();
 
         ListingExecutionBuilder builder = listing
             .WithoutParam("lookbackPeriods")
@@ -118,7 +123,8 @@ public class CatalogOmissionTests : TestBase
     {
         // arguments bind positionally, so dropping lookbackPeriods while offset and
         // sigma are still supplied would shift both one slot left
-        IndicatorListing listing = Catalog.Get("ALMA", Style.Series);
+        IndicatorListing? listing = Catalog.Get("ALMA", Style.Series);
+        listing.Should().NotBeNull();
 
         Action act = () => listing
             .WithoutParam("lookbackPeriods")
@@ -137,7 +143,8 @@ public class CatalogOmissionTests : TestBase
         // a saved configuration that dropped the omission would silently reload as a
         // different indicator, since leaving a name out of Parameters means "use the
         // declared default" rather than "pass no argument"
-        IndicatorListing listing = Catalog.Get("PRS", Style.Series);
+        IndicatorListing? listing = Catalog.Get("PRS", Style.Series);
+        listing.Should().NotBeNull();
 
         ListingExecutionBuilder original = listing
             .WithParamValue("sourceBase", OtherBars)
@@ -148,7 +155,8 @@ public class CatalogOmissionTests : TestBase
 
         // through JSON, which is what the type exists for
         string json = JsonSerializer.Serialize(config);
-        IndicatorConfig restored = JsonSerializer.Deserialize<IndicatorConfig>(json);
+        IndicatorConfig? restored = JsonSerializer.Deserialize<IndicatorConfig>(json);
+        restored.Should().NotBeNull();
         restored.OmittedParameters.Should().Contain("lookbackPeriods");
 
         IReadOnlyList<PrsResult> reloaded = restored
@@ -206,7 +214,8 @@ public class CatalogOmissionTests : TestBase
     {
         // EMA's only overload requires lookbackPeriods, so the omission cannot be met;
         // the caller should learn which request failed, not an internal arity
-        IndicatorListing listing = Catalog.Get("EMA", Style.Series);
+        IndicatorListing? listing = Catalog.Get("EMA", Style.Series);
+        listing.Should().NotBeNull();
 
         Action act = () => listing
             .WithoutParam("lookbackPeriods")
@@ -223,7 +232,8 @@ public class CatalogOmissionTests : TestBase
     {
         // the property must not hand out the builder's own collection; mutating it
         // would reach every builder derived from this one
-        IndicatorListing listing = Catalog.Get("PRS", Style.Series);
+        IndicatorListing? listing = Catalog.Get("PRS", Style.Series);
+        listing.Should().NotBeNull();
 
         ListingExecutionBuilder builder = listing
             .WithParamValue("sourceBase", OtherBars)
@@ -242,7 +252,8 @@ public class CatalogOmissionTests : TestBase
     [TestMethod]
     public void OmittingASeriesParameterIsRejected()
     {
-        IndicatorListing listing = Catalog.Get("PRS", Style.Series);
+        IndicatorListing? listing = Catalog.Get("PRS", Style.Series);
+        listing.Should().NotBeNull();
 
         Action act = () => listing.WithoutParam("sourceBase");
 
@@ -254,7 +265,8 @@ public class CatalogOmissionTests : TestBase
     [TestMethod]
     public void OmittingAnUnknownParameterIsRejected()
     {
-        IndicatorListing listing = Catalog.Get("PRS", Style.Series);
+        IndicatorListing? listing = Catalog.Get("PRS", Style.Series);
+        listing.Should().NotBeNull();
 
         Action act = () => listing.WithoutParam("nonsense");
 
@@ -267,9 +279,10 @@ public class CatalogOmissionTests : TestBase
     {
         // a null cannot bind to these value-typed parameters, and previously failed
         // deep inside reflection with nothing naming the cause
-        IndicatorListing listing = Catalog.Get("PRS", Style.Series);
+        IndicatorListing? listing = Catalog.Get("PRS", Style.Series);
+        listing.Should().NotBeNull();
 
-        Action act = () => listing.WithParamValue("lookbackPeriods", null);
+        Action act = () => listing.WithParamValue("lookbackPeriods", null!);
 
         act.Should().Throw<ArgumentNullException>()
             .WithMessage("*cannot be set to null*")

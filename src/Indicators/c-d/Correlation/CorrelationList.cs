@@ -9,7 +9,7 @@ namespace FacioQuo.Stock.Indicators;
 /// </remarks>
 public class CorrelationList : PairBufferList<CorrResult>, ICorrelation
 {
-    private readonly Queue<PairedValue> _buffer;
+    private readonly RollingWindow<PairedValue> _buffer;
     private readonly double[] _dataA;
     private readonly double[] _dataB;
 
@@ -22,7 +22,7 @@ public class CorrelationList : PairBufferList<CorrResult>, ICorrelation
     {
         Correlation.Validate(lookbackPeriods);
         LookbackPeriods = lookbackPeriods;
-        _buffer = new Queue<PairedValue>(lookbackPeriods);
+        _buffer = new RollingWindow<PairedValue>(lookbackPeriods);
         _dataA = new double[lookbackPeriods];
         _dataB = new double[lookbackPeriods];
         Name = $"CORR({lookbackPeriods})";
@@ -61,7 +61,7 @@ public class CorrelationList : PairBufferList<CorrResult>, ICorrelation
     /// <inheritdoc />
     private protected override void AddPair(PairedValue pair)
     {
-        _buffer.Update(LookbackPeriods, pair);
+        _buffer.Add(pair);
 
         if (_buffer.Count < LookbackPeriods)
         {

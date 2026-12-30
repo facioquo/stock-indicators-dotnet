@@ -73,6 +73,24 @@ public class MarubozuSeriesTests : StaticSeriesTestBase
     }
 
     [TestMethod]
+    public void BarWithNoRange_AllStyles_HasNoMatch()
+    {
+        // no body, so no direction
+        IReadOnlyList<Bar> bars = [new(new DateTime(2026, 1, 2), 100, 100, 100, 100, 1000)];
+        BarHub barHub = new();
+        barHub.Add(bars);
+
+        IReadOnlyList<CandleResult> series = bars.ToMarubozu();
+
+        series[0].Match.Should().Be(Match.None);
+        series[0].Price.Should().BeNull();
+        series[0].Candle.BodyPct.Should().Be(1);
+
+        bars.ToMarubozuList().IsExactly(series);
+        barHub.ToMarubozuHub().Results.IsExactly(series);
+    }
+
+    [TestMethod]
     public void Exceptions_InvalidMinBodyPercent_ThrowsArgumentOutOfRangeException()
     {
         // bad minimum body percent values

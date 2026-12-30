@@ -853,10 +853,10 @@ public class StateSnapshot : TestBase
         DateTime prunedThrough = new(2024, 10, 27, 2, 30, 0, DateTimeKind.Local);
         ChainSnapshot snapshot = new(ChainSnapshot.CurrentFormatVersion, "BARS", "Bar{}", prunedThrough, Utf8("[]"), []);
 
-        DateTime restored = ChainSnapshot.Read(snapshot.Write()).PrunedThrough.Value;
+        DateTime? restored = ChainSnapshot.Read(snapshot.Write()).PrunedThrough;
 
-        restored.Ticks.Should().Be(prunedThrough.Ticks);
-        restored.Kind.Should().Be(DateTimeKind.Local);
+        (restored?.Ticks).Should().Be(prunedThrough.Ticks);
+        (restored?.Kind).Should().Be(DateTimeKind.Local);
     }
 
     [TestMethod]
@@ -1017,7 +1017,7 @@ public class StateSnapshot : TestBase
 
         static bool Declares(Type type, string method)
         {
-            for (Type t = type; t is not null && !(t.IsGenericType && t.GetGenericTypeDefinition() == typeof(StreamHub<,>)); t = t.BaseType)
+            for (Type? t = type; t is not null && !(t.IsGenericType && t.GetGenericTypeDefinition() == typeof(StreamHub<,>)); t = t.BaseType)
             {
                 if (t.GetMethods(flags).Any(m => m.Name == method))
                 {
@@ -1030,7 +1030,7 @@ public class StateSnapshot : TestBase
 
         static bool IsStreamHub(Type type)
         {
-            for (Type t = type.BaseType; t is not null; t = t.BaseType)
+            for (Type? t = type.BaseType; t is not null; t = t.BaseType)
             {
                 if (t.IsGenericType && t.GetGenericTypeDefinition() == typeof(StreamHub<,>))
                 {

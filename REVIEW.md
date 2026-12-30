@@ -20,6 +20,7 @@
 
 - **Must:** a finding that rests on a [project principle](docs/PRINCIPLES.md) names it.
 - **Must:** an analyzer or compiler warning suppression carries its justification beside it.
+- **Never:** the null-forgiving operator (`!`) where a null check, a pattern, `?? throw`, or a nullable annotation works; it hides a missing null check. Report each avoidable use a change adds, in tests too, and suggest the replacement. A use with no simple alternative is acceptable, such as a test that passes `null!` to check that the call rejects null.
 - **Never:** ask for a full-suite run (`perf.sh memory` or `reset`), which takes over an hour, where spot checks cover the change; or for any performance check on a change to docs, tests, or tooling alone.
 
 ## Severity
@@ -31,6 +32,9 @@
 
 - Formatting, analyzer, and Markdown lint findings; CI enforces them.
 - An `OverflowException` from `decimal` arithmetic on prices no financial market produces, such as a composite bar price near 10²⁸; the library lets it throw by design.
+- A `tsx` devDependency or `tsx <file>.ts` script: repository scripts run under `tsx` by design, even where Node can strip types. Never suggest `node <file>.ts`.
+- That a change to `.github/zizmor.yml` or `.github/actionlint.yaml` does not trigger the workflow lint: only workflow file changes trigger it, by design.
+- That linter installs are unpinned, by design: actionlint is built from `main`, not a pinned commit or `@latest`, and rebuilt on every setup.
 
 ## Org review preferences
 

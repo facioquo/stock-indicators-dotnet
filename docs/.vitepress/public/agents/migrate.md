@@ -8,6 +8,7 @@ No reference to `Skender.Stock.Indicators` remains, the solution builds without 
 
 ## Get these right
 
+- Install the latest 3.1 version (`3.1.*`) first. It still has most v2 names, and its obsolete warnings and errors point to each one. Clear them, then upgrade to the latest version, which no longer has those names.
 - Follow the migration guide's steps in order; it covers the renames (`GetX` → `ToX`, `Quote` → `Bar`, `Date` → `Timestamp`), custom bar types, and removed utilities.
 - Once the v3 package is restored, the [guidance MCP server](https://dotnet.stockindicators.dev/guide/guidance-server.md) gives each indicator's migration notes for that exact version.
 - Before changing code, capture v2 output for the indicators the app uses on a fixed slice of its data, so the comparison has a baseline.

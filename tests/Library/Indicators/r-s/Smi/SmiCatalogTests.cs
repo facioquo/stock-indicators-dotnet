@@ -23,25 +23,19 @@ public class SmiCatalogTests : TestBase
         listing.Parameters.Should().NotBeNull();
         listing.Parameters.Should().HaveCount(4);
 
-        IndicatorParam lookbackPeriodsParam = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "lookbackPeriods");
-        lookbackPeriodsParam.Should().NotBeNull();
-        IndicatorParam firstSmoothPeriodsParam1 = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "firstSmoothPeriods");
-        firstSmoothPeriodsParam1.Should().NotBeNull();
-        IndicatorParam secondSmoothPeriodsParam2 = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "secondSmoothPeriods");
-        secondSmoothPeriodsParam2.Should().NotBeNull();
-        IndicatorParam signalPeriodsParam3 = listing.Parameters.SingleOrDefault(static p => p.ParameterName == "signalPeriods");
-        signalPeriodsParam3.Should().NotBeNull();
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "lookbackPeriods");
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "firstSmoothPeriods");
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "secondSmoothPeriods");
+        listing.Parameters.Should().ContainSingle(static p => p.ParameterName == "signalPeriods");
 
         listing.Results.Should().NotBeNull();
         listing.Results.Should().HaveCount(2);
 
-        IndicatorResult smiResult = listing.Results.SingleOrDefault(static r => r.DataName == "Smi");
-        smiResult.Should().NotBeNull();
-        smiResult?.DisplayName.Should().Be("SMI");
+        IndicatorResult smiResult = listing.Results.Should().ContainSingle(static r => r.DataName == "Smi").Subject;
+        smiResult.DisplayName.Should().Be("SMI");
         smiResult.IsReusable.Should().Be(true);
-        IndicatorResult signalResult1 = listing.Results.SingleOrDefault(static r => r.DataName == "Signal");
-        signalResult1.Should().NotBeNull();
-        signalResult1?.DisplayName.Should().Be("Signal");
+        IndicatorResult signalResult1 = listing.Results.Should().ContainSingle(static r => r.DataName == "Signal").Subject;
+        signalResult1.DisplayName.Should().Be("Signal");
         signalResult1.IsReusable.Should().Be(false);
     }
 

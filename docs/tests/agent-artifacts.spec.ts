@@ -174,9 +174,10 @@ test.describe("Markdown normalization", () => {
     );
   });
 
-  test("strips heading anchors and code annotations", () => {
+  test("strips heading anchors, badge remnants, and code annotations", () => {
     const input = [
-      "## Aroon Indicator {#aroon-indicator}",
+      "## Aroon Indicator {#aroon-indicator}&#x20;",
+      "- Supports saving state.&#x20;",
       "```csharp",
       "var a = quotes.GetSma(20); // [!code --]",
       "var b = bars.ToSma(20);    // [!code ++]",
@@ -188,6 +189,7 @@ test.describe("Markdown normalization", () => {
     expect(stripVitePressSyntax(input)).toBe(
       [
         "## Aroon Indicator",
+        "- Supports saving state.",
         "```csharp",
         "var a = quotes.GetSma(20); // removed",
         "var b = bars.ToSma(20);    // added",

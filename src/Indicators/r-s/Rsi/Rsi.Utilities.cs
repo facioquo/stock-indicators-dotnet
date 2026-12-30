@@ -17,6 +17,17 @@ public static partial class Rsi
             static i => 10 * i);
 
     /// <summary>
+    /// Scores RSI from the average gain and loss.
+    /// </summary>
+    /// <param name="avgGain">Average gain.</param>
+    /// <param name="avgLoss">Average loss.</param>
+    /// <returns>RSI: 100 when there are gains and no losses, NaN when incalculable.</returns>
+    internal static double Score(double avgGain, double avgLoss)
+        => avgLoss > 0 ? 100 - (100 / (1 + (avgGain / avgLoss)))
+         : avgGain > 0 ? 100
+         : double.NaN;
+
+    /// <summary>
     /// Validates the parameters for RSI calculations.
     /// </summary>
     /// <param name="lookbackPeriods">Number of periods to look back for the RSI calculation.</param>

@@ -25,14 +25,15 @@ public class CatalogMethodOverloadsTests
     public void OverloadInvokesLikeTheDirectCall()
     {
         IReadOnlyList<Bar> bars = Data.GetDefault();
-        IndicatorListing listing = Catalog.Get("EMA", Style.Series);
+        IndicatorListing? listing = Catalog.Get("EMA", Style.Series);
+        listing.Should().NotBeNull();
 
         MethodInfo method = listing.GetMethodOverloads()
             .Single(static m => m.GetParameters()
                 .Select(static p => p.ParameterType)
                 .SequenceEqual([typeof(IReadOnlyList<IReusable>), typeof(int)]));
 
-        object result = method.Invoke(null, [bars, 20]);
+        object? result = method.Invoke(null, [bars, 20]);
 
         result.Should().BeEquivalentTo(bars.ToEma(20));
     }
@@ -41,8 +42,13 @@ public class CatalogMethodOverloadsTests
     public void OperatorSharedAcrossStylesResolvesToTheListingStyle()
     {
         // IndyMath's Minus names both a Series method and a stream hub method
-        IReadOnlyList<MethodInfo> series = Catalog.Get("MINUS-SERIES", Style.Series).GetMethodOverloads();
-        IReadOnlyList<MethodInfo> stream = Catalog.Get("MINUS-SERIES", Style.Stream).GetMethodOverloads();
+        IndicatorListing? seriesListing = Catalog.Get("MINUS-SERIES", Style.Series);
+        seriesListing.Should().NotBeNull();
+        IndicatorListing? streamListing = Catalog.Get("MINUS-SERIES", Style.Stream);
+        streamListing.Should().NotBeNull();
+
+        IReadOnlyList<MethodInfo> series = seriesListing.GetMethodOverloads();
+        IReadOnlyList<MethodInfo> stream = streamListing.GetMethodOverloads();
 
         series.Should().NotBeEmpty()
             .And.OnlyContain(static m => m.ReturnType == typeof(IReadOnlyList<MathResult>));
@@ -55,14 +61,21 @@ public class CatalogMethodOverloadsTests
 
     [TestMethod]
     public void BufferListingResolvesOnlyBufferOverloads()
-        => Catalog.Get("EMA", Style.Buffer).GetMethodOverloads()
+    {
+        IndicatorListing? listing = Catalog.Get("EMA", Style.Buffer);
+        listing.Should().NotBeNull();
+
+        listing.GetMethodOverloads()
             .Should().NotBeEmpty()
             .And.OnlyContain(static m => m.ReturnType == typeof(EmaList));
+    }
 
     [TestMethod]
     public void ListingWithNoOverloadOfItsStyleGetsEveryOverload()
     {
-        IndicatorListing series = Catalog.Get("EMA", Style.Series);
+        IndicatorListing? series = Catalog.Get("EMA", Style.Series);
+        series.Should().NotBeNull();
+
         IndicatorListing mislabeled = series with { Style = Style.Stream };
 
         mislabeled.GetMethodOverloads().Should().Equal(series.GetMethodOverloads());
@@ -71,7 +84,10 @@ public class CatalogMethodOverloadsTests
     [TestMethod]
     public void OverloadsCannotBeModifiedThroughTheResult()
     {
-        IReadOnlyList<MethodInfo> overloads = Catalog.Get("EMA", Style.Series).GetMethodOverloads();
+        IndicatorListing? listing = Catalog.Get("EMA", Style.Series);
+        listing.Should().NotBeNull();
+
+        IReadOnlyList<MethodInfo> overloads = listing.GetMethodOverloads();
 
         overloads.Should().NotBeAssignableTo<MethodInfo[]>();
         overloads.Should().BeAssignableTo<ICollection<MethodInfo>>()
@@ -81,7 +97,10 @@ public class CatalogMethodOverloadsTests
     [TestMethod]
     public void ListingNamingNoMethodHasNoOverloads()
     {
-        IndicatorListing listing = Catalog.Get("EMA", Style.Series) with { MethodName = "NoSuchMethod" };
+        IndicatorListing? ema = Catalog.Get("EMA", Style.Series);
+        ema.Should().NotBeNull();
+
+        IndicatorListing listing = ema with { MethodName = "NoSuchMethod" };
 
         listing.GetMethodOverloads().Should().BeEmpty();
     }
@@ -89,7 +108,9 @@ public class CatalogMethodOverloadsTests
     [TestMethod]
     public void ListingBuiltWithOnlyMethodNameResolvesThroughTheCatalog()
     {
-        IndicatorListing catalogListing = Catalog.Get("EMA", Style.Series);
+        IndicatorListing? catalogListing = Catalog.Get("EMA", Style.Series);
+        catalogListing.Should().NotBeNull();
+
         IndicatorListing external = new() {
             Uiid = "MY-EMA",
             Name = "My EMA",
@@ -105,7 +126,10 @@ public class CatalogMethodOverloadsTests
     [TestMethod]
     public void ListingWithoutMethodHasNoOverloads()
     {
-        IndicatorListing listing = Catalog.Get("EMA", Style.Series) with { MethodName = null };
+        IndicatorListing? ema = Catalog.Get("EMA", Style.Series);
+        ema.Should().NotBeNull();
+
+        IndicatorListing listing = ema with { MethodName = null };
 
         listing.GetMethodOverloads().Should().BeEmpty();
     }

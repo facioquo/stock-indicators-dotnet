@@ -105,6 +105,7 @@ IReadOnlyList<BetaResult>
 - It always returns the same number of elements as there are in the historical price bars.
 - It does not return a single incremental indicator value.
 - The first `N-1` periods will have `null` values since there's not enough data to calculate.
+- Any later period is `null` when incalculable.
 :::
 
 ::: buffer
@@ -116,6 +117,7 @@ BetaList : IReadOnlyList<BetaResult>
 - The list itself holds the results, one for each timestamp both series hold, in timestamp order.
 - It keeps up to 100,000 results by default and drops the oldest beyond that; set `MaxListSize` to keep fewer.
 - The first `N-1` periods will have `null` values since there's not enough data to calculate.
+- Any later period is `null` when incalculable.
 :::
 
 ::: stream
@@ -127,8 +129,9 @@ IReadOnlyList<BetaResult> results = observer.Results;
 - `observer.Results` holds the results, one for each timestamp both providers hold, in timestamp order.
 - Results update as bars arrive, including bars that arrive late or are revised.
 - The cache keeps up to 100,000 results by default; set `maxCacheSize` on the `BarHub` to keep fewer.
-- The hub supports [persisting and restoring state](/guide/styles/stream/persistence): a snapshot captured from its `BarHub` restores it after a restart, when both of its inputs come from that `BarHub` and every other hub in that chain supports snapshots too.
+- The hub has experimental support for [persisting and restoring state](/guide/styles/stream/persistence): a snapshot captured from its `BarHub` restores it after a restart, when both of its inputs come from that `BarHub` and every other hub in that chain supports snapshots too. <Badge type="warning" text="experimental" />
 - The first `N-1` periods will have `null` values since there's not enough data to calculate.
+- Any later period is `null` when incalculable.
 :::
 
 ### `BetaResult`

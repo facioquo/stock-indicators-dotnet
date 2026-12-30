@@ -11,7 +11,7 @@ public static partial class Vortex
             .WithId("VORTEX")
             .WithCategory(Category.PriceTrend)
             .AddParameter<int>("lookbackPeriods", "Lookback Periods", description: "Number of periods for the Vortex calculation", isRequired: false, defaultValue: 14, minimum: 2, maximum: 100)
-            .AddResult(nameof(VortexResult.Pvi), "VI+", "Vortex", ResultType.Default, isReusable: true)
+            .AddResult(nameof(VortexResult.Pvi), "VI+", "Vortex", ResultType.Default)
             .AddResult(nameof(VortexResult.Nvi), "VI-", "Vortex", ResultType.Default)
             .Build();
 

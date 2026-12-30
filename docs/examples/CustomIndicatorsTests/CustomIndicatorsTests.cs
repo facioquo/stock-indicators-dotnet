@@ -21,17 +21,23 @@ namespace CustomIndicatorsTests
         {
             ExtendedPivotPointsResult result = Bars.ToExtendedPivotPoints()[2];
 
-            Assert.AreEqual(213.33333333333334, result.R5!.Value, 1e-12);
-            Assert.AreEqual(190d, result.R4!.Value, 1e-12);
-            Assert.AreEqual(166.66666666666666, result.R3!.Value, 1e-12);
-            Assert.AreEqual(143.33333333333331, result.R2!.Value, 1e-12);
-            Assert.AreEqual(116.66666666666666, result.R1!.Value, 1e-12);
-            Assert.AreEqual(93.333333333333329, result.PP!.Value, 1e-12);
-            Assert.AreEqual(66.666666666666657, result.S1!.Value, 1e-12);
-            Assert.AreEqual(43.333333333333329, result.S2!.Value, 1e-12);
-            Assert.AreEqual(16.666666666666657, result.S3!.Value, 1e-12);
-            Assert.AreEqual(-10d, result.S4!.Value, 1e-12);
-            Assert.AreEqual(-36.666666666666657, result.S5!.Value, 1e-12);
+            AssertLevel(213.33333333333334, result.R5);
+            AssertLevel(190d, result.R4);
+            AssertLevel(166.66666666666666, result.R3);
+            AssertLevel(143.33333333333331, result.R2);
+            AssertLevel(116.66666666666666, result.R1);
+            AssertLevel(93.333333333333329, result.PP);
+            AssertLevel(66.666666666666657, result.S1);
+            AssertLevel(43.333333333333329, result.S2);
+            AssertLevel(16.666666666666657, result.S3);
+            AssertLevel(-10d, result.S4);
+            AssertLevel(-36.666666666666657, result.S5);
+        }
+
+        private static void AssertLevel(double expected, double? actual)
+        {
+            Assert.IsNotNull(actual);
+            Assert.AreEqual(expected, actual.Value, 1e-12);
         }
 
         [TestMethod]

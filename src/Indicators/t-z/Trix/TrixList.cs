@@ -75,11 +75,11 @@ public class TrixList : BufferList<TrixResult>, IIncrementFromChain, ITrix
         // normal TRIX calculation
         else
         {
-            ema1 = _lastEma1 + (K * (value - _lastEma1));
-            ema2 = _lastEma2 + (K * (ema1 - _lastEma2));
-            ema3 = _lastEma3 + (K * (ema2 - _lastEma3));
+            ema1 = Ema.Increment(K, _lastEma1, value);
+            ema2 = Ema.Increment(K, _lastEma2, ema1);
+            ema3 = Ema.Increment(K, _lastEma3, ema2);
 
-            double trix = 100 * (ema3 - _lastEma3) / _lastEma3;
+            double trix = Roc.Increment(ema3, _lastEma3);
 
             AddInternal(new TrixResult(
                 Timestamp: timestamp,

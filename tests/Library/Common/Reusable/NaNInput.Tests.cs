@@ -4,7 +4,7 @@ namespace Reusables;
 
 /// <summary>
 /// Chained input with NaN gaps: every style matches its Series, and no nullable
-/// result property carries NaN. NaN stands in for null inside calculations, and
+/// result property carries NaN or Infinity. NaN stands in for null inside calculations, and
 /// only the non-nullable <see cref="IReusable.Value"/> shows it, so results can chain.
 /// </summary>
 [TestClass]
@@ -115,8 +115,8 @@ public class NaNInputTests : TestBase
 
         internal override void AssertSeries()
         {
-            HasNoNaN(series(nanValues));
-            HasNoNaN(series(ZeroedBars().ToRoc(1)));
+            HasOnlyFiniteOrNull(series(nanValues));
+            HasOnlyFiniteOrNull(series(ZeroedBars().ToRoc(1)));
         }
 
         internal override void AssertBuffer()
@@ -124,7 +124,7 @@ public class NaNInputTests : TestBase
             IReadOnlyList<TResult> expected = series(nanValues);
             IReadOnlyList<TResult> actual = buffer(nanValues);
 
-            HasNoNaN(actual);
+            HasOnlyFiniteOrNull(actual);
             actual.IsExactly(expected);
 
             // pruning keeps enough state to re-seed after a gap
@@ -156,7 +156,7 @@ public class NaNInputTests : TestBase
             }
 
             barHub.Add(bars[66]);
-            HasNoNaN(observer.Results);
+            HasOnlyFiniteOrNull(observer.Results);
             observer.Results.IsExactly(series(bars.ToRoc(1)));
 
             barHub.RemoveAt(70);
@@ -178,15 +178,15 @@ public class NaNInputTests : TestBase
             barHub.EndTransmission();
         }
 
-        private static void HasNoNaN(IReadOnlyList<TResult> results)
+        private static void HasOnlyFiniteOrNull(IReadOnlyList<TResult> results)
         {
             for (int i = 0; i < results.Count; i++)
             {
                 foreach (PropertyInfo p in nullables)
                 {
                     double? value = (double?)p.GetValue(results[i]);
-                    (value is double v && double.IsNaN(v)).Should().BeFalse(
-                        "nullable {0}.{1} at index {2} should carry null, not NaN",
+                    (value is null || double.IsFinite(value.Value)).Should().BeTrue(
+                        "nullable {0}.{1} at index {2} should carry null, not NaN or Infinity",
                         typeof(TResult).Name, p.Name, i);
                 }
             }

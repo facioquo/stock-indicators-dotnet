@@ -46,11 +46,32 @@ public class RsiSeriesTests : StaticSeriesTestBase
 
         // proper quantities
         sut.Should().HaveCount(502);
-        sut.Where(static x => x.Rsi != null).Should().HaveCount(501);
+        sut.Where(static x => x.Rsi != null).Should().HaveCount(497);
+
+        // four closes repeat the prior close
+        Enumerable.Range(1, 501).Where(i => Bars[i].Close == Bars[i - 1].Close)
+            .Should().Equal(Enumerable.Range(1, 501).Where(i => sut[i].Rsi == null));
 
         // sample values
         sut[28].Rsi.Should().Be(100);
         sut[52].Rsi.Should().Be(0);
+    }
+
+    [TestMethod]
+    public void NoGainOrLoss_IsNull_UntilPricesMove()
+    {
+        IReadOnlyList<Bar> flat = [.. Bars.Select(static (b, i) => i < 50 ? b with { Close = 100 } : b)];
+        IReadOnlyList<Bar> rise = [.. Bars.Select(static (b, i) => b with { Close = 100 + i })];
+        IReadOnlyList<Bar> fall = [.. Bars.Select(static (b, i) => b with { Close = 1000 - i })];
+
+        IReadOnlyList<RsiResult> sut = flat.ToRsi(14);
+
+        sut.Take(50).Should().OnlyContain(static x => x.Rsi == null);
+        sut.Skip(50).Should().OnlyContain(static x => x.Rsi != null);
+
+        // gains without losses, and losses without gains, are true extremes
+        rise.ToRsi(14).Skip(14).Should().OnlyContain(static x => x.Rsi == 100);
+        fall.ToRsi(14).Skip(14).Should().OnlyContain(static x => x.Rsi == 0);
     }
 
     [TestMethod]
