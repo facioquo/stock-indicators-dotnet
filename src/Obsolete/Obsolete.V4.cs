@@ -183,23 +183,3 @@ public static class StringOut
     public static string ColloquialTypeName(Type? type)
         => StringOutExtensions.ColloquialTypeName(type);
 }
-
-public static partial class IndicatorConfigExtensions
-{
-    /// <summary>
-    /// Obsolete. Permanently shadowed by the <see cref="IndicatorConfig.ToBuilder"/> instance
-    /// method, which always takes precedence over this same-named extension method. Removal
-    /// tracked in issue #2139.
-    /// </summary>
-    [ExcludeFromCodeCoverage]
-    [Obsolete("This extension method is permanently shadowed by the `IndicatorConfig.ToBuilder()` instance method and will be removed.", false)]
-    public static ListingExecutionBuilder ToBuilder(this IndicatorConfig config)
-    {
-        ArgumentNullException.ThrowIfNull(config);
-
-        // not recursive: C# overload resolution binds this call to the
-        // IndicatorConfig.ToBuilder() instance method, which always takes
-        // precedence over this same-named extension method
-        return config.ToBuilder();
-    }
-}

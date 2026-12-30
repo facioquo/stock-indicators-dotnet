@@ -1,5 +1,3 @@
-using System.Diagnostics.CodeAnalysis;
-
 namespace FacioQuo.Stock.Indicators;
 
 /// <summary>
@@ -66,12 +64,4 @@ public record CandleResult : ISeries
     /// Gets the candlestick properties.
     /// </summary>
     public CandleProperties Candle { get; init; }
-
-    /// <summary>
-    /// Obsolete. Use <see cref="Price"/> instead.
-    /// </summary>
-    [JsonIgnore]
-    [ExcludeFromCodeCoverage]
-    [Obsolete($"Use `{nameof(Price)}` instead. Candlestick results are not chainable.", false)]
-    public double Value => Price.Null2NaN();
 }
