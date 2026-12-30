@@ -24,6 +24,8 @@ internal enum PairSide
 /// <remarks>
 /// Values from different timestamps are never paired. A timestamp that only one side
 /// holds stays staged and produces no pair until the other side supplies it.
+/// When both series hold several values at one timestamp, as after Renko, add them with
+/// <see cref="Append"/>: they pair in the order they arrived.
 /// Each side keeps at most <c>maxCount</c> values, dropping the oldest first.
 /// Not thread-safe; the owner serializes access.
 /// </remarks>
@@ -111,6 +113,77 @@ internal sealed class PairStager
     }
 
     /// <summary>
+    /// Stages the newest value of a series that can hold several at one timestamp,
+    /// after any the side already holds there.
+    /// </summary>
+    /// <remarks>
+    /// It never drops a value: a provider that rebuilds can hold more than its limit until its
+    /// own prune, and every value must pair first. Call <see cref="Trim"/> once it streams on.
+    /// </remarks>
+    /// <param name="side">Side the value belongs to.</param>
+    /// <param name="timestamp">Timestamp of the value, no earlier than the side's newest.</param>
+    /// <param name="value">The value; NaN is kept as is.</param>
+    internal void Append(PairSide side, DateTime timestamp, double value)
+        => List(side).Add(new(timestamp, value));
+
+    /// <summary>
+    /// Drops a side's oldest values beyond <see cref="MaxCount"/>, never splitting a timestamp,
+    /// so the values kept hold their place among those they arrived with.
+    /// </summary>
+    /// <param name="side">Side to trim.</param>
+    internal void Trim(PairSide side)
+    {
+        PruningList<TimeValue> list = List(side);
+        int excess = list.Count - MaxCount;
+
+        if (excess <= 0)
+        {
+            return;
+        }
+
+        DateTime dropped = list[excess - 1].Timestamp;
+
+        while (excess < list.Count && list[excess].Timestamp == dropped)
+        {
+            excess++;
+        }
+
+        if (excess < list.Count)
+        {
+            list.RemoveRange(0, excess);
+        }
+    }
+
+    /// <summary>
+    /// Matches the newest value on a side with the one that arrived at the same place among
+    /// the other side's values at its timestamp.
+    /// </summary>
+    /// <param name="side">Side whose newest value to match.</param>
+    /// <param name="pair">The matched values, when the other side holds one there.</param>
+    /// <returns><see langword="true"/> when both sides hold the value.</returns>
+    internal bool TryGetNewestPair(PairSide side, [NotNullWhen(true)] out PairedValue? pair)
+    {
+        PruningList<TimeValue> list = List(side);
+        PruningList<TimeValue> opposite = List(side == PairSide.Source ? PairSide.Other : PairSide.Source);
+        DateTime timestamp = list[^1].Timestamp;
+        int start = opposite.IndexGte(timestamp);
+        int match = start + list.Count - 1 - list.IndexGte(timestamp);
+
+        if (start < 0 || match >= opposite.Count || opposite[match].Timestamp != timestamp)
+        {
+            pair = null;
+            return false;
+        }
+
+        (double source, double other) = side == PairSide.Source
+            ? (list[^1].Value, opposite[match].Value)
+            : (opposite[match].Value, list[^1].Value);
+
+        pair = new PairedValue(timestamp, source, other);
+        return true;
+    }
+
+    /// <summary>
     /// Matches both sides at a timestamp.
     /// </summary>
     /// <param name="timestamp">Timestamp to match.</param>
@@ -157,7 +230,7 @@ internal sealed class PairStager
         PruningList<TimeValue> list = List(side);
         int index = list.IndexGte(timestamp);
 
-        if (index >= 0 && list[index].Timestamp == timestamp)
+        while (index >= 0 && index < list.Count && list[index].Timestamp == timestamp)
         {
             index++;
         }

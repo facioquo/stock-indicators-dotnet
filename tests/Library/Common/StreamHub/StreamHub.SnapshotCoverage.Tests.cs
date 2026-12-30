@@ -53,12 +53,12 @@ public class SnapshotCoverage : TestBase
     [DynamicData(nameof(Aggregators))]
     public void Restore_PrunedThenEmptied_MatchesAnUninterruptedChain(string name, Func<BarHub, IReadOnlyList<ISeries>> attach)
     {
-        // emptied by index, a hub drops the results it keeps from before the cache; by timestamp, it keeps them
+        // emptied by index or by timestamp, a hub keeps its results from before the cache
         AssertEmptiedRestore(name, attach, static hub => hub.RemoveRange(0, notify: true));
         AssertEmptiedRestore(name, attach, static hub => hub.RemoveRange(hub.Cache[0].Timestamp, notify: true));
     }
 
-    private static void AssertEmptiedRestore(string name, Func<BarHub, IReadOnlyList<ISeries>> attach, Action<BarHub> empty)
+    internal static void AssertEmptiedRestore(string name, Func<BarHub, IReadOnlyList<ISeries>> attach, Action<BarHub> empty)
     {
         ArgumentNullException.ThrowIfNull(attach);
 
@@ -93,7 +93,7 @@ public class SnapshotCoverage : TestBase
             => restored.SequenceEqual(uninterrupted).Should().BeTrue($"{name} must match {when}");
     }
 
-    private static void AssertRestore(string name, Func<BarHub, IReadOnlyList<ISeries>> attach, int? cacheSize)
+    internal static void AssertRestore(string name, Func<BarHub, IReadOnlyList<ISeries>> attach, int? cacheSize)
     {
         ArgumentNullException.ThrowIfNull(attach);
 

@@ -76,7 +76,9 @@ public sealed class ChainPersistence : IAsyncDisposable
     /// <summary>
     /// Gets the timestamp of the newest item the restore brought back, or <c>null</c> when nothing
     /// was restored. Add the source's items from this timestamp on: an item equal to one already
-    /// cached changes nothing, and a corrected one replaces it.
+    /// cached changes nothing, and a corrected one replaces it. When the restored root holds no items,
+    /// because they were all removed before the save, this is the newest item it pruned: add only the
+    /// items after it, since the chain already counts that one.
     /// </summary>
     public DateTime? ResumeAfter { get; }
 

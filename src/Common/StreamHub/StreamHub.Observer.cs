@@ -129,6 +129,7 @@ public abstract partial class StreamHub<TIn, TOut> : IStreamObserver<TIn>, IRele
     /// The provider calls this before it removes the pruned items, and this hub
     /// notifies its own observers before removing its results, so every hub in a
     /// chain can record its prune boundary while both of its caches still hold it.
+    /// Observers hear nothing when this hub keeps all of its results, as Renko does.
     /// </remarks>
     public void OnPrune(DateTime toTimestamp)
     {
@@ -148,11 +149,11 @@ public abstract partial class StreamHub<TIn, TOut> : IStreamObserver<TIn>, IRele
 
             CapturePruneBoundary(CountProviderPruned(toTimestamp), removedCount);
 
-            // notify observers (inside lock to ensure cache consistency)
-            NotifyObserversOnPrune(toTimestamp, removedCount);
-
             if (removedCount > 0)
             {
+                // notify observers (inside lock to ensure cache consistency)
+                NotifyObserversOnPrune(toTimestamp, removedCount);
+
                 // one operation: per-item RemoveAt(0) shifts the whole backing array
                 Cache.RemoveRange(0, removedCount);
 

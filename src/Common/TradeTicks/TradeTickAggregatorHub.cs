@@ -412,6 +412,10 @@ public class TradeTickAggregatorHub
         return (bar, index);
     }
 
+    // items that share a timestamp merge into one bar
+    /// <inheritdoc/>
+    private protected override bool SharesTimestamps => false;
+
     /// <inheritdoc/>
     public override string ToString()
         => $"TRADE-TICK-AGG<{AggregationPeriod}>: {Cache.Count} items";

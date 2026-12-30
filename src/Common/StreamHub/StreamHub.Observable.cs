@@ -243,9 +243,29 @@ public abstract partial class StreamHub<TIn, TOut> : IStreamObservable<TOut>
     /// <summary>
     /// Sends rebuilds point in time to all subscribers.
     /// </summary>
+    /// <remarks>
+    /// Nothing changes at or before <see cref="PrunedThrough"/>, so the point sent is never earlier:
+    /// an observer that keeps results from items this hub pruned (Renko) could not rebuild them.
+    /// The first rebuild after a restore sends that earliest point, since observers then hold
+    /// nothing from the results this hub kept from before its provider's cache.
+    /// </remarks>
     /// <param name="fromTimestamp">Rebuild starting date.</param>
     private protected void NotifyObserversOnRebuild(DateTime fromTimestamp)
     {
+        DateTime earliest = PrunedThrough?.AddTicks(1) ?? DateTime.MinValue;
+
+        // a restore into a hub that had pruned further can hold items before its boundary
+        if (Cache.Count > 0 && Cache[0].Timestamp < earliest)
+        {
+            earliest = Cache[0].Timestamp;
+        }
+
+        if (_isRestored || fromTimestamp < earliest)
+        {
+            fromTimestamp = earliest;
+            _isRestored = false;
+        }
+
         foreach (IStreamObserver<TOut> o in SnapshotObservers())
         {
             try

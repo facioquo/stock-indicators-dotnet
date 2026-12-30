@@ -22,12 +22,13 @@ internal interface IPersistableChain
     /// </summary>
     /// <param name="snapshot">The snapshot.</param>
     /// <returns>
-    /// The timestamp of the newest restored item, or <c>null</c> when the snapshot holds none,
+    /// The timestamp the source resumes from, which is the newest restored item, else the newest pruned
+    /// one, or <c>null</c> when the snapshot accounts for neither;
     /// and the <see cref="ChainRevision"/> of the restored chain.
     /// </returns>
     /// <exception cref="InvalidDataException">The snapshot does not fit the chain.</exception>
     /// <exception cref="InvalidOperationException">The chain holds items.</exception>
-    (DateTime? Newest, long Revision) RestoreSnapshot(ReadOnlySpan<byte> snapshot);
+    (DateTime? ResumeAfter, long Revision) RestoreSnapshot(ReadOnlySpan<byte> snapshot);
 
     /// <summary>
     /// Checks that the chain can be captured.

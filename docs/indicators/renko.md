@@ -130,6 +130,7 @@ IReadOnlyList<RenkoResult> results = observer.Results;
 - The cache keeps up to 100,000 results by default; set `maxCacheSize` on the `BarHub` to keep fewer.
 - The hub has experimental support for [persisting and restoring state](/guide/styles/stream/persistence): a snapshot captured from its `BarHub` restores it after a restart, when every other hub in that chain supports snapshots too. <Badge type="warning" text="experimental" />
 - `RenkoHub` is a bar provider, so other indicator hubs can subscribe to it as they would to a `BarHub`.
+- The hub keeps its bricks when the `BarHub` prunes the bars that made them, until the bricks outnumber the cache size. A brick size small enough to make more bricks than bars drops bricks sooner than bars. Correcting a bar older than the oldest brick held then revises the bricks that remain, but not what chained hubs carry over from the dropped bricks.
 :::
 
 ::: warning 🚩 Fewer results than bars

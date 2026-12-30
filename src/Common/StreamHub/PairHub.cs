@@ -1,3 +1,5 @@
+using System.Diagnostics.CodeAnalysis;
+
 namespace FacioQuo.Stock.Indicators;
 
 /// <summary>
@@ -27,6 +29,9 @@ internal sealed class PairHub
     private readonly Lock _otherLock = new();
     private IDisposable? _otherSubscription;
 
+    // both sides can hold several values at one timestamp (Renko bricks), which pair in arrival order
+    private readonly bool _pairsInOrder;
+
     /// <summary>
     /// Initializes a new instance of the <see cref="PairHub"/> class.
     /// </summary>
@@ -41,6 +46,7 @@ internal sealed class PairHub
 
         _other = other;
         _stager = new PairStager(MaxCacheSize);
+        _pairsInOrder = ProviderSharesTimestamps && other is IPruneSource { SharesTimestamps: true };
         _otherObserver = new OtherObserver(this);
         Name = "PAIR";
 
@@ -55,9 +61,15 @@ internal sealed class PairHub
 
         lock (CacheLock)
         {
+            if (_pairsInOrder)
+            {
+                // Append is not idempotent, and the history holds what arrived since the subscription
+                _stager.RemoveFrom(PairSide.Other, DateTime.MinValue);
+            }
+
             foreach (IReusable item in history)
             {
-                _stager.Set(PairSide.Other, item.Timestamp, item.Value);
+                Stage(PairSide.Other, item);
             }
         }
 
@@ -101,9 +113,14 @@ internal sealed class PairHub
 
         lock (CacheLock)
         {
-            _stager.Set(PairSide.Source, item.Timestamp, item.Value);
+            Stage(PairSide.Source, item);
 
-            if (_stager.TryGetPair(item.Timestamp, out PairedValue? pair))
+            if (_pairsInOrder && notify)
+            {
+                _stager.Trim(PairSide.Source);
+            }
+
+            if (TryGetPair(PairSide.Source, item, out PairedValue? pair))
             {
                 AppendCache(pair, notify);
             }
@@ -159,6 +176,23 @@ internal sealed class PairHub
             ? $"PAIR({other})"
             : null;
 
+    private void Stage(PairSide side, IReusable item)
+    {
+        if (_pairsInOrder)
+        {
+            _stager.Append(side, item.Timestamp, item.Value);
+        }
+        else
+        {
+            _stager.Set(side, item.Timestamp, item.Value);
+        }
+    }
+
+    private bool TryGetPair(PairSide side, IReusable item, [NotNullWhen(true)] out PairedValue? pair)
+        => _pairsInOrder
+            ? _stager.TryGetNewestPair(side, out pair)
+            : _stager.TryGetPair(item.Timestamp, out pair);
+
     /// <summary>
     /// Stages a value from the other provider and pairs it.
     /// </summary>
@@ -171,11 +205,16 @@ internal sealed class PairHub
         lock (CacheLock)
         {
             DateTime? last = _stager.Last(PairSide.Other);
-            _stager.Set(PairSide.Other, item.Timestamp, item.Value);
+            Stage(PairSide.Other, item);
 
-            if (last is null || item.Timestamp > last)
+            if (_pairsInOrder)
             {
-                if (_stager.TryGetPair(item.Timestamp, out PairedValue? pair))
+                _stager.Trim(PairSide.Other);
+            }
+
+            if (last is null || item.Timestamp > last || (_pairsInOrder && item.Timestamp == last))
+            {
+                if (TryGetPair(PairSide.Other, item, out PairedValue? pair))
                 {
                     AppendCache(pair, notify);
                 }
@@ -206,8 +245,7 @@ internal sealed class PairHub
             {
                 for (int i = index; i < results.Count; i++)
                 {
-                    IReusable item = results[i];
-                    _stager.Set(PairSide.Other, item.Timestamp, item.Value);
+                    Stage(PairSide.Other, results[i]);
                 }
             }
 

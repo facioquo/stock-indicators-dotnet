@@ -11,6 +11,9 @@ public abstract partial class StreamHub<TIn, TOut> : IPruneSource, ISnapshotItem
     /// <inheritdoc/>
     int IPruneSource.PruningCount => _pruningCount;
 
+    /// <inheritdoc/>
+    bool IPruneSource.SharesTimestamps => SharesTimestamps;
+
     /// <summary>
     /// Number of cache items the prune being notified is about to remove; 0 outside a prune.
     /// </summary>
@@ -305,40 +308,10 @@ public abstract partial class StreamHub<TIn, TOut> : IPruneSource, ISnapshotItem
                 $"{Name} record keeps {inputs.Length} pruned provider items; after {prunedCount} pruned, the hub keeps {keptInputs}.");
         }
 
-        ThrowIfNotAscending(inputs, "pruned provider items");
-        ThrowIfNotAscending(results, "pruned results");
+        ThrowIfNotAscending(inputs, "pruned provider items", ProviderSharesTimestamps);
+        ThrowIfNotAscending(results, "pruned results", SharesTimestamps);
 
         return (inputs, results);
-    }
-
-    /// <summary>
-    /// Fails unless a decoded boundary ends before what it sits in front of: the kept pruned results
-    /// before the leading results, and all of them before the root's first restored item.
-    /// </summary>
-    /// <param name="inputs">Kept pruned provider items, oldest first.</param>
-    /// <param name="results">Kept pruned results, oldest first.</param>
-    /// <param name="leading">Results kept from before the provider's cache, oldest first.</param>
-    /// <param name="head">Timestamp of the root's first restored item, if any.</param>
-    /// <exception cref="InvalidDataException">A kept item is not older than what it precedes.</exception>
-    private void ThrowIfBoundaryNotBefore(TIn[] inputs, TOut[] results, TOut[] leading, DateTime? head)
-    {
-        if (results.Length > 0 && leading.Length > 0
-            && results[^1].Timestamp >= leading[0].Timestamp)
-        {
-            throw new InvalidDataException($"{Name} pruned results do not precede its kept results.");
-        }
-
-        if (head is not DateTime first)
-        {
-            return;
-        }
-
-        if ((inputs.Length > 0 && inputs[^1].Timestamp >= first)
-            || (results.Length > 0 && results[^1].Timestamp >= first)
-            || (leading.Length > 0 && leading[^1].Timestamp >= first))
-        {
-            throw new InvalidDataException($"{Name} record holds history that does not precede the restored items.");
-        }
     }
 
     /// <summary>
@@ -409,6 +382,11 @@ internal interface IPruneSource
     /// Gets the number of cache items the prune being notified removes, or 0 outside a prune.
     /// </summary>
     int PruningCount { get; }
+
+    /// <summary>
+    /// Gets a value indicating whether several cache items can share one timestamp.
+    /// </summary>
+    bool SharesTimestamps { get; }
 }
 
 /// <summary>

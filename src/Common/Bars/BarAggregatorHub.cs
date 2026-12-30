@@ -164,8 +164,9 @@ public class BarAggregatorHub
         {
             DateTime barTimestamp = item.Timestamp.RoundDown(AggregationPeriod);
 
-            // Check if this exact input bar was already processed (duplicate detection)
-            if (_inputBarTracker.ContainsKey(item.Timestamp))
+            // Check if this exact input bar was already processed (duplicate detection);
+            // after a hub such as Renko, a repeated timestamp is another bar
+            if (!ProviderSharesTimestamps && _inputBarTracker.ContainsKey(item.Timestamp))
             {
                 // Update tracker with new bar
                 _inputBarTracker[item.Timestamp] = item;
@@ -389,6 +390,10 @@ public class BarAggregatorHub
 
         return (item, index);
     }
+
+    // items that share a timestamp merge into one bar
+    /// <inheritdoc/>
+    private protected override bool SharesTimestamps => false;
 
     /// <inheritdoc/>
     public override string ToString()
