@@ -49,7 +49,7 @@ if (persistence.Restored)
 }
 else
 {
-    // nothing saved yet: add the history, as without persistence
+    // nothing saved yet, or persistence.RestoreRejection says why it was refused: add the history
     barHub.Add(await source.GetHistory());
 }
 ```
@@ -64,14 +64,25 @@ else
 
 ### One record per stream
 
-The store keeps one record for each stream name you give, such as the symbol and interval. Opening persistence restores it with the same checks as `RestoreSnapshot()`. When you change the chain between runs, such as `EMA(21)` where `EMA(20)` was saved, the record no longer fits: the chain starts empty, `RestoreRejection` names each hub that did not match, and the next save replaces the record with the new chain's. Add the history again in that case, as for a stream with nothing saved.
+The store keeps one record for each stream name you give, such as the symbol and interval.
+
+### When you change the chain
+
+You can add, remove, or change hubs between runs. Opening persistence restores the bars and every hub that still matches, and tells you what changed:
+
+- `AddedHubs` names the hubs with nothing saved, such as `EMA(21)` where `EMA(20)` was saved. Each is calculated from the restored bars. A hub whose value builds on its whole history, such as OBV, then starts at the oldest restored bar.
+- `RemovedHubs` names the saved hubs your chain no longer has. The next save drops them.
+
+To calculate every hub from your full history instead, delete the record before you open, such as with `FileSnapshotStore.DeleteAsync()`, and add the history.
+
+`RestoreSnapshot()` is stricter: it refuses a snapshot unless every hub matches.
 
 ### When something fails
 
 | What happens | Persistence |
 | --- | --- |
 | Nothing saved for the stream | Starts with the chain empty |
-| The saved snapshot does not fit the chain, or comes from a library version with another snapshot format | Starts with the chain empty, names why in `RestoreRejection`, and replaces the record on the next save |
+| The saved snapshot cannot be restored, such as from a library version with another snapshot format | Starts with the chain empty, names why in `RestoreRejection`, and replaces the record on the next save |
 | The store fails to load | `PersistAsync()` throws, and the chain stays empty |
 | A background save fails | Reports it to `ChainPersistenceOptions.SaveFailed`, keeps it in `LastSaveError`, and retries on the next interval; the chain keeps streaming |
 | The last save, when disposing, fails | `DisposeAsync()` throws |
@@ -128,7 +139,7 @@ The restore loads the bars, gives each hub its record, then rebuilds every hub f
 
 ## Restore rules
 
-- **The same chain, hub for hub.** Each hub's record is bound to the hub's parameters and to the hubs it is chained after. The chain you restore into must have exactly the hubs the snapshot holds. A hub with no record, such as `EMA(50)` where the snapshot holds `EMA(20)`, or an `EMA(20)` chained after `RSI(14)` where it was chained after the bars, rejects the snapshot. So does a record with no hub. The exception names each missing and extra hub.
+- **The same chain, hub for hub.** `RestoreSnapshot()` refuses anything else; [`PersistAsync()` restores what matches](#when-you-change-the-chain). Each hub's record is bound to the hub's parameters and to the hubs it is chained after. The chain you restore into must have exactly the hubs the snapshot holds. A hub with no record, such as `EMA(50)` where the snapshot holds `EMA(20)`, or an `EMA(20)` chained after `RSI(14)` where it was chained after the bars, rejects the snapshot. So does a record with no hub. The exception names each missing and extra hub.
 - **Add hubs after restoring.** To add a hub to a restored chain, restore first and then subscribe it. It starts from the restored bars, as a hub that subscribes to an already pruned bar hub does.
 - **Fresh hubs.** Restore into newly created hubs. A bar hub that already pruned further than the snapshot keeps its own later boundary and refuses bars the snapshot's hub accepted.
 - **Same or larger cache.** A bar hub whose `maxCacheSize` is smaller than the snapshot's bar count throws `InvalidDataException`, so keep the cache size at least as large between deployments.

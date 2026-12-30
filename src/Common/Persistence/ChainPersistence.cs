@@ -50,7 +50,7 @@ public sealed class ChainPersistence : IAsyncDisposable
         string stream,
         ChainPersistenceOptions options,
         long savedRevision,
-        DateTime? resumeAfter,
+        RestoredChain? restored,
         InvalidDataException? restoreRejection)
     {
         _chain = chain;
@@ -59,7 +59,9 @@ public sealed class ChainPersistence : IAsyncDisposable
         _savedRevision = savedRevision;
         _disposal = new Lazy<Task>(DisposeCore);
         Stream = stream;
-        ResumeAfter = resumeAfter;
+        ResumeAfter = restored?.ResumeAfter;
+        AddedHubs = restored?.AddedHubs ?? [];
+        RemovedHubs = restored?.RemovedHubs ?? [];
         RestoreRejection = restoreRejection;
     }
 
@@ -83,9 +85,21 @@ public sealed class ChainPersistence : IAsyncDisposable
     public DateTime? ResumeAfter { get; }
 
     /// <summary>
-    /// Gets why the saved snapshot was refused, or <c>null</c>: the message names each hub that did not
-    /// match, or the format that could not be read. A refused snapshot leaves the chain empty, and the
-    /// next save replaces it.
+    /// Gets the hubs with nothing saved when the chain was restored, such as <c>BARS/EMA(20)</c>. Each was
+    /// calculated from the restored items, so one whose value builds on its whole history, such as OBV, starts
+    /// at the oldest restored item. Empty when every hub matched or nothing was restored.
+    /// </summary>
+    public IReadOnlyList<string> AddedHubs { get; }
+
+    /// <summary>
+    /// Gets the saved hubs that the restored chain no longer has. The next save drops what was kept for
+    /// them. Empty when every hub matched or nothing was restored.
+    /// </summary>
+    public IReadOnlyList<string> RemovedHubs { get; }
+
+    /// <summary>
+    /// Gets why the saved snapshot was refused, or <c>null</c>, such as a format that could not be read or a
+    /// checksum that did not match. A refused snapshot leaves the chain empty, and the next save replaces it.
     /// </summary>
     public InvalidDataException? RestoreRejection { get; }
 
@@ -126,7 +140,7 @@ public sealed class ChainPersistence : IAsyncDisposable
 
             byte[]? saved = await store.LoadAsync(stream, cancellationToken).ConfigureAwait(false);
 
-            DateTime? resumeAfter = null;
+            RestoredChain? restored = null;
             InvalidDataException? rejection = null;
 
             if (saved is null)
@@ -138,7 +152,8 @@ public sealed class ChainPersistence : IAsyncDisposable
             {
                 try
                 {
-                    (resumeAfter, savedRevision) = chain.RestoreSnapshot(saved);
+                    restored = chain.RestoreSnapshot(saved);
+                    savedRevision = restored.Revision;
                 }
                 catch (InvalidDataException ex)
                 {
@@ -147,7 +162,7 @@ public sealed class ChainPersistence : IAsyncDisposable
             }
 
             ChainPersistence persistence = new(
-                chain, store, stream, options, savedRevision, resumeAfter, rejection);
+                chain, store, stream, options, savedRevision, restored, rejection);
 
             persistence._saver = persistence.RunSaver(persistence._stop.Token);
             return persistence;

@@ -377,6 +377,19 @@ public abstract partial class StreamHub<TIn, TOut> : IChainSnapshotNode, IPersis
     /// </exception>
     [Experimental(SnapshotApi.DiagnosticId, UrlFormat = SnapshotApi.DiagnosticUrl)]
     public void RestoreSnapshot(ReadOnlySpan<byte> snapshot)
+        => RestoreChain(snapshot, ThrowIfChainMismatch);
+
+    /// <summary>
+    /// Restores a snapshot, and lets the caller decide whether hubs that do not match its records reject it.
+    /// </summary>
+    /// <param name="snapshot">Bytes from <see cref="CaptureSnapshot"/>.</param>
+    /// <param name="onMatched">
+    /// Receives the hubs with no record and the records with no hub before anything changes, and throws to
+    /// reject the snapshot. Otherwise a hub with no record rebuilds from the restored items, as one that
+    /// subscribes after the restore does, and a record with no hub is dropped.
+    /// </param>
+    /// <exception cref="InvalidDataException">The snapshot cannot be read, or does not fit the root or a hub it matches.</exception>
+    private void RestoreChain(ReadOnlySpan<byte> snapshot, Action<List<string>, List<string>> onMatched)
     {
         string lineage = RequireRootLineage();
 
@@ -434,7 +447,7 @@ public abstract partial class StreamHub<TIn, TOut> : IChainSnapshotNode, IPersis
                 }
             }
 
-            ThrowIfChainMismatch(missing, [.. records.SelectMany(static r => Enumerable.Repeat(r.Key, r.Value.Count))]);
+            onMatched(missing, [.. records.SelectMany(static r => Enumerable.Repeat(r.Key, r.Value.Count))]);
 
             // decode every record before anything changes, so a rejected snapshot leaves the chain as it was
             Dictionary<object, PreparedSnapshotRecord> prepared = new(pairs.Count, ReferenceEqualityComparer.Instance);
@@ -486,9 +499,14 @@ public abstract partial class StreamHub<TIn, TOut> : IChainSnapshotNode, IPersis
     /// add the source's items from <see cref="ChainPersistence.ResumeAfter"/> on.
     /// </para>
     /// <para>
-    /// A stream has one record. A saved snapshot that does not fit the chain, such as one from a chain
-    /// with other hubs or settings, or one this library version cannot read, is refused as
-    /// <see cref="RestoreSnapshot"/> refuses it: the chain starts empty,
+    /// A stream has one record. When the chain's hubs changed since it was saved, the items and every
+    /// hub that still matches are restored: <see cref="ChainPersistence.AddedHubs"/> names the hubs with
+    /// nothing saved, which are calculated from the restored items, and
+    /// <see cref="ChainPersistence.RemovedHubs"/> the saved hubs the chain no longer has.
+    /// </para>
+    /// <para>
+    /// A snapshot <see cref="RestoreSnapshot"/> refuses for any other reason, such as one
+    /// this library version cannot read, is refused here too: the chain starts empty,
     /// <see cref="ChainPersistence.RestoreRejection"/> names why, and the next save replaces it.
     /// </para>
     /// <para>
@@ -533,13 +551,25 @@ public abstract partial class StreamHub<TIn, TOut> : IChainSnapshotNode, IPersis
 
     /// <inheritdoc/>
     [Experimental(SnapshotApi.DiagnosticId, UrlFormat = SnapshotApi.DiagnosticUrl)]
-    (DateTime? ResumeAfter, long Revision) IPersistableChain.RestoreSnapshot(ReadOnlySpan<byte> snapshot)
+    RestoredChain IPersistableChain.RestoreSnapshot(ReadOnlySpan<byte> snapshot)
     {
         lock (CacheLock)
         {
             ((IPersistableChain)this).ThrowIfHoldsItems();
-            RestoreSnapshot(snapshot);
-            return (Cache.Count > 0 ? Cache[^1].Timestamp : PrunedThrough, ChainRevision);
+
+            List<string> added = [];
+            List<string> removed = [];
+
+            RestoreChain(snapshot, (missing, extra) => {
+                added = missing;
+                removed = extra;
+            });
+
+            return new(
+                Cache.Count > 0 ? Cache[^1].Timestamp : PrunedThrough,
+                ChainRevision,
+                added.AsReadOnly(),
+                removed.AsReadOnly());
         }
     }
 
