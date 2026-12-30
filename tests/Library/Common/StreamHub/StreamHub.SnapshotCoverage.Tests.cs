@@ -27,7 +27,8 @@ public class SnapshotCoverage : TestBase
         ["BarAggregator", static (BarHub s) => s.ToBarAggregatorHub(BarInterval.Week).Results],
         ["BarAggregator, filled", static (BarHub s) => s.ToBarAggregatorHub(BarInterval.Week, GapFillMode.ForwardFill).Results],
         ["BarAggregator, interpolated", static (BarHub s) => s.ToBarAggregatorHub(BarInterval.Week, GapFillMode.Interpolate).Results],
-        ["BarAggregator > EMA", static (BarHub s) => s.ToBarAggregatorHub(BarInterval.Week).ToEmaHub(5).Results]];
+        ["BarAggregator > EMA", static (BarHub s) => s.ToBarAggregatorHub(BarInterval.Week).ToEmaHub(5).Results],
+        ["Renko > EMA", static (BarHub s) => s.ToRenkoHub(2.5m).ToEmaHub(5).Results]];
 
     public static IEnumerable<object[]> TickHubs => [
         ["TradeTickHub", static (TradeTickHub s) => s.Results],
@@ -46,6 +47,51 @@ public class SnapshotCoverage : TestBase
     [DynamicData(nameof(Aggregators))]
     public void Restore_Unpruned_MatchesAnUninterruptedChain(string name, Func<BarHub, IReadOnlyList<ISeries>> attach)
         => AssertRestore(name, attach, null);
+
+    [TestMethod]
+    [DynamicData(nameof(PrunedCorrection.Hubs), typeof(PrunedCorrection))]
+    [DynamicData(nameof(Aggregators))]
+    public void Restore_PrunedThenEmptied_MatchesAnUninterruptedChain(string name, Func<BarHub, IReadOnlyList<ISeries>> attach)
+    {
+        // emptied by index, a hub drops the results it keeps from before the cache; by timestamp, it keeps them
+        AssertEmptiedRestore(name, attach, static hub => hub.RemoveRange(0, notify: true));
+        AssertEmptiedRestore(name, attach, static hub => hub.RemoveRange(hub.Cache[0].Timestamp, notify: true));
+    }
+
+    private static void AssertEmptiedRestore(string name, Func<BarHub, IReadOnlyList<ISeries>> attach, Action<BarHub> empty)
+    {
+        ArgumentNullException.ThrowIfNull(attach);
+
+        List<Bar> bars = [.. Bars.Take(Total + LaterBars)];
+
+        BarHub uninterruptedBars = new(CacheSize);
+        IReadOnlyList<ISeries> uninterrupted = attach(uninterruptedBars);
+        uninterruptedBars.Add(bars.Take(Total).ToList());
+        empty(uninterruptedBars);
+        uninterruptedBars.Cache.Should().BeEmpty();
+
+        if (Unsupported.Contains(name))
+        {
+            return;
+        }
+
+        BarHub restoredBars = new(CacheSize);
+        IReadOnlyList<ISeries> restored = attach(restoredBars);
+        restoredBars.RestoreSnapshot(uninterruptedBars.CaptureSnapshot());
+
+        AssertSame("after restore");
+
+        // the state from before the cache is all a hub has to continue from
+        foreach (Bar bar in bars.Skip(Total))
+        {
+            uninterruptedBars.Add(bar);
+            restoredBars.Add(bar);
+            AssertSame($"at {bar.Timestamp:d}");
+        }
+
+        void AssertSame(string when)
+            => restored.SequenceEqual(uninterrupted).Should().BeTrue($"{name} must match {when}");
+    }
 
     private static void AssertRestore(string name, Func<BarHub, IReadOnlyList<ISeries>> attach, int? cacheSize)
     {
