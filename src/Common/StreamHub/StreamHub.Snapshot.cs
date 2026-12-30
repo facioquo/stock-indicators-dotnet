@@ -446,8 +446,9 @@ public abstract partial class StreamHub<TIn, TOut> : IChainSnapshotNode, IPersis
             }
 
             // every subscribed hub rebuilds from its boundary over the restored items, as it would for a
-            // correction at the cache head; with no items, the rebuild still loads the boundary
-            Rebuild(Cache.Count > 0 ? Cache[0].Timestamp : DateTime.MinValue);
+            // correction at the cache head; with no items, a rebuild from just past the boundary still
+            // loads the state from before it and leaves the results kept from before it in place
+            Rebuild(Cache.Count > 0 ? Cache[0].Timestamp : PrunedThrough?.AddTicks(1) ?? DateTime.MinValue);
         }
     }
 
