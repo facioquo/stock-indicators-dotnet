@@ -42,6 +42,8 @@ void OnBarReceived(Bar bar)
 
 [Migrate to v3 →](https://dotnet.stockindicators.dev/migration/v3)
 
+Coming from `Skender.Stock.Indicators` v2? Install `FacioQuo.Stock.Indicators` 3.1.1 first. Its compiler messages usually name the replacement for each old name, and later versions no longer have them.
+
 Visit our project site for more information:
 
 - [Overview](https://dotnet.stockindicators.dev/)
