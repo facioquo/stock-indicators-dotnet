@@ -557,7 +557,10 @@ public class StateSnapshot : TestBase
     }
 
     [TestMethod]
-    public void Restore_MoreTicksAtTheNewestTimestampThanTheCacheHolds_Restores()
+    [DataRow(0)]
+    [DataRow(1)]
+    [DataRow(2)]
+    public void Restore_MoreTicksAtOneTimestampThanTheCacheHolds_Restores(int later)
     {
         DateTime time = new(2024, 1, 1, 0, 0, 0, DateTimeKind.Utc);
         TradeTickHub source = new(maxCacheSize: 50);
@@ -568,11 +571,23 @@ public class StateSnapshot : TestBase
             source.Add(new TradeTick(time.AddSeconds(1), 100m + i, 1m, $"{i}"));
         }
 
-        source.Cache.Count.Should().BeGreaterThan(50);
+        for (int i = 0; i < later; i++)
+        {
+            source.Add(new TradeTick(time.AddSeconds(2 + i), 100m, 1m));
+        }
+
+        // the ticks at one timestamp stay until the second newer one
+        source.Cache.Count.Should().Be(later == 2 ? 2 : 80 + later);
 
         TradeTickHub target = new(maxCacheSize: 50);
         target.RestoreSnapshot(source.CaptureSnapshot());
         target.Results.Should().Equal(source.Results);
+    }
+
+    [TestMethod]
+    public void Restore_MoreTicksThanAPruneKeeps_Throws()
+    {
+        DateTime time = new(2024, 1, 1, 0, 0, 0, DateTimeKind.Utc);
 
         // spread over timestamps, as many ticks could not have outlived a prune
         TradeTickHub roomy = new(maxCacheSize: 100);

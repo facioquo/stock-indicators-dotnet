@@ -209,8 +209,9 @@ public abstract partial class StreamHub<TIn, TOut> : IChainSnapshotNode, IPersis
         => SnapshotJson<TOut>.Read(items, maxCount, limit);
 
     /// <summary>
-    /// Reads items this hub held in its cache. A prune never splits a timestamp, so they pass
-    /// the cache limit only when the newest timestamp alone reaches back that far.
+    /// Reads items this hub held in its cache. A prune never splits a timestamp and runs before
+    /// an item is added, so they pass the cache limit only when one timestamp reaches back that
+    /// far, with at most one newer item.
     /// </summary>
     /// <param name="encoded">Encoded items.</param>
     /// <param name="limit">Names the limit for the error.</param>
@@ -221,7 +222,7 @@ public abstract partial class StreamHub<TIn, TOut> : IChainSnapshotNode, IPersis
         TOut[] items = ReadSnapshotResults(encoded, SharesTimestamps ? int.MaxValue : MaxCacheSize, limit);
         int excess = items.Length - MaxCacheSize;
 
-        return excess > 0 && items[excess - 1].Timestamp != items[^1].Timestamp
+        return excess > 0 && items[excess - 1].Timestamp != items[^2].Timestamp
             ? throw new InvalidDataException($"Snapshot holds more items than {limit}.")
             : items;
     }
