@@ -29,6 +29,11 @@ namespace FacioQuo.Stock.Indicators;
 [Experimental(SnapshotApi.DiagnosticId, UrlFormat = SnapshotApi.DiagnosticUrl)]
 public sealed class ChainPersistence : IAsyncDisposable
 {
+    /// <summary>
+    /// A revision no chain reports: they start at 1.
+    /// </summary>
+    private const long NeverSaved = -1;
+
     private readonly IPersistableChain _chain;
     private readonly ISnapshotStore _store;
     private readonly ChainPersistenceOptions _options;
@@ -85,7 +90,8 @@ public sealed class ChainPersistence : IAsyncDisposable
     public DateTime? ResumeAfter { get; }
 
     /// <summary>
-    /// Gets the hubs with nothing saved when the chain was restored, such as <c>BARS/EMA(20)</c>. Each was
+    /// Gets the hubs with nothing saved when the chain was restored, such as <c>BARS/EMA(20)</c>, with
+    /// any that an indicator builds on, such as the Alligator inside Gator. Each was
     /// calculated from the restored items, so one whose value builds on its whole history, such as OBV, starts
     /// at the oldest restored item. Empty when every hub matched or nothing was restored.
     /// </summary>
@@ -153,7 +159,10 @@ public sealed class ChainPersistence : IAsyncDisposable
                 try
                 {
                     restored = chain.RestoreSnapshot(saved);
-                    savedRevision = restored.Revision;
+
+                    // a record of other hubs is out of date, so the next save replaces it even when no item arrives
+                    bool matched = restored.AddedHubs.Count == 0 && restored.RemovedHubs.Count == 0;
+                    savedRevision = matched ? restored.Revision : NeverSaved;
                 }
                 catch (InvalidDataException ex)
                 {

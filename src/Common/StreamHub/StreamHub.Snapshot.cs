@@ -377,19 +377,22 @@ public abstract partial class StreamHub<TIn, TOut> : IChainSnapshotNode, IPersis
     /// </exception>
     [Experimental(SnapshotApi.DiagnosticId, UrlFormat = SnapshotApi.DiagnosticUrl)]
     public void RestoreSnapshot(ReadOnlySpan<byte> snapshot)
-        => RestoreChain(snapshot, ThrowIfChainMismatch);
+        => _ = RestoreChain(snapshot, hubForHub: true);
 
     /// <summary>
-    /// Restores a snapshot, and lets the caller decide whether hubs that do not match its records reject it.
+    /// Restores a snapshot into the hubs that match its records.
     /// </summary>
+    /// <remarks>
+    /// Hubs with one identity compute the same results, so when there are more or fewer of them than records,
+    /// each takes the first: a hub that another one creates, such as the Alligator inside Gator, keeps its
+    /// record when an equal hub joins the chain. A hub with no record rebuilds from the restored items, as one
+    /// that subscribes after the restore does, and a record with no hub is dropped.
+    /// </remarks>
     /// <param name="snapshot">Bytes from <see cref="CaptureSnapshot"/>.</param>
-    /// <param name="onMatched">
-    /// Receives the hubs with no record and the records with no hub before anything changes, and throws to
-    /// reject the snapshot. Otherwise a hub with no record rebuilds from the restored items, as one that
-    /// subscribes after the restore does, and a record with no hub is dropped.
-    /// </param>
+    /// <param name="hubForHub">Whether to reject a snapshot unless the chain matches it hub for hub.</param>
+    /// <returns>The lineages with no record, and those with no hub.</returns>
     /// <exception cref="InvalidDataException">The snapshot cannot be read, or does not fit the root or a hub it matches.</exception>
-    private void RestoreChain(ReadOnlySpan<byte> snapshot, Action<List<string>, List<string>> onMatched)
+    private (IReadOnlyList<string> Added, IReadOnlyList<string> Removed) RestoreChain(ReadOnlySpan<byte> snapshot, bool hubForHub)
     {
         string lineage = RequireRootLineage();
 
@@ -420,34 +423,30 @@ public abstract partial class StreamHub<TIn, TOut> : IChainSnapshotNode, IPersis
 
         lock (CacheLock)
         {
-            Dictionary<string, Queue<Range>> records = new(StringComparer.Ordinal);
-            foreach ((string recordLineage, Range bytes) in envelope.Records)
-            {
-                if (!records.TryGetValue(recordLineage, out Queue<Range>? queue))
-                {
-                    records[recordLineage] = queue = new();
-                }
-
-                queue.Enqueue(bytes);
-            }
+            ILookup<string, Range> records = envelope.Records.ToLookup(
+                static r => r.Lineage, static r => r.Bytes, StringComparer.Ordinal);
+            ILookup<string, IChainSnapshotNode> hubs = RequireSnapshotDescendants().ToLookup(
+                static h => h.Lineage, static h => h.Node, StringComparer.Ordinal);
 
             // pair every hub with its record before anything changes, so a mismatch leaves the chain as it was
-            List<(IChainSnapshotNode Node, Range Record)> pairs = [];
-            List<string> missing = [];
-            foreach ((IChainSnapshotNode node, string nodeLineage) in RequireSnapshotDescendants())
+            if (hubForHub)
             {
-                if (records.TryGetValue(nodeLineage, out Queue<Range>? queue)
-                    && queue.TryDequeue(out Range record))
-                {
-                    pairs.Add((node, record));
-                }
-                else
-                {
-                    missing.Add(nodeLineage);
-                }
+                ThrowIfChainMismatch(
+                    [.. hubs.SelectMany(h => Enumerable.Repeat(h.Key, Math.Max(0, h.Count() - records[h.Key].Count())))],
+                    [.. records.SelectMany(r => Enumerable.Repeat(r.Key, Math.Max(0, r.Count() - hubs[r.Key].Count())))]);
             }
 
-            onMatched(missing, [.. records.SelectMany(static r => Enumerable.Repeat(r.Key, r.Value.Count))]);
+            List<(IChainSnapshotNode Node, Range Record)> pairs = [];
+            foreach (IGrouping<string, IChainSnapshotNode> group in hubs.Where(h => records.Contains(h.Key)))
+            {
+                IChainSnapshotNode[] nodes = [.. group];
+                Range[] saved = [.. records[group.Key]];
+
+                for (int i = 0; i < nodes.Length; i++)
+                {
+                    pairs.Add((nodes[i], saved[nodes.Length == saved.Length ? i : 0]));
+                }
+            }
 
             // decode every record before anything changes, so a rejected snapshot leaves the chain as it was
             Dictionary<object, PreparedSnapshotRecord> prepared = new(pairs.Count, ReferenceEqualityComparer.Instance);
@@ -484,6 +483,10 @@ public abstract partial class StreamHub<TIn, TOut> : IChainSnapshotNode, IPersis
             // correction at the cache head; with no items, a rebuild from just past the boundary still
             // loads the state from before it and leaves the results kept from before it in place
             Rebuild(Cache.Count > 0 ? Cache[0].Timestamp : PrunedThrough?.AddTicks(1) ?? DateTime.MinValue);
+
+            return (
+                [.. hubs.Select(static h => h.Key).Where(key => !records.Contains(key))],
+                [.. records.Select(static r => r.Key).Where(key => !hubs.Contains(key))]);
         }
     }
 
@@ -557,19 +560,12 @@ public abstract partial class StreamHub<TIn, TOut> : IChainSnapshotNode, IPersis
         {
             ((IPersistableChain)this).ThrowIfHoldsItems();
 
-            List<string> added = [];
-            List<string> removed = [];
+            (IReadOnlyList<string> added, IReadOnlyList<string> removed) = RestoreChain(snapshot, hubForHub: false);
+            DateTime? resumeAfter = Cache.Count > 0 ? Cache[^1].Timestamp : PrunedThrough;
 
-            RestoreChain(snapshot, (missing, extra) => {
-                added = missing;
-                removed = extra;
-            });
-
-            return new(
-                Cache.Count > 0 ? Cache[^1].Timestamp : PrunedThrough,
-                ChainRevision,
-                added.AsReadOnly(),
-                removed.AsReadOnly());
+            return resumeAfter is null
+                ? new(null, ChainRevision, [], [])
+                : new(resumeAfter, ChainRevision, added, removed);
         }
     }
 

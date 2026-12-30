@@ -314,6 +314,73 @@ public class Persistence(TestContext testContext) : TestBase
     }
 
     [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public async Task PersistAsync_HubEqualToOneInsideAnother_KeepsBothExact(bool addsHub)
+    {
+        IReadOnlyList<Bar> bars = History;
+        MemoryStore store = new();
+
+        // Gator creates an Alligator of its own, so the chain holds one or two with the same identity
+        BarHub first = new(150);
+        AlligatorHub? own = addsHub ? null : first.ToAlligatorHub();
+        GatorHub uninterrupted = first.ToGatorHub();
+        first.Add(bars.Take(250).ToList());
+        store.Records[Stream] = first.CaptureSnapshot();
+
+        BarHub root = new(150);
+        AlligatorHub? added = addsHub ? root.ToAlligatorHub() : null;
+        GatorHub gator = root.ToGatorHub();
+        ChainPersistence persistence = await root.PersistAsync(store, Stream, Options(), testContext.CancellationToken).ConfigureAwait(true);
+        await using ConfiguredAsyncDisposable disposePersistence = persistence.ConfigureAwait(true);
+
+        persistence.AddedHubs.Should().BeEmpty();
+        persistence.RemovedHubs.Should().BeEmpty();
+        root.Add(bars.Skip(250).ToList());
+        first.Add(bars.Skip(250).ToList());
+
+        gator.Results.IsExactly(uninterrupted.Results);
+        added?.Results.IsExactly(bars.ToAlligator().TakeLast(150).ToList());
+        own?.Results.Should().HaveCount(150);
+    }
+
+    [TestMethod]
+    public async Task PersistAsync_ChangedChainWithoutNewItems_SavesItOnce()
+    {
+        MemoryStore store = new();
+        Chain first = new(emaPeriods: 20);
+        first.Root.Add(History.Take(100).ToList());
+        store.Records[Stream] = first.Root.CaptureSnapshot();
+
+        Chain changed = new(emaPeriods: 21);
+        ChainPersistence persistence = await changed.Root.PersistAsync(store, Stream, Options(), testContext.CancellationToken).ConfigureAwait(true);
+        await using (persistence.ConfigureAwait(true))
+        {
+            await persistence.FlushAsync(testContext.CancellationToken).ConfigureAwait(true);
+        }
+
+        store.Saves.Should().Be(1);
+
+        Chain restarted = new(emaPeriods: 21);
+        restarted.Root.RestoreSnapshot(store.Records[Stream]);
+        restarted.ShouldMatch(changed);
+    }
+
+    [TestMethod]
+    public async Task PersistAsync_EmptySnapshotOfOtherHubs_ReportsNothing()
+    {
+        MemoryStore store = new();
+        store.Records[Stream] = new Chain(emaPeriods: 20).Root.CaptureSnapshot();
+
+        ChainPersistence persistence = await new Chain(emaPeriods: 21).Root.PersistAsync(store, Stream, Options(), testContext.CancellationToken).ConfigureAwait(true);
+        await using ConfiguredAsyncDisposable disposePersistence = persistence.ConfigureAwait(true);
+
+        persistence.Restored.Should().BeFalse();
+        persistence.AddedHubs.Should().BeEmpty();
+        persistence.RemovedHubs.Should().BeEmpty();
+    }
+
+    [TestMethod]
     [DynamicData(nameof(PrunedCorrection.Hubs), typeof(PrunedCorrection))]
     public async Task PersistAsync_AddedHub_MatchesOneSubscribedAfterTheRestore(string name, Func<IBarProvider<IBar>, IReadOnlyList<ISeries>> attach)
     {

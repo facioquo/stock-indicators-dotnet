@@ -70,7 +70,7 @@ The store keeps one record for each stream name you give, such as the symbol and
 
 You can add, remove, or change hubs between runs. Opening persistence restores the bars and every hub that still matches, and tells you what changed:
 
-- `AddedHubs` names the hubs with nothing saved, such as `EMA(21)` where `EMA(20)` was saved. Each is calculated from the restored bars. A hub whose value builds on its whole history, such as OBV, then starts at the oldest restored bar.
+- `AddedHubs` names the hubs with nothing saved, such as `EMA(21)` where `EMA(20)` was saved, and any hub an indicator builds on, such as the Alligator inside Gator. Each is calculated from the restored bars. A hub whose value builds on its whole history, such as OBV, then starts at the oldest restored bar.
 - `RemovedHubs` names the saved hubs your chain no longer has. The next save drops them.
 
 To calculate every hub from your full history instead, delete the record before you open, such as with `FileSnapshotStore.DeleteAsync()`, and add the history.
