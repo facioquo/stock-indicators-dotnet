@@ -142,17 +142,58 @@ public class AfterRenko : TestBase
         ema.Results.Should().BeEmpty();
     }
 
+    public static IEnumerable<object[]> SeriesChains => [
+        ["EMA", static (IBarProvider<IBar> s) => s.ToEmaHub(5).Results, static (IReadOnlyList<RenkoResult> b) => b.ToEma(5)],
+        ["Stoch", static (IBarProvider<IBar> s) => s.ToStochHub(14, 3, 3).Results, static (IReadOnlyList<RenkoResult> b) => b.ToStoch(14, 3, 3)],
+        ["Ichimoku", static (IBarProvider<IBar> s) => s.ToIchimokuHub(3, 9, 20).Results, static (IReadOnlyList<RenkoResult> b) => b.ToIchimoku(3, 9, 20)],
+        ["Correlation", static (IBarProvider<IBar> s) => s.ToCorrelationHub(s.ToEmaHub(5), 20).Results, static (IReadOnlyList<RenkoResult> b) => b.ToCorrelation(b.ToEma(5), 20)]];
+
     [TestMethod]
-    public void EmaAfterRenko_Pruned_MatchesSeries()
+    [DynamicData(nameof(SeriesChains))]
+    public void Pruned_MatchesSeries(
+        string name,
+        Func<IBarProvider<IBar>, IReadOnlyList<ISeries>> attach,
+        Func<IReadOnlyList<RenkoResult>, IReadOnlyList<ISeries>> toSeries)
     {
+        ArgumentNullException.ThrowIfNull(attach);
+        ArgumentNullException.ThrowIfNull(toSeries);
+
         foreach (decimal brickSize in BrickSizes)
         {
-            (BarHub _, RenkoHub renko, IReadOnlyList<ISeries> ema) = Build(brickSize, static s => s.ToEmaHub(5).Results, CacheSize);
+            (BarHub _, RenkoHub renko, IReadOnlyList<ISeries> results) = Build(brickSize, attach, CacheSize);
 
-            IReadOnlyList<EmaResult> series = Bars.Take(Total).ToList().ToRenko(brickSize).ToEma(5);
+            results.Should().HaveCount(renko.Results.Count);
+            AssertTail(results, toSeries(Bars.Take(Total).ToList().ToRenko(brickSize)), $"{name} after {brickSize} bricks");
+        }
+    }
 
-            ema.Should().HaveCount(renko.Results.Count);
-            ema.Should().Equal(series.TakeLast(ema.Count));
+    [TestMethod]
+    [DynamicData(nameof(SeriesChains))]
+    public void AttachedToExistingBricks_MatchesSeries(
+        string name,
+        Func<IBarProvider<IBar>, IReadOnlyList<ISeries>> attach,
+        Func<IReadOnlyList<RenkoResult>, IReadOnlyList<ISeries>> toSeries)
+    {
+        ArgumentNullException.ThrowIfNull(attach);
+        ArgumentNullException.ThrowIfNull(toSeries);
+
+        foreach (decimal brickSize in BrickSizes)
+        {
+            BarHub barHub = new();
+            RenkoHub renko = barHub.ToRenkoHub(brickSize);
+            barHub.Add(Bars.Take(Total));
+
+            IReadOnlyList<ISeries> results = attach(renko);
+            AssertAll($"{name} joining {brickSize} bricks");
+
+            barHub.Add(Bars.Skip(Total).Take(LaterBars));
+            AssertAll($"{name} after joining {brickSize} bricks");
+
+            void AssertAll(string because)
+            {
+                results.Should().HaveCount(renko.Results.Count, because);
+                AssertTail(results, toSeries(barHub.Results.ToRenko(brickSize)), because);
+            }
         }
     }
 
@@ -200,6 +241,48 @@ public class AfterRenko : TestBase
 
         barHub.Rebuild();
         AssertTail(ema.Results, series, "after a rebuild");
+    }
+
+    [TestMethod]
+    [DynamicData(nameof(SeriesChains))]
+    public void MoreBricksInPrunedBarsThanTheCacheHolds_Restores(
+        string name,
+        Func<IBarProvider<IBar>, IReadOnlyList<ISeries>> attach,
+        Func<IReadOnlyList<RenkoResult>, IReadOnlyList<ISeries>> toSeries)
+    {
+        ArgumentNullException.ThrowIfNull(attach);
+        ArgumentNullException.ThrowIfNull(toSeries);
+
+        // all of the bricks at one bar, then with one more brick at a later bar
+        AssertRestores([100m, 520m, .. Enumerable.Repeat(520m, CacheSize + 10), 525m, 515m]);
+        AssertRestores([100m, 520m, .. Enumerable.Repeat(521m, CacheSize + 10), 525m, 515m]);
+
+        void AssertRestores(decimal[] closes)
+        {
+            DateTime start = new(2024, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+            List<Bar> bars = [.. closes.Select((c, i) => new Bar(start.AddDays(i), c, c, c, c, 1m))];
+
+            BarHub source = new(CacheSize);
+            IReadOnlyList<ISeries> uninterrupted = attach(source.ToRenkoHub(1m));
+            source.Add(bars.SkipLast(2));
+            uninterrupted.Count.Should().BeGreaterThan(CacheSize);
+
+            BarHub target = new(CacheSize);
+            IReadOnlyList<ISeries> restored = attach(target.ToRenkoHub(1m));
+            target.RestoreSnapshot(source.CaptureSnapshot());
+
+            // the restore ends with a prune, which the live chain leaves for its next brick
+            AssertTail(restored, uninterrupted, $"{name} must match after a restore");
+
+            foreach (Bar bar in bars.TakeLast(2))
+            {
+                source.Add(bar);
+                target.Add(bar);
+                restored.SequenceEqual(uninterrupted).Should().BeTrue($"{name} must match at the close of {bar.Close}");
+            }
+
+            AssertTail(restored, toSeries(bars.ToRenko(1m)), $"{name} must match the series");
+        }
     }
 
     private static (BarHub Bars, RenkoHub Renko, IReadOnlyList<ISeries> Results) Build(
