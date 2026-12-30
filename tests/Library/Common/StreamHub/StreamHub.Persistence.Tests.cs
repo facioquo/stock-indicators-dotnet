@@ -313,16 +313,16 @@ public class Persistence(TestContext testContext) : TestBase
     }
 
     [TestMethod]
-    [DataRow(null)]
+    [DataRow(0)]
     [DataRow(20)]
     [DataRow(21)]
-    public async Task OpenAsync_ItemAddedAfterTheRestore_IsSavedAndLeavesTheResumePoint(int? savedEmaPeriods)
+    public async Task OpenAsync_ItemAddedAfterTheRestore_IsSavedAndLeavesTheResumePoint(int savedEmaPeriods)
     {
         MemoryStore store = new();
 
-        if (savedEmaPeriods is int emaPeriods)
+        if (savedEmaPeriods > 0)
         {
-            Chain first = new(emaPeriods: emaPeriods);
+            Chain first = new(emaPeriods: savedEmaPeriods);
             ChainPersistence saved = await first.Root.PersistAsync(store, Stream, Options(), testContext.CancellationToken).ConfigureAwait(true);
             await using ConfiguredAsyncDisposable disposeSaved = saved.ConfigureAwait(true);
             first.Root.Add(History.Take(100).ToList());
