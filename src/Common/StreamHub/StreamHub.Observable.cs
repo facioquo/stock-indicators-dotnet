@@ -246,24 +246,35 @@ public abstract partial class StreamHub<TIn, TOut> : IStreamObservable<TOut>
     /// <remarks>
     /// Nothing changes at or before <see cref="PrunedThrough"/>, so the point sent is never earlier:
     /// an observer that keeps results from items this hub pruned (Renko) could not rebuild them.
-    /// The first rebuild after a restore sends that earliest point, since observers then hold
+    /// The first rebuild after a restore starts at this hub's first item, since observers then hold
     /// nothing from the results this hub kept from before its provider's cache.
     /// </remarks>
     /// <param name="fromTimestamp">Rebuild starting date.</param>
-    private protected void NotifyObserversOnRebuild(DateTime fromTimestamp)
+    /// <param name="oldestRemoved">Timestamp of the oldest item this change removed, if any.</param>
+    private protected void NotifyObserversOnRebuild(DateTime fromTimestamp, DateTime? oldestRemoved = null)
     {
         DateTime earliest = PrunedThrough?.AddTicks(1) ?? DateTime.MinValue;
 
-        // a restore into a hub that had pruned further can hold items before its boundary
+        // a pruned hub that was emptied and given older items, or restored, can hold items before its boundary
         if (Cache.Count > 0 && Cache[0].Timestamp < earliest)
         {
             earliest = Cache[0].Timestamp;
         }
 
-        if (_isRestored || fromTimestamp < earliest)
+        if (oldestRemoved < earliest)
+        {
+            earliest = oldestRemoved.Value;
+        }
+
+        if (_isRestored)
+        {
+            // observers restored what they keep from before a pruned hub's first item, such as gap-fill bars
+            fromTimestamp = PrunedThrough is not null && Cache.Count > 0 ? Cache[0].Timestamp : earliest;
+            _isRestored = false;
+        }
+        else if (fromTimestamp < earliest)
         {
             fromTimestamp = earliest;
-            _isRestored = false;
         }
 
         foreach (IStreamObserver<TOut> o in SnapshotObservers())

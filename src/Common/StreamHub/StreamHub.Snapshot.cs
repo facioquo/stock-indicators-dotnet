@@ -58,6 +58,11 @@ internal interface IChainSnapshotNode : ISnapshotLineage
     /// Gets the hub this one is subscribed to.
     /// </summary>
     object SnapshotProvider { get; }
+
+    /// <summary>
+    /// Gets a value indicating whether this hub can prune further than its provider.
+    /// </summary>
+    bool CanOutgrowProvider { get; }
 }
 
 /// <summary>
@@ -65,10 +70,17 @@ internal interface IChainSnapshotNode : ISnapshotLineage
 /// </summary>
 /// <param name="Apply">Applies the record.</param>
 /// <param name="PrunedThrough">Latest timestamp the hub had pruned, if any.</param>
-/// <param name="NewestPruned">Timestamp of the newest pruned item or result the hub kept, if any.</param>
+/// <param name="NewestInput">Timestamp of the newest pruned provider item the hub kept, if any.</param>
+/// <param name="NewestResult">Timestamp of the newest pruned result the hub kept, if any.</param>
+/// <param name="OldestLeading">Timestamp of the oldest result from before its provider's cache, if any.</param>
 /// <param name="NewestLeading">Timestamp of the newest result from before its provider's cache, if any.</param>
 internal sealed record PreparedSnapshotRecord(
-    Action Apply, DateTime? PrunedThrough, DateTime? NewestPruned, DateTime? NewestLeading);
+    Action Apply,
+    DateTime? PrunedThrough,
+    DateTime? NewestInput,
+    DateTime? NewestResult,
+    DateTime? OldestLeading,
+    DateTime? NewestLeading);
 
 /// <summary>
 /// Marks the pairing behind a two-series hub, on either of its inputs. A chain captures one only
@@ -499,7 +511,8 @@ public abstract partial class StreamHub<TIn, TOut> : IChainSnapshotNode, IPersis
     /// Build every hub of the chain, wait for persistence to open, then start adding items: opening
     /// restores the chain, so it refuses a chain that holds items. When the store holds nothing for the
     /// stream, the chain starts empty; add the source's history as usual. When it holds a snapshot,
-    /// add the source's items from <see cref="ChainPersistence.ResumeAfter"/> on.
+    /// add the source's items from <see cref="ChainPersistence.ResumeAfter"/> on, or after it when this
+    /// hub holds no items.
     /// </para>
     /// <para>
     /// A stream has one record. When the chain's hubs changed since it was saved, the items and every
@@ -644,6 +657,9 @@ public abstract partial class StreamHub<TIn, TOut> : IChainSnapshotNode, IPersis
     object IChainSnapshotNode.SnapshotProvider => Provider;
 
     /// <inheritdoc/>
+    bool IChainSnapshotNode.CanOutgrowProvider => CanOutgrowProvider;
+
+    /// <inheritdoc/>
     PreparedSnapshotRecord IChainSnapshotNode.PrepareSnapshotRecord(ReadOnlySpan<byte> record)
     {
         long prunedCount = 0;
@@ -682,8 +698,13 @@ public abstract partial class StreamHub<TIn, TOut> : IChainSnapshotNode, IPersis
             throw new InvalidDataException($"{Name} pruned results do not precede its kept results.");
         }
 
-        DateTime? newestPruned = new[] { Newest(inputs), Newest(results) }.Max();
-        return new(Apply, prunedThrough, newestPruned, Newest(leading));
+        return new(
+            Apply,
+            prunedThrough,
+            Newest(inputs),
+            Newest(results),
+            leading.Length > 0 ? leading[0].Timestamp : null,
+            Newest(leading));
 
         static DateTime? Newest<T>(T[] items)
             where T : ISeries
@@ -721,8 +742,9 @@ public abstract partial class StreamHub<TIn, TOut> : IChainSnapshotNode, IPersis
     /// </summary>
     /// <remarks>
     /// A provider that had pruned past that item (Renko with more bricks than its cache holds) moves
-    /// the limit: pruned history then ends at its boundary or the hub's own. Leading results end before
-    /// the provider's first result, which is known before the rebuild only when the provider is the root.
+    /// the limit to its own boundary, and a hub that can outgrow its provider can prune its results
+    /// further still. Leading results end before the provider's first item, which is the root's head or
+    /// the provider's own first leading result. When the provider has none, the rebuild recomputes them.
     /// </remarks>
     /// <param name="head">Timestamp of the root's first restored item, if any.</param>
     /// <param name="nodes">The subscribed hubs.</param>
@@ -739,14 +761,19 @@ public abstract partial class StreamHub<TIn, TOut> : IChainSnapshotNode, IPersis
             PreparedSnapshotRecord? provider = records.GetValueOrDefault(node.SnapshotProvider);
 
             // a comparison with null is false, so a chain restored with no items passes
-            bool prunedTooNew = record.NewestPruned >= head
-                && !(record.NewestPruned <= provider?.PrunedThrough)
-                && !(record.NewestPruned <= record.PrunedThrough);
+            bool resultTooNew = node.CanOutgrowProvider
+                ? record.NewestResult > record.PrunedThrough
+                : IsTooNew(record.NewestResult);
 
-            if (prunedTooNew || (provider is null && record.NewestLeading >= head))
+            if (resultTooNew
+                || IsTooNew(record.NewestInput)
+                || record.NewestLeading >= (provider is null ? head : provider.OldestLeading))
             {
                 throw new InvalidDataException($"{node.Name} record holds history that does not precede the restored items.");
             }
+
+            bool IsTooNew(DateTime? newest)
+                => newest >= head && !(newest <= provider?.PrunedThrough);
         }
     }
 

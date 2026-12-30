@@ -590,6 +590,43 @@ public class StateSnapshot : TestBase
     }
 
     [TestMethod]
+    public void Restore_RecordsPrunedPastTheRootHead_Throws()
+    {
+        (BarHub earlier, _) = Chain(Bars.Take(200), maxCacheSize: 150);
+        (BarHub later, _) = Chain(Bars.Take(250), maxCacheSize: 150);
+        ChainSnapshot mixed = earlier.CaptureSnapshot().Open() with { Records = later.CaptureSnapshot().Open().Records };
+
+        BarHub target = new(150);
+        _ = target.ToRsiHub(Lookback);
+        Action restore = () => target.RestoreSnapshot(mixed.Write());
+
+        restore.Should().ThrowExactly<InvalidDataException>().WithMessage("*history that does not precede the restored items*");
+        target.Cache.Should().BeEmpty();
+    }
+
+    [TestMethod]
+    public void Restore_LeadingResultsInsideTheProvidersOwn_Throws()
+    {
+        BarHub source = new(150);
+        RenkoHub inner = source.ToRenkoHub(2.5m);
+        RenkoHub outer = inner.ToRenkoHub(3m);
+        source.Add(Bars.Take(400).ToList());
+        ChainSnapshot open = source.CaptureSnapshot().Open();
+
+        // the inner hub's bricks from before the oldest bar, given to the hub that rebuilds from them
+        byte[] innerRecord = open.Records.Single(r => r.Lineage == inner.SnapshotLineage).Bytes;
+        ChainSnapshot mixed = open with {
+            Records = [.. open.Records.Select(r => r.Lineage == outer.SnapshotLineage ? r with { Bytes = innerRecord } : r)]
+        };
+
+        BarHub target = new(150);
+        _ = target.ToRenkoHub(2.5m).ToRenkoHub(3m);
+        Action restore = () => target.RestoreSnapshot(mixed.Write());
+
+        restore.Should().ThrowExactly<InvalidDataException>().WithMessage("*history that does not precede the restored items*");
+    }
+
+    [TestMethod]
     public void Restore_HubThatPrunedItsOwnCachePastTheRootHead_Restores()
     {
         // Renko keeps its bricks when the bars prune, so a busy Renko prunes its own cache

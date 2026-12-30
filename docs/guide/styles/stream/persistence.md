@@ -45,7 +45,11 @@ await using ChainPersistence persistence = await barHub.PersistAsync(
 if (persistence.Restored)
 {
     // add the source's bars from the newest restored bar on
-    barHub.Add(await source.GetBarsSince(persistence.ResumeAfter.Value));
+    DateTime resumeAfter = persistence.ResumeAfter.Value;
+    IEnumerable<Bar> bars = await source.GetBarsSince(resumeAfter);
+
+    // with no restored bars, the chain has already counted the bar at the resume point
+    barHub.Add(barHub.Results.Count > 0 ? bars : bars.Where(b => b.Timestamp > resumeAfter));
 }
 else
 {
