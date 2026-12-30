@@ -118,6 +118,8 @@ public sealed class ChainPersistence : IAsyncDisposable
 
             chain.ThrowIfNotPersistable();
 
+            // read before the check: an item added at any later point counts as a change to save
+            long savedRevision = chain.ChainRevision;
             chain.ThrowIfHoldsItems();
 
             byte[]? saved = await store.LoadAsync(stream, cancellationToken).ConfigureAwait(false);
@@ -134,8 +136,7 @@ public sealed class ChainPersistence : IAsyncDisposable
             {
                 try
                 {
-                    chain.RestoreSnapshot(saved);
-                    resumeAfter = chain.NewestTimestamp;
+                    (resumeAfter, savedRevision) = chain.RestoreSnapshot(saved);
                 }
                 catch (InvalidDataException ex)
                 {
@@ -144,7 +145,7 @@ public sealed class ChainPersistence : IAsyncDisposable
             }
 
             ChainPersistence persistence = new(
-                chain, store, stream, options, chain.ChainRevision, resumeAfter, rejection);
+                chain, store, stream, options, savedRevision, resumeAfter, rejection);
 
             persistence._saver = persistence.RunSaver(persistence._stop.Token);
             return persistence;

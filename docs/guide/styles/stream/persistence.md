@@ -54,7 +54,7 @@ else
 }
 ```
 
-- **Order.** Build every hub, wait for `PersistAsync()` to complete, then add bars. Opening restores the chain, so it throws `InvalidOperationException` when the chain holds bars, including one added while it opens.
+- **Order.** Build every hub, wait for `PersistAsync()` to complete, then add bars. Opening restores the chain, so it throws `InvalidOperationException` when the chain holds bars, including one added while the store loads.
 - **Resume point.** `ResumeAfter` is the newest restored bar. Add the source's bars from it on, that bar included: a bar equal to the cached one changes nothing, and a corrected one replaces it.
 - **Saving.** Every 5 minutes by default (`ChainPersistenceOptions.Interval`, at least 1 second), the saver compares `ChainRevision` with the revision it last saved and captures only when they differ. Adding bars does no extra work: the capture holds the chain's lock only to copy references, and encodes the copy outside it.
 - **Size.** Each save writes the whole chain, about 90 bytes per cached bar: about 0.9 MB for 10,000 bars. A shorter interval writes that much more often, and loses less on a crash.

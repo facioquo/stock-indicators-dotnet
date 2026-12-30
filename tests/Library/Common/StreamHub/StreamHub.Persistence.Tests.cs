@@ -313,6 +313,37 @@ public class Persistence(TestContext testContext) : TestBase
     }
 
     [TestMethod]
+    [DataRow(null)]
+    [DataRow(20)]
+    [DataRow(21)]
+    public async Task OpenAsync_ItemAddedAfterTheRestore_IsSavedAndLeavesTheResumePoint(int? savedEmaPeriods)
+    {
+        MemoryStore store = new();
+
+        if (savedEmaPeriods is int emaPeriods)
+        {
+            Chain first = new(emaPeriods: emaPeriods);
+            ChainPersistence saved = await first.Root.PersistAsync(store, Stream, Options(), testContext.CancellationToken).ConfigureAwait(true);
+            await using ConfiguredAsyncDisposable disposeSaved = saved.ConfigureAwait(true);
+            first.Root.Add(History.Take(100).ToList());
+        }
+
+        bool restores = savedEmaPeriods == 20;
+        Chain chain = new();
+        LateItemChain late = new(chain.Root, () => chain.Root.Add(History[120]));
+
+        ChainPersistence persistence = await ChainPersistence.OpenAsync(late, store, Stream, Options(), testContext.CancellationToken).ConfigureAwait(true);
+        persistence.ResumeAfter.Should().Be(restores ? History[99].Timestamp : null);
+        await persistence.DisposeAsync().ConfigureAwait(true);
+
+        Chain restarted = new();
+        ChainPersistence resumed = await restarted.Root.PersistAsync(store, Stream, Options(), testContext.CancellationToken).ConfigureAwait(true);
+        await using ConfiguredAsyncDisposable disposeResumed = resumed.ConfigureAwait(true);
+        resumed.ResumeAfter.Should().Be(History[120].Timestamp, "the late item counts as a change to save");
+        restarted.ShouldMatch(chain);
+    }
+
+    [TestMethod]
     public async Task PersistAsync_OneAlreadyOpen_Throws()
     {
         MemoryStore store = new();
@@ -497,6 +528,45 @@ public class Persistence(TestContext testContext) : TestBase
             Interlocked.Increment(ref _saves);
             return ValueTask.CompletedTask;
         }
+    }
+
+    /// <summary>
+    /// A chain that gets an item right after opening last checks or restores it.
+    /// </summary>
+    private sealed class LateItemChain(IPersistableChain inner, Action addItem) : IPersistableChain
+    {
+        private int _checks;
+
+        public long ChainRevision => inner.ChainRevision;
+
+        public byte[] CaptureSnapshot() => inner.CaptureSnapshot();
+
+        public (DateTime? Newest, long Revision) RestoreSnapshot(ReadOnlySpan<byte> snapshot)
+        {
+            try
+            {
+                return inner.RestoreSnapshot(snapshot);
+            }
+            finally
+            {
+                addItem();
+            }
+        }
+
+        public void ThrowIfNotPersistable() => inner.ThrowIfNotPersistable();
+
+        public void ThrowIfHoldsItems()
+        {
+            inner.ThrowIfHoldsItems();
+
+            // the second check follows the load, when the store holds nothing
+            if (++_checks == 2)
+            {
+                addItem();
+            }
+        }
+
+        public void ReleasePersistence() => inner.ReleasePersistence();
     }
 
     /// <summary>

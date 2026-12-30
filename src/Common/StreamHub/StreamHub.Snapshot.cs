@@ -483,7 +483,7 @@ public abstract partial class StreamHub<TIn, TOut> : IChainSnapshotNode, IPersis
     /// <returns>The open persistence, which keeps saving until it is disposed.</returns>
     /// <exception cref="ArgumentException"><paramref name="stream"/> is empty, or an option is out of range.</exception>
     /// <exception cref="InvalidOperationException">
-    /// The chain already holds items, one was added before this completed, or a persistence for it is still open.
+    /// The chain already holds items, one was added while the store loaded, or a persistence for it is still open.
     /// </exception>
     /// <exception cref="NotSupportedException">
     /// This hub is not a root hub, or the chain cannot be captured; see <see cref="SupportsSnapshots"/>.
@@ -512,12 +512,13 @@ public abstract partial class StreamHub<TIn, TOut> : IChainSnapshotNode, IPersis
 
     /// <inheritdoc/>
     [Experimental(SnapshotApi.DiagnosticId, UrlFormat = SnapshotApi.DiagnosticUrl)]
-    void IPersistableChain.RestoreSnapshot(ReadOnlySpan<byte> snapshot)
+    (DateTime? Newest, long Revision) IPersistableChain.RestoreSnapshot(ReadOnlySpan<byte> snapshot)
     {
         lock (CacheLock)
         {
             ((IPersistableChain)this).ThrowIfHoldsItems();
             RestoreSnapshot(snapshot);
+            return (Cache.Count > 0 ? Cache[^1].Timestamp : null, ChainRevision);
         }
     }
 
@@ -542,17 +543,6 @@ public abstract partial class StreamHub<TIn, TOut> : IChainSnapshotNode, IPersis
         lock (CacheLock)
         {
             _ = RequireSnapshotDescendants();
-        }
-    }
-
-    /// <inheritdoc/>
-    DateTime? IPersistableChain.NewestTimestamp
-    {
-        get {
-            lock (CacheLock)
-            {
-                return Cache.Count > 0 ? Cache[^1].Timestamp : null;
-            }
         }
     }
 
