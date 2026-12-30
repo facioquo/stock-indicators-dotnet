@@ -89,6 +89,25 @@ public class TrixHub
             lastEma1 = lastEma2 = lastEma3 = double.NaN;
         }
     }
+
+    // a rollback to the cache head reads the running EMAs from the kept pruned result
+    /// <inheritdoc/>
+    private protected override void WritePrunedResultState(BinaryWriter writer, TrixResult result)
+    {
+        writer.Write(result.Ema1);
+        writer.Write(result.Ema2);
+    }
+
+    /// <inheritdoc/>
+    private protected override TrixResult ReadPrunedResultState(BinaryReader reader, TrixResult result)
+        => result with {
+            Ema1 = reader.ReadDouble(),
+            Ema2 = reader.ReadDouble()
+        };
+
+    /// <inheritdoc/>
+    private protected override string SnapshotIdentity
+        => string.Create(CultureInfo.InvariantCulture, $"TRIX({LookbackPeriods})");
 }
 
 public static partial class Trix

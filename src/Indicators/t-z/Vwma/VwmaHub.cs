@@ -63,6 +63,10 @@ public class VwmaHub
 
         return (result, index);
     }
+
+    /// <inheritdoc/>
+    private protected override string SnapshotIdentity
+        => string.Create(CultureInfo.InvariantCulture, $"VWMA({LookbackPeriods})");
 }
 
 public static partial class Vwma

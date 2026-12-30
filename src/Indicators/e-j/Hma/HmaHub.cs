@@ -63,6 +63,10 @@ public class HmaHub
 
         return (r, i);
     }
+
+    /// <inheritdoc/>
+    private protected override string SnapshotIdentity
+        => string.Create(CultureInfo.InvariantCulture, $"HMA({LookbackPeriods})");
 }
 
 public static partial class Hma

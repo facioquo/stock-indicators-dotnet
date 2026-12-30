@@ -79,6 +79,25 @@ public class DemaHub
             lastEma1 = lastEma2 = double.NaN;
         }
     }
+
+    // a rollback to the cache head reads the running EMAs from the kept pruned result
+    /// <inheritdoc/>
+    private protected override void WritePrunedResultState(BinaryWriter writer, DemaResult result)
+    {
+        writer.Write(result.Ema1);
+        writer.Write(result.Ema2);
+    }
+
+    /// <inheritdoc/>
+    private protected override DemaResult ReadPrunedResultState(BinaryReader reader, DemaResult result)
+        => result with {
+            Ema1 = reader.ReadDouble(),
+            Ema2 = reader.ReadDouble()
+        };
+
+    /// <inheritdoc/>
+    private protected override string SnapshotIdentity
+        => string.Create(CultureInfo.InvariantCulture, $"DEMA({LookbackPeriods})");
 }
 
 public static partial class Dema
