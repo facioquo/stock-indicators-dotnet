@@ -109,7 +109,8 @@ public abstract partial class StreamHub<TIn, TOut> : IChainSnapshotNode, IPersis
     /// Gets the version of this hub's snapshot record, which leads it.
     /// </summary>
     /// <remarks>
-    /// Bump it with any change to what <see cref="WriteBoundaryState"/> or <see cref="WritePrunedResultState"/> writes.
+    /// Bump it with any change to what <see cref="WriteBoundaryState"/> or <see cref="WritePrunedResultState"/> writes,
+    /// or to the results this hub computes: its record, and those of hubs chained after it, can hold earlier values.
     /// </remarks>
     private protected virtual byte BoundaryStateVersion => 1;
 
@@ -458,8 +459,8 @@ public abstract partial class StreamHub<TIn, TOut> : IChainSnapshotNode, IPersis
     /// </summary>
     /// <remarks>
     /// <para>
-    /// Build every hub of the chain, open persistence, then start adding items: opening restores the
-    /// chain, so it refuses a chain that already holds items. When the store holds nothing for the
+    /// Build every hub of the chain, wait for persistence to open, then start adding items: opening
+    /// restores the chain, so it refuses a chain that holds items. When the store holds nothing for the
     /// stream, the chain starts empty; add the source's history as usual. When it holds a snapshot,
     /// add the source's items from <see cref="ChainPersistence.ResumeAfter"/> on.
     /// </para>
@@ -482,7 +483,7 @@ public abstract partial class StreamHub<TIn, TOut> : IChainSnapshotNode, IPersis
     /// <returns>The open persistence, which keeps saving until it is disposed.</returns>
     /// <exception cref="ArgumentException"><paramref name="stream"/> is empty, or an option is out of range.</exception>
     /// <exception cref="InvalidOperationException">
-    /// The chain already holds items, or a persistence for it is still open.
+    /// The chain already holds items, one was added while the store loaded, or a persistence for it is still open.
     /// </exception>
     /// <exception cref="NotSupportedException">
     /// This hub is not a root hub, or the chain cannot be captured; see <see cref="SupportsSnapshots"/>.
@@ -511,7 +512,28 @@ public abstract partial class StreamHub<TIn, TOut> : IChainSnapshotNode, IPersis
 
     /// <inheritdoc/>
     [Experimental(SnapshotApi.DiagnosticId, UrlFormat = SnapshotApi.DiagnosticUrl)]
-    void IPersistableChain.RestoreSnapshot(ReadOnlySpan<byte> snapshot) => RestoreSnapshot(snapshot);
+    (DateTime? Newest, long Revision) IPersistableChain.RestoreSnapshot(ReadOnlySpan<byte> snapshot)
+    {
+        lock (CacheLock)
+        {
+            ((IPersistableChain)this).ThrowIfHoldsItems();
+            RestoreSnapshot(snapshot);
+            return (Cache.Count > 0 ? Cache[^1].Timestamp : null, ChainRevision);
+        }
+    }
+
+    /// <inheritdoc/>
+    void IPersistableChain.ThrowIfHoldsItems()
+    {
+        lock (CacheLock)
+        {
+            if (Cache.Count > 0)
+            {
+                throw new InvalidOperationException(
+                    "The chain already holds items. Wait for persistence to open before adding any, so a saved snapshot can restore it.");
+            }
+        }
+    }
 
     /// <inheritdoc/>
     void IPersistableChain.ThrowIfNotPersistable()
@@ -521,17 +543,6 @@ public abstract partial class StreamHub<TIn, TOut> : IChainSnapshotNode, IPersis
         lock (CacheLock)
         {
             _ = RequireSnapshotDescendants();
-        }
-    }
-
-    /// <inheritdoc/>
-    DateTime? IPersistableChain.NewestTimestamp
-    {
-        get {
-            lock (CacheLock)
-            {
-                return Cache.Count > 0 ? Cache[^1].Timestamp : null;
-            }
         }
     }
 

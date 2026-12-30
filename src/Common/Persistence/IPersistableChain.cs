@@ -11,11 +11,6 @@ internal interface IPersistableChain
     long ChainRevision { get; }
 
     /// <summary>
-    /// Gets the timestamp of the newest cached item, or <c>null</c> when nothing is cached.
-    /// </summary>
-    DateTime? NewestTimestamp { get; }
-
-    /// <summary>
     /// Captures the chain.
     /// </summary>
     /// <returns>The snapshot.</returns>
@@ -23,17 +18,28 @@ internal interface IPersistableChain
     byte[] CaptureSnapshot();
 
     /// <summary>
-    /// Replaces the chain's state with a snapshot's.
+    /// Restores an empty chain from a snapshot. No item can arrive between the check, the restore, and what it returns.
     /// </summary>
     /// <param name="snapshot">The snapshot.</param>
+    /// <returns>
+    /// The timestamp of the newest restored item, or <c>null</c> when the snapshot holds none,
+    /// and the <see cref="ChainRevision"/> of the restored chain.
+    /// </returns>
     /// <exception cref="InvalidDataException">The snapshot does not fit the chain.</exception>
-    void RestoreSnapshot(ReadOnlySpan<byte> snapshot);
+    /// <exception cref="InvalidOperationException">The chain holds items.</exception>
+    (DateTime? Newest, long Revision) RestoreSnapshot(ReadOnlySpan<byte> snapshot);
 
     /// <summary>
     /// Checks that the chain can be captured.
     /// </summary>
     /// <exception cref="NotSupportedException">The chain cannot be captured; the message names every hub in the way.</exception>
     void ThrowIfNotPersistable();
+
+    /// <summary>
+    /// Checks that the chain holds no items, which a restore would replace.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">The chain holds items.</exception>
+    void ThrowIfHoldsItems();
 
     /// <summary>
     /// Releases the chain for another <see cref="ChainPersistence"/>.
