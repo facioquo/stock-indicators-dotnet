@@ -22,6 +22,8 @@ public class AfterRenko : TestBase
 
     public static IEnumerable<object[]> Chains => [
         ["Renko > Renko", static (IBarProvider<IBar> s) => s.ToRenkoHub(3m).ToEmaHub(5).Results],
+        ["Renko > Renko, bricks", static (IBarProvider<IBar> s) => s.ToRenkoHub(0.5m).Results],
+        ["BarAggregator, filled", static (IBarProvider<IBar> s) => s.ToBarAggregatorHub(BarInterval.Day, GapFillMode.ForwardFill).ToEmaHub(5).Results],
         ["BarAggregator", static (IBarProvider<IBar> s) => s.ToBarAggregatorHub(BarInterval.Week).ToEmaHub(5).Results],
         ["EMA > EMA", static (IBarProvider<IBar> s) => s.ToEmaHub(5).ToEmaHub(5).Results]];
 
@@ -79,10 +81,8 @@ public class AfterRenko : TestBase
                 (BarHub bars, RenkoHub renko, IReadOnlyList<ISeries> pruned) = Build(brickSize, attach, CacheSize);
                 (BarHub allBars, RenkoHub allBricks, IReadOnlyList<ISeries> unpruned) = Build(brickSize, attach, null);
 
-                // corrections reach back to the oldest bar held that is newer than every pruned brick
-                DateTime lastPruned = allBricks.Results.Count == renko.Results.Count
-                    ? DateTime.MinValue
-                    : allBricks.Results[^(renko.Results.Count + 1)].Timestamp;
+                // corrections reach back to the oldest bar held that is newer than every pruned brick and result
+                DateTime lastPruned = new[] { LastPruned(renko.Results, allBricks.Results), LastPruned(pruned, unpruned) }.Max();
                 int first = bars.Results.ToList().FindIndex(b => b.Timestamp > lastPruned);
                 Bar target = (Bar)bars.Results[position switch {
                     "oldest" => first,
@@ -94,6 +94,7 @@ public class AfterRenko : TestBase
                 Bar corrected = target with { High = target.High * 1.02m, Close = target.Close * 1.02m };
                 bars.Add(corrected);
                 allBars.Add(corrected);
+                pruned.Count.Should().BeLessThanOrEqualTo(CacheSize, $"{name} after {brickSize} bricks prunes with the rebuild");
                 AssertTail(pruned, unpruned, $"{name} after {brickSize} bricks, corrected at {target.Timestamp:d}");
 
                 bars.Add(Bars.Skip(Total).Take(LaterBars));
@@ -112,9 +113,33 @@ public class AfterRenko : TestBase
         {
             SnapshotCoverage.AssertRestore(name, s => attach(s.ToRenkoHub(brickSize)), CacheSize);
             SnapshotCoverage.AssertRestore(name, s => attach(s.ToRenkoHub(brickSize)), null);
+
+            // emptied past every brick, a gap-filling aggregator has no bar to fill from, but its restored copy does
+            if (name == "BarAggregator, filled")
+            {
+                continue;
+            }
+
             SnapshotCoverage.AssertEmptiedRestore(
                 name, s => attach(s.ToRenkoHub(brickSize)), static hub => hub.RemoveRange(hub.Cache[0].Timestamp, notify: true));
         }
+    }
+
+    [TestMethod]
+    public void PrunedThenGivenOlderBars_RemovalsReachChainedHubs()
+    {
+        IReadOnlyList<Bar> bars = Bars.Take(Total).ToList();
+        BarHub barHub = new(CacheSize);
+        EmaHub ema = barHub.ToEmaHub(5);
+        barHub.Add(bars);
+        barHub.RemoveRange(0, notify: true);
+
+        barHub.Add(bars.Take(20));
+        barHub.RemoveAt(0);
+        ema.Results.Select(static r => r.Timestamp).Should().Equal(barHub.Results.Select(static b => b.Timestamp));
+
+        barHub.RemoveRange(0, notify: true);
+        ema.Results.Should().BeEmpty();
     }
 
     [TestMethod]
@@ -186,6 +211,9 @@ public class AfterRenko : TestBase
         barHub.Add(Bars.Take(Total));
         return (barHub, renko, results);
     }
+
+    private static DateTime LastPruned(IReadOnlyList<ISeries> pruned, IReadOnlyList<ISeries> unpruned)
+        => unpruned.Count == pruned.Count ? DateTime.MinValue : unpruned[^(pruned.Count + 1)].Timestamp;
 
     private static void AssertTail(IReadOnlyList<ISeries> pruned, IReadOnlyList<ISeries> unpruned, string because)
     {

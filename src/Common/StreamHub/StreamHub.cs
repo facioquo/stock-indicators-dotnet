@@ -352,7 +352,7 @@ public abstract partial class StreamHub<TIn, TOut> : IStreamHub<TIn, TOut>
         LastItem = Cache.Count > 0 ? Cache[^1] : default;
 
         // notify observers (inside lock to ensure cache consistency)
-        NotifyObserversOnRebuild(timestamp);
+        NotifyObserversOnRebuild(timestamp, oldestRemoved: timestamp);
     }
 
     /// <summary>
@@ -379,7 +379,8 @@ public abstract partial class StreamHub<TIn, TOut> : IStreamHub<TIn, TOut>
     /// </summary>
     /// <param name="fromTimestamp">Inclusive lower bound to remove from.</param>
     /// <param name="notify">Notify subscribers of the delete point.</param>
-    private void RemoveRangeFrom(DateTime fromTimestamp, bool notify)
+    /// <returns>Timestamp of the oldest item removed, or <see langword="null"/> when none was.</returns>
+    private DateTime? RemoveRangeFrom(DateTime fromTimestamp, bool notify)
     {
         // compute restore index: last ProviderCache entry before rollback point
         int gteIndex = ProviderCache.IndexGte(fromTimestamp);
@@ -391,9 +392,11 @@ public abstract partial class StreamHub<TIn, TOut> : IStreamHub<TIn, TOut>
         // remove cache entries: the cache is chronological, so a binary
         // search + RemoveRange avoids the full predicate scan and the
         // per-call closure allocation of List.RemoveAll
+        DateTime? oldestRemoved = null;
         int cacheGteIndex = Cache.IndexGte(fromTimestamp);
         if (cacheGteIndex >= 0)
         {
+            oldestRemoved = Cache[cacheGteIndex].Timestamp;
             Cache.RemoveRange(cacheGteIndex, Cache.Count - cacheGteIndex);
         }
 
@@ -405,8 +408,10 @@ public abstract partial class StreamHub<TIn, TOut> : IStreamHub<TIn, TOut>
         // notify observers
         if (notify)
         {
-            NotifyObserversOnRebuild(fromTimestamp);
+            NotifyObserversOnRebuild(fromTimestamp, oldestRemoved);
         }
+
+        return oldestRemoved;
     }
 
     /// <summary>
@@ -511,7 +516,7 @@ public abstract partial class StreamHub<TIn, TOut> : IStreamHub<TIn, TOut>
             {
                 // clear cache (internal path — bypasses the root-hub guard
                 // because Rebuild runs on every hub, root or not)
-                RemoveRangeFrom(fromTimestamp, notify: false);
+                DateTime? oldestRemoved = RemoveRangeFrom(fromTimestamp, notify: false);
 
                 // get provider position
                 int provIndex = ProviderCache.IndexGte(fromTimestamp);
@@ -528,7 +533,7 @@ public abstract partial class StreamHub<TIn, TOut> : IStreamHub<TIn, TOut>
 
                 // notify observers (inside lock to ensure cache consistency
                 // before any new items can be added)
-                NotifyObserversOnRebuild(fromTimestamp);
+                NotifyObserversOnRebuild(fromTimestamp, oldestRemoved);
             }
             finally
             {
@@ -538,8 +543,9 @@ public abstract partial class StreamHub<TIn, TOut> : IStreamHub<TIn, TOut>
 
             // a replay can add more results than it removed (Renko bricks), and observers
             // hold results to match only once they have rebuilt, so the prune waits for them;
-            // a provider that is itself over the limit prunes next and takes this hub along
-            if (Provider is not IPruneSource || ProviderCache.Count <= MaxCacheSize)
+            // a provider that is itself over the limit prunes next and takes this hub along,
+            // unless this hub can hold more items than its provider
+            if (Provider is not IPruneSource || CanOutgrowProvider || ProviderCache.Count <= MaxCacheSize)
             {
                 PruneCache(MaxCacheSize);
             }
