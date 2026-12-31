@@ -468,6 +468,28 @@ public class TradeTickHubTests : StreamHubTestBase, ITestTradeTickObserver
     }
 
     [TestMethod]
+    public void LateTrade_BetweenPrunedAndHeldHistory_IsKept()
+    {
+        DateTime t = new(2024, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        TradeTickHub provider = new(maxCacheSize: 5);
+
+        // prunes through minute 1 and holds the three trades at minute 2
+        for (int i = 0; i < 9; i++)
+        {
+            provider.Add(new TradeTick(t.AddMinutes(i / 3), 100m, 1m, $"E{i}"));
+        }
+
+        TradeTick late = new(t.AddSeconds(90), 200m, 5m, "LATE");
+        List<ITradeTick> expected = [late, .. provider.Cache];
+
+        provider.Add(late);
+
+        provider.Cache.Should().Equal(expected);
+
+        provider.EndTransmission();
+    }
+
+    [TestMethod]
     public void LateTrade_OlderThanFullCache_IsIgnored()
     {
         DateTime t = new(2024, 1, 1, 0, 0, 0, DateTimeKind.Utc);
