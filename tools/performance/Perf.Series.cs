@@ -46,6 +46,7 @@ public class SeriesIndicators
     [Benchmark] public void ToForceIndexBatch() => q.ToForceIndex(2);
     [Benchmark] public void ToFractalBatch() => q.ToFractal();
     [Benchmark] public void ToGatorBatch() => q.ToGator();
+    [Benchmark] public void ToHammerBatch() => q.ToHammer();
     [Benchmark] public void ToHeikinAshiBatch() => q.ToHeikinAshi();
     [Benchmark] public void ToHmaBatch() => q.ToHma(n);
     [Benchmark] public void ToHtTrendlineBatch() => q.ToHtTrendline();
@@ -65,6 +66,7 @@ public class SeriesIndicators
     [Benchmark] public void IndyMathRollingMaxBatch() => q.RollingMax(20);
     [Benchmark] public void IndyMathRollingMinBatch() => q.RollingMin(20);
     [Benchmark] public void IndyMathRollingMedianBatch() => q.RollingMedian(20);
+    [Benchmark] public void ToInvertedHammerBatch() => q.ToInvertedHammer();
     [Benchmark] public void ToKamaBatch() => q.ToKama(10, 2, 30);
     [Benchmark] public void ToKeltnerBatch() => q.ToKeltner(20, 2, 10);
     [Benchmark] public void ToKvoBatch() => q.ToKvo(34, 55, 13);

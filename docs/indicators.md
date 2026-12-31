@@ -121,6 +121,8 @@ features:
 ### [Candlestick patterns](/indicators/candlestick-patterns)
 
 - [Doji](/indicators/doji)
+- [Hammer](/indicators/hammer)
+- [Inverted Hammer](/indicators/inverted-hammer)
 - [Marubozu](/indicators/marubozu)
 
 #### Other price patterns

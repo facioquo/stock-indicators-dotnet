@@ -220,6 +220,11 @@ public static partial class Catalog
         _listings.Add(Gator.SeriesListing);
         _listings.Add(Gator.StreamListing);
 
+        // Hammer
+        _listings.Add(Hammer.BufferListing);
+        _listings.Add(Hammer.SeriesListing);
+        _listings.Add(Hammer.StreamListing);
+
         // Heikin Ashi
         _listings.Add(HeikinAshi.BufferListing);
         _listings.Add(HeikinAshi.SeriesListing);
@@ -244,6 +249,11 @@ public static partial class Catalog
         _listings.Add(Ichimoku.BufferListing);
         _listings.Add(Ichimoku.SeriesListing);
         _listings.Add(Ichimoku.StreamListing);
+
+        // Inverted Hammer
+        _listings.Add(InvertedHammer.BufferListing);
+        _listings.Add(InvertedHammer.SeriesListing);
+        _listings.Add(InvertedHammer.StreamListing);
 
         // KAMA (Kaufman Adaptive Moving Average)
         _listings.Add(Kama.BufferListing);

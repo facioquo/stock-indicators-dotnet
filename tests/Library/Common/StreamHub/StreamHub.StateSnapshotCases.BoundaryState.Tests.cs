@@ -321,3 +321,54 @@ public class VwapStateSnapshot : StateSnapshotCases<IBar, VwapResult>
 
     private protected override int BytesAfterMembers => 1 + sizeof(long);
 }
+
+[TestClass]
+public class HammerStateSnapshot : StateSnapshotCases<IBar, CandleResult>
+{
+    private protected override StreamHub<IBar, CandleResult> Subscribe(BarHub barHub) => barHub.ToHammerHub(2, 10, 10);
+
+    private protected override IReadOnlyList<CandleResult> Series(IReadOnlyList<Bar> bars) => bars.ToHammer(2, 10, 10);
+
+    private protected override Func<BarHub, StreamHub<IBar, CandleResult>>[] Variants => [
+        static b => b.ToHammerHub(3, 10, 10),
+        static b => b.ToHammerHub(2, 15, 10),
+        static b => b.ToHammerHub(2, 10, 11)];
+
+    // empty hub, the first bar, the last bar before the trend seed, the seed, the first bar with a trend
+    private protected override int[] WarmupSplits => [0, 1, 9, 10, 11];
+
+    private protected override string[] BoundaryMembers => [
+        "_boundary._trend"];
+
+    private protected override string CountMemberAfterState => "_boundary._closes";
+}
+
+[TestClass]
+public class InvertedHammerStateSnapshot : StateSnapshotCases<IBar, CandleResult>
+{
+    private protected override StreamHub<IBar, CandleResult> Subscribe(BarHub barHub) => barHub.ToInvertedHammerHub(2, 10, 10);
+
+    private protected override IReadOnlyList<CandleResult> Series(IReadOnlyList<Bar> bars) => bars.ToInvertedHammer(2, 10, 10);
+
+    private protected override Func<BarHub, StreamHub<IBar, CandleResult>>[] Variants => [
+        static b => b.ToInvertedHammerHub(3, 10, 10),
+        static b => b.ToInvertedHammerHub(2, 15, 10),
+        static b => b.ToInvertedHammerHub(2, 10, 11)];
+
+    // empty hub, the first bar, the last bar before the trend seed, the seed, the first bar with a trend
+    private protected override int[] WarmupSplits => [0, 1, 9, 10, 11];
+
+    private protected override string[] BoundaryMembers => [
+        "_boundary._trend"];
+
+    private protected override string CountMemberAfterState => "_boundary._closes";
+
+    [TestMethod]
+    public void SnapshotLineage_WithTheSameParameters_DiffersFromHammer()
+    {
+        BarHub barHub = new();
+
+        barHub.ToInvertedHammerHub(2, 10, 10).SnapshotLineage
+            .Should().NotBe(barHub.ToHammerHub(2, 10, 10).SnapshotLineage);
+    }
+}

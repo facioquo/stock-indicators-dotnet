@@ -26,13 +26,13 @@ public class CatalogMetricsTests : TestBase
         int bufferCount = catalog.Count(static x => x.Style == Style.Buffer);
 
         // 3 indicators (RenkoAtr, StdDevChannels, ZigZag) are
-        // Series-only and account for the 99 vs 96 gap; the 11
+        // Series-only and account for the 101 vs 98 gap; the 11
         // fixed-amount and two-series IndyMath IDs have no buffer list.
-        seriesCount.Should().Be(99);
-        bufferCount.Should().Be(85);
-        streamCount.Should().Be(96);
+        seriesCount.Should().Be(101);
+        bufferCount.Should().Be(87);
+        streamCount.Should().Be(98);
 
         int totalCount = seriesCount + streamCount + bufferCount;
-        totalCount.Should().Be(280);
+        totalCount.Should().Be(286);
     }
 }

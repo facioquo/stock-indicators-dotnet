@@ -101,6 +101,8 @@ public class PrunedCorrection : TestBase
         ["BarPart", static (BarHub s) => s.ToBarPartHub(CandlePart.HL2).Results],
         ["Doji", static (BarHub s) => s.ToDojiHub().Results],
         ["Marubozu", static (BarHub s) => s.ToMarubozuHub().Results],
+        ["Hammer", static (BarHub s) => s.ToHammerHub().Results],
+        ["InvertedHammer", static (BarHub s) => s.ToInvertedHammerHub().Results],
         ["Beta", static (BarHub s) => s.ToBetaHub(s.ToEmaHub(5), 20).Results],
         ["Correlation", static (BarHub s) => s.ToCorrelationHub(s.ToEmaHub(5), 20).Results],
         ["PRS", static (BarHub s) => s.ToPrsHub(s.ToEmaHub(5), 20).Results],

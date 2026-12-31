@@ -70,6 +70,7 @@ public class StreamPrunedIndicators
     [Benchmark] public object FractalHub() => Stream(static (barHub, _) => barHub.ToFractalHub());
     [Benchmark] public object ForceIndexHub() => Stream(static (barHub, _) => barHub.ToForceIndexHub(2));
     [Benchmark] public object GatorHub() => Stream(static (barHub, _) => barHub.ToGatorHub());
+    [Benchmark] public object HammerHub() => Stream(static (barHub, _) => barHub.ToHammerHub());
     [Benchmark] public object HmaHub() => Stream(static (barHub, _) => barHub.ToHmaHub(n));
     [Benchmark] public object HeikinAshiHub() => Stream(static (barHub, _) => barHub.ToHeikinAshiHub());
     [Benchmark] public object HtTrendlineHub() => Stream(static (barHub, _) => barHub.ToHtTrendlineHub());
@@ -89,6 +90,7 @@ public class StreamPrunedIndicators
     [Benchmark] public object IndyMathDividedBySeriesHub() => Stream(static (barHub, barHubOther) => barHubOther.DividedBy(barHub));
     [Benchmark] public object IndyMathMaxWithHub() => Stream(static (barHub, barHubOther) => barHubOther.MaxWith(barHub));
     [Benchmark] public object IndyMathMinWithHub() => Stream(static (barHub, barHubOther) => barHubOther.MinWith(barHub));
+    [Benchmark] public object InvertedHammerHub() => Stream(static (barHub, _) => barHub.ToInvertedHammerHub());
     [Benchmark] public object KamaHub() => Stream(static (barHub, _) => barHub.ToKamaHub(10, 2, 30));
     [Benchmark] public object KvoHub() => Stream(static (barHub, _) => barHub.ToKvoHub(34, 55, 13));
     [Benchmark] public object KeltnerHub() => Stream(static (barHub, _) => barHub.ToKeltnerHub(20, 2, 10));

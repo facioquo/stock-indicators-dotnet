@@ -400,6 +400,18 @@ public class StyleComparison
     [Benchmark]
     public IReadOnlyList<GatorResult> GatorStream() => barHub.ToGatorHub().DetachedResults();
 
+    [BenchmarkCategory("Hammer")]
+    [Benchmark(Baseline = true)]
+    public IReadOnlyList<CandleResult> HammerSeries() => bars.ToHammer();
+
+    [BenchmarkCategory("Hammer")]
+    [Benchmark]
+    public IReadOnlyList<CandleResult> HammerBuffer() => bars.ToHammerList();
+
+    [BenchmarkCategory("Hammer")]
+    [Benchmark]
+    public IReadOnlyList<CandleResult> HammerStream() => barHub.ToHammerHub().DetachedResults();
+
     [BenchmarkCategory("HeikinAshi")]
     [Benchmark(Baseline = true)]
     public IReadOnlyList<HeikinAshiResult> HeikinAshiSeries() => bars.ToHeikinAshi();
@@ -459,6 +471,18 @@ public class StyleComparison
     [BenchmarkCategory("Ichimoku")]
     [Benchmark]
     public IReadOnlyList<IchimokuResult> IchimokuStream() => barHub.ToIchimokuHub().DetachedResults();
+
+    [BenchmarkCategory("InvertedHammer")]
+    [Benchmark(Baseline = true)]
+    public IReadOnlyList<CandleResult> InvertedHammerSeries() => bars.ToInvertedHammer();
+
+    [BenchmarkCategory("InvertedHammer")]
+    [Benchmark]
+    public IReadOnlyList<CandleResult> InvertedHammerBuffer() => bars.ToInvertedHammerList();
+
+    [BenchmarkCategory("InvertedHammer")]
+    [Benchmark]
+    public IReadOnlyList<CandleResult> InvertedHammerStream() => barHub.ToInvertedHammerHub().DetachedResults();
 
     [BenchmarkCategory("Kama")]
     [Benchmark(Baseline = true)]

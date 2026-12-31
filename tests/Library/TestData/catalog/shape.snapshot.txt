@@ -955,6 +955,33 @@ Results:
   - UpperIsExpanding : Default : reusable=false : pane=(none)
   - LowerIsExpanding : Default : reusable=false : pane=(none)
 
+### HAMMER / Series
+Method: ToHammer
+Parameters:
+  - minWickRatio : Double : optional
+  - maxOppositeWickPercent : Double : optional
+  - trendPeriods : Int32 : optional
+Results:
+  - Match : Default : reusable=true : pane=(none)
+
+### HAMMER / Buffer
+Method: ToHammerList
+Parameters:
+  - minWickRatio : Double : optional
+  - maxOppositeWickPercent : Double : optional
+  - trendPeriods : Int32 : optional
+Results:
+  - Match : Default : reusable=true : pane=(none)
+
+### HAMMER / Stream
+Method: ToHammerHub
+Parameters:
+  - minWickRatio : Double : optional
+  - maxOppositeWickPercent : Double : optional
+  - trendPeriods : Int32 : optional
+Results:
+  - Match : Default : reusable=true : pane=(none)
+
 ### HEIKINASHI / Series
 Method: ToHeikinAshi
 Parameters:
@@ -1098,6 +1125,33 @@ Results:
   - SenkouSpanA : Default : reusable=false : pane=Price
   - SenkouSpanB : Default : reusable=false : pane=Price
   - ChikouSpan : Default : reusable=false : pane=Price
+
+### INVERTED-HAMMER / Series
+Method: ToInvertedHammer
+Parameters:
+  - minWickRatio : Double : optional
+  - maxOppositeWickPercent : Double : optional
+  - trendPeriods : Int32 : optional
+Results:
+  - Match : Default : reusable=true : pane=(none)
+
+### INVERTED-HAMMER / Buffer
+Method: ToInvertedHammerList
+Parameters:
+  - minWickRatio : Double : optional
+  - maxOppositeWickPercent : Double : optional
+  - trendPeriods : Int32 : optional
+Results:
+  - Match : Default : reusable=true : pane=(none)
+
+### INVERTED-HAMMER / Stream
+Method: ToInvertedHammerHub
+Parameters:
+  - minWickRatio : Double : optional
+  - maxOppositeWickPercent : Double : optional
+  - trendPeriods : Int32 : optional
+Results:
+  - Match : Default : reusable=true : pane=(none)
 
 ### KAMA / Series
 Method: ToKama

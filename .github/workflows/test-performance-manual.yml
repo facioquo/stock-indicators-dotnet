@@ -44,11 +44,13 @@ on:
           - FORCE
           - FRACTAL
           - GATOR
+          - HAMMER
           - HEIKINASHI
           - HMA
           - HTL
           - HURST
           - ICHIMOKU
+          - INVERTED-HAMMER
           - KAMA
           - KELTNER
           - KVO
