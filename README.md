@@ -42,6 +42,8 @@ void OnBarReceived(Bar bar)
 
 [Migrate to v3 →](https://dotnet.stockindicators.dev/migration/v3)
 
+Coming from `Skender.Stock.Indicators` v2? Change your `using` statements to `FacioQuo.Stock.Indicators` and install version 3.1.1 first: its compiler messages usually name the replacement for each old name. Version 3.2.0 and later removed the old names.
+
 Visit our project site for more information:
 
 - [Overview](https://dotnet.stockindicators.dev/)
