@@ -70,7 +70,7 @@ public class RepeatedItem : TestBase
             hub.Add(newest);
         }
 
-        // a correction ends a run
+        // repeating the corrected item starts a new run
         AddTimes(hub, newest, 100);
         AddTimes(hub, correctedNewest, 100);
         hub.IsFaulted.Should().BeFalse();
