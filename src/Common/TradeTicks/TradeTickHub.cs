@@ -135,12 +135,7 @@ public class TradeTickHub
 
                 if (cached.Equals(item))
                 {
-                    // a repeat of the newest tick counts toward the overflow guard
-                    if (end == Cache.Count - 1)
-                    {
-                        AppendCache(item, notify);
-                    }
-
+                    TrackRepeat(item);
                     return;
                 }
 
