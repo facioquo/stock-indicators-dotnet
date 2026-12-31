@@ -91,33 +91,25 @@ public class IchimokuHub
             }
 
             int providerIndex = indexHint ?? ProviderCache.IndexOf(item, true);
-            int backfillProviderIndex = providerIndex - ChikouOffset;
+            int backfillIndex = providerIndex - ChikouOffset;
 
-            if (backfillProviderIndex < 0)
+            if (backfillIndex < 0 || backfillIndex >= Cache.Count)
             {
                 return;
             }
 
-            DateTime backfillTimestamp = ProviderCache[backfillProviderIndex].Timestamp;
-            int backfillCacheIndex = Cache.IndexOf(backfillTimestamp, false);
-
-            if (backfillCacheIndex < 0)
-            {
-                return;
-            }
-
-            IchimokuResult pastResult = Cache[backfillCacheIndex];
+            IchimokuResult pastResult = Cache[backfillIndex];
             double chikouClose = (double)ProviderCache[providerIndex].Close;
 
             // during rebuilds (notify=false), always update to ensure correctness
             if (!notify || pastResult.ChikouSpan != chikouClose)
             {
-                Cache[backfillCacheIndex] = pastResult with { ChikouSpan = chikouClose };
+                Cache[backfillIndex] = pastResult with { ChikouSpan = chikouClose };
 
                 // a revised forward bar changed an already published value
                 if (notify && pastResult.ChikouSpan.HasValue)
                 {
-                    NotifyObserversOnRebuild(backfillTimestamp);
+                    NotifyObserversOnRebuild(pastResult.Timestamp);
                 }
             }
         }

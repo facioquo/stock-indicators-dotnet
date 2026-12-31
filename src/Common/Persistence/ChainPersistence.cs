@@ -19,7 +19,7 @@ namespace FacioQuo.Stock.Indicators;
 /// A background save that fails is reported to <see cref="ChainPersistenceOptions.SaveFailed"/>,
 /// kept in <see cref="LastSaveError"/>, and retried on the next interval. It never faults the chain.
 /// An unplanned stop loses what changed since the last successful save; after a restore, add the
-/// source's items from <see cref="ResumeAfter"/> on.
+/// source's items from <see cref="ResumeAfter"/> on, or after it when the root holds no items.
 /// </para>
 /// <para>
 /// With a <see cref="StreamFeed{TIn}"/>, dispose the feed first, so its queued items reach the chain
@@ -76,7 +76,9 @@ public sealed class ChainPersistence : IAsyncDisposable
     /// <summary>
     /// Gets the timestamp of the newest item the restore brought back, or <c>null</c> when nothing
     /// was restored. Add the source's items from this timestamp on: an item equal to one already
-    /// cached changes nothing, and a corrected one replaces it.
+    /// cached changes nothing, and a corrected one replaces it. When the restored root holds no items,
+    /// because they were all removed before the save, this is the newest item it pruned: add only the
+    /// items after it, since the chain already counts that one.
     /// </summary>
     public DateTime? ResumeAfter { get; }
 

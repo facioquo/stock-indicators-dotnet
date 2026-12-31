@@ -127,7 +127,9 @@ public class StochHub
     private bool TryRestoreFromRing(int restoreIndex)
     {
         int start = restoreIndex + 1 - _restoreSpan;
-        if (start < 0)
+
+        // the ring keeps one entry per timestamp, not one per bar that shares it
+        if (start < 0 || ProviderSharesTimestamps)
         {
             return false;
         }

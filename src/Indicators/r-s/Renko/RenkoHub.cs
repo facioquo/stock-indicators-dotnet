@@ -44,6 +44,10 @@ public class RenkoHub
     /// </summary>
     public override BinarySettings Properties { get; init; } = new(0b00000010);  // custom
 
+    // a bar can complete several bricks
+    /// <inheritdoc/>
+    private protected override bool SharesTimestamps => true;
+
     /// <inheritdoc/>
     public decimal BrickSize { get; }
 
@@ -64,7 +68,11 @@ public class RenkoHub
 
             for (int b = 0; b < _bricks.Count; b++)
             {
-                AppendCache(_bricks[b], notify);
+                // a rebuild also replays the bars of bricks this hub has pruned
+                if (!(_bricks[b].Timestamp <= PrunedThrough))
+                {
+                    AppendCache(_bricks[b], notify);
+                }
             }
 
             _bricks.Clear();
@@ -79,7 +87,8 @@ public class RenkoHub
     /// <inheritdoc/>
     /// <remarks>
     /// Restarts from the last brick at or before <paramref name="restoreIndex"/> and replays
-    /// the bars after it, which complete no brick.
+    /// the bars after it, which complete no brick. When bars can share a timestamp, a brick does
+    /// not tell which of them completed it, so the replay starts at the prune boundary.
     /// </remarks>
     protected override void RollbackState(int restoreIndex)
     {
@@ -91,7 +100,9 @@ public class RenkoHub
         }
 
         DateTime preserveTimestamp = ProviderCache[restoreIndex].Timestamp;
-        RenkoResult? brick = Cache.LastOrDefault(c => c.Timestamp <= preserveTimestamp);
+        RenkoResult? brick = ProviderSharesTimestamps
+            ? null
+            : Cache.LastOrDefault(c => c.Timestamp <= preserveTimestamp);
         int brickIndex = brick is null ? -1 : ProviderCache.IndexOf(brick.Timestamp, false);
         int start = 0;
 

@@ -90,6 +90,38 @@ public class Persistence(TestContext testContext) : TestBase
     }
 
     [TestMethod]
+    public async Task PersistAsync_PrunedChainWithNoBarsLeft_ReportsRestored()
+    {
+        IReadOnlyList<Bar> bars = History;
+        MemoryStore store = new();
+
+        Chain first = new();
+        ChainPersistence persistence = await first.Root.PersistAsync(store, Stream, Options(), testContext.CancellationToken).ConfigureAwait(true);
+        await using (persistence.ConfigureAwait(true))
+        {
+            first.Root.Add(bars.Take(200).ToList());
+            first.Root.RemoveRange(bars[50].Timestamp, notify: true);
+        }
+
+        first.Root.Results.Should().BeEmpty();
+
+        Chain restarted = new();
+        ChainPersistence resumed = await restarted.Root.PersistAsync(store, Stream, Options(), testContext.CancellationToken).ConfigureAwait(true);
+        await using ConfiguredAsyncDisposable disposeResumed = resumed.ConfigureAwait(true);
+
+        resumed.Restored.Should().BeTrue();
+        resumed.ResumeAfter.Should().Be(bars[49].Timestamp, "it is the newest bar the chain pruned");
+
+        // the bar at the resume point is already counted, and an empty hub would take it again
+        restarted.Root.Add(bars.Skip(50).ToList());
+
+        Chain uninterrupted = new();
+        uninterrupted.Root.Add(bars.ToList());
+
+        restarted.ShouldMatch(uninterrupted);
+    }
+
+    [TestMethod]
     public async Task Saver_ChainChanged_SavesOnTheInterval()
     {
         IReadOnlyList<Bar> bars = History;
@@ -541,7 +573,7 @@ public class Persistence(TestContext testContext) : TestBase
 
         public byte[] CaptureSnapshot() => inner.CaptureSnapshot();
 
-        public (DateTime? Newest, long Revision) RestoreSnapshot(ReadOnlySpan<byte> snapshot)
+        public (DateTime? ResumeAfter, long Revision) RestoreSnapshot(ReadOnlySpan<byte> snapshot)
         {
             try
             {

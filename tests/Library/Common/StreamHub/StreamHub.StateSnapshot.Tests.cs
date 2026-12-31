@@ -557,6 +557,51 @@ public class StateSnapshot : TestBase
     }
 
     [TestMethod]
+    [DataRow(0)]
+    [DataRow(1)]
+    [DataRow(2)]
+    public void Restore_MoreTicksAtOneTimestampThanTheCacheHolds_Restores(int later)
+    {
+        DateTime time = new(2024, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        TradeTickHub source = new(maxCacheSize: 50);
+        source.Add(new TradeTick(time, 100m, 1m));
+
+        for (int i = 0; i < 80; i++)
+        {
+            source.Add(new TradeTick(time.AddSeconds(1), 100m + i, 1m, $"{i}"));
+        }
+
+        for (int i = 0; i < later; i++)
+        {
+            source.Add(new TradeTick(time.AddSeconds(2 + i), 100m, 1m));
+        }
+
+        // the ticks at one timestamp stay until the second newer one
+        source.Cache.Count.Should().Be(later == 2 ? 2 : 80 + later);
+
+        TradeTickHub target = new(maxCacheSize: 50);
+        target.RestoreSnapshot(source.CaptureSnapshot());
+        target.Results.Should().Equal(source.Results);
+    }
+
+    [TestMethod]
+    public void Restore_MoreTicksThanAPruneKeeps_Throws()
+    {
+        DateTime time = new(2024, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+
+        // spread over timestamps, as many ticks could not have outlived a prune
+        TradeTickHub roomy = new(maxCacheSize: 100);
+
+        for (int i = 0; i < 80; i++)
+        {
+            roomy.Add(new TradeTick(time.AddSeconds(i), 100m + i, 1m));
+        }
+
+        Action restore = () => new TradeTickHub(maxCacheSize: 50).RestoreSnapshot(roomy.CaptureSnapshot());
+        restore.Should().ThrowExactly<InvalidDataException>().WithMessage("Snapshot holds more items than the cache limit of 50.");
+    }
+
+    [TestMethod]
     public void Restore_OversizedItems_FailsBeforeBuildingAnyItem()
     {
         BarHub source = new();
@@ -587,6 +632,43 @@ public class StateSnapshot : TestBase
             restore.Should().ThrowExactly<InvalidDataException>().WithMessage("*pruned boundary does not precede its items*");
             rsi.Cache.Should().Equal(before);
         }
+    }
+
+    [TestMethod]
+    public void Restore_RecordsPrunedPastTheRootHead_Throws()
+    {
+        (BarHub earlier, _) = Chain(Bars.Take(200), maxCacheSize: 150);
+        (BarHub later, _) = Chain(Bars.Take(250), maxCacheSize: 150);
+        ChainSnapshot mixed = earlier.CaptureSnapshot().Open() with { Records = later.CaptureSnapshot().Open().Records };
+
+        BarHub target = new(150);
+        _ = target.ToRsiHub(Lookback);
+        Action restore = () => target.RestoreSnapshot(mixed.Write());
+
+        restore.Should().ThrowExactly<InvalidDataException>().WithMessage("*history that does not precede the restored items*");
+        target.Cache.Should().BeEmpty();
+    }
+
+    [TestMethod]
+    public void Restore_LeadingResultsInsideTheProvidersOwn_Throws()
+    {
+        BarHub source = new(150);
+        RenkoHub inner = source.ToRenkoHub(2.5m);
+        RenkoHub outer = inner.ToRenkoHub(3m);
+        source.Add(Bars.Take(400).ToList());
+        ChainSnapshot open = source.CaptureSnapshot().Open();
+
+        // the inner hub's bricks from before the oldest bar, given to the hub that rebuilds from them
+        byte[] innerRecord = open.Records.Single(r => r.Lineage == inner.SnapshotLineage).Bytes;
+        ChainSnapshot mixed = open with {
+            Records = [.. open.Records.Select(r => r.Lineage == outer.SnapshotLineage ? r with { Bytes = innerRecord } : r)]
+        };
+
+        BarHub target = new(150);
+        _ = target.ToRenkoHub(2.5m).ToRenkoHub(3m);
+        Action restore = () => target.RestoreSnapshot(mixed.Write());
+
+        restore.Should().ThrowExactly<InvalidDataException>().WithMessage("*history that does not precede the restored items*");
     }
 
     [TestMethod]

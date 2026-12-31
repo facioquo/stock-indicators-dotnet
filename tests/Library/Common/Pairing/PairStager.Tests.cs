@@ -32,6 +32,64 @@ public class PairStagerTests : TestBase
     }
 
     [TestMethod]
+    public void TryGetNewestPair_SharedTimestamps_PairsInArrivalOrder()
+    {
+        PairStager stager = new(10);
+        stager.Append(PairSide.Source, At(0), 1);
+        stager.Append(PairSide.Source, At(0), 2);
+        stager.TryGetNewestPair(PairSide.Source, out _).Should().BeFalse();
+
+        stager.Append(PairSide.Other, At(0), 10);
+        stager.TryGetNewestPair(PairSide.Other, out PairedValue? first).Should().BeTrue();
+        first.Should().Be(new PairedValue(At(0), 1, 10));
+
+        stager.Append(PairSide.Other, At(0), 20);
+        stager.TryGetNewestPair(PairSide.Other, out PairedValue? second).Should().BeTrue();
+        second.Should().Be(new PairedValue(At(0), 2, 20));
+
+        stager.Append(PairSide.Other, At(1), 30);
+        stager.TryGetNewestPair(PairSide.Other, out PairedValue? unmatched).Should().BeFalse();
+        unmatched.Should().BeNull();
+    }
+
+    [TestMethod]
+    public void Trim_SharedTimestamps_NeverSplitsOne()
+    {
+        PairStager stager = new(3);
+
+        foreach (int day in new[] { 0, 0, 1, 1 })
+        {
+            stager.Append(PairSide.Source, At(day), 1);
+        }
+
+        stager.Trim(PairSide.Source);
+        stager.Count(PairSide.Source).Should().Be(2);
+
+        foreach (int _ in Enumerable.Range(0, 4))
+        {
+            stager.Append(PairSide.Other, At(0), 1);
+        }
+
+        // one timestamp spans the side, so it waits for a newer one
+        stager.Trim(PairSide.Other);
+        stager.Count(PairSide.Other).Should().Be(4);
+    }
+
+    [TestMethod]
+    public void RemoveAfter_SharedTimestamps_KeepsAllAtTheTimestamp()
+    {
+        PairStager stager = new(10);
+
+        foreach (int day in new[] { 0, 1, 1, 2 })
+        {
+            stager.Append(PairSide.Source, At(day), 1);
+        }
+
+        stager.RemoveAfter(PairSide.Source, At(1));
+        stager.Count(PairSide.Source).Should().Be(3);
+    }
+
+    [TestMethod]
     public void Set_NaN_IsKeptAsIs()
     {
         PairStager stager = new(10);

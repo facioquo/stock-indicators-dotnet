@@ -51,11 +51,12 @@ After the provider prunes, `ProviderCache[0]` is not the first bar the hub saw, 
 - Test warmup against `i + ProviderPrunedCount`.
 - Give a kernel that takes a window (`Sma.Increment`) `ProviderHistory` at `ProviderHistoryIndex(i)`, so it reads across the cache head.
 - A replay from `ProviderCache[0]` starts from a state copy that `AdvanceBoundary` advanced through the departing items, and -1 means that copy (`PvoHub`, `TsiHub`).
+- After Renko, several provider items share a timestamp (`ProviderSharesTimestamps`), so find an item by its index, never by its timestamp.
 - A state that reads back `n` steps of history keeps `n` steps past the cache head instead (`MamaHub`, `HtTrendlineHub`).
 
 ## Correction coverage
 
-Add a row for every new hub to `PrunedCorrection.Hubs` in `StreamHub.PrunedCorrection.Tests.cs`; aggregator and source hubs are not rows. Nothing fails when a row is missing, and `SnapshotCoverage` reads the same list.
+Add a row for every new hub to `PrunedCorrection.Hubs` in `StreamHub.PrunedCorrection.Tests.cs`; aggregator and source hubs are not rows. Nothing fails when a row is missing, and `SnapshotCoverage` and `AfterRenko` read the same list, so a row's factory takes any `IBarProvider<IBar>`.
 
 ## State snapshots
 

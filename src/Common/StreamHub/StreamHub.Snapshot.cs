@@ -50,11 +50,37 @@ internal interface IChainSnapshotNode : ISnapshotLineage
     /// Decodes and checks a record written by <see cref="CopySnapshotRecord"/>, changing nothing.
     /// </summary>
     /// <param name="record">Encoded record.</param>
-    /// <param name="head">Timestamp of the root's first restored bar, if any.</param>
-    /// <returns>Applies the record.</returns>
+    /// <returns>The decoded record.</returns>
     /// <exception cref="InvalidDataException">The record does not fit this hub.</exception>
-    Action PrepareSnapshotRecord(ReadOnlySpan<byte> record, DateTime? head);
+    PreparedSnapshotRecord PrepareSnapshotRecord(ReadOnlySpan<byte> record);
+
+    /// <summary>
+    /// Gets the hub this one is subscribed to.
+    /// </summary>
+    object SnapshotProvider { get; }
+
+    /// <summary>
+    /// Gets a value indicating whether this hub can prune further than its provider.
+    /// </summary>
+    bool CanOutgrowProvider { get; }
 }
+
+/// <summary>
+/// A snapshot record decoded for one hub, before anything changes.
+/// </summary>
+/// <param name="Apply">Applies the record.</param>
+/// <param name="PrunedThrough">Latest timestamp the hub had pruned, if any.</param>
+/// <param name="NewestInput">Timestamp of the newest pruned provider item the hub kept, if any.</param>
+/// <param name="NewestResult">Timestamp of the newest pruned result the hub kept, if any.</param>
+/// <param name="OldestLeading">Timestamp of the oldest result from before its provider's cache, if any.</param>
+/// <param name="NewestLeading">Timestamp of the newest result from before its provider's cache, if any.</param>
+internal sealed record PreparedSnapshotRecord(
+    Action Apply,
+    DateTime? PrunedThrough,
+    DateTime? NewestInput,
+    DateTime? NewestResult,
+    DateTime? OldestLeading,
+    DateTime? NewestLeading);
 
 /// <summary>
 /// Marks the pairing behind a two-series hub, on either of its inputs. A chain captures one only
@@ -89,6 +115,11 @@ internal static class SnapshotApi
 
 public abstract partial class StreamHub<TIn, TOut> : IChainSnapshotNode, IPersistableChain
 {
+    /// <summary>
+    /// Set when a restore has loaded this hub's record, until its next rebuild notifies observers.
+    /// </summary>
+    private bool _isRestored;
+
     /// <summary>
     /// Gets this hub's identity in a snapshot: its kind and every parameter, in the invariant culture,
     /// or <c>null</c> when it has none.
@@ -176,6 +207,25 @@ public abstract partial class StreamHub<TIn, TOut> : IChainSnapshotNode, IPersis
     /// </exception>
     private protected virtual TOut[] ReadSnapshotResults(ReadOnlySpan<byte> items, int maxCount, string limit)
         => SnapshotJson<TOut>.Read(items, maxCount, limit);
+
+    /// <summary>
+    /// Reads items this hub held in its cache. A prune never splits a timestamp and runs before
+    /// an item is added, so they pass the cache limit only when one timestamp reaches back that
+    /// far, with at most one newer item.
+    /// </summary>
+    /// <param name="encoded">Encoded items.</param>
+    /// <param name="limit">Names the limit for the error.</param>
+    /// <returns>The items.</returns>
+    /// <exception cref="InvalidDataException">There are more items than a prune would keep, or they cannot be read.</exception>
+    private TOut[] ReadCachedItems(ReadOnlySpan<byte> encoded, string limit)
+    {
+        TOut[] items = ReadSnapshotResults(encoded, SharesTimestamps ? int.MaxValue : MaxCacheSize, limit);
+        int excess = items.Length - MaxCacheSize;
+
+        return excess > 0 && items[excess - 1].Timestamp != items[^2].Timestamp
+            ? throw new InvalidDataException($"Snapshot holds more items than {limit}.")
+            : items;
+    }
 
     /// <inheritdoc/>
     string? ISnapshotLineage.SnapshotLineage => SnapshotLineage;
@@ -375,7 +425,7 @@ public abstract partial class StreamHub<TIn, TOut> : IChainSnapshotNode, IPersis
                 $"Snapshot items have the shape {envelope.ResultShape}, not {SnapshotResultShape}.");
         }
 
-        TOut[] items = ReadSnapshotResults(envelope.Items, MaxCacheSize, $"the cache limit of {MaxCacheSize}");
+        TOut[] items = ReadCachedItems(envelope.Items, $"the cache limit of {MaxCacheSize}");
 
         ThrowIfNotAscending(items, "items", SharesTimestamps);
 
@@ -418,11 +468,13 @@ public abstract partial class StreamHub<TIn, TOut> : IChainSnapshotNode, IPersis
             ThrowIfChainMismatch(missing, [.. records.SelectMany(static r => Enumerable.Repeat(r.Key, r.Value.Count))]);
 
             // decode every record before anything changes, so a rejected snapshot leaves the chain as it was
-            List<Action> apply = new(pairs.Count);
+            Dictionary<object, PreparedSnapshotRecord> prepared = new(pairs.Count, ReferenceEqualityComparer.Instance);
             foreach ((IChainSnapshotNode node, Range record) in pairs)
             {
-                apply.Add(node.PrepareSnapshotRecord(envelope.Body[record], head));
+                prepared[node] = node.PrepareSnapshotRecord(envelope.Body[record]);
             }
+
+            ThrowIfHistoryNotBefore(head, pairs.Select(static p => p.Node), prepared);
 
             Cache.Clear();
 
@@ -441,9 +493,9 @@ public abstract partial class StreamHub<TIn, TOut> : IChainSnapshotNode, IPersis
 
             ResetFault();
 
-            foreach (Action applyRecord in apply)
+            foreach (PreparedSnapshotRecord record in prepared.Values)
             {
-                applyRecord();
+                record.Apply();
             }
 
             // every subscribed hub rebuilds from its boundary over the restored items, as it would for a
@@ -462,7 +514,8 @@ public abstract partial class StreamHub<TIn, TOut> : IChainSnapshotNode, IPersis
     /// Build every hub of the chain, wait for persistence to open, then start adding items: opening
     /// restores the chain, so it refuses a chain that holds items. When the store holds nothing for the
     /// stream, the chain starts empty; add the source's history as usual. When it holds a snapshot,
-    /// add the source's items from <see cref="ChainPersistence.ResumeAfter"/> on.
+    /// add the source's items from <see cref="ChainPersistence.ResumeAfter"/> on, or after it when this
+    /// hub holds no items.
     /// </para>
     /// <para>
     /// A stream has one record. A saved snapshot that does not fit the chain, such as one from a chain
@@ -512,13 +565,13 @@ public abstract partial class StreamHub<TIn, TOut> : IChainSnapshotNode, IPersis
 
     /// <inheritdoc/>
     [Experimental(SnapshotApi.DiagnosticId, UrlFormat = SnapshotApi.DiagnosticUrl)]
-    (DateTime? Newest, long Revision) IPersistableChain.RestoreSnapshot(ReadOnlySpan<byte> snapshot)
+    (DateTime? ResumeAfter, long Revision) IPersistableChain.RestoreSnapshot(ReadOnlySpan<byte> snapshot)
     {
         lock (CacheLock)
         {
             ((IPersistableChain)this).ThrowIfHoldsItems();
             RestoreSnapshot(snapshot);
-            return (Cache.Count > 0 ? Cache[^1].Timestamp : null, ChainRevision);
+            return (Cache.Count > 0 ? Cache[^1].Timestamp : PrunedThrough, ChainRevision);
         }
     }
 
@@ -594,7 +647,13 @@ public abstract partial class StreamHub<TIn, TOut> : IChainSnapshotNode, IPersis
     }
 
     /// <inheritdoc/>
-    Action IChainSnapshotNode.PrepareSnapshotRecord(ReadOnlySpan<byte> record, DateTime? head)
+    object IChainSnapshotNode.SnapshotProvider => Provider;
+
+    /// <inheritdoc/>
+    bool IChainSnapshotNode.CanOutgrowProvider => CanOutgrowProvider;
+
+    /// <inheritdoc/>
+    PreparedSnapshotRecord IChainSnapshotNode.PrepareSnapshotRecord(ReadOnlySpan<byte> record)
     {
         long prunedCount = 0;
         DateTime? prunedThrough = null;
@@ -622,12 +681,30 @@ public abstract partial class StreamHub<TIn, TOut> : IChainSnapshotNode, IPersis
 
         TOut[] leading = leadingJson.Length == 0
             ? []
-            : ReadSnapshotResults(leadingJson, MaxCacheSize, $"the cache limit of {MaxCacheSize} of {Name}");
+            : ReadCachedItems(leadingJson, $"the cache limit of {MaxCacheSize} of {Name}");
 
         ThrowIfNotAscending(leading, "leading results", SharesTimestamps);
-        ThrowIfBoundaryNotBefore(inputs, results, leading, head);
 
-        return () => {
+        if (results.Length > 0 && leading.Length > 0
+            && results[^1].Timestamp >= leading[0].Timestamp)
+        {
+            throw new InvalidDataException($"{Name} pruned results do not precede its kept results.");
+        }
+
+        return new(
+            Apply,
+            prunedThrough,
+            Newest(inputs),
+            Newest(results),
+            leading.Length > 0 ? leading[0].Timestamp : null,
+            Newest(leading));
+
+        static DateTime? Newest<T>(T[] items)
+            where T : ISeries
+            => items.Length > 0 ? items[^1].Timestamp : null;
+
+        void Apply()
+        {
             lock (CacheLock)
             {
                 Cache.Clear();
@@ -647,8 +724,50 @@ public abstract partial class StreamHub<TIn, TOut> : IChainSnapshotNode, IPersis
 
                 ResetFault();
                 applyState();
+                _isRestored = true;
             }
-        };
+        }
+    }
+
+    /// <summary>
+    /// Fails unless each record's kept history is older than the items its hub rebuilds from, which
+    /// is before the root's first restored item.
+    /// </summary>
+    /// <remarks>
+    /// A provider that had pruned past that item (Renko with more bricks than its cache holds) moves
+    /// the limit to its own boundary, and a hub that can outgrow its provider can prune its results
+    /// further still. Leading results end before the provider's first item, which is the root's head or
+    /// the provider's own first leading result. When the provider has none, the rebuild recomputes them.
+    /// </remarks>
+    /// <param name="head">Timestamp of the root's first restored item, if any.</param>
+    /// <param name="nodes">The subscribed hubs.</param>
+    /// <param name="records">Each hub's decoded record.</param>
+    /// <exception cref="InvalidDataException">A kept item is not older than what it precedes.</exception>
+    private static void ThrowIfHistoryNotBefore(
+        DateTime? head,
+        IEnumerable<IChainSnapshotNode> nodes,
+        Dictionary<object, PreparedSnapshotRecord> records)
+    {
+        foreach (IChainSnapshotNode node in nodes)
+        {
+            PreparedSnapshotRecord record = records[node];
+            PreparedSnapshotRecord? provider = records.GetValueOrDefault(node.SnapshotProvider);
+
+            // a comparison with null is false, so a chain restored with no items passes
+            bool resultTooNew = node.CanOutgrowProvider
+                ? record.NewestResult > record.PrunedThrough
+                : IsTooNew(record.NewestResult);
+
+            if (resultTooNew
+                || IsTooNew(record.NewestInput)
+                || record.NewestLeading >= (provider is null ? head : provider.OldestLeading))
+            {
+                throw new InvalidDataException($"{node.Name} record holds history that does not precede the restored items.");
+            }
+
+            bool IsTooNew(DateTime? newest)
+                => newest >= head && !(newest <= provider?.PrunedThrough);
+        }
     }
 
     /// <summary>

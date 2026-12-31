@@ -69,6 +69,7 @@ public abstract partial class StreamHub<TIn, TOut> : IStreamHub<TIn, TOut>
     {
         // store provider reference
         Provider = provider;
+        ProviderSharesTimestamps = provider is IPruneSource { SharesTimestamps: true };
 
         // a hub chained after another counts its changes on that hub's chain
         Revision = provider is ISnapshotLineage chained ? chained.Revision : new();
@@ -351,7 +352,7 @@ public abstract partial class StreamHub<TIn, TOut> : IStreamHub<TIn, TOut>
         LastItem = Cache.Count > 0 ? Cache[^1] : default;
 
         // notify observers (inside lock to ensure cache consistency)
-        NotifyObserversOnRebuild(timestamp);
+        NotifyObserversOnRebuild(timestamp, oldestRemoved: timestamp);
     }
 
     /// <summary>
@@ -378,7 +379,8 @@ public abstract partial class StreamHub<TIn, TOut> : IStreamHub<TIn, TOut>
     /// </summary>
     /// <param name="fromTimestamp">Inclusive lower bound to remove from.</param>
     /// <param name="notify">Notify subscribers of the delete point.</param>
-    private void RemoveRangeFrom(DateTime fromTimestamp, bool notify)
+    /// <returns>Timestamp of the oldest item removed, or <see langword="null"/> when none was.</returns>
+    private DateTime? RemoveRangeFrom(DateTime fromTimestamp, bool notify)
     {
         // compute restore index: last ProviderCache entry before rollback point
         int gteIndex = ProviderCache.IndexGte(fromTimestamp);
@@ -390,9 +392,11 @@ public abstract partial class StreamHub<TIn, TOut> : IStreamHub<TIn, TOut>
         // remove cache entries: the cache is chronological, so a binary
         // search + RemoveRange avoids the full predicate scan and the
         // per-call closure allocation of List.RemoveAll
+        DateTime? oldestRemoved = null;
         int cacheGteIndex = Cache.IndexGte(fromTimestamp);
         if (cacheGteIndex >= 0)
         {
+            oldestRemoved = Cache[cacheGteIndex].Timestamp;
             Cache.RemoveRange(cacheGteIndex, Cache.Count - cacheGteIndex);
         }
 
@@ -404,8 +408,10 @@ public abstract partial class StreamHub<TIn, TOut> : IStreamHub<TIn, TOut>
         // notify observers
         if (notify)
         {
-            NotifyObserversOnRebuild(fromTimestamp);
+            NotifyObserversOnRebuild(fromTimestamp, oldestRemoved);
         }
+
+        return oldestRemoved;
     }
 
     /// <summary>
@@ -510,7 +516,7 @@ public abstract partial class StreamHub<TIn, TOut> : IStreamHub<TIn, TOut>
             {
                 // clear cache (internal path — bypasses the root-hub guard
                 // because Rebuild runs on every hub, root or not)
-                RemoveRangeFrom(fromTimestamp, notify: false);
+                DateTime? oldestRemoved = RemoveRangeFrom(fromTimestamp, notify: false);
 
                 // get provider position
                 int provIndex = ProviderCache.IndexGte(fromTimestamp);
@@ -527,12 +533,21 @@ public abstract partial class StreamHub<TIn, TOut> : IStreamHub<TIn, TOut>
 
                 // notify observers (inside lock to ensure cache consistency
                 // before any new items can be added)
-                NotifyObserversOnRebuild(fromTimestamp);
+                NotifyObserversOnRebuild(fromTimestamp, oldestRemoved);
             }
             finally
             {
                 // Clear flag
                 _isRebuilding = false;
+            }
+
+            // a replay can add more results than it removed (Renko bricks), and observers
+            // hold results to match only once they have rebuilt, so the prune waits for them;
+            // a provider that is itself over the limit prunes next and takes this hub along,
+            // unless this hub can hold more items than its provider
+            if (Provider is not IPruneSource || CanOutgrowProvider || ProviderCache.Count <= MaxCacheSize)
+            {
+                PruneCache(MaxCacheSize);
             }
         }
     }
@@ -668,17 +683,18 @@ public abstract partial class StreamHub<TIn, TOut> : IStreamHub<TIn, TOut>
     }
 
     /// <summary>
-    /// Prunes the cache to the maximum size.
+    /// Prunes the oldest items beyond a size.
     /// </summary>
-    private void PruneCache()
+    /// <param name="size">Most items to keep.</param>
+    private void PruneCache(int size)
     {
-        if (Cache.Count < MaxCacheSize)
+        // calculate how many items to remove
+        int count = Cache.Count - size;
+
+        if (count <= 0)
         {
             return;
         }
-
-        // calculate how many items to remove
-        int count = Cache.Count - MaxCacheSize + 1;
 
         // store timestamp of last item being removed
         DateTime toTimestamp = Cache[count - 1].Timestamp;
@@ -738,7 +754,16 @@ public abstract partial class StreamHub<TIn, TOut> : IStreamHub<TIn, TOut>
     /// such as trades executed at the same time. A hub that keeps them stays in
     /// timestamp then arrival order, and prunes or restores the items at one timestamp together.
     /// </summary>
-    private protected virtual bool SharesTimestamps => false;
+    /// <remarks>
+    /// A hub chained after one that shares timestamps has a result for each of its items, so it
+    /// shares them too. A hub that merges items by time, such as an aggregator, overrides this.
+    /// </remarks>
+    private protected virtual bool SharesTimestamps => ProviderSharesTimestamps;
+
+    /// <summary>
+    /// Gets a value indicating whether several provider items can share one timestamp.
+    /// </summary>
+    private protected bool ProviderSharesTimestamps { get; }
 
     /// <summary>
     /// Adds an item at the end of the cache and notifies observers of the addition,
@@ -853,8 +878,12 @@ public abstract partial class StreamHub<TIn, TOut> : IStreamHub<TIn, TOut>
             return false;
         }
 
+        // results that match at one timestamp are not repeats when each is from its own input,
+        // such as warmup results from the bricks of one bar
+        bool canMatch = ProviderSharesTimestamps && Properties[1];
+
         // track/check for overflow condition
-        if (item.Timestamp == LastItem.Timestamp && item.Equals(LastItem))
+        if (!canMatch && item.Timestamp == LastItem.Timestamp && item.Equals(LastItem))
         {
             // ^^ using progressive check to avoid Equals() on every item
 
@@ -882,8 +911,11 @@ public abstract partial class StreamHub<TIn, TOut> : IStreamHub<TIn, TOut>
             return !Properties[1];
         }
 
-        // maintenance pruning
-        PruneCache();
+        // maintenance pruning makes room for this item; a rebuild prunes once it ends
+        if (!_isRebuilding)
+        {
+            PruneCache(MaxCacheSize - 1);
+        }
 
         // not repeating
         OverflowCount = 0;
