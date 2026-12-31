@@ -18,17 +18,13 @@ internal interface IPersistableChain
     byte[] CaptureSnapshot();
 
     /// <summary>
-    /// Restores an empty chain from a snapshot. No item can arrive between the check, the restore, and what it returns.
+    /// Restores an empty chain from a snapshot, matching the hubs it can. No item can arrive between the check, the restore, and what it returns.
     /// </summary>
     /// <param name="snapshot">The snapshot.</param>
-    /// <returns>
-    /// The timestamp the source resumes from, which is the newest restored item, else the newest pruned
-    /// one, or <c>null</c> when the snapshot accounts for neither;
-    /// and the <see cref="ChainRevision"/> of the restored chain.
-    /// </returns>
-    /// <exception cref="InvalidDataException">The snapshot does not fit the chain.</exception>
+    /// <returns>What the restore brought back.</returns>
+    /// <exception cref="InvalidDataException">The snapshot cannot be read, or does not fit the root or a hub it matches.</exception>
     /// <exception cref="InvalidOperationException">The chain holds items.</exception>
-    (DateTime? ResumeAfter, long Revision) RestoreSnapshot(ReadOnlySpan<byte> snapshot);
+    RestoredChain RestoreSnapshot(ReadOnlySpan<byte> snapshot);
 
     /// <summary>
     /// Checks that the chain can be captured.
@@ -47,3 +43,19 @@ internal interface IPersistableChain
     /// </summary>
     void ReleasePersistence();
 }
+
+/// <summary>
+/// What a restore for <see cref="ChainPersistence"/> brought back.
+/// </summary>
+/// <param name="ResumeAfter">
+/// The timestamp the source resumes from, which is the newest restored item, else the newest pruned
+/// one, or <c>null</c> when the snapshot accounts for neither.
+/// </param>
+/// <param name="Revision">The <see cref="IPersistableChain.ChainRevision"/> of the restored chain.</param>
+/// <param name="AddedHubs">The chain's hubs with no record, calculated from the restored items.</param>
+/// <param name="RemovedHubs">The records with no hub, which were dropped.</param>
+internal sealed record RestoredChain(
+    DateTime? ResumeAfter,
+    long Revision,
+    IReadOnlyList<string> AddedHubs,
+    IReadOnlyList<string> RemovedHubs);

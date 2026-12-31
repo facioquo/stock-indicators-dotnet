@@ -269,34 +269,150 @@ public class Persistence(TestContext testContext) : TestBase
     }
 
     [TestMethod]
-    public async Task PersistAsync_ChainWithOtherSettings_NamesTheMismatchAndReplacesTheRecord()
+    public async Task PersistAsync_ChainWithOtherHubs_RestoresTheRestAndNamesWhatChanged()
     {
+        IReadOnlyList<Bar> bars = History;
         MemoryStore store = new();
 
         Chain first = new(emaPeriods: 20);
         ChainPersistence persistence = await first.Root.PersistAsync(store, Stream, Options(), testContext.CancellationToken).ConfigureAwait(true);
         await using (persistence.ConfigureAwait(true))
         {
-            first.Root.Add(History.Take(100).ToList());
+            first.Root.Add(bars.Take(250).ToList());
+            persistence.AddedHubs.Should().BeEmpty();
+            persistence.RemovedHubs.Should().BeEmpty();
         }
 
         Chain changed = new(emaPeriods: 21);
-        ChainPersistence cold = await changed.Root.PersistAsync(store, Stream, Options(), testContext.CancellationToken).ConfigureAwait(true);
-        await using (cold.ConfigureAwait(true))
+        ObvHub obv = changed.Root.ToObvHub();
+        ChainPersistence resumed = await changed.Root.PersistAsync(store, Stream, Options(), testContext.CancellationToken).ConfigureAwait(true);
+        await using (resumed.ConfigureAwait(true))
         {
-            cold.Restored.Should().BeFalse();
-            cold.RestoreRejection.Should().NotBeNull();
-            cold.RestoreRejection.Message.Should().Contain("does not match the chain").And.Contain("EMA(21");
-            changed.Root.Results.Should().BeEmpty();
-            changed.Root.Add(History.Take(100).ToList());
+            resumed.Restored.Should().BeTrue();
+            resumed.RestoreRejection.Should().BeNull();
+            resumed.ResumeAfter.Should().Be(bars[249].Timestamp);
+            resumed.AddedHubs.Should().Equal("BARS/EMA(21)", "BARS/OBV");
+            resumed.RemovedHubs.Should().Equal("BARS/EMA(20)");
+
+            changed.Root.Add(bars.Skip(249).ToList());
         }
 
-        store.Records.Should().ContainSingle("a stream keeps one record, now the changed chain's");
+        Chain uninterrupted = new();
+        uninterrupted.Root.Add(bars.ToList());
+        changed.Root.Results.Should().Equal(uninterrupted.Root.Results);
+        changed.SmaOfRsi.Results.IsExactly(uninterrupted.SmaOfRsi.Results);
+
+        // the next save holds the changed chain, so the next start matches it hub for hub
+        Chain restarted = new(emaPeriods: 21);
+        ObvHub restartedObv = restarted.Root.ToObvHub();
+        ChainPersistence matched = await restarted.Root.PersistAsync(store, Stream, Options(), testContext.CancellationToken).ConfigureAwait(true);
+        await using ConfiguredAsyncDisposable disposeMatched = matched.ConfigureAwait(true);
+        matched.AddedHubs.Should().BeEmpty();
+        matched.RemovedHubs.Should().BeEmpty();
+        restarted.ShouldMatch(changed);
+        restartedObv.Results.IsExactly(obv.Results);
+    }
+
+    [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public async Task PersistAsync_HubEqualToOneInsideAnother_KeepsBothExact(bool addsHub)
+    {
+        IReadOnlyList<Bar> bars = History;
+        MemoryStore store = new();
+
+        // Gator creates an Alligator of its own, so the chain holds one or two with the same identity
+        BarHub first = new(150);
+        _ = addsHub ? null : first.ToAlligatorHub();
+        GatorHub uninterrupted = first.ToGatorHub();
+        first.Add(bars.Take(250).ToList());
+        store.Records[Stream] = first.CaptureSnapshot();
+
+        BarHub root = new(150);
+        AlligatorHub? added = addsHub ? root.ToAlligatorHub() : null;
+        GatorHub gator = root.ToGatorHub();
+        ChainPersistence persistence = await root.PersistAsync(store, Stream, Options(), testContext.CancellationToken).ConfigureAwait(true);
+        await using ConfiguredAsyncDisposable disposePersistence = persistence.ConfigureAwait(true);
+
+        persistence.AddedHubs.Should().BeEmpty();
+        persistence.RemovedHubs.Should().BeEmpty();
+        root.Add(bars.Skip(250).ToList());
+        first.Add(bars.Skip(250).ToList());
+
+        gator.Results.IsExactly(uninterrupted.Results);
+        added?.Results.IsExactly(bars.ToAlligator().TakeLast(150).ToList());
+    }
+
+    [TestMethod]
+    public async Task PersistAsync_ChangedChainWithoutNewItems_SavesItOnce()
+    {
+        MemoryStore store = new();
+        Chain first = new(emaPeriods: 20);
+        first.Root.Add(History.Take(100).ToList());
+        store.Records[Stream] = first.Root.CaptureSnapshot();
+
+        Chain changed = new(emaPeriods: 21);
+        ChainPersistence persistence = await changed.Root.PersistAsync(store, Stream, Options(), testContext.CancellationToken).ConfigureAwait(true);
+        await using (persistence.ConfigureAwait(true))
+        {
+            await persistence.FlushAsync(testContext.CancellationToken).ConfigureAwait(true);
+        }
+
+        store.Saves.Should().Be(1);
 
         Chain restarted = new(emaPeriods: 21);
-        ChainPersistence resumed = await restarted.Root.PersistAsync(store, Stream, Options(), testContext.CancellationToken).ConfigureAwait(true);
-        await using ConfiguredAsyncDisposable disposeResumed = resumed.ConfigureAwait(true);
-        resumed.Restored.Should().BeTrue();
+        restarted.Root.RestoreSnapshot(store.Records[Stream]);
+        restarted.ShouldMatch(changed);
+    }
+
+    [TestMethod]
+    public async Task PersistAsync_EmptySnapshotOfOtherHubs_ReportsNothing()
+    {
+        MemoryStore store = new();
+        store.Records[Stream] = new Chain(emaPeriods: 20).Root.CaptureSnapshot();
+
+        ChainPersistence persistence = await new Chain(emaPeriods: 21).Root.PersistAsync(store, Stream, Options(), testContext.CancellationToken).ConfigureAwait(true);
+        await using ConfiguredAsyncDisposable disposePersistence = persistence.ConfigureAwait(true);
+
+        persistence.Restored.Should().BeFalse();
+        persistence.AddedHubs.Should().BeEmpty();
+        persistence.RemovedHubs.Should().BeEmpty();
+    }
+
+    [TestMethod]
+    [DynamicData(nameof(PrunedCorrection.Hubs), typeof(PrunedCorrection))]
+    public async Task PersistAsync_AddedHub_MatchesOneSubscribedAfterTheRestore(string name, Func<IBarProvider<IBar>, IReadOnlyList<ISeries>> attach)
+    {
+        ArgumentNullException.ThrowIfNull(attach);
+
+        IReadOnlyList<Bar> bars = Bars.Take(400).ToList();
+        BarHub first = new(150);
+        first.Add(bars.Take(350).ToList());
+        byte[] snapshot = first.CaptureSnapshot();
+
+        BarHub expectedRoot = new(150);
+        expectedRoot.RestoreSnapshot(snapshot);
+        IReadOnlyList<ISeries> expected = attach(expectedRoot);
+
+        MemoryStore store = new();
+        store.Records[Stream] = snapshot;
+        BarHub root = new(150);
+        IReadOnlyList<ISeries> added = attach(root);
+        ChainPersistence persistence = await root.PersistAsync(store, Stream, Options(), testContext.CancellationToken).ConfigureAwait(true);
+        await using ConfiguredAsyncDisposable disposePersistence = persistence.ConfigureAwait(true);
+
+        persistence.Restored.Should().BeTrue();
+        persistence.AddedHubs.Should().NotBeEmpty();
+        added.Should().Equal(expected, name);
+
+        Bar corrected = bars[300] with { Close = bars[300].Close * 1.01m };
+        foreach (Bar bar in bars.Skip(350).Append(corrected))
+        {
+            root.Add(bar);
+            expectedRoot.Add(bar);
+        }
+
+        added.Should().Equal(expected, name);
     }
 
     [TestMethod]
@@ -345,6 +461,7 @@ public class Persistence(TestContext testContext) : TestBase
     }
 
     [TestMethod]
+    [DataRow(-1)]
     [DataRow(0)]
     [DataRow(20)]
     [DataRow(21)]
@@ -360,7 +477,12 @@ public class Persistence(TestContext testContext) : TestBase
             first.Root.Add(History.Take(100).ToList());
         }
 
-        bool restores = savedEmaPeriods == 20;
+        if (savedEmaPeriods < 0)
+        {
+            store.Records[Stream] = [.. "FQHS"u8, 99];
+        }
+
+        bool restores = savedEmaPeriods > 0;
         Chain chain = new();
         LateItemChain late = new(chain.Root, () => chain.Root.Add(History[120]));
 
@@ -573,7 +695,7 @@ public class Persistence(TestContext testContext) : TestBase
 
         public byte[] CaptureSnapshot() => inner.CaptureSnapshot();
 
-        public (DateTime? ResumeAfter, long Revision) RestoreSnapshot(ReadOnlySpan<byte> snapshot)
+        public RestoredChain RestoreSnapshot(ReadOnlySpan<byte> snapshot)
         {
             try
             {

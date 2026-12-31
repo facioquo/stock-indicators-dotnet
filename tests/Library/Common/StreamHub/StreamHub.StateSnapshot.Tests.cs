@@ -259,6 +259,25 @@ public class StateSnapshot : TestBase
     }
 
     [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public void Restore_OtherCountOfIdenticalHubs_Throws(bool extraRecord)
+    {
+        BarHub source = new();
+        source.ToSmaHub(10);
+        BarHub target = new();
+        target.ToSmaHub(10);
+        (extraRecord ? source : target).ToSmaHub(10);
+        source.Add(Bars.Take(60).ToList());
+
+        Action restore = () => target.RestoreSnapshot(source.CaptureSnapshot());
+
+        restore.Should().ThrowExactly<InvalidDataException>()
+            .WithMessage(extraRecord ? "*no hub for BARS/SMA(10)*" : "*no record for BARS/SMA(10)*");
+        target.Cache.Should().BeEmpty();
+    }
+
+    [TestMethod]
     public void Restore_TwoIdenticalHubs_EachTakesARecord()
     {
         IReadOnlyList<Bar> bars = Bars.Take(200).ToList();
