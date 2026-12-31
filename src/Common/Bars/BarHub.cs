@@ -166,11 +166,10 @@ public class BarHub
             // check if this is a same-timestamp update (not a new item at the end)
             if (Cache.Count > 0 && index < Cache.Count && Cache[index].Timestamp == result.Timestamp)
             {
-                // check if this is an exact duplicate (same values)
-                // if so, defer to AppendCache for overflow tracking
+                // an exact duplicate changes nothing, and counts toward the overflow guard
                 if (Cache[index].Equals(result))
                 {
-                    AppendCache(result, notify);
+                    TrackRepeat(result);
                     return;
                 }
 

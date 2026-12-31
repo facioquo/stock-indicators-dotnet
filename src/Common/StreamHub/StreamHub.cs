@@ -166,7 +166,8 @@ public abstract partial class StreamHub<TIn, TOut> : IStreamHub<TIn, TOut>
     internal byte OverflowCount { get; private set; }
 
     /// <summary>
-    /// Gets or sets the most recent item saved to cache.
+    /// Gets or sets the item a repeat is counted against, which can be older than the newest
+    /// cached item. A root hub's in-place correction does not change it.
     /// </summary>
     private TOut? LastItem { get; set; }
 
@@ -864,6 +865,49 @@ public abstract partial class StreamHub<TIn, TOut> : IStreamHub<TIn, TOut>
     }
 
     /// <summary>
+    /// Tracks the arrival of an item this root hub already holds. It changes nothing but the count
+    /// of repeats in a row. The caller holds <see cref="CacheLock"/>.
+    /// </summary>
+    /// <param name="item">Item equal to a cached one.</param>
+    /// <exception cref="OverflowException">Too many sequential duplicates were detected.</exception>
+    private protected void TrackRepeat(TOut item)
+    {
+        if (LastItem is not null && item.Timestamp == LastItem.Timestamp && item.Equals(LastItem))
+        {
+            CountRepeat();
+            return;
+        }
+
+        OverflowCount = 0;
+        LastItem = item;
+    }
+
+    /// <summary>
+    /// Counts a repeat of the last item, and faults the hub past the limit.
+    /// </summary>
+    /// <exception cref="OverflowException">Too many sequential duplicates were detected.</exception>
+    private void CountRepeat()
+    {
+        OverflowCount++;
+
+        if (OverflowCount > 100)
+        {
+            const string msg = """
+                A repeated stream update exceeded the 100 attempt threshold.
+                Check and remove circular chains or check your stream provider.
+                Provider terminated.
+                """;
+
+            IsFaulted = true;
+
+            // emit error
+            OverflowException exception = new(msg);
+            NotifyObserversOnError(exception);
+            throw exception;
+        }
+    }
+
+    /// <summary>
     /// Validates outbound item and compares to prior cached item,
     /// to gracefully manage and prevent overflow conditions.
     /// </summary>
@@ -888,24 +932,7 @@ public abstract partial class StreamHub<TIn, TOut> : IStreamHub<TIn, TOut>
         {
             // ^^ using progressive check to avoid Equals() on every item
 
-            OverflowCount++;
-
-            // handle overflow
-            if (OverflowCount > 100)
-            {
-                const string msg = """
-                    A repeated stream update exceeded the 100 attempt threshold.
-                    Check and remove circular chains or check your stream provider.
-                    Provider terminated.
-                    """;
-
-                IsFaulted = true;
-
-                // emit error
-                OverflowException exception = new(msg);
-                NotifyObserversOnError(exception);
-                throw exception;
-            }
+            CountRepeat();
 
             // bypass duplicate prevention
             // when forced caching is enabled
