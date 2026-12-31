@@ -30,6 +30,13 @@ A snapshot covers a whole chain, so you capture and restore it from the chain's 
 
 On such a chain, `CaptureSnapshot()` throws `NotSupportedException` naming each hub that stands in the way, so a snapshot that could not be restored is never written. An indicator page notes in its stream section when its hub supports persisting state. Observers of your own that are not hubs hold no chain state and are left out.
 
+`CaptureSnapshot()` throws `InvalidOperationException` while the chain holds items from its pruned history out of order. Two things cause that:
+
+- you removed every item from a pruned root hub, a `BarHub` or a `TradeTickHub`, and then added items from its pruned history;
+- you restored an older snapshot into a used root hub that had pruned further.
+
+Capture works again once newer items have replaced them. That takes longer when a hub keeps some pruned items, as Ichimoku and Hurst do. A Renko hub keeps its bricks, so its chain can stay refused indefinitely. To save the chain sooner, add the history to a new chain.
+
 ## Keep a chain saved
 
 `PersistAsync()` does the saving for you. Give it a store and your name for the stream. It restores the chain when it opens, saves it in the background whenever it changed, and saves it a last time when you dispose it.

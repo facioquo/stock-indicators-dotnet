@@ -93,6 +93,62 @@ public class SnapshotCoverage : TestBase
             => restored.SequenceEqual(uninterrupted).Should().BeTrue($"{name} must match {when}");
     }
 
+    [TestMethod]
+    [DynamicData(nameof(PrunedCorrection.Hubs), typeof(PrunedCorrection))]
+    [DynamicData(nameof(Aggregators))]
+    public void Capture_EmptiedThenGivenOlderBars_IsRefusedOrRestores(string name, Func<BarHub, IReadOnlyList<ISeries>> attach)
+    {
+        ArgumentNullException.ThrowIfNull(name);
+        ArgumentNullException.ThrowIfNull(attach);
+
+        BarHub source = new(CacheSize);
+        IReadOnlyList<ISeries> expected = attach(source);
+        source.Add(Bars.Take(Total).ToList());
+        source.RemoveRange(0, notify: true);
+
+        // starts inside the pruned history, and ends once newer bars have replaced it
+        List<Bar> older = [.. Bars.Skip(200).Take(300)];
+        int refused = 0;
+        int restored = 0;
+
+        for (int i = 0; i < older.Count; i++)
+        {
+            source.Add(older[i]);
+
+            if (i % 10 != 0 && i != older.Count - 1)
+            {
+                continue;
+            }
+
+            byte[] snapshot;
+
+            try
+            {
+                snapshot = source.CaptureSnapshot();
+            }
+            catch (InvalidOperationException ex)
+            {
+                ex.Message.Should().Contain("holds items from its pruned history out of order");
+                refused++;
+                continue;
+            }
+
+            BarHub target = new(CacheSize);
+            IReadOnlyList<ISeries> actual = attach(target);
+            target.RestoreSnapshot(snapshot);
+            actual.SequenceEqual(expected).Should().BeTrue($"{name} must match at {older[i].Timestamp:d}");
+            restored++;
+        }
+
+        refused.Should().BePositive(name);
+
+        // Renko still holds bricks from before it was emptied, ahead of older ones
+        if (!name.StartsWith("Renko", StringComparison.Ordinal))
+        {
+            restored.Should().BePositive(name);
+        }
+    }
+
     internal static void AssertRestore(string name, Func<BarHub, IReadOnlyList<ISeries>> attach, int? cacheSize)
     {
         ArgumentNullException.ThrowIfNull(attach);

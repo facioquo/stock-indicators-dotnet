@@ -359,14 +359,31 @@ public abstract partial class StreamHub<TIn, TOut> : IPruneSource, ISnapshotItem
     private static void ThrowIfNotAscending<T>(T[] items, string what, bool sharesTimestamps = false)
         where T : ISeries
     {
+        int position = FirstNotAscending(items, sharesTimestamps);
+
+        if (position >= 0)
+        {
+            throw new InvalidDataException($"Snapshot {what} are not in ascending time order at position {position}.");
+        }
+    }
+
+    private static bool IsAscending<T>(T[] items, bool sharesTimestamps)
+        where T : ISeries
+        => FirstNotAscending(items, sharesTimestamps) < 0;
+
+    private static int FirstNotAscending<T>(T[] items, bool sharesTimestamps)
+        where T : ISeries
+    {
         for (int i = 1; i < items.Length; i++)
         {
             if (items[i].Timestamp < items[i - 1].Timestamp
                 || (!sharesTimestamps && items[i].Timestamp == items[i - 1].Timestamp))
             {
-                throw new InvalidDataException($"Snapshot {what} are not in ascending time order at position {i}.");
+                return i;
             }
         }
+
+        return -1;
     }
 
     private static ArgumentOutOfRangeException NoBoundary(int index)
