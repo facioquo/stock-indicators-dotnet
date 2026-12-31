@@ -576,6 +576,40 @@ public class StateSnapshot : TestBase
     }
 
     [TestMethod]
+    public void Capture_BarHubEmptiedThenGivenOlderBars_ThrowsUntilNewerBarsReplaceThem()
+        => AssertRefusedWhileOlder<BarHub, IBar>(static () => new(5), static i => new Bar(Bars[i].Timestamp, 1m, 1m, 1m, 1m, 1m));
+
+    [TestMethod]
+    public void Capture_TradeTickHubEmptiedThenGivenOlderTrades_ThrowsUntilNewerTradesReplaceThem()
+        => AssertRefusedWhileOlder<TradeTickHub, ITradeTick>(static () => new(5), static i => new TradeTick(Bars[i].Timestamp, 1m, 1m, $"{i}"));
+
+    private static void AssertRefusedWhileOlder<THub, TItem>(Func<THub> create, Func<int, TItem> item)
+        where THub : StreamHub<TItem, TItem>
+        where TItem : ISeries
+    {
+        THub source = create();
+
+        // prunes items 0 to 2
+        source.Add(Enumerable.Range(0, 8).Select(item));
+        source.RemoveRange(0, notify: true);
+
+        // the cache holds an item from the pruned history until item 7 arrives
+        for (int i = 0; i < 7; i++)
+        {
+            source.Add(item(i));
+            FluentActions.Invoking(source.CaptureSnapshot).Should().ThrowExactly<InvalidOperationException>()
+                .WithMessage("*emptied and then given items from its pruned history*");
+        }
+
+        source.Results.Should().HaveCount(5, "a refused capture changes nothing");
+        source.Add(item(7));
+
+        THub target = create();
+        target.RestoreSnapshot(source.CaptureSnapshot());
+        target.Results.Should().Equal(source.Results);
+    }
+
+    [TestMethod]
     [DataRow(0)]
     [DataRow(1)]
     [DataRow(2)]

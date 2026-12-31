@@ -344,6 +344,10 @@ public abstract partial class StreamHub<TIn, TOut> : IChainSnapshotNode, IPersis
     /// a two-series hub that also reads another chain; the message names every such hub.
     /// See <see cref="SupportsSnapshots"/>.
     /// </exception>
+    /// <exception cref="InvalidOperationException">
+    /// This hub was emptied and then given items from its pruned history, and the chain still
+    /// holds some of that history out of order. A restore needs it in time order.
+    /// </exception>
     [Experimental(SnapshotApi.DiagnosticId, UrlFormat = SnapshotApi.DiagnosticUrl)]
     public byte[] CaptureSnapshot()
     {
@@ -355,7 +359,14 @@ public abstract partial class StreamHub<TIn, TOut> : IChainSnapshotNode, IPersis
 
         lock (CacheLock)
         {
-            foreach ((IChainSnapshotNode node, string nodeLineage) in RequireSnapshotDescendants())
+            List<(IChainSnapshotNode Node, string Lineage)> descendants = RequireSnapshotDescendants();
+
+            if (Cache.Count > 0 && PrunedThrough >= Cache[0].Timestamp)
+            {
+                throw HistoryOutOfOrder();
+            }
+
+            foreach ((IChainSnapshotNode node, string nodeLineage) in descendants)
             {
                 records.Add((nodeLineage, node.CopySnapshotRecord()));
             }
@@ -647,6 +658,14 @@ public abstract partial class StreamHub<TIn, TOut> : IChainSnapshotNode, IPersis
             prunedThrough = PrunedThrough;
             leading = CopyLeadingResults();
 
+            if (!IsAscending(inputs, ProviderSharesTimestamps)
+                || !IsAscending(results, SharesTimestamps)
+                || !IsAscending(leading, SharesTimestamps)
+                || OverlapsLeading(results, leading))
+            {
+                throw HistoryOutOfOrder();
+            }
+
             using MemoryStream stream = new();
             using (BinaryWriter writer = new(stream))
             {
@@ -671,6 +690,9 @@ public abstract partial class StreamHub<TIn, TOut> : IChainSnapshotNode, IPersis
             w.Write(state);
         });
     }
+
+    private static bool OverlapsLeading(TOut[] results, TOut[] leading)
+        => results.Length > 0 && leading.Length > 0 && results[^1].Timestamp >= leading[0].Timestamp;
 
     /// <inheritdoc/>
     object IChainSnapshotNode.SnapshotProvider => Provider;
@@ -711,8 +733,7 @@ public abstract partial class StreamHub<TIn, TOut> : IChainSnapshotNode, IPersis
 
         ThrowIfNotAscending(leading, "leading results", SharesTimestamps);
 
-        if (results.Length > 0 && leading.Length > 0
-            && results[^1].Timestamp >= leading[0].Timestamp)
+        if (OverlapsLeading(results, leading))
         {
             throw new InvalidDataException($"{Name} pruned results do not precede its kept results.");
         }
@@ -924,6 +945,14 @@ public abstract partial class StreamHub<TIn, TOut> : IChainSnapshotNode, IPersis
             $"Snapshot does not match the chain: {string.Join("; ", parts)}. "
             + "Build the same hubs before restoring, and subscribe new hubs afterward.");
     }
+
+    /// <summary>
+    /// Explains a capture of a chain that was emptied and given items its root had already pruned.
+    /// </summary>
+    /// <returns>The error to throw.</returns>
+    private static InvalidOperationException HistoryOutOfOrder()
+        => new("The chain cannot be saved yet: its root hub was emptied and then given items from its pruned history. "
+            + "Keep streaming until newer items replace them, or add the history to a new chain.");
 
     private string RequireRootLineage()
     {
