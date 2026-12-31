@@ -404,6 +404,127 @@ public class TradeTickHubTests : StreamHubTestBase, ITestTradeTickObserver
     }
 
     [TestMethod]
+    [DataRow(31, DisplayName = "between held trades")]
+    [DataRow(30, DisplayName = "at a timestamp already held")]
+    [DataRow(0, DisplayName = "at the oldest timestamp held")]
+    public void LateTrade_InFullHub_StaysWithinLimitAndRestores(int secondsAfterOldest)
+    {
+        const int maxCacheSize = 50;
+        DateTime t = new(2024, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+
+        TradeTickHub provider = new(maxCacheSize);
+        TradeTickAggregatorHub aggregator = provider.ToTradeTickAggregatorHub(TimeSpan.FromSeconds(10));
+        TradeTickHub observer = new(provider);
+
+        // two trades at each timestamp, 2 seconds apart
+        for (int i = 0; i < 120; i++)
+        {
+            provider.Add(new TradeTick(t.AddSeconds(i / 2 * 2), 100m + (i % 7), 1m, $"E{i}"));
+        }
+
+        provider.Cache.Should().HaveCount(maxCacheSize);
+
+        DateTime oldest = provider.Cache[0].Timestamp;
+        TradeTick late = new(oldest.AddSeconds(secondsAfterOldest), 200m, 5m, "LATE");
+        List<ITradeTick> expected = [.. provider.Cache.Append(late).OrderBy(static x => x.Timestamp)];
+        expected.RemoveAll(x => x.Timestamp == oldest);
+
+        provider.Add(late);
+
+        provider.Cache.Should().Equal(expected);
+        observer.Cache.Should().Equal(expected);
+
+#pragma warning disable FQSI0001 // experimental snapshot members, exercised on purpose
+        TradeTickHub restored = new(maxCacheSize);
+        TradeTickAggregatorHub restoredAggregator = restored.ToTradeTickAggregatorHub(TimeSpan.FromSeconds(10));
+        TradeTickHub restoredObserver = new(restored);
+        restored.RestoreSnapshot(provider.CaptureSnapshot());
+#pragma warning restore FQSI0001
+
+        restored.Cache.Should().Equal(expected);
+        restoredObserver.Cache.Should().Equal(expected);
+        restoredAggregator.Results.IsExactly(aggregator.Results);
+
+        restored.EndTransmission();
+        provider.EndTransmission();
+    }
+
+    [TestMethod]
+    [DataRow(0, DisplayName = "older than the newest pruned trade")]
+    [DataRow(1, DisplayName = "at the newest pruned timestamp")]
+    public void LateTrade_InPrunedHistory_IsIgnored(int minute)
+    {
+        DateTime t = new(2024, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        TradeTickHub provider = new(maxCacheSize: 5);
+
+        // three trades at each timestamp, so the hub prunes to fewer than its limit
+        for (int i = 0; i < 9; i++)
+        {
+            provider.Add(new TradeTick(t.AddMinutes(i / 3), 100m, 1m, $"E{i}"));
+        }
+
+        provider.Cache.Should().HaveCount(3);
+        AssertIgnored(provider, new TradeTick(t.AddMinutes(minute), 200m, 5m, "LATE"));
+    }
+
+    [TestMethod]
+    public void LateTrade_BetweenPrunedAndHeldHistory_IsKept()
+    {
+        DateTime t = new(2024, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        TradeTickHub provider = new(maxCacheSize: 5);
+
+        // prunes through minute 1 and holds the three trades at minute 2
+        for (int i = 0; i < 9; i++)
+        {
+            provider.Add(new TradeTick(t.AddMinutes(i / 3), 100m, 1m, $"E{i}"));
+        }
+
+        TradeTick late = new(t.AddSeconds(90), 200m, 5m, "LATE");
+        List<ITradeTick> expected = [late, .. provider.Cache];
+
+        provider.Add(late);
+
+        provider.Cache.Should().Equal(expected);
+
+        provider.EndTransmission();
+    }
+
+    [TestMethod]
+    public void LateTrade_OlderThanFullCache_IsIgnored()
+    {
+        DateTime t = new(2024, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        TradeTickHub provider = new(maxCacheSize: 5);
+
+        for (int i = 0; i < 5; i++)
+        {
+            provider.Add(new TradeTick(t.AddMinutes(i), 100m, 1m, $"E{i}"));
+        }
+
+        AssertIgnored(provider, new TradeTick(t.AddMinutes(-1), 200m, 5m, "LATE"));
+    }
+
+    private static void AssertIgnored(TradeTickHub provider, TradeTick late)
+    {
+        List<ITradeTick> held = [.. provider.Cache];
+        int rebuildCount = 0;
+        provider.Subscribe(new TestTradeTickObserver { OnRebuildAction = _ => rebuildCount++ });
+
+        provider.Add(late);
+
+        provider.Cache.Should().Equal(held);
+        rebuildCount.Should().Be(0);
+
+#pragma warning disable FQSI0001 // experimental snapshot members, exercised on purpose
+        TradeTickHub restored = new(provider.MaxCacheSize);
+        restored.RestoreSnapshot(provider.CaptureSnapshot());
+#pragma warning restore FQSI0001
+
+        restored.Cache.Should().Equal(held);
+
+        provider.EndTransmission();
+    }
+
+    [TestMethod]
     public void TradeTickObserver_WithWarmupAndMultipleSameTimestamp_WorksCorrectly()
     {
         TradeTickHub provider = new();

@@ -48,6 +48,8 @@ barHub.BarRejected += (_, e) =>
 
 The handler runs while the hub is mid-update, so keep it fast. An exception from the handler is thrown from `Add`, and stops a batch `Add` at the refused bar.
 
+A `TradeTickHub` ignores a trade for the same two reasons, without an event.
+
 ## Cache size and pruning
 
 Each hub keeps up to 100,000 results by default. When the cache is full, the oldest result is dropped for each new one. Set `maxCacheSize` on the bar hub; every hub subscribed to it, directly or through a chain, uses the same size:

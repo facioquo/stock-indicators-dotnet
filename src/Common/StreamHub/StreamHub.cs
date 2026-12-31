@@ -35,7 +35,8 @@ public abstract partial class StreamHub<TIn, TOut> : IStreamHub<TIn, TOut>
     /// <remarks>
     /// Pruning is the one way a hub loses history it once held, so this records
     /// how far that loss reaches. What a hub does with the boundary is its own
-    /// policy — see <c>BarHub.TryRejectBeforeHead</c> for the only one today.
+    /// policy: <c>BarHub.TryRejectBeforeHead</c> refuses older bars with an event,
+    /// and <c>TradeTickHub.OnAdd</c> ignores older trades.
     /// <para>
     /// Monotonic, and never cleared: pruning is irreversible, and no reset path
     /// restores the discarded entries. <see cref="Reinitialize"/> in particular
@@ -686,7 +687,7 @@ public abstract partial class StreamHub<TIn, TOut> : IStreamHub<TIn, TOut>
     /// Prunes the oldest items beyond a size.
     /// </summary>
     /// <param name="size">Most items to keep.</param>
-    private void PruneCache(int size)
+    private protected void PruneCache(int size)
     {
         // calculate how many items to remove
         int count = Cache.Count - size;

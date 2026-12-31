@@ -90,6 +90,8 @@ public class TradeTickHub
     /// one corrects that trade and rebuilds observers. Any other tick is a new trade:
     /// it follows the trades already at its timestamp, and observers see it as an
     /// addition at the end of the timeline or as a rebuild from its timestamp before that.
+    /// A trade older than every trade held is ignored when it falls in pruned history or
+    /// the cache is full.
     /// </remarks>
     /// <inheritdoc/>
     public override void OnAdd(ITradeTick item, bool notify, int? indexHint)
@@ -114,6 +116,13 @@ public class TradeTickHub
             if (Cache.Count == 0 || item.Timestamp > Cache[^1].Timestamp)
             {
                 AppendCache(item, notify);
+                return;
+            }
+
+            // older than every trade held: its place in history is gone, or it would be pruned next
+            if (item.Timestamp < Cache[0].Timestamp
+                && (item.Timestamp <= PrunedThrough || Cache.Count >= MaxCacheSize))
+            {
                 return;
             }
 
@@ -166,6 +175,9 @@ public class TradeTickHub
             {
                 NotifyObserversOnRebuild(item.Timestamp);
             }
+
+            // observers hold the trade only once they rebuild, so the prune waits for them
+            PruneCache(MaxCacheSize);
         }
     }
 

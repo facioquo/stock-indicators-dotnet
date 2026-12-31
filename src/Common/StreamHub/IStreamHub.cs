@@ -74,6 +74,7 @@ public interface IStreamHub<in TIn, out TOut> : IStreamObserver<TIn>, IStreamObs
     /// it. <see cref="BarHub"/> refuses a bar that falls inside history it
     /// already pruned, or that arrives while its cache is full, and raises
     /// <see cref="BarHub.BarRejected"/> for each refusal.
+    /// <see cref="TradeTickHub"/> ignores a trade for the same reasons, without an event.
     /// </remarks>
     /// <param name="newIn">
     /// New item to add
