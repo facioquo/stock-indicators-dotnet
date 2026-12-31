@@ -952,7 +952,8 @@ public abstract partial class StreamHub<TIn, TOut> : IChainSnapshotNode, IPersis
     /// <returns>The error to throw.</returns>
     private static InvalidOperationException HistoryOutOfOrder()
         => new("The chain cannot be saved yet: its root hub was emptied and then given items from its pruned history. "
-            + "Keep streaming until newer items replace them, or add the history to a new chain.");
+            + "Keep streaming until newer items replace them, or add the history to a new chain, "
+            + "which a chain with a Renko hub may need, since that hub keeps its bricks.");
 
     private string RequireRootLineage()
     {

@@ -30,7 +30,7 @@ A snapshot covers a whole chain, so you capture and restore it from the chain's 
 
 On such a chain, `CaptureSnapshot()` throws `NotSupportedException` naming each hub that stands in the way, so a snapshot that could not be restored is never written. An indicator page notes in its stream section when its hub supports persisting state. Observers of your own that are not hubs hold no chain state and are left out.
 
-`CaptureSnapshot()` throws `InvalidOperationException` when you removed every bar from a pruned bar hub and then added bars from its pruned history. Capture works again once newer bars have replaced them, which can take much longer in a chain with a Renko hub, since it keeps its bricks. To save the chain sooner, add the history to a new chain.
+`CaptureSnapshot()` throws `InvalidOperationException` when you removed every item from a pruned root hub, a `BarHub` or a `TradeTickHub`, and then added items from its pruned history. Capture works again once newer items have replaced them. To save the chain sooner, add the history to a new chain. A chain with a Renko hub may need that, since that hub keeps its bricks and the capture can stay refused indefinitely.
 
 ## Keep a chain saved
 
