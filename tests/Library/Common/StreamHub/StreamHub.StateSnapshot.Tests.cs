@@ -583,6 +583,20 @@ public class StateSnapshot : TestBase
     public void Capture_TradeTickHubEmptiedThenGivenOlderTrades_ThrowsUntilNewerTradesReplaceThem()
         => AssertRefusedWhileOlder<TradeTickHub, ITradeTick>(static () => new(5), static i => new TradeTick(Bars[i].Timestamp, 1m, 1m, $"{i}"));
 
+    [TestMethod]
+    public void Capture_OlderSnapshotRestoredIntoAHubPrunedFurther_Throws()
+    {
+        BarHub hub = new(150);
+        hub.Add(Bars.Take(200).ToList());
+        byte[] older = hub.CaptureSnapshot();
+        hub.Add(Bars.Skip(200).Take(50).ToList());
+
+        hub.RestoreSnapshot(older);
+
+        FluentActions.Invoking(hub.CaptureSnapshot).Should().ThrowExactly<InvalidOperationException>()
+            .WithMessage("*older snapshot was restored*");
+    }
+
     private static void AssertRefusedWhileOlder<THub, TItem>(Func<THub> create, Func<int, TItem> item)
         where THub : StreamHub<TItem, TItem>
         where TItem : ISeries
@@ -598,7 +612,7 @@ public class StateSnapshot : TestBase
         {
             source.Add(item(i));
             FluentActions.Invoking(source.CaptureSnapshot).Should().ThrowExactly<InvalidOperationException>()
-                .WithMessage("*emptied and then given items from its pruned history*");
+                .WithMessage("*holds items from its pruned history out of order*");
         }
 
         source.Results.Should().HaveCount(5, "a refused capture changes nothing");

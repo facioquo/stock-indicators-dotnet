@@ -190,7 +190,7 @@ public sealed class ChainPersistence : IAsyncDisposable
     /// <returns>A task that completes when the chain is saved.</returns>
     /// <exception cref="ObjectDisposedException">This persistence is disposed.</exception>
     /// <exception cref="NotSupportedException">A hub in the chain does not support snapshots.</exception>
-    /// <exception cref="InvalidOperationException">The chain was emptied and then given items from its pruned history.</exception>
+    /// <exception cref="InvalidOperationException">The chain holds items from its pruned history out of order.</exception>
     /// <remarks>Any error from the store surfaces here, unlike a background save's.</remarks>
     public Task FlushAsync(CancellationToken cancellationToken = default)
     {

@@ -128,7 +128,7 @@ public class SnapshotCoverage : TestBase
             }
             catch (InvalidOperationException ex)
             {
-                ex.Message.Should().Contain("emptied and then given items from its pruned history");
+                ex.Message.Should().Contain("holds items from its pruned history out of order");
                 refused++;
                 continue;
             }

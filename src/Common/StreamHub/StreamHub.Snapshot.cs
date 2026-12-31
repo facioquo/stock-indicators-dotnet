@@ -345,8 +345,9 @@ public abstract partial class StreamHub<TIn, TOut> : IChainSnapshotNode, IPersis
     /// See <see cref="SupportsSnapshots"/>.
     /// </exception>
     /// <exception cref="InvalidOperationException">
-    /// This hub was emptied and then given items from its pruned history, and the chain still
-    /// holds some of that history out of order. A restore needs it in time order.
+    /// The chain holds items from its pruned history out of order, and a restore needs them in time order.
+    /// This follows from emptying this hub and adding items from its pruned history, or from restoring an
+    /// older snapshot into a used hub that had pruned further. It lasts until newer items replace them.
     /// </exception>
     [Experimental(SnapshotApi.DiagnosticId, UrlFormat = SnapshotApi.DiagnosticUrl)]
     public byte[] CaptureSnapshot()
@@ -947,11 +948,12 @@ public abstract partial class StreamHub<TIn, TOut> : IChainSnapshotNode, IPersis
     }
 
     /// <summary>
-    /// Explains a capture of a chain that was emptied and given items its root had already pruned.
+    /// Explains a capture of a chain that holds items from its pruned history out of order.
     /// </summary>
     /// <returns>The error to throw.</returns>
     private static InvalidOperationException HistoryOutOfOrder()
-        => new("The chain cannot be saved yet: its root hub was emptied and then given items from its pruned history. "
+        => new("The chain cannot be saved yet: it holds items from its pruned history out of order. "
+            + "Its root hub was emptied and then given older items, or an older snapshot was restored into it after it had pruned further. "
             + "Keep streaming until newer items replace them, or add the history to a new chain, "
             + "which a chain with a Renko hub may need, since that hub keeps its bricks.");
 
