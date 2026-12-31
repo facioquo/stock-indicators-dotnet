@@ -686,7 +686,7 @@ public abstract partial class StreamHub<TIn, TOut> : IStreamHub<TIn, TOut>
     /// Prunes the oldest items beyond a size.
     /// </summary>
     /// <param name="size">Most items to keep.</param>
-    private void PruneCache(int size)
+    private protected void PruneCache(int size)
     {
         // calculate how many items to remove
         int count = Cache.Count - size;
