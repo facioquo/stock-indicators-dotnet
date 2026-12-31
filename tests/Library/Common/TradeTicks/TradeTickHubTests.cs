@@ -143,7 +143,7 @@ public class TradeTickHubTests : StreamHubTestBase, ITestTradeTickObserver
     }
 
     [TestMethod]
-    public void ExactDuplicate_DefersToAppendCache()
+    public void ExactDuplicate_ChangesNothing()
     {
         TradeTickHub hub = new();
         int addCount = 0;
@@ -162,7 +162,6 @@ public class TradeTickHubTests : StreamHubTestBase, ITestTradeTickObserver
         hub.Add(tick);
         hub.Add(tick);
 
-        // Should use overflow tracking from base class
         hub.Cache.Should().HaveCount(1);
         addCount.Should().Be(1); // Only first add notified
 

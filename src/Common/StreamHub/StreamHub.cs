@@ -166,8 +166,8 @@ public abstract partial class StreamHub<TIn, TOut> : IStreamHub<TIn, TOut>
     internal byte OverflowCount { get; private set; }
 
     /// <summary>
-    /// Gets or sets the most recent item to arrive: the newest one saved to cache,
-    /// or a later repeat of any item the cache holds.
+    /// Gets or sets the item a repeat is counted against, which can be older than the newest
+    /// cached item. A root hub's in-place correction does not change it.
     /// </summary>
     private TOut? LastItem { get; set; }
 
