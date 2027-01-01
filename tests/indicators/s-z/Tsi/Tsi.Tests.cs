@@ -156,4 +156,31 @@ public class TsiTests : TestBase
         Assert.ThrowsExactly<ArgumentOutOfRangeException>(
             static () => quotes.GetTsi(25, 13, -1));
     }
+
+    [TestMethod]
+    public void FlatStart()
+    {
+        List<TsiResult> results = TestData
+            .GetFlatRange(0, 100, 212.8m)
+            .GetTsi(25, 13, 7)
+            .ToList();
+
+        Assert.IsEmpty(results.Where(static x => x.Tsi is double v && double.IsNaN(v)));
+        Assert.IsNull(results[99].Tsi);
+        Assert.IsNotNull(results[100].Tsi);
+        Assert.IsNotNull(results[^1].Signal);
+    }
+
+    [TestMethod]
+    public void RestartsAfterGap()
+    {
+        List<TsiResult> results = TestData
+            .GetGap(200, 2)
+            .GetTsi(25, 13, 7)
+            .ToList();
+
+        Assert.IsNull(results[200].Tsi);
+        Assert.IsNotNull(results[^1].Tsi);
+        Assert.IsNotNull(results[^1].Signal);
+    }
 }

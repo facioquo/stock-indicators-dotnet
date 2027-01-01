@@ -23,9 +23,7 @@ public static partial class Indicator
         // initialize
         int length = quotesList.Count;
         List<IchimokuResult> results = new(length);
-        int senkouStartPeriod = Math.Max(
-            2 * senkouOffset,
-            Math.Max(tenkanPeriods, kijunPeriods)) - 1;
+        int senkouStartPeriod = senkouOffset + Math.Max(tenkanPeriods, kijunPeriods) - 1;
 
         // roll through quotes
         for (int i = 0; i < length; i++)
@@ -71,7 +69,7 @@ public static partial class Indicator
     {
         if (i >= tenkanPeriods - 1)
         {
-            decimal max = 0;
+            decimal max = decimal.MinValue;
             decimal min = decimal.MaxValue;
 
             for (int p = i - tenkanPeriods + 1; p <= i; p++)
@@ -102,7 +100,7 @@ public static partial class Indicator
     {
         if (i >= kijunPeriods - 1)
         {
-            decimal max = 0;
+            decimal max = decimal.MinValue;
             decimal min = decimal.MaxValue;
 
             for (int p = i - kijunPeriods + 1; p <= i; p++)
@@ -134,7 +132,7 @@ public static partial class Indicator
     {
         if (i >= senkouOffset + senkouBPeriods - 1)
         {
-            decimal max = 0;
+            decimal max = decimal.MinValue;
             decimal min = decimal.MaxValue;
 
             for (int p = i - senkouOffset - senkouBPeriods + 1;

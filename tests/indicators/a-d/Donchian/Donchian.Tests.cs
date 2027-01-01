@@ -116,4 +116,25 @@ public class DonchianTests : TestBase
     public void Exceptions()
         => Assert.ThrowsExactly<ArgumentOutOfRangeException>(
             static () => quotes.GetDonchian(0));
+
+    [TestMethod]
+    public void NegativePrices()
+    {
+        // shifted below zero
+        List<Quote> negative = quotes
+            .Select(static q => new Quote {
+                Date = q.Date,
+                Open = q.Open - 1000,
+                High = q.High - 1000,
+                Low = q.Low - 1000,
+                Close = q.Close - 1000,
+                Volume = q.Volume
+            })
+            .ToList();
+
+        List<decimal?> expected = quotes.GetDonchian(20).Select(static x => x.UpperBand - 1000).ToList();
+        List<decimal?> actual = negative.GetDonchian(20).Select(static x => x.UpperBand).ToList();
+
+        Assert.AreSequenceEqual(expected, actual);
+    }
 }

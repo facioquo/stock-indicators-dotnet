@@ -29,7 +29,7 @@ public static partial class Indicator
         double lastSmEma2 = 0;
         double lastHlEma1 = 0;
         double lastHlEma2 = 0;
-        double lastSignal = 0;
+        double lastSignal = double.NaN;
 
         // roll through quotes
         for (int i = 0; i < length; i++)
@@ -80,18 +80,18 @@ public static partial class Indicator
                 double hlEma2 = lastHlEma2 + (k2 * (hlEma1 - lastHlEma2));
 
                 // stochastic momentum index
-                double smi = 100 * (smEma2 / (0.5 * hlEma2));
-                r.Smi = smi;
+                double smi = hlEma2 != 0 ? 100 * (smEma2 / (0.5 * hlEma2)) : double.NaN;
+                r.Smi = smi.NaN2Null();
 
-                // initialize signal line
-                if (i + 1 == lookbackPeriods)
+                // re/initialize signal line
+                if (double.IsNaN(lastSignal))
                 {
                     lastSignal = smi;
                 }
 
                 // signal line
                 double signal = lastSignal + (kS * (smi - lastSignal));
-                r.Signal = signal;
+                r.Signal = signal.NaN2Null();
 
                 // carryover values
                 lastSmEma1 = smEma1;

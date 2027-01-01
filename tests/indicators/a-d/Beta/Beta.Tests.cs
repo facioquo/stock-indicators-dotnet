@@ -294,4 +294,23 @@ public class BetaTests : TestBase
         Assert.ThrowsExactly<InvalidQuotesException>(
             () => quotes.GetBeta(eval, 30));
     }
+
+    [TestMethod]
+    public void ZeroPrior()
+    {
+        List<Quote> market = quotes.ToList();
+        List<Quote> eval = TestData.GetFlatRange(200, 1, 0);
+
+        List<BetaResult> results = eval
+            .GetBeta(market, 20, BetaType.All)
+            .ToList();
+
+        Assert.IsNull(results[0].ReturnsEval);
+        Assert.IsNull(results[0].ReturnsMrkt);
+        Assert.AreEqual(-1d, results[200].ReturnsEval);
+        Assert.IsNull(results[201].ReturnsEval);
+        Assert.IsNotNull(results[200].Beta);
+        Assert.IsNull(results[201].Beta);
+        Assert.IsNotNull(results[221].Beta);
+    }
 }

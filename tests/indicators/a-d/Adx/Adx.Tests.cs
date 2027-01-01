@@ -164,4 +164,24 @@ public class AdxTests : TestBase
     public void Exceptions()
         => Assert.ThrowsExactly<ArgumentOutOfRangeException>(
             static () => quotes.GetAdx(1));
+
+    [TestMethod]
+    public void FlatStart()
+    {
+        List<Quote> flatStart = TestData.GetFlatRange(0, 50, 212.8m);
+
+        List<AdxResult> results = flatStart
+            .GetAdx(14)
+            .ToList();
+
+        // the first ADX is the average of the first 14 DX values
+        int firstDx = results.FindIndex(static x => x.Dx != null);
+        int firstAdx = results.FindIndex(static x => x.Adx != null);
+
+        Assert.AreEqual(50, firstDx);
+        Assert.AreEqual(63, firstAdx);
+
+        double? average = results.Skip(firstDx).Take(14).Average(static x => x.Dx);
+        Assert.AreEqual(average.Round(10), results[firstAdx].Adx.Round(10));
+    }
 }

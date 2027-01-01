@@ -38,10 +38,13 @@ public static partial class ResultUtility
         List<(DateTime date, double value)> prices = [];
         List<IReusableResult> reList = reusable.ToList();
 
-        // find first non-nulled
-        int first = reList.FindIndex(static x => x.Value != null);
+        // position of the first period with a value, or -1 when none has one
+        int firstIndex = reList.FindIndex(static x => x.Value is not null and not double.NaN);
 
-        for (int i = first; i < reList.Count; i++)
+        // skip leading periods without a value, unless that is all of them
+        int startIndex = firstIndex == -1 ? 0 : firstIndex;
+
+        for (int i = startIndex; i < reList.Count; i++)
         {
             IReusableResult r = reList[i];
             prices.Add(new(r.Date, r.Value.Null2NaN()));

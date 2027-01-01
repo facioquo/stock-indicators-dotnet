@@ -34,26 +34,22 @@ public static partial class Indicator
             FisherTransformResult r = new(date);
             results.Add(r);
 
-            if (i > 0)
-            {
-                xv[i] = maxPrice != minPrice
-                    ? (0.33 * 2 * (((pr[i] - minPrice) / (maxPrice - minPrice)) - 0.5))
-                          + (0.67 * xv[i - 1])
-                    : 0;
+            // re/initialize at the first period and after NaN values
+            double? priorFisher = i > 0 ? results[i - 1].Fisher : null;
+            double priorXv = priorFisher is null ? 0 : xv[i - 1];
 
-                xv[i] = (xv[i] > 0.99) ? 0.999 : xv[i];
-                xv[i] = (xv[i] < -0.99) ? -0.999 : xv[i];
+            xv[i] = maxPrice != minPrice
+                ? (0.33 * 2 * (((pr[i] - minPrice) / (maxPrice - minPrice)) - 0.5))
+                      + (0.67 * priorXv)
+                : 0;
 
-                r.Fisher = ((0.5 * Math.Log((1 + xv[i]) / (1 - xv[i])))
-                      + (0.5 * results[i - 1].Fisher)).NaN2Null();
+            xv[i] = (xv[i] > 0.99) ? 0.999 : xv[i];
+            xv[i] = (xv[i] < -0.99) ? -0.999 : xv[i];
 
-                r.Trigger = results[i - 1].Fisher;
-            }
-            else
-            {
-                xv[i] = 0;
-                r.Fisher = 0;
-            }
+            r.Fisher = ((0.5 * Math.Log((1 + xv[i]) / (1 - xv[i])))
+                  + (0.5 * (priorFisher ?? 0))).NaN2Null();
+
+            r.Trigger = priorFisher;
         }
 
         return results;

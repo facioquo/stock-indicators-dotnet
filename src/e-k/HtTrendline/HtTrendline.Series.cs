@@ -30,6 +30,8 @@ public static partial class Indicator
         double[] sd = new double[length]; // smooth period
         double[] it = new double[length]; // instantaneous trend (raw)
 
+        int start = 0; // first index after any NaN value
+
         // roll through quotes
         for (int i = 0; i < length; i++)
         {
@@ -39,7 +41,14 @@ public static partial class Indicator
             HtlResult r = new(date);
             results.Add(r);
 
-            if (i > 5)
+            // restart after NaN values
+            if (double.IsNaN(value))
+            {
+                start = i + 1;
+                continue;
+            }
+
+            if (i - start > 5)
             {
                 double adj = (0.075 * pd[i - 1]) + 0.54;
 
@@ -89,7 +98,7 @@ public static partial class Indicator
                 double sumPr = 0;
                 for (int d = i - dcPeriods + 1; d <= i; d++)
                 {
-                    if (d >= 0)
+                    if (d >= start)
                     {
                         sumPr += pr[d];
                     }
@@ -106,7 +115,7 @@ public static partial class Indicator
                 r.DcPeriods = dcPeriods > 0 ? dcPeriods : null;
 
                 // final indicators
-                r.Trendline = i >= 11 // 12th bar
+                r.Trendline = i - start >= 11 // 12th bar
                     ? (((4 * it[i]) + (3 * it[i - 1]) + (2 * it[i - 2]) + it[i - 3]) / 10d).NaN2Null()
                     : pr[i].NaN2Null();
 

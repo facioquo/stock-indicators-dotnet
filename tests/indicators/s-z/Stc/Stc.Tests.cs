@@ -170,4 +170,43 @@ public class StcTests : TestBase
             static () => quotes.GetStc(0, 12, 26))
             .ParamName.Should().Be("cyclePeriods");
     }
+
+    [TestMethod]
+    public void NoRange()
+    {
+        // MACD is constant once flat prices fill its averages
+        List<StcResult> results = TestData
+            .GetFlatRange(0, 502, 100)
+            .GetStc(9, 12, 26)
+            .ToList();
+
+        Assert.HasCount(502, results);
+        Assert.IsEmpty(results.Where(static x => x.Stc is double v && v != 0));
+
+        // keeps its prior value when MACD has no range
+        List<(DateTime, double)> riseThenDrop = quotes
+            .OrderBy(static q => q.Date)
+            .Take(200)
+            .Select(static (q, i) => (q.Date, i < 100 ? 100d + i : 50d))
+            .ToList();
+
+        List<StcResult> held = riseThenDrop
+            .GetStc(2, 1, 2)
+            .ToList();
+
+        Assert.AreEqual(100d, held[^1].Stc);
+    }
+
+    [TestMethod]
+    public void RestartsAfterGap()
+    {
+        List<StcResult> results = TestData
+            .GetGap(200, 2)
+            .GetStc(9, 12, 26)
+            .ToList();
+
+        Assert.IsNotNull(results[199].Stc);
+        Assert.IsNull(results[200].Stc);
+        Assert.IsNotNull(results[^1].Stc);
+    }
 }

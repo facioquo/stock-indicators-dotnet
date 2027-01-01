@@ -10,7 +10,9 @@ layout: page
 
 # Contributing guidelines for v2
 
-> This abbreviated guidelines augments the main [contributing guidelines](https://github.com/facioquo/stock-indicators-dotnet#contributing-ov-file) and is tailored for maintenance of v2
+> 🚩 v2 reached its end of support on December 31, 2026, and no longer accepts issues or pull requests.  To contribute to the latest version, see our [contributing guidelines](https://github.com/facioquo/stock-indicators-dotnet#contributing-ov-file).
+
+The rest of this page describes how to test, document, and package the v2 code if you maintain your own copy.
 
 ## Testing
 
@@ -47,7 +49,7 @@ See [docs/README.md] for more information about setup and usage.
 
 Packages are deployed via two separate GitHub Actions workflows using two different modes:
 
-1. **Incremental CI packages** (`2.7.2-ci.1234` versions) are available via [GitHub Packages](https://github.com/facioquo/stock-indicators-dotnet/pkgs/nuget/Skender.Stock.Indicators) and are intended for contributor and internal use.
+1. **Incremental CI packages** (`2.7.2-ci.1234` versions) are deployed to GitHub Packages for internal use.
 2. **Generally available packages** (`2.7.3` versions) are available on [NuGet.org](https://www.nuget.org/packages/Skender.Stock.Indicators) and are intentionally deployed for public use.
 
 #### Internal and CI package deploy (automatic)
@@ -115,4 +117,4 @@ In order to develop, you can either use our repo-defined Dev Container or instal
 
 ## Getting help
 
-[Start a new discussion](https://github.com/facioquo/stock-indicators-dotnet/discussions) or [submit an issue](https://github.com/facioquo/stock-indicators-dotnet/issues) if it is publicly relevant.
+For help upgrading, [start a new discussion](https://github.com/facioquo/stock-indicators-dotnet/discussions).

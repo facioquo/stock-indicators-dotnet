@@ -24,8 +24,8 @@ public static partial class Indicator
         // convert quotes to returns
         double[] evalReturns = new double[length];
         double[] mrktReturns = new double[length];
-        double prevE = 0;
-        double prevM = 0;
+        double prevE = double.NaN;
+        double prevM = double.NaN;
 
         for (int i = 0; i < length; i++)
         {
@@ -38,8 +38,8 @@ public static partial class Indicator
                     "Date sequence does not match.  Beta requires matching dates in provided quotes.");
             }
 
-            evalReturns[i] = prevE != 0 ? (eValue / prevE) - 1d : 0;
-            mrktReturns[i] = prevM != 0 ? (mValue / prevM) - 1d : 0;
+            evalReturns[i] = prevE != 0 ? (eValue / prevE) - 1d : double.NaN;
+            mrktReturns[i] = prevM != 0 ? (mValue / prevM) - 1d : double.NaN;
 
             prevE = eValue;
             prevM = mValue;
@@ -51,8 +51,8 @@ public static partial class Indicator
             (DateTime date, double _) = tpListEval[i];
 
             BetaResult r = new(date) {
-                ReturnsEval = evalReturns[i],
-                ReturnsMrkt = mrktReturns[i]
+                ReturnsEval = evalReturns[i].NaN2Null(),
+                ReturnsMrkt = mrktReturns[i].NaN2Null()
             };
             results.Add(r);
 

@@ -40,6 +40,7 @@ IEnumerable<MfiResult>
 - It always returns the same number of elements as there are in the historical quotes.
 - It does not return a single incremental indicator value.
 - The first `N` periods will have `null` MFI values since they cannot be calculated.
+- Any later period is `null` when incalculable.
 
 ### MfiResult
 

@@ -125,4 +125,18 @@ public class FisherTransformTests : TestBase
     public void Exceptions()
         => Assert.ThrowsExactly<ArgumentOutOfRangeException>(
             static () => quotes.GetFisherTransform(0));
+
+    [TestMethod]
+    public void RestartsAfterGap()
+    {
+        List<FisherTransformResult> results = TestData
+            .GetGap(200, 2)
+            .GetFisherTransform(10)
+            .ToList();
+
+        Assert.IsNotNull(results[199].Fisher);
+        Assert.IsNull(results[200].Fisher);
+        Assert.IsNotNull(results[^1].Fisher);
+        Assert.IsNotNull(results[^1].Trigger);
+    }
 }

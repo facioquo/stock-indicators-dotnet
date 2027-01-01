@@ -171,4 +171,18 @@ public class ConnorsRsiTests : TestBase
         Assert.ThrowsExactly<ArgumentOutOfRangeException>(
             static () => quotes.GetConnorsRsi(3, 2, 1));
     }
+
+    [TestMethod]
+    public void RestartsAfterGap()
+    {
+        List<ConnorsRsiResult> results = TestData
+            .GetGap(200, 2)
+            .GetConnorsRsi(3, 2, 100)
+            .ToList();
+
+        Assert.IsNotNull(results[199].ConnorsRsi);
+        Assert.IsEmpty(results.Skip(200).Take(100).Where(static x => x.PercentRank != null));
+        Assert.IsEmpty(results.Skip(200).Take(100).Where(static x => x.ConnorsRsi != null));
+        Assert.IsNotNull(results[^1].ConnorsRsi);
+    }
 }

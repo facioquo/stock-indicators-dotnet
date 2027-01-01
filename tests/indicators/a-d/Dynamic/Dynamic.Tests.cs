@@ -114,4 +114,31 @@ public class McGinleyDynamicTests : TestBase
         Assert.ThrowsExactly<ArgumentOutOfRangeException>(
             static () => quotes.GetDynamic(14, 0));
     }
+
+    [TestMethod]
+    public void ZeroPrior()
+    {
+        List<DynamicResult> results = TestData
+            .GetFlatRange(200, 10, 0)
+            .GetDynamic(14)
+            .ToList();
+
+        Assert.IsEmpty(results.Where(static x => x.Dynamic is double v && (double.IsNaN(v) || double.IsInfinity(v))));
+        Assert.IsNotNull(results[199].Dynamic);
+        Assert.IsNull(results[205].Dynamic);
+        Assert.IsNotNull(results[^1].Dynamic);
+    }
+
+    [TestMethod]
+    public void RestartsAfterGap()
+    {
+        List<DynamicResult> results = TestData
+            .GetGap(200, 2)
+            .GetDynamic(14)
+            .ToList();
+
+        Assert.IsNull(results[201].Dynamic);
+        Assert.IsNull(results[202].Dynamic);
+        Assert.IsNotNull(results[203].Dynamic);
+    }
 }

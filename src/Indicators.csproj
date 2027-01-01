@@ -12,7 +12,7 @@
     <Authors>Dave Skender</Authors>
     <Product>Stock Indicators for .NET</Product>
     <Copyright>@2020 Dave Skender</Copyright>
-    <Description>Transform financial market price data into technical analysis indicators such as MACD, Stochastic RSI, Average True Range, Parabolic SAR, and more.</Description>
+    <Description>Transform financial market price data into technical analysis indicators such as MACD, Stochastic RSI, Average True Range, Parabolic SAR, and more. v2 support ended December 31, 2026. Newer versions are in the FacioQuo.Stock.Indicators package.</Description>
 
     <RepositoryUrl>https://github.com/facioquo/stock-indicators-dotnet</RepositoryUrl>
     <RepositoryType>git</RepositoryType>

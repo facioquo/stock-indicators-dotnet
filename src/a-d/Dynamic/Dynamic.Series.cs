@@ -12,7 +12,6 @@ public static partial class Indicator
         ValidateDynamic(lookbackPeriods, kFactor);
 
         // initialize
-        int iStart = 1;
         int length = tpList.Count;
         List<DynamicResult> results = new(length);
 
@@ -31,23 +30,20 @@ public static partial class Indicator
             DynamicResult r = new(date);
             results.Add(r);
 
-            // re-initialize if value is NaN
-            if (double.IsNaN(value) || prevMD == 0)
+            double md = prevMD + ((value - prevMD) /
+                (kFactor * lookbackPeriods * Math.Pow(value / prevMD, 4)));
+
+            // overflows when value is near zero
+            if (i > 0 && prevMD != 0 && !double.IsNaN(md) && !double.IsInfinity(md))
             {
-                prevMD = value;
-                iStart = i + lookbackPeriods;
+                r.Dynamic = md;
+                prevMD = md;
             }
+
+            // re/initialize when incalculable
             else
             {
-                double md = prevMD + ((value - prevMD) /
-                    (kFactor * lookbackPeriods * Math.Pow(value / prevMD, 4)));
-
-                if (i >= iStart)
-                {
-                    r.Dynamic = md.NaN2Null();
-                }
-
-                prevMD = md;
+                prevMD = value;
             }
         }
 

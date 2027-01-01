@@ -7,6 +7,12 @@
 
   <!-- main body -->
   <main id="content" class="main-content" role="main">
+    {%- unless page.url == '/' %}
+    <aside class="support-notice" aria-label="End of support notice">
+      v2 support ended on December 31, 2026.
+      <a href="https://dotnet.stockindicators.dev/migration/v3">Migrate to v3</a>
+    </aside>
+    {%- endunless %}
     {{ content | replace: '<a href="http', '<a rel="noopener nofollow" target="_blank" href="http' }}
   </main>
 

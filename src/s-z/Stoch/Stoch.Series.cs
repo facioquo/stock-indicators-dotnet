@@ -33,10 +33,12 @@ public static partial class Indicator
             {
                 double highHigh = double.MinValue;
                 double lowLow = double.MaxValue;
+                bool hasNaN = false;
 
                 for (int p = i + 1 - lookbackPeriods; p <= i; p++)
                 {
                     QuoteD x = qdList[p];
+                    hasNaN |= double.IsNaN(x.High) || double.IsNaN(x.Low) || double.IsNaN(x.Close);
 
                     if (x.High > highHigh)
                     {
@@ -49,12 +51,11 @@ public static partial class Indicator
                     }
                 }
 
-                r.Oscillator = lowLow != highHigh
-                    ? 100 * (q.Close - lowLow) / (highHigh - lowLow)
-                    : 0;
-
-                // reclaim nulls from NaNs
-                r.Oscillator = r.Oscillator.NaN2Null();
+                // null without a range; exact at boundaries to avoid rounding past 0 and 100
+                r.Oscillator = hasNaN || lowLow == highHigh ? null
+                    : q.Close >= highHigh ? 100
+                    : q.Close <= lowLow ? 0
+                    : 100 * (q.Close - lowLow) / (highHigh - lowLow);
             }
         }
 

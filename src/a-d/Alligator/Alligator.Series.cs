@@ -23,7 +23,6 @@ public static partial class Indicator
 
         // initialize
         int length = tpList.Count;
-        double[] pr = new double[length]; // median price
 
         List<AlligatorResult> results =
             tpList
@@ -34,7 +33,6 @@ public static partial class Indicator
         for (int i = 0; i < length; i++)
         {
             (DateTime _, double value) = tpList[i];
-            pr[i] = value;
 
             // only calculate jaw if the array offset is still in valid range
             if (i + jawOffset < length)
@@ -42,23 +40,14 @@ public static partial class Indicator
                 AlligatorResult jawResult = results[i + jawOffset];
 
                 // calculate alligator's jaw
-                // first value: calculate SMA
-                if (i + 1 == jawPeriods)
-                {
-                    double sumMedianPrice = 0;
-                    for (int p = i + 1 - jawPeriods; p <= i; p++)
-                    {
-                        sumMedianPrice += pr[p];
-                    }
-
-                    jawResult.Jaw = sumMedianPrice / jawPeriods;
-                }
-
-                // remaining values: SMMA
-                else if (i + 1 > jawPeriods)
+                if (i + 1 >= jawPeriods)
                 {
                     double? prevValue = results[i + jawOffset - 1].Jaw;
-                    jawResult.Jaw = ((prevValue * (jawPeriods - 1)) + pr[i]) / jawPeriods;
+
+                    // first/reset value: SMA, remaining values: SMMA
+                    jawResult.Jaw = prevValue is null
+                        ? tpList.WindowAverage(i, jawPeriods)
+                        : ((prevValue * (jawPeriods - 1)) + value) / jawPeriods;
                 }
 
                 jawResult.Jaw = jawResult.Jaw.NaN2Null();
@@ -70,23 +59,14 @@ public static partial class Indicator
                 AlligatorResult teethResult = results[i + teethOffset];
 
                 // calculate alligator's teeth
-                // first value: calculate SMA
-                if (i + 1 == teethPeriods)
-                {
-                    double sumMedianPrice = 0;
-                    for (int p = i + 1 - teethPeriods; p <= i; p++)
-                    {
-                        sumMedianPrice += pr[p];
-                    }
-
-                    teethResult.Teeth = sumMedianPrice / teethPeriods;
-                }
-
-                // remaining values: SMMA
-                else if (i + 1 > teethPeriods)
+                if (i + 1 >= teethPeriods)
                 {
                     double? prevValue = results[i + teethOffset - 1].Teeth;
-                    teethResult.Teeth = ((prevValue * (teethPeriods - 1)) + pr[i]) / teethPeriods;
+
+                    // first/reset value: SMA, remaining values: SMMA
+                    teethResult.Teeth = prevValue is null
+                        ? tpList.WindowAverage(i, teethPeriods)
+                        : ((prevValue * (teethPeriods - 1)) + value) / teethPeriods;
                 }
 
                 teethResult.Teeth = teethResult.Teeth.NaN2Null();
@@ -98,23 +78,14 @@ public static partial class Indicator
                 AlligatorResult lipsResult = results[i + lipsOffset];
 
                 // calculate alligator's lips
-                // first value: calculate SMA
-                if (i + 1 == lipsPeriods)
-                {
-                    double sumMedianPrice = 0;
-                    for (int p = i + 1 - lipsPeriods; p <= i; p++)
-                    {
-                        sumMedianPrice += pr[p];
-                    }
-
-                    lipsResult.Lips = sumMedianPrice / lipsPeriods;
-                }
-
-                // remaining values: SMMA
-                else if (i + 1 > lipsPeriods)
+                if (i + 1 >= lipsPeriods)
                 {
                     double? prevValue = results[i + lipsOffset - 1].Lips;
-                    lipsResult.Lips = ((prevValue * (lipsPeriods - 1)) + pr[i]) / lipsPeriods;
+
+                    // first/reset value: SMA, remaining values: SMMA
+                    lipsResult.Lips = prevValue is null
+                        ? tpList.WindowAverage(i, lipsPeriods)
+                        : ((prevValue * (lipsPeriods - 1)) + value) / lipsPeriods;
                 }
 
                 lipsResult.Lips = lipsResult.Lips.NaN2Null();

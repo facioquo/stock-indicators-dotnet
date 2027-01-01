@@ -2,7 +2,7 @@
 
 This repository hosts **Stock Indicators for .NET**, the production source for the <a href="https://www.nuget.org/packages/Skender.Stock.Indicators">Skender.Stock.Indicators</a> NuGet package. The library offers financial market technical analysis indicators with a focus on accuracy, performance, and ergonomics for financial analytics.
 
-You are working in a legacy v2 maintenance version of this repository.
+You are working in the legacy v2 version of this repository, which reached its end of support on December 31, 2026 and takes no further changes. Direct new work to the `main` branch.
 
 ## Repository layout
 

@@ -25,7 +25,7 @@ public static partial class Indicator
 
             if (i >= lookbackPeriods)
             {
-                decimal highHigh = 0;
+                decimal highHigh = decimal.MinValue;
                 decimal lowLow = decimal.MaxValue;
 
                 // high/low over prior periods

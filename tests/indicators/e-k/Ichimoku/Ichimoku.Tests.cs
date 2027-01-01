@@ -124,4 +124,37 @@ public class IchimokuTests : TestBase
         Assert.ThrowsExactly<ArgumentOutOfRangeException>(
             static () => quotes.GetIchimoku(9, 26, 52, 12, -1));
     }
+
+    [TestMethod]
+    public void NegativePrices()
+    {
+        // shifted below zero
+        List<Quote> negative = quotes
+            .Select(static q => new Quote {
+                Date = q.Date,
+                Open = q.Open - 1000,
+                High = q.High - 1000,
+                Low = q.Low - 1000,
+                Close = q.Close - 1000,
+                Volume = q.Volume
+            })
+            .ToList();
+
+        List<decimal?> expected = quotes.GetIchimoku().Select(static x => x.SenkouSpanB - 1000).ToList();
+        List<decimal?> actual = negative.GetIchimoku().Select(static x => x.SenkouSpanB).ToList();
+
+        Assert.AreSequenceEqual(expected, actual);
+    }
+
+    [TestMethod]
+    public void LargeSenkouOffset()
+    {
+        List<IchimokuResult> results = quotes
+            .GetIchimoku(3, 13, 40, 40, 13)
+            .ToList();
+
+        // starts once the offset Tenkan and Kijun lines both exist
+        Assert.IsNull(results[51].SenkouSpanA);
+        Assert.IsNotNull(results[52].SenkouSpanA);
+    }
 }
