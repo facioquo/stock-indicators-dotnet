@@ -129,7 +129,24 @@ public sealed class GuidanceToolsTests : IDisposable
     }
 
     [TestMethod]
-    [DataRow("Relative Strength Index", "Indicators whose id or name contains it: RSI")]
+    [DataRow("rsi")]
+    [DataRow("ToRsi")]
+    [DataRow("GetRsi")]
+    [DataRow("RsiHub")]
+    [DataRow("ToRsiList")]
+    [DataRow("RsiResult")]
+    public async Task DescribeIndicator_NameFromCode_DescribesItsIndicator(string name)
+    {
+        _workspace.AddProject("App", "3.1.0");
+        using GuidanceTools tools = new(_workspace.Root, _content);
+
+        CallToolResult result = await tools.DescribeIndicator(name, cancellationToken: _testContext.CancellationToken).ConfigureAwait(false);
+
+        Assert.StartsWith("# RSI in FacioQuo.Stock.Indicators 3.1.0", Text(result), StringComparison.Ordinal);
+    }
+
+    [TestMethod]
+    [DataRow("Relative Strength Index", "Indicators whose id, name, or category contains it: RSI")]
     [DataRow("NOPE", "catalog. Call find_indicators to list the ids")]
     public async Task DescribeIndicator_UnknownId_PointsToFindIndicators(string id, string expected)
     {

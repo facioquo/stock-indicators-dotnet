@@ -33,10 +33,10 @@ To check the setup, ask your agent which Stock Indicators version your project u
 
 ## Use it
 
-Use it as a version-matched reference when a question depends on indicator APIs, validation, warmup, result meaning, style selection, or migration. It assists implementation and review; it does not inspect workspace source files or replace checking the relevant code, tests, and requirements.
-
 Ask your agent as you code, for example:
 
+- "What guidance do you have for improving `Analysis.cs`?"
+- "Why does `SignalEngine.cs` throw on a null result?"
 - "Which indicators measure volatility?"
 - "Add a 14-period RSI to the price feed in `Analysis.cs`."
 - "How many bars does MACD need before its values converge?"

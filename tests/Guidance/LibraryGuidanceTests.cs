@@ -398,6 +398,20 @@ public sealed class LibraryGuidanceTests(TestContext testContext)
     }
 
     [TestMethod]
+    public void ListIndicators_Query_MatchesCategoriesAndSaysWhatItSearched()
+    {
+        string list = Versions.New.ListIndicators("trend");
+
+        Assert.Contains("- ADX: Average Directional Index (ADX) (PriceTrend;", list, StringComparison.Ordinal);
+        Assert.Contains("To choose by purpose, call find_indicators without it.", list, StringComparison.Ordinal);
+        Assert.DoesNotContain("The query matches", Versions.New.ListIndicators(), StringComparison.Ordinal);
+    }
+
+    [TestMethod]
+    public void IdFor_MethodSharedByIndicators_NamesNone() =>
+        Assert.IsNull(Versions.New.IdFor("DividedBy"));
+
+    [TestMethod]
     public void Load_TargetFrameworkThisRuntimeCanLoad_ReadsThatFramework()
     {
         using LibraryGuidance net8 = LibraryGuidance.Load(LibraryPackage.Open(TwoVersions.PackageFolder("3.0.4")), Versions.Content, "net8.0");

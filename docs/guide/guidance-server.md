@@ -91,17 +91,26 @@ Without a pin, every start first runs the newest server on NuGet, which then han
 | Tool | Answers |
 | ---- | ------- |
 | `get_library_version` | The version your project restores, the target frameworks it ships, and the source commit it was built from |
-| `find_indicators` | That version's indicators, one line each, optionally filtered by id or name |
-| `describe_indicator` | One indicator for that version: signatures, parameters, validation, results, warmup, examples, and migration notes |
+| `find_indicators` | That version's indicators, one line each, optionally filtered by id, name, or category |
+| `describe_indicator` | One indicator for that version, by id or by its method or type name in your code: signatures, parameters, validation, results, warmup, examples, and migration notes |
 | `read_guide` | That version's guides: getting started, the Series, Buffer, and Stream styles, chaining, custom indicators, utilities, and migration |
 
 Each tool takes an optional `project`: a project file, solution, or folder below the workspace.
 
-## When to use it
+## Ask your agent
 
-Use the server as a version-matched reference when an implementation question depends on library-specific facts: finding an indicator, checking its API or validation, understanding warmup and results, choosing a style, or following migration guidance. Start with `get_library_version` when the restored version or project is unclear, then choose the relevant tool above.
+Ask as you work; your agent reads your code and calls the tools it needs:
 
-Treat its answers as assistance, not a verdict. The server reads restore metadata, the library package, and versioned documentation; it does not inspect the workspace's implementation files or infer the task's requirements. Check the relevant source, tests, and requirements before recommending or changing code.
+- "What guidance do you have for improving `SignalEngine.cs`?"
+- "Why does my MACD code throw on a null result?"
+- "Which indicators measure volatility, and how do I add one here?"
+- "Should I use a stream hub or a buffer list for live ticks?"
+
+If your agent answers without calling the server, name it in your question, or add this line to your repository's `AGENTS.md` or `CLAUDE.md`:
+
+```markdown
+Before you write, review, or debug code that uses FacioQuo.Stock.Indicators, call the stock-indicators-guidance MCP tools.
+```
 
 ## What to expect
 
