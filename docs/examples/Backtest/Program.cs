@@ -1,26 +1,26 @@
 using System.Text.Json;
 using FacioQuo.Stock.Indicators;
+using StockIndicators.Examples.Backtest;
 
 // See ConsoleApp first.  This is more advanced.
 
 /************************************************************
 
- This is a basic 20-year backtest-style analysis of
- Stochastic RSI.  It will buy-to-open (BTO) one share
- when the Stoch RSI (%K) is below 20 and crosses over the
- Signal (%D). The reverse Sell-to-Close (STC) and
- Sell-To-Open (STO) occurs when the Stoch RSI is above 80 and
- crosses below the Signal.
+ This is an educational example of a basic 20-year
+ Stochastic RSI backtest-style analysis. It buys one share
+ when %K is below 20 and crosses over %D, and reverses to
+ short when %K is above 80 and crosses below %D.
 
- As a result, there will always be one open LONG or SHORT
- position that is opened and closed at signal crossover
- points in the overbought and oversold regions of the indicator.
+ It assumes a fill at the same bar close used to calculate
+ the signal and ignores fees and slippage. Those assumptions
+ are not realistic; this demonstrates indicator usage, not
+ a valid performance backtest.
 
  ************************************************************/
 
 // Fetch historical price bars from data provider.
 // We're mocking with a simple JSON file import
-string json = File.ReadAllText("quotes.data.json");
+string json = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "quotes.data.json"));
 
 IReadOnlyCollection<Bar> importedBars = JsonSerializer
     .Deserialize<IReadOnlyCollection<Bar>>(json)
@@ -35,9 +35,7 @@ List<StochRsiResult> resultsList =
         .ToList();
 
 // initialize
-decimal trdPrice = 0;
-decimal trdQty = 0;
-decimal rlzGain = 0;
+BacktestLedger ledger = new();
 
 Console.WriteLine("   Date         Close  StRSI Signal  Cross    Net Gains");
 Console.WriteLine("-------------------------------------------------------");
@@ -51,20 +49,15 @@ for (int i = 1; i < bars.Count; i++)
     StochRsiResult l = resultsList[i - 1]; // last (prior) period
     string cross = string.Empty;
 
-    // unrealized gain on open trade
-    decimal trdGain = trdQty * (b.Close - trdPrice);
-
     // check for LONG event
     // condition: Stoch RSI was <= 20 and Stoch RSI crosses over Signal
     if (l.StochRsi <= 20
      && l.StochRsi < l.Signal
      && e.StochRsi >= e.Signal
-     && trdQty != 1)
+     && ledger.PositionQuantity != 1)
     {
         // emulates BTC + BTO
-        rlzGain += trdGain;
-        trdQty = 1;
-        trdPrice = b.Close;
+        ledger.SetPosition(1, b.Close);
         cross = "LONG";
     }
 
@@ -73,12 +66,10 @@ for (int i = 1; i < bars.Count; i++)
     else if (l.StochRsi >= 80
      && l.StochRsi > l.Signal
      && e.StochRsi <= e.Signal
-     && trdQty != -1)
+     && ledger.PositionQuantity != -1)
     {
         // emulates STC + STO
-        rlzGain += trdGain;
-        trdQty = -1;
-        trdPrice = b.Close;
+        ledger.SetPosition(-1, b.Close);
         cross = "SHORT";
     }
 
@@ -90,6 +81,6 @@ for (int i = 1; i < bars.Count; i++)
             $"{e.StochRsi,7:N1}" +
             $"{e.Signal,7:N1}" +
             $"{cross,7}" +
-            $"{rlzGain + trdGain,13:c2}");
+            $"{ledger.NetGain(b.Close),13:c2}");
     }
 }

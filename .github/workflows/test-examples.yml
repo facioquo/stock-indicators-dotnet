@@ -31,6 +31,8 @@ jobs:
     steps:
       - name: Checkout source
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Setup .NET SDK
         uses: actions/setup-dotnet@v6
@@ -54,6 +56,13 @@ jobs:
           --configuration Release
           --no-build
 
+      - name: Test backtest accounting
+        run: >
+          dotnet test
+          --project docs/examples/BacktestTests/BacktestTests.csproj
+          --configuration Release
+          --no-build
+
       # A build cannot see sample data the library no longer reads, so check what each example prints.
       # LiveSignals and UseQuoteApi need live feeds.
       - name: Run offline examples
@@ -68,5 +77,5 @@ jobs:
             fi
           }
           check ConsoleApp '^SMA on 2021-08-12 .* was .1\.466$'
-          check Backtest '^2022-03-04 .* SHORT '
+          check Backtest '^2022-03-04 .* SHORT +.*817\.07$'
           check CustomIndicatorsUsage '^Extended hourly pivots .*: S5 [0-9.]+, PP [0-9.]+, R5 [0-9.]+$'

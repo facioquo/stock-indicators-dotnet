@@ -64,6 +64,31 @@ namespace CustomIndicatorsTests
 
             Assert.IsNull(result.AtrWma);
         }
+
+        [TestMethod]
+        public void ToAtrWma_WarmupPeriod_ReturnsValuesAfterWarmup()
+        {
+            IReadOnlyList<Bar> varyingBars =
+            [
+                new(new DateTime(2026, 1, 1), 9, 11, 8, 10, 100),
+                new(new DateTime(2026, 1, 2), 10, 13, 9, 12, 100),
+                new(new DateTime(2026, 1, 3), 12, 15, 11, 14, 100),
+                new(new DateTime(2026, 1, 4), 14, 16, 12, 15, 100),
+                new(new DateTime(2026, 1, 5), 15, 18, 13, 17, 100)
+            ];
+
+            IReadOnlyList<AtrWmaResult> results = varyingBars.ToAtrWma(2);
+
+            Assert.IsNull(results[0].AtrWma);
+            Assert.IsNull(results[1].AtrWma);
+            Assert.IsNotNull(results[^1].AtrWma);
+        }
+
+        [TestMethod]
+        public void ToAtrWma_InvalidLookback_ThrowsArgumentOutOfRangeException()
+        {
+            Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => Bars.ToAtrWma(1));
+        }
     }
 
 }

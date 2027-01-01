@@ -1,7 +1,8 @@
 <Solution>
   <Folder Name="/Applications/">
-    <Project Path="ConsoleApp/ConsoleApp.csproj" />
     <Project Path="Backtest/Backtest.csproj" />
+    <Project Path="BacktestTests/BacktestTests.csproj" />
+    <Project Path="ConsoleApp/ConsoleApp.csproj" />
     <Project Path="UseQuoteApi/UseQuoteApi.csproj" />
   </Folder>
   <Folder Name="/Custom Indicators/">
