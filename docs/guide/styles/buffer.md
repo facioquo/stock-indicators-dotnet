@@ -169,6 +169,30 @@ SmaList smaList = new(20)
 
 Dropping old results doesn't change new ones, since each list keeps the state its indicator needs separately.
 
+## Resume after a restart
+
+To resume a buffer list after your app restarts, save your bars and rebuild the list from them. Use any storage you like, such as a file or a database, or fetch the bars from your data provider again:
+
+```csharp
+// saved bars, plus any that completed while the app was down
+IReadOnlyList<Bar> bars = LoadBars();  // your storage
+
+RsiList rsiList = bars.ToRsiList(14);
+
+// continue with live bars
+rsiList.Add(nextBar);
+```
+
+A list rebuilt from the same bars gives the same results as one that never stopped, and one set of saved bars rebuilds every list you use. Save the bars rather than the results, because a list can't be loaded from saved results.
+
+Most indicators don't need the full history. Save enough bars for the indicator that needs the most; see [How much historical bar data do I need?](/guide/getting-started#how-much-historical-bar-data-do-i-need) A few need more:
+
+- [OBV](/indicators/obv) is a running total, so it needs its full history. With fewer bars, every value is off by the same amount.
+- [VWAP](/indicators/vwap) needs the bars back to its anchor date. Pass that date as `startDate`, so the list doesn't anchor to your first saved bar.
+- [Renko](/indicators/renko) bricks depend on every earlier brick, so it needs its full history.
+
+To save and restore state instead of bars, use a [Stream hub](/guide/styles/stream/persistence).
+
 ## See also
 
 - [Stream hubs](/guide/styles/stream) for late or revised bars, a forming bar, and indicators that update together
