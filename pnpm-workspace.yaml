@@ -18,5 +18,7 @@ minimumReleaseAgeStrict: false
 overrides:
   katex: ^0.19.1
 
+# Each patch fits one exact version, so deps:update skips these packages. deps:check still lists them;
+# regenerate the patch with pnpm patch to upgrade one.
 patchedDependencies:
-  vitepress-plugin-llms@1.15.0: patches/vitepress-plugin-llms@1.15.0.patch
+  vitepress-plugin-llms@1.16.0: patches/vitepress-plugin-llms@1.16.0.patch

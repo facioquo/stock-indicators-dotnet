@@ -645,7 +645,6 @@ export default defineConfig({
           "{details}",
           "## Library identity",
           "{identity}",
-          "## Table of Contents",
           "{toc}"
         ].join("\n\n"),
         customTemplateVariables: {
