@@ -13,14 +13,14 @@ public static partial class Indicator
         ValidateConnorsRsi(rsiPeriods, streakPeriods, rankPeriods);
 
         // initialize
-        List<ConnorsRsiResult> results = tpList.CalcStreak(rsiPeriods, rankPeriods);
+        List<ConnorsRsiResult> results = tpList.CalcStreak(rsiPeriods, rankPeriods, out double[] streaks);
         int startPeriod = Math.Max(rsiPeriods, Math.Max(streakPeriods, rankPeriods)) + 2;
         int length = results.Count;
 
         // RSI of streak
         List<(DateTime Date, double Streak)> bdStreak = results
-            .Remove(Math.Min(length, 1))
-            .Select(static x => (x.Date, (double)x.Streak))
+            .Select((x, i) => (x.Date, streaks[i]))
+            .Skip(1)
             .ToList();
 
         List<RsiResult> rsiStreak = CalcRsi(bdStreak, streakPeriods);
@@ -46,7 +46,8 @@ public static partial class Indicator
     private static List<ConnorsRsiResult> CalcStreak(
         this List<(DateTime Date, double Streak)> tpList,
         int rsiPeriods,
-        int rankPeriods)
+        int rankPeriods,
+        out double[] streaks)
     {
         // initialize
         List<RsiResult> rsiResults = CalcRsi(tpList, rsiPeriods);
@@ -54,9 +55,10 @@ public static partial class Indicator
         int length = tpList.Count;
         List<ConnorsRsiResult> results = new(length);
         double[] gain = new double[length];
+        streaks = new double[length];
 
         double lastClose = double.NaN;
-        int streak = 0;
+        double streak = 0;
 
         // compose interim results
         for (int i = 0; i < length; i++)
@@ -76,7 +78,11 @@ public static partial class Indicator
             }
 
             // streak of up or down
-            if (value == lastClose)
+            if (double.IsNaN(value) || double.IsNaN(lastClose))
+            {
+                streak = double.NaN;
+            }
+            else if (value == lastClose)
             {
                 streak = 0;
             }
@@ -103,7 +109,8 @@ public static partial class Indicator
                 }
             }
 
-            r.Streak = streak;
+            streaks[i] = streak;
+            r.Streak = double.IsNaN(streak) ? 0 : (int)streak;
 
             // percentile rank
             gain[i] = (lastClose <= 0) ? double.NaN
@@ -112,15 +119,18 @@ public static partial class Indicator
             if (i + 1 > rankPeriods)
             {
                 int qty = 0;
+                bool hasNaN = false;
                 for (int p = i - rankPeriods; p <= i; p++)
                 {
+                    hasNaN |= double.IsNaN(gain[p]);
+
                     if (gain[p] < gain[i])
                     {
                         qty++;
                     }
                 }
 
-                r.PercentRank = 100d * qty / rankPeriods;
+                r.PercentRank = hasNaN ? null : 100d * qty / rankPeriods;
             }
 
             lastClose = value;

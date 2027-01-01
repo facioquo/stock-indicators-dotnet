@@ -38,7 +38,7 @@ public static partial class Indicator
                 r.Pvo = pvo;
 
                 // temp data for interim EMA of PVO
-                (DateTime, double) diff = (date, (pvo == null) ? 0 : (double)pvo);
+                (DateTime, double) diff = (date, pvo.Null2NaN());
 
                 emaDiff.Add(diff);
             }

@@ -193,4 +193,17 @@ public class StochRsiTests : TestBase
         Assert.ThrowsExactly<ArgumentOutOfRangeException>(
             static () => quotes.GetStochRsi(14, 14, 3, 0));
     }
+
+    [TestMethod]
+    public void FlatPrice()
+    {
+        List<StochRsiResult> results = TestData
+            .GetFlatRange(200, 100, 250)
+            .GetStochRsi(14, 14, 3, 1)
+            .ToList();
+
+        Assert.HasCount(502, results);
+        Assert.IsEmpty(results.Where(static x => x.StochRsi is < 0 or > 100));
+        Assert.IsNotNull(results[^1].StochRsi);
+    }
 }

@@ -48,6 +48,7 @@ IEnumerable<DynamicResult>
 - It always returns the same number of elements as there are in the historical quotes.
 - It does not return a single incremental indicator value.
 - The first period will have a `null` value since there's not enough data to calculate.
+- Any later period is `null` when incalculable.
 
 >&#9886; **Convergence warning**: The first `4×N` periods will have decreasing magnitude, convergence-related precision errors that can be as high as ~5% deviation in indicator values for earlier periods.
 

@@ -40,6 +40,7 @@ IEnumerable<WilliamsResult>
 - It always returns the same number of elements as there are in the historical quotes.
 - It does not return a single incremental indicator value.
 - The first `N-1` periods will have `null` Oscillator values since there's not enough data to calculate.
+- Any later period is `null` when incalculable.
 
 ### WilliamsResult
 

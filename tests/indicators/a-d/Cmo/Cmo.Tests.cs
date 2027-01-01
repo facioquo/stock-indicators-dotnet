@@ -127,4 +127,17 @@ public class CmoTests : TestBase
     public void Exceptions()
         => Assert.ThrowsExactly<ArgumentOutOfRangeException>(
             static () => quotes.GetCmo(0));
+
+    [TestMethod]
+    public void RestartsAfterGap()
+    {
+        List<CmoResult> results = TestData
+            .GetGap(200, 2)
+            .GetCmo(14)
+            .ToList();
+
+        Assert.IsNotNull(results[199].Cmo);
+        Assert.IsEmpty(results.Skip(200).Take(16).Where(static x => x.Cmo != null));
+        Assert.IsEmpty(results.Skip(216).Where(static x => x.Cmo == null));
+    }
 }

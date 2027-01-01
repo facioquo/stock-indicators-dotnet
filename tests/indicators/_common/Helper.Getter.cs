@@ -25,6 +25,35 @@ internal static class TestData
             .Take(days)
             .ToList();
 
+    // FLAT RANGE: default data, with one constant price for a range of periods
+    internal static List<Quote> GetFlatRange(
+        int startIndex, int count, decimal price, int days = 502)
+        => GetDefault(days)
+            .OrderBy(static x => x.Date)
+            .Select((q, i) => i < startIndex || i >= startIndex + count
+                ? q
+                : new Quote {
+                    Date = q.Date,
+                    Open = price,
+                    High = price,
+                    Low = price,
+                    Close = price,
+                    Volume = q.Volume
+                })
+            .ToList();
+
+    // GAP: chainable default data, with no values for a range of periods
+    internal static List<SmaResult> GetGap(
+        int startIndex, int count, int days = 502)
+        => GetDefault(days)
+            .OrderBy(static x => x.Date)
+            .Select((q, i) => new SmaResult(q.Date) {
+                Sma = i < startIndex || i >= startIndex + count
+                    ? (double)q.Close
+                    : null
+            })
+            .ToList();
+
     // BAD DATA
     internal static IEnumerable<Quote> GetBad(int days = 502)
         => File.ReadAllLines("_common/data/bad.csv")

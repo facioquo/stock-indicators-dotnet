@@ -14,37 +14,56 @@ public static partial class Indicator
 
         // initialize results
         int length = tpList.Count;
-        int initPeriods = Math.Min(slowPeriods - 1, length);
         List<StcResult> results = new(length);
+        List<MacdResult> macd = tpList.CalcMacd(fastPeriods, slowPeriods, 1);
+        double?[] rawK = new double?[length];
 
-        // add back auto-pruned results
-        for (int i = 0; i < initPeriods; i++)
+        // roll through MACD, to get its smoothed stochastic
+        for (int i = 0; i < length; i++)
         {
-            (DateTime date, double _) = tpList[i];
-            results.Add(new StcResult(date));
-        }
+            StcResult r = new(macd[i].Date);
+            results.Add(r);
 
-        // get stochastic of macd
-        List<StochResult> stochMacd = tpList
-          .CalcMacd(fastPeriods, slowPeriods, 1)
-          .Remove(initPeriods)
-          .Select(static x => new QuoteD {
-              Date = x.Date,
-              High = x.Macd.Null2NaN(),
-              Low = x.Macd.Null2NaN(),
-              Close = x.Macd.Null2NaN()
-          })
-          .ToList()
-          .CalcStoch(cyclePeriods, 1, 3, 3, 2, MaType.SMA);
+            if (i + 1 < slowPeriods + cyclePeriods - 1)
+            {
+                continue;
+            }
 
-        // add stoch results
-        for (int i = 0; i < stochMacd.Count; i++)
-        {
-            StochResult r = stochMacd[i];
-            results.Add(new StcResult(r.Date) { Stc = r.Oscillator });
+            rawK[i] = CalcStcRawK(macd, i, cyclePeriods, i > 0 ? rawK[i - 1] : null);
+
+            if (i >= 2)
+            {
+                r.Stc = (rawK[i - 2] + rawK[i - 1] + rawK[i]) / 3;
+            }
         }
 
         return results;
+    }
+
+    // stochastic of MACD, which keeps its prior value when there is no range
+    private static double? CalcStcRawK(
+        List<MacdResult> macd, int i, int cyclePeriods, double? priorK)
+    {
+        double high = double.MinValue;
+        double low = double.MaxValue;
+
+        for (int p = i + 1 - cyclePeriods; p <= i; p++)
+        {
+            if (macd[p].Macd is not double m)
+            {
+                return null;
+            }
+
+            high = Math.Max(high, m);
+            low = Math.Min(low, m);
+        }
+
+        double value = macd[i].Macd.Null2NaN();
+
+        return high == low ? priorK ?? 0
+            : value >= high ? 100
+            : value <= low ? 0
+            : 100 * (value - low) / (high - low);
     }
 
     // parameter validation

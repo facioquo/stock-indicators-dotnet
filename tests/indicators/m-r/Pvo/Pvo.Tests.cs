@@ -126,4 +126,30 @@ public class PvoTests : TestBase
             static () => quotes.GetPvo(12, 26, 0))
             .ParamName.Should().Be("signalPeriods");
     }
+
+    [TestMethod]
+    public void NoVolume()
+    {
+        List<Quote> noVolume = quotes
+            .OrderBy(static q => q.Date)
+            .Select(static (q, i) => new Quote {
+                Date = q.Date,
+                Open = q.Open,
+                High = q.High,
+                Low = q.Low,
+                Close = q.Close,
+                Volume = i < 100 ? 0 : q.Volume
+            })
+            .ToList();
+
+        List<PvoResult> results = noVolume
+            .GetPvo(12, 26, 9)
+            .ToList();
+
+        // the signal starts after a full window of PVO values
+        Assert.IsNull(results[99].Pvo);
+        Assert.IsNotNull(results[100].Pvo);
+        Assert.IsNull(results[107].Signal);
+        Assert.IsNotNull(results[108].Signal);
+    }
 }

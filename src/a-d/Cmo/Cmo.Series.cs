@@ -15,6 +15,7 @@ public static partial class Indicator
         List<CmoResult> results = new(length);
         List<(bool? isUp, double value)> ticks = new(length);
         double prevValue = double.NaN;
+        int lastNaN = -1;
 
         // add initial record
         if (length > 0)
@@ -23,6 +24,7 @@ public static partial class Indicator
             ticks.Add((null, double.NaN));
 
             prevValue = tpList[0].Item2;
+            lastNaN = double.IsNaN(prevValue) ? 0 : -1;
         }
 
         // roll through quotes
@@ -37,7 +39,13 @@ public static partial class Indicator
                 : value < prevValue ? false
                 : null, Math.Abs(value - prevValue)));
 
-            if (i >= lookbackPeriods)
+            if (double.IsNaN(value))
+            {
+                lastNaN = i;
+            }
+
+            // the oldest change in the window also needs its prior value
+            if (i - lookbackPeriods > lastNaN)
             {
                 double sH = 0;
                 double sL = 0;

@@ -18,6 +18,8 @@ public static partial class Indicator
         double scFast = 2d / (fastPeriods + 1);
         double scSlow = 2d / (slowPeriods + 1);
 
+        int start = 0; // first index after any NaN value
+
         // roll through quotes
         for (int i = 0; i < length; i++)
         {
@@ -26,7 +28,14 @@ public static partial class Indicator
             KamaResult r = new(date);
             results.Add(r);
 
-            if (i + 1 > erPeriods)
+            // restart after NaN values
+            if (double.IsNaN(value))
+            {
+                start = i + 1;
+                continue;
+            }
+
+            if (i + 1 - start > erPeriods)
             {
                 // ER period change
                 double change = Math.Abs(value - tpList[i - erPeriods].Item2);
@@ -61,7 +70,7 @@ public static partial class Indicator
             }
 
             // initial value
-            else if (i + 1 == erPeriods)
+            else if (i + 1 - start == erPeriods)
             {
                 r.Kama = value.NaN2Null();
             }

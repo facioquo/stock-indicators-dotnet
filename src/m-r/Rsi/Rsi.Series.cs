@@ -12,8 +12,8 @@ public static partial class Indicator
 
         // initialize
         int length = tpList.Count;
-        double avgGain = 0;
-        double avgLoss = 0;
+        double avgGain = double.NaN;
+        double avgLoss = double.NaN;
 
         List<RsiResult> results = new(length);
         double[] gain = new double[length]; // gain
@@ -37,34 +37,30 @@ public static partial class Indicator
             RsiResult r = new(date);
             results.Add(r);
 
-            gain[i] = (value > lastValue) ? value - lastValue : 0;
-            loss[i] = (value < lastValue) ? lastValue - value : 0;
-            lastValue = value;
-
-            // calculate RSI
-            if (i > lookbackPeriods)
+            if (double.IsNaN(value) || double.IsNaN(lastValue))
             {
-                avgGain = ((avgGain * (lookbackPeriods - 1)) + gain[i]) / lookbackPeriods;
-                avgLoss = ((avgLoss * (lookbackPeriods - 1)) + loss[i]) / lookbackPeriods;
-
-                if (avgLoss > 0)
-                {
-                    double rs = avgGain / avgLoss;
-                    r.Rsi = 100 - (100 / (1 + rs));
-                }
-                else
-                {
-                    r.Rsi = 100;
-                }
+                gain[i] = loss[i] = double.NaN;
+            }
+            else
+            {
+                gain[i] = (value > lastValue) ? value - lastValue : 0;
+                loss[i] = (value < lastValue) ? lastValue - value : 0;
             }
 
-            // initialize average gain
-            else if (i == lookbackPeriods)
+            lastValue = value;
+
+            if (i < lookbackPeriods)
+            {
+                continue;
+            }
+
+            // re/initialize average gain
+            if (double.IsNaN(avgGain))
             {
                 double sumGain = 0;
                 double sumLoss = 0;
 
-                for (int p = 1; p <= lookbackPeriods; p++)
+                for (int p = i + 1 - lookbackPeriods; p <= i; p++)
                 {
                     sumGain += gain[p];
                     sumLoss += loss[p];
@@ -72,9 +68,17 @@ public static partial class Indicator
 
                 avgGain = sumGain / lookbackPeriods;
                 avgLoss = sumLoss / lookbackPeriods;
-
-                r.Rsi = (avgLoss > 0) ? 100 - (100 / (1 + (avgGain / avgLoss))) : 100;
             }
+            else
+            {
+                avgGain = ((avgGain * (lookbackPeriods - 1)) + gain[i]) / lookbackPeriods;
+                avgLoss = ((avgLoss * (lookbackPeriods - 1)) + loss[i]) / lookbackPeriods;
+            }
+
+            // calculate RSI, null when there are neither gains nor losses
+            r.Rsi = avgLoss > 0 ? 100 - (100 / (1 + (avgGain / avgLoss)))
+                : avgGain > 0 ? 100
+                : null;
         }
 
         return results;

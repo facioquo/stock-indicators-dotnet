@@ -140,4 +140,35 @@ public class WilliamsRTests : TestBase
     public void Exceptions()
         => Assert.ThrowsExactly<ArgumentOutOfRangeException>(
             static () => quotes.GetWilliamsR(0));
+
+    [TestMethod]
+    public void NoRange()
+    {
+        List<WilliamsResult> results = TestData
+            .GetFlatRange(200, 100, 250)
+            .GetWilliamsR(14)
+            .ToList();
+
+        Assert.IsNotNull(results[212].WilliamsR);
+        Assert.IsEmpty(results.Skip(213).Take(87).Where(static x => x.WilliamsR != null));
+        Assert.IsNotNull(results[300].WilliamsR);
+    }
+
+    [TestMethod]
+    public void StaysInBounds()
+    {
+        // prices whose scaled position can round past the boundaries
+        List<Quote> scaled = quotes
+            .Select(static q => new Quote {
+                Date = q.Date,
+                Open = q.Open / 9m,
+                High = q.High / 9m,
+                Low = q.Low / 9m,
+                Close = q.High / 9m,
+                Volume = q.Volume
+            })
+            .ToList();
+
+        Assert.IsEmpty(scaled.GetWilliamsR(14).Where(static x => x.WilliamsR is > 0 or < -100));
+    }
 }

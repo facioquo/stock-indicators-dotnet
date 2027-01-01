@@ -23,8 +23,8 @@ public static partial class Indicator
         {
             CandleResult r = results[i];
 
-            // check for current signal
-            if (r.Candle.BodyPct >= minBodyPercent)
+            // check for current signal; a bar with no range has no body or direction
+            if (r.Candle.Size != 0 && r.Candle.BodyPct >= minBodyPercent)
             {
                 r.Price = r.Candle.Close;
                 r.Match = r.Candle.IsBullish ? Match.BullSignal : Match.BearSignal;

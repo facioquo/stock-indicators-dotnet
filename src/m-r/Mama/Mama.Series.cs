@@ -16,6 +16,7 @@ public static partial class Indicator
         List<MamaResult> results = new(length);
 
         double sumPr = 0d;
+        int start = 0; // first index after any NaN value
 
         double[] pr = new double[length]; // price
         double[] sm = new double[length]; // smooth
@@ -45,7 +46,15 @@ public static partial class Indicator
             MamaResult r = new(date);
             results.Add(r);
 
-            if (i > 5)
+            // restart after NaN values
+            if (double.IsNaN(value))
+            {
+                sumPr = 0;
+                start = i + 1;
+                continue;
+            }
+
+            if (i - start > 5)
             {
                 double adj = (0.075 * pd[i - 1]) + 0.54;
 
@@ -108,7 +117,7 @@ public static partial class Indicator
             {
                 sumPr += pr[i];
 
-                if (i == 5)
+                if (i - start == 5)
                 {
                     r.Mama = (sumPr / 6d).NaN2Null();
                     r.Fama = r.Mama;

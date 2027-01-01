@@ -87,4 +87,16 @@ public class MarubozuTests : TestBase
         Assert.ThrowsExactly<ArgumentOutOfRangeException>(
             static () => quotes.GetMarubozu(100.1));
     }
+
+    [TestMethod]
+    public void NoRange()
+    {
+        List<CandleResult> results = TestData
+            .GetFlatRange(0, 502, 100)
+            .GetMarubozu(95)
+            .ToList();
+
+        Assert.HasCount(502, results);
+        Assert.IsEmpty(results.Where(static x => x.Match != Match.None));
+    }
 }

@@ -21,21 +21,9 @@ public static partial class Indicator
             .ToList();
 
         double k = 2d / (emaPeriods + 1);
-        double? lastEma = 0;
+        double? lastEma = null;
 
         int length = results.Count;
-
-        if (length > lookbackPeriods)
-        {
-            int initPeriods = Math.Min(lookbackPeriods + emaPeriods, length);
-
-            for (int i = lookbackPeriods; i < initPeriods; i++)
-            {
-                lastEma += results[i].Roc;
-            }
-
-            lastEma /= emaPeriods;
-        }
 
         double?[] rocSq = results
             .Select(static x => x.Roc * x.Roc)
@@ -47,15 +35,24 @@ public static partial class Indicator
             RocWbResult r = results[i];
 
             // exponential moving average
-            if (i + 1 > lookbackPeriods + emaPeriods)
+            if (lastEma is not null)
             {
                 r.RocEma = lastEma + (k * (r.Roc - lastEma));
-                lastEma = r.RocEma;
             }
-            else if (i + 1 == lookbackPeriods + emaPeriods)
+
+            // re/initialize as SMA when there is no prior EMA
+            else if (i + 1 >= lookbackPeriods + emaPeriods)
             {
-                r.RocEma = lastEma;
+                double? sum = 0;
+                for (int p = i + 1 - emaPeriods; p <= i; p++)
+                {
+                    sum += results[p].Roc;
+                }
+
+                r.RocEma = sum / emaPeriods;
             }
+
+            lastEma = r.RocEma;
 
             // ROC deviation
             if (i + 1 >= lookbackPeriods + stdDevPeriods)

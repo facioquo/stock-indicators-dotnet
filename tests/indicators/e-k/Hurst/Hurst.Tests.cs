@@ -144,4 +144,17 @@ public class HurstTests : TestBase
     public void Exceptions()
         => Assert.ThrowsExactly<ArgumentOutOfRangeException>(
             static () => quotes.GetHurst(19));
+
+    [TestMethod]
+    public void NoVariance()
+    {
+        List<HurstResult> results = TestData
+            .GetFlatRange(0, 502, 100)
+            .GetHurst(100)
+            .ToList();
+
+        Assert.HasCount(502, results);
+        Assert.IsEmpty(results.Where(static x => x.HurstExponent != null));
+        Assert.IsEmpty(results.Where(static x => x.HurstExponentAL != null));
+    }
 }

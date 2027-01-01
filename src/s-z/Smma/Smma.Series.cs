@@ -26,23 +26,13 @@ public static partial class Indicator
             results.Add(r);
 
             // calculate SMMA
-            if (i + 1 > lookbackPeriods)
+            if (i + 1 >= lookbackPeriods)
             {
-                smma = ((prevValue * (lookbackPeriods - 1)) + value) / lookbackPeriods;
-                r.Smma = smma.NaN2Null();
-            }
+                // re/initialize as SMA when there is no prior SMMA
+                smma = double.IsNaN(prevValue)
+                    ? tpList.WindowAverage(i, lookbackPeriods)
+                    : ((prevValue * (lookbackPeriods - 1)) + value) / lookbackPeriods;
 
-            // first SMMA calculated as simple SMA
-            else if (i + 1 == lookbackPeriods)
-            {
-                double sumClose = 0;
-                for (int p = i + 1 - lookbackPeriods; p <= i; p++)
-                {
-                    (DateTime _, double pValue) = tpList[p];
-                    sumClose += pValue;
-                }
-
-                smma = sumClose / lookbackPeriods;
                 r.Smma = smma.NaN2Null();
             }
 

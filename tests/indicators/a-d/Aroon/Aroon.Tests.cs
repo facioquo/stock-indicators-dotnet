@@ -104,4 +104,25 @@ public class Aroon : TestBase
     public void Exceptions()
         => Assert.ThrowsExactly<ArgumentOutOfRangeException>(
             static () => quotes.GetAroon(0));
+
+    [TestMethod]
+    public void NegativePrices()
+    {
+        // shifted below zero
+        List<Quote> negative = quotes
+            .Select(static q => new Quote {
+                Date = q.Date,
+                Open = q.Open - 1000,
+                High = q.High - 1000,
+                Low = q.Low - 1000,
+                Close = q.Close - 1000,
+                Volume = q.Volume
+            })
+            .ToList();
+
+        List<double?> expected = quotes.GetAroon(25).Select(static x => x.Oscillator).ToList();
+        List<double?> actual = negative.GetAroon(25).Select(static x => x.Oscillator).ToList();
+
+        CollectionAssert.AreEqual(expected, actual);
+    }
 }

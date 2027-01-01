@@ -77,8 +77,8 @@ public static partial class Indicator
                 r.Mfi = 100 - (100 / (1 + mfRatio));
             }
 
-            // handle no negative case
-            else
+            // handle no negative case; null without any money flow
+            else if (sumPosMFs != 0)
             {
                 r.Mfi = 100;
             }

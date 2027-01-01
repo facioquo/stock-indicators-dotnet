@@ -36,6 +36,19 @@ public static class Numerix
         return sd;
     }
 
+    // WINDOW AVERAGE of values ending at index, NaN when any value is NaN
+    internal static double WindowAverage(
+        this List<(DateTime Date, double Value)> tpList, int index, int periods)
+    {
+        double sum = 0;
+        for (int p = index + 1 - periods; p <= index; p++)
+        {
+            sum += tpList[p].Value;
+        }
+
+        return sum / periods;
+    }
+
     // SLOPE of BEST FIT LINE
     public static double Slope(double[] x, double[] y)
     {

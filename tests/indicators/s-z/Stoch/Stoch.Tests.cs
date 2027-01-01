@@ -269,4 +269,19 @@ public class StochTests : TestBase
         Assert.ThrowsExactly<ArgumentOutOfRangeException>(
             static () => quotes.GetStoch(9, 3, 3, 3, 2, MaType.ALMA));
     }
+
+    [TestMethod]
+    public void NoRange()
+    {
+        List<StochResult> results = TestData
+            .GetFlatRange(200, 100, 250)
+            .GetStoch(14, 1, 1)
+            .ToList();
+
+        // null only when the whole window has no range
+        Assert.IsNotNull(results[212].Oscillator);
+        Assert.IsEmpty(results.Skip(213).Take(87).Where(static x => x.Oscillator != null));
+        Assert.IsNotNull(results[300].Oscillator);
+        Assert.IsNotNull(results[^1].PercentJ);
+    }
 }

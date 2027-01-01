@@ -24,11 +24,11 @@ public static partial class Indicator
         {
             PmoResult pr = results[i];
 
-            if (i + 1 > startIndex)
+            if (lastPmo is not null)
             {
                 pr.Pmo = ((pr.RocEma - lastPmo) * smoothingConstant) + lastPmo;
             }
-            else if (i + 1 == startIndex)
+            else
             {
                 double? sumRocEma = 0;
                 for (int p = i + 1 - smoothPeriods; p <= i; p++)
@@ -69,11 +69,11 @@ public static partial class Indicator
             PmoResult r = new(rocResult.Date);
             results.Add(r);
 
-            if (i + 1 > startIndex)
+            if (lastRocEma is not null)
             {
                 r.RocEma = (rocResult.Roc * smoothingMultiplier) + (lastRocEma * (1 - smoothingMultiplier));
             }
-            else if (i + 1 == startIndex)
+            else if (i + 1 >= startIndex)
             {
                 double? sumRoc = 0;
                 for (int p = i + 1 - timePeriods; p <= i; p++)
@@ -107,11 +107,11 @@ public static partial class Indicator
         {
             PmoResult pr = results[i];
 
-            if (i + 1 > startIndex)
+            if (lastSignal is not null)
             {
                 pr.Signal = ((pr.Pmo - lastSignal) * signalConstant) + lastSignal;
             }
-            else if (i + 1 == startIndex)
+            else
             {
                 double? sumPmo = 0;
                 for (int p = i + 1 - signalPeriods; p <= i; p++)

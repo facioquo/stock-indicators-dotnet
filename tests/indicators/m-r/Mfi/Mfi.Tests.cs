@@ -104,4 +104,17 @@ public class MfiTests : TestBase
     public void Exceptions()
         => Assert.ThrowsExactly<ArgumentOutOfRangeException>(
             static () => quotes.GetMfi(1));
+
+    [TestMethod]
+    public void NoMoneyFlow()
+    {
+        List<MfiResult> results = TestData
+            .GetFlatRange(200, 100, 250)
+            .GetMfi(14)
+            .ToList();
+
+        Assert.IsNotNull(results[213].Mfi);
+        Assert.IsEmpty(results.Skip(214).Take(86).Where(static x => x.Mfi != null));
+        Assert.IsNotNull(results[300].Mfi);
+    }
 }

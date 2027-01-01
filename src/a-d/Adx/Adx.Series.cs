@@ -26,6 +26,7 @@ public static partial class Indicator
         double sumPdm = 0;
         double sumMdm = 0;
         double sumDx = 0;
+        int n = 0; // periods counted, held while true range is zero
 
         // roll through quotes
         for (int i = 0; i < length; i++)
@@ -43,6 +44,8 @@ public static partial class Indicator
                 continue;
             }
 
+            n++;
+
             double hmpc = Math.Abs(q.High - prevClose);
             double lmpc = Math.Abs(q.Low - prevClose);
             double hmph = q.High - prevHigh;
@@ -58,7 +61,7 @@ public static partial class Indicator
             prevClose = q.Close;
 
             // initialization period
-            if (i <= lookbackPeriods)
+            if (n <= lookbackPeriods)
             {
                 sumTr += tr;
                 sumPdm += pdm1;
@@ -66,7 +69,7 @@ public static partial class Indicator
             }
 
             // skip DM initialization period
-            if (i < lookbackPeriods)
+            if (n < lookbackPeriods)
             {
                 results.Add(new(date: q.Date));
                 continue;
@@ -97,6 +100,9 @@ public static partial class Indicator
 
             if (trs == 0)
             {
+                // hold the count, so the first ADX averages a full window of DX values
+                n = lookbackPeriods - 1;
+
                 results.Add(new(date: q.Date));
                 continue;
             }
@@ -116,12 +122,12 @@ public static partial class Indicator
             double adxr = double.NaN;
 
             // ADX initialization period - accumulate DX values
-            if (i < (2 * lookbackPeriods))
+            if (n < (2 * lookbackPeriods))
             {
                 sumDx += dx;
 
                 // calculate initial ADX after accumulating lookbackPeriods DX values
-                if (double.IsNaN(prevAdx) && i == (2 * lookbackPeriods) - 1)
+                if (double.IsNaN(prevAdx) && n == (2 * lookbackPeriods) - 1)
                 {
                     adx = sumDx / lookbackPeriods;
                     prevAdx = adx;

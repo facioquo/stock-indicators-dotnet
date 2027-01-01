@@ -155,4 +155,19 @@ public class SmiTests : TestBase
         Assert.ThrowsExactly<ArgumentOutOfRangeException>(
             static () => quotes.GetSmi(9, 3, 1, 0));
     }
+
+    [TestMethod]
+    public void NoRange()
+    {
+        List<SmiResult> results = TestData
+            .GetFlatRange(0, 50, 212.8m)
+            .GetSmi(14, 20, 5, 3)
+            .ToList();
+
+        Assert.IsEmpty(results.Where(static x => x.Smi is double v && double.IsNaN(v)));
+        Assert.IsEmpty(results.Where(static x => x.Signal is double v && double.IsNaN(v)));
+        Assert.IsNull(results[49].Smi);
+        Assert.IsNotNull(results[50].Smi);
+        Assert.IsNotNull(results[^1].Signal);
+    }
 }

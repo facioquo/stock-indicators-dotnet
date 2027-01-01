@@ -38,7 +38,7 @@ public class RsiTests : TestBase
 
         // proper quantities
         Assert.HasCount(502, results);
-        Assert.HasCount(501, results.Where(static x => x.Rsi != null));
+        Assert.HasCount(497, results.Where(static x => x.Rsi != null));
 
         // sample values
         RsiResult r1 = results[28];
@@ -163,4 +163,39 @@ public class RsiTests : TestBase
     public void Exceptions()
         => Assert.ThrowsExactly<ArgumentOutOfRangeException>(
             static () => quotes.GetRsi(0));
+
+    [TestMethod]
+    public void FlatPrice()
+    {
+        List<RsiResult> results = TestData
+            .GetFlatRange(0, 502, 100)
+            .GetRsi(14)
+            .ToList();
+
+        Assert.HasCount(502, results);
+        Assert.IsEmpty(results.Where(static x => x.Rsi != null));
+    }
+
+    [TestMethod]
+    public void RestartsAfterGap()
+    {
+        List<RsiResult> results = TestData
+            .GetGap(200, 2)
+            .GetRsi(14)
+            .ToList();
+
+        // null until the window has a full set of changes again
+        Assert.IsNotNull(results[199].Rsi);
+        Assert.IsEmpty(results.Skip(200).Take(16).Where(static x => x.Rsi != null));
+        Assert.IsEmpty(results.Skip(216).Where(static x => x.Rsi == null));
+
+        // same as starting over after the gap
+        List<RsiResult> restarted = TestData
+            .GetGap(200, 2)
+            .Skip(202)
+            .GetRsi(14)
+            .ToList();
+
+        Assert.AreEqual(restarted[^1].Rsi, results[^1].Rsi);
+    }
 }

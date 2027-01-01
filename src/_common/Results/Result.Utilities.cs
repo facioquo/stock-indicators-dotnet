@@ -38,8 +38,8 @@ public static partial class ResultUtility
         List<(DateTime date, double value)> prices = [];
         List<IReusableResult> reList = reusable.ToList();
 
-        // find first non-nulled
-        int first = reList.FindIndex(static x => x.Value != null);
+        // find first usable value; keep everything when there is none
+        int first = Math.Max(0, reList.FindIndex(static x => x.Value is not null and not double.NaN));
 
         for (int i = first; i < reList.Count; i++)
         {

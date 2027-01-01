@@ -129,7 +129,7 @@ public static partial class Indicator
                 // chunk rescaled range
                 double r = maxY - minY;
                 double s = Math.Sqrt(sumSq / chunkSize);
-                double rs = s != 0 ? r / s : 0;
+                double rs = s != 0 ? r / s : double.NaN;
 
                 sumChunkRs += rs;
 
@@ -148,7 +148,7 @@ public static partial class Indicator
 
             // set results
             logSize[setNum] = Math.Log10(chunkSize);
-            logRs[setNum] = Math.Log10(avgRs);
+            logRs[setNum] = avgRs > 0 ? Math.Log10(avgRs) : double.NaN;
 
             // NaN-guards: rsAL is non-negative for any finite avgRs (the
             // bias-correction term is positive across all chunk sizes used),

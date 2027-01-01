@@ -134,4 +134,18 @@ public class TrixTests : TestBase
     public void Exceptions()
         => Assert.ThrowsExactly<ArgumentOutOfRangeException>(
             static () => quotes.GetTrix(0));
+
+    [TestMethod]
+    public void ZeroPrior()
+    {
+        List<TrixResult> results = TestData
+            .GetFlatRange(0, 50, 0)
+            .GetTrix(14)
+            .ToList();
+
+        Assert.IsEmpty(results.Where(static x => x.Trix is double v && (double.IsNaN(v) || double.IsInfinity(v))));
+        Assert.AreEqual(0d, results[49].Ema3);
+        Assert.IsNull(results[50].Trix);
+        Assert.IsNotNull(results[51].Trix);
+    }
 }
