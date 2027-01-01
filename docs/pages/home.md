@@ -15,7 +15,7 @@ lazy-images: true
 
 <h1 style="display:none;">{{ page.title }}</h1>
 
-> ️🚩 **v2 deprecation warning** — our newer v3+ was renamed to [**`FacioQuo.Stock.Indicators`**](https://www.nuget.org/packages/FacioQuo.Stock.Indicators) and v2 [**`Skender.Stock.Indicators`**](https://www.nuget.org/packages/Skender.Stock.Indicators) will stop receiving maintenance updates at the end of 2026. [Migrate to v3 →](https://dotnet.stockindicators.dev/migration/v3)
+> 🚩 **v2 support has ended** — Stock Indicators for .NET v2, the [**`Skender.Stock.Indicators`**](https://www.nuget.org/packages/Skender.Stock.Indicators) package, reached its end of support on December 31, 2026. It gets no further updates, including bug and security fixes. Development continues in v3, the [**`FacioQuo.Stock.Indicators`**](https://www.nuget.org/packages/FacioQuo.Stock.Indicators) package. To upgrade, install version 3.1.1 first, since its compiler messages usually name the replacement for each old name. [Migrate to v3 →](https://dotnet.stockindicators.dev/migration/v3)
 
 **Stock Indicators for .NET** is a C# [library package](https://www.nuget.org/packages/Skender.Stock.Indicators) that produces financial market technical indicators.  Send in historical price quotes and get back desired indicators such as moving averages, Relative Strength Index, Stochastic Oscillator, Parabolic SAR, etc.  Nothing more.
 
@@ -28,6 +28,7 @@ Explore more information:
 - [Utilities and helper functions]({{site.baseurl}}/utilities/#content)
 - [Demo site](https://charts.stockindicators.dev/) (a stock chart)
 - [Example usage code]({{site.baseurl}}/examples/#content)
+- [Migration guide for v3](https://dotnet.stockindicators.dev/migration/v3)
 - [Release notes]({{site.github.repository_url}}/releases)
 - [Discussions]({{site.github.repository_url}}/discussions)
 - [Contributing guidelines]({{site.baseurl}}/contributing/#content)
@@ -94,7 +95,7 @@ If you want to buy me a beer or are interested in ongoing support as a patron, [
 
 ## Contribute to help others
 
-This NuGet package is an open-source project [on GitHub](https://github.com/facioquo/stock-indicators-dotnet).  If you want to report bugs or contribute fixes, new indicators, or new features, please review our [contributing guidelines]({{site.baseurl}}/contributing/#content) and [the backlog](https://github.com/users/DaveSkender/projects/1).
+This NuGet package is an open-source project [on GitHub](https://github.com/facioquo/stock-indicators-dotnet).  v2 no longer accepts changes.  If you want to report bugs or contribute fixes, new indicators, or new features to v3, please review our [contributing guidelines](https://github.com/facioquo/stock-indicators-dotnet#contributing-ov-file) and [the backlog](https://github.com/users/DaveSkender/projects/1).
 
 Special thanks to all of our community code contributors!
 

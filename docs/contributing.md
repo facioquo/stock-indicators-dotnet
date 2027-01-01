@@ -10,7 +10,9 @@ layout: page
 
 # Contributing guidelines for v2
 
-> This abbreviated guidelines augments the main [contributing guidelines](https://github.com/facioquo/stock-indicators-dotnet#contributing-ov-file) and is tailored for maintenance of v2
+> 🚩 v2 reached its end of support on December 31, 2026, and no longer accepts issues or pull requests.  To contribute to v3, see the main [contributing guidelines](https://github.com/facioquo/stock-indicators-dotnet#contributing-ov-file).
+
+The rest of this page describes how to test, document, and package the v2 code if you maintain your own copy.
 
 ## Testing
 
