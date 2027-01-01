@@ -20,8 +20,9 @@ internal sealed partial class GuidanceTools(
 {
     /// <summary>What a client receives on connect.</summary>
     public const string Instructions =
-        "Use these tools as a selective, version-aware reference when a question depends on FacioQuo.Stock.Indicators: get_library_version "
-        + "to check which version and projects the answers cover, find_indicators to discover an indicator, describe_indicator for its "
+        "Answers are for the version this workspace's project restores, not the latest release. Use these tools as a selective, "
+        + "version-aware reference when a question depends on FacioQuo.Stock.Indicators: get_library_version to check which version and "
+        + "projects the answers cover, find_indicators to discover an indicator, describe_indicator for its "
         + "API, parameters, validation, results, warmup, examples, and migration notes, and read_guide for styles, chaining, utilities, and "
         + "other library guidance. Each answer names its source; content missing from the restored version is never filled from another one. "
         + "These tools assist implementation and review, but are not a substitute for checking relevant source, tests, and requirements. "
