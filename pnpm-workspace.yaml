@@ -10,7 +10,37 @@ allowBuilds:
 # `PARITY_ONLY=1 playwright test` also work where the default shell is cmd.exe.
 shellEmulator: true
 
-minimumReleaseAge: 0
+minimumReleaseAge: 10080 # seven days, in minutes
+minimumReleaseAgeExclude:
+  - "@facioquo/*"
+  # Locked before the age rule applied; each entry can go once its version is seven days old (2027-01-08).
+  - "@typescript-eslint/eslint-plugin@8.79.0"
+  - "@typescript-eslint/parser@8.79.0"
+  - "@typescript-eslint/project-service@8.79.0"
+  - "@typescript-eslint/scope-manager@8.79.0"
+  - "@typescript-eslint/tsconfig-utils@8.79.0"
+  - "@typescript-eslint/type-utils@8.79.0"
+  - "@typescript-eslint/types@8.79.0"
+  - "@typescript-eslint/typescript-estree@8.79.0"
+  - "@typescript-eslint/utils@8.79.0"
+  - "@typescript-eslint/visitor-keys@8.79.0"
+  - "@vue/compiler-core@3.5.49"
+  - "@vue/compiler-dom@3.5.49"
+  - "@vue/compiler-sfc@3.5.49"
+  - "@vue/compiler-ssr@3.5.49"
+  - "@vue/language-core@3.4.5"
+  - "@vue/reactivity@3.5.49"
+  - "@vue/runtime-core@3.5.49"
+  - "@vue/runtime-dom@3.5.49"
+  - "@vue/server-renderer@3.5.49"
+  - "@vue/shared@3.5.49"
+  - "chart.js@4.6.5"
+  - "eslint-config-prettier@10.3.0"
+  - "tsx@4.23.18"
+  - "typescript-eslint@8.79.0"
+  - "vitepress-plugin-llms@1.16.0"
+  - "vue-tsc@3.4.5"
+  - "vue@3.5.49"
 minimumReleaseAgeStrict: false
 
 # micromark-extension-math, which markdownlint and @eslint/markdown load, still
