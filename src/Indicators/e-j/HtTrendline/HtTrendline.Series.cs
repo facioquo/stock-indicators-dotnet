@@ -38,13 +38,23 @@ public static partial class HtTrendline
         double[] sd = new double[length]; // smooth period
         double[] it = new double[length]; // instantaneous trend (raw)
 
+        int start = 0; // first value after the last NaN
+
         // roll through source values
         for (int i = 0; i < length; i++)
         {
             IReusable s = source[i];
             pr[i] = s.Hl2OrValue();
 
-            if (i > 5)
+            // restart after a NaN
+            if (double.IsNaN(pr[i]))
+            {
+                results.Add(new(s.Timestamp, null, null, null));
+                start = i + 1;
+                continue;
+            }
+
+            if (i - start > 5)
             {
                 double adj = (0.075 * pd[i - 1]) + 0.54;
 
@@ -94,7 +104,7 @@ public static partial class HtTrendline
                 double sumPr = 0;
                 for (int d = i - dcPeriods + 1; d <= i; d++)
                 {
-                    if (d >= 0)
+                    if (d >= start)
                     {
                         sumPr += pr[d];
                     }
@@ -114,7 +124,7 @@ public static partial class HtTrendline
                     Timestamp: s.Timestamp,
                     DcPeriods: dcPeriods > 0 ? dcPeriods : null,
 
-                    Trendline: i >= 11 // 12th bar
+                    Trendline: i - start >= 11 // 12th bar
                       ? (((4 * it[i]) + (3 * it[i - 1]) + (2 * it[i - 2]) + it[i - 3]) / 10d).NaN2Null()
                       : pr[i].NaN2Null(),
 
@@ -129,20 +139,6 @@ public static partial class HtTrendline
                     DcPeriods: null,
                     Trendline: pr[i].NaN2Null(),
                     SmoothPrice: null));
-
-                pd[i] = 0;
-                sp[i] = 0;
-                dt[i] = 0;
-
-                i1[i] = 0;
-                q1[i] = 0;
-                i2[i] = 0;
-                q2[i] = 0;
-
-                re[i] = 0;
-                im[i] = 0;
-
-                sd[i] = 0;
             }
         }
 

@@ -9,9 +9,6 @@ internal sealed class HtTrendlineState
 {
     private readonly List<Step> _steps = [];
 
-    // steps dropped from the front, so positions count from the first value
-    private int _offset;
-
     internal int Count => _steps.Count;
 
     /// <summary>
@@ -19,14 +16,15 @@ internal sealed class HtTrendlineState
     /// </summary>
     /// <param name="value">Price for the period.</param>
     /// <returns>
-    /// Dominant cycle periods (0 while incalculable), trendline, and smooth price (NaN during warmup).
+    /// Dominant cycle periods (0 while incalculable), trendline, and smooth price (NaN during warmup or at a NaN).
     /// </returns>
     internal (int dcPeriods, double trendline, double smoothPrice) Increment(double value)
     {
         int i = _steps.Count;
-        _steps.Add(new Step { Pr = value });
+        int age = NextAge(i > 0 ? _steps[i - 1].Age : 0, value);
+        _steps.Add(new Step { Age = age, Pr = value });
 
-        if (i + _offset <= 5)
+        if (age <= 6)
         {
             return (0, value, double.NaN);
         }
@@ -72,12 +70,12 @@ internal sealed class HtTrendlineState
         c.Pd = (0.2 * c.Pd) + (0.8 * prevPd);
         c.Sd = (0.33 * c.Pd) + (0.67 * s[i - 1].Sd);
 
-        // average price over the dominant cycle, trimmed to the values seen
+        // average price over the dominant cycle, trimmed to the values since the last NaN
         int dcPeriods = (int)(double.IsNaN(c.Sd) ? 0 : c.Sd + 0.5);
         double sumPr = 0;
         for (int d = i - dcPeriods + 1; d <= i; d++)
         {
-            if (d + _offset >= 0)
+            if (d > i - age)
             {
                 sumPr += s[d].Pr;
             }
@@ -89,12 +87,20 @@ internal sealed class HtTrendlineState
 
         c.It = dcPeriods > 0 ? sumPr / dcPeriods : c.Pr;
 
-        double trendline = i + _offset >= 11
+        double trendline = age >= 12
             ? ((4 * c.It) + (3 * s[i - 1].It) + (2 * s[i - 2].It) + s[i - 3].It) / 10d
             : c.Pr;
 
         return (dcPeriods, trendline, c.Sp);
     }
+
+    /// <summary>
+    /// Counts the values since the last NaN, through the current one.
+    /// </summary>
+    /// <param name="prevAge">Count for the prior period, or 0 without one.</param>
+    /// <param name="value">Price for the period.</param>
+    private static int NextAge(int prevAge, double value)
+        => double.IsNaN(value) ? 0 : prevAge + 1;
 
     /// <summary>
     /// Drops all but the oldest <paramref name="count"/> steps.
@@ -118,18 +124,17 @@ internal sealed class HtTrendlineState
         if (removed > 0)
         {
             _steps.RemoveRange(0, removed);
-            _offset += removed;
         }
     }
 
     /// <summary>
-    /// Writes the count of dropped steps and the oldest steps for a snapshot record.
+    /// Writes the age of the oldest step, then the oldest steps, for a snapshot record.
     /// </summary>
     /// <param name="writer">Record writer.</param>
     /// <param name="count">Steps to write, from the oldest.</param>
     internal void WriteFirst(BinaryWriter writer, int count)
     {
-        writer.Write(_offset);
+        writer.Write(count > 0 ? _steps[0].Age : 0);
         SnapshotCodec.WriteWindow(writer, _steps.GetRange(0, count), static (w, step) => {
             w.Write(step.Pr);
             w.Write(step.Sp);
@@ -153,12 +158,12 @@ internal sealed class HtTrendlineState
     /// <param name="capacity">Most steps the record may hold, all of which it holds once any were dropped.</param>
     /// <returns>Replaces every step with the ones read.</returns>
     /// <exception cref="InvalidDataException">
-    /// The dropped count is negative, or the record holds more than <paramref name="capacity"/> steps,
-    /// or fewer once any were dropped.
+    /// The age is negative or doesn't match the oldest step, or the record holds more than
+    /// <paramref name="capacity"/> steps, or fewer once any were dropped.
     /// </exception>
     internal Action ReadFirst(BinaryReader reader, int capacity)
     {
-        int offset = SnapshotCodec.ReadCount(reader);
+        int firstAge = SnapshotCodec.ReadCount(reader);
         Step[] steps = SnapshotCodec.ReadWindow(reader, capacity, static r => new Step {
             Pr = r.ReadDouble(),
             Sp = r.ReadDouble(),
@@ -174,31 +179,37 @@ internal sealed class HtTrendlineState
             It = r.ReadDouble()
         });
 
-        // steps are dropped only past the full window, which the steps then read back through
-        if (offset > 0 && steps.Length != capacity)
+        // steps are dropped only past the full window, so a shorter one starts at the first value
+        bool isValid = steps.Length == 0
+            ? firstAge == 0
+            : double.IsNaN(steps[0].Pr) ? firstAge == 0
+            : firstAge == 1 || (firstAge > 1 && steps.Length == capacity);
+
+        if (!isValid)
         {
             throw new InvalidDataException(
-                $"HTL kept {steps.Length} steps after dropping {offset}; it keeps {capacity} once any are dropped.");
+                $"HTL oldest step has an age of {firstAge}, which its {steps.Length} kept steps don't allow.");
+        }
+
+        for (int i = 0; i < steps.Length; i++)
+        {
+            steps[i].Age = i == 0 ? firstAge : NextAge(steps[i - 1].Age, steps[i].Pr);
         }
 
         return () => {
             _steps.Clear();
             _steps.AddRange(steps);
-            _offset = offset;
         };
     }
 
     /// <summary>
     /// Returns the state to before the first period.
     /// </summary>
-    internal void Reset()
-    {
-        _steps.Clear();
-        _offset = 0;
-    }
+    internal void Reset() => _steps.Clear();
 
     private record struct Step
     {
+        public int Age; // values since the last NaN, through this one
         public double Pr; // price
         public double Sp; // smooth price
         public double Dt; // detrender
