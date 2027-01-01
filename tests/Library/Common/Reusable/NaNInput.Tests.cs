@@ -85,7 +85,13 @@ public class NaNInputTests : TestBase
     [TestMethod]
     [DynamicData(nameof(Indicators))]
     public void StreamHub_PrunedJustAfterNaN_CorrectsAndRestoresExactly(string indicator)
-        => cases[indicator].AssertPrunedHub();
+    {
+        // the gap at 201 sits just before the cache head, then is the oldest step HT Trendline keeps
+        foreach (int head in new[] { 203, 251 })
+        {
+            cases[indicator].AssertPrunedHub(head);
+        }
+    }
 
     [TestMethod]
     [DataRow("HTL")]
@@ -128,7 +134,7 @@ public class NaNInputTests : TestBase
         internal abstract void AssertSeries();
         internal abstract void AssertBuffer();
         internal abstract void AssertHub();
-        internal abstract void AssertPrunedHub();
+        internal abstract void AssertPrunedHub(int head);
         internal abstract void AssertFreshStart();
     }
 
@@ -209,11 +215,10 @@ public class NaNInputTests : TestBase
             barHub.EndTransmission();
         }
 
-        internal override void AssertPrunedHub()
+        internal override void AssertPrunedHub(int head)
         {
             const int cacheSize = 150;
-            const int head = 203; // the last gap, at 200, is pruned but still within every lookback
-            List<Bar> bars = [.. ZeroedBars().Take(400)];
+            List<Bar> bars = [.. ZeroedBars().Take(head + cacheSize + 50)];
 
             BarHub barHub = new(cacheSize);
             IStreamObservable<TResult> observer = hub(barHub.ToRocHub(1));
