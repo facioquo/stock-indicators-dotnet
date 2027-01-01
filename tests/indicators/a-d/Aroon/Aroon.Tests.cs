@@ -123,6 +123,6 @@ public class Aroon : TestBase
         List<double?> expected = quotes.GetAroon(25).Select(static x => x.Oscillator).ToList();
         List<double?> actual = negative.GetAroon(25).Select(static x => x.Oscillator).ToList();
 
-        CollectionAssert.AreEqual(expected, actual);
+        Assert.AreSequenceEqual(expected, actual);
     }
 }

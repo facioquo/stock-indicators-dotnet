@@ -135,6 +135,6 @@ public class DonchianTests : TestBase
         List<decimal?> expected = quotes.GetDonchian(20).Select(static x => x.UpperBand - 1000).ToList();
         List<decimal?> actual = negative.GetDonchian(20).Select(static x => x.UpperBand).ToList();
 
-        CollectionAssert.AreEqual(expected, actual);
+        Assert.AreSequenceEqual(expected, actual);
     }
 }

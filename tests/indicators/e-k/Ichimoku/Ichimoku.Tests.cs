@@ -143,7 +143,7 @@ public class IchimokuTests : TestBase
         List<decimal?> expected = quotes.GetIchimoku().Select(static x => x.SenkouSpanB - 1000).ToList();
         List<decimal?> actual = negative.GetIchimoku().Select(static x => x.SenkouSpanB).ToList();
 
-        CollectionAssert.AreEqual(expected, actual);
+        Assert.AreSequenceEqual(expected, actual);
     }
 
     [TestMethod]
