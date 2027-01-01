@@ -7,7 +7,7 @@
 
 # Stock Indicators for .NET v2
 
-> 🚩 **v2 support has ended** — Stock Indicators for .NET v2, the [**`Skender.Stock.Indicators`**](https://www.nuget.org/packages/Skender.Stock.Indicators) package, reached its end of support on December 31, 2026. It gets no further updates, including bug and security fixes. Development continues in v3, the [**`FacioQuo.Stock.Indicators`**](https://www.nuget.org/packages/FacioQuo.Stock.Indicators) package. To upgrade, install version 3.1.1 first, since its compiler messages usually name the replacement for each old name. [Migrate to v3 →](https://dotnet.stockindicators.dev/migration/v3)
+> 🚩 **v2 support has ended** — Stock Indicators for .NET v2, the [**`Skender.Stock.Indicators`**](https://www.nuget.org/packages/Skender.Stock.Indicators) package, reached its end of support on December 31, 2026. It gets no further updates, including bug and security fixes. Newer versions are in the [**`FacioQuo.Stock.Indicators`**](https://www.nuget.org/packages/FacioQuo.Stock.Indicators) package. [Migrate from v2 to v3 →](https://dotnet.stockindicators.dev/migration/v3)
 
 **Stock Indicators for .NET** is a C# [library package](https://www.nuget.org/packages/Skender.Stock.Indicators) that produces financial market technical indicators.  Send in historical price quotes and get back desired indicators such as moving averages, Relative Strength Index, Stochastic Oscillator, Parabolic SAR, etc.  Nothing more.
 

@@ -15,7 +15,7 @@ lazy-images: true
 
 <h1 style="display:none;">{{ page.title }}</h1>
 
-> 🚩 **v2 support has ended** — Stock Indicators for .NET v2, the [**`Skender.Stock.Indicators`**](https://www.nuget.org/packages/Skender.Stock.Indicators) package, reached its end of support on December 31, 2026. It gets no further updates, including bug and security fixes. Development continues in v3, the [**`FacioQuo.Stock.Indicators`**](https://www.nuget.org/packages/FacioQuo.Stock.Indicators) package. To upgrade, install version 3.1.1 first, since its compiler messages usually name the replacement for each old name. [Migrate to v3 →](https://dotnet.stockindicators.dev/migration/v3)
+> 🚩 **v2 support has ended** — Stock Indicators for .NET v2, the [**`Skender.Stock.Indicators`**](https://www.nuget.org/packages/Skender.Stock.Indicators) package, reached its end of support on December 31, 2026. It gets no further updates, including bug and security fixes. Newer versions are in the [**`FacioQuo.Stock.Indicators`**](https://www.nuget.org/packages/FacioQuo.Stock.Indicators) package. [Migrate from v2 to v3 →](https://dotnet.stockindicators.dev/migration/v3)
 
 **Stock Indicators for .NET** is a C# [library package](https://www.nuget.org/packages/Skender.Stock.Indicators) that produces financial market technical indicators.  Send in historical price quotes and get back desired indicators such as moving averages, Relative Strength Index, Stochastic Oscillator, Parabolic SAR, etc.  Nothing more.
 
@@ -85,7 +85,7 @@ This repository uses the standard Apache 2.0 open-source license.  Please review
 
 ## Share your ideas with the community
 
-**Need help moving to v3?**  Have ideas for it?  [Start a new discussion or ask a question &#128172;]({{site.github.repository_url}}/discussions).  You can also direct message [@daveskender](https://twitter.com/messages/compose?recipient_id=27475431).
+**Need help upgrading?**  Have ideas?  [Start a new discussion or ask a question &#128172;]({{site.github.repository_url}}/discussions).  You can also direct message [@daveskender](https://twitter.com/messages/compose?recipient_id=27475431).
 
 ## Give back with patronage
 
@@ -95,7 +95,7 @@ If you want to buy me a beer or are interested in ongoing support as a patron, [
 
 ## Contribute to help others
 
-This NuGet package is an open-source project [on GitHub](https://github.com/facioquo/stock-indicators-dotnet).  v2 no longer accepts changes.  If you want to report bugs or contribute fixes, new indicators, or new features to v3, please review our [contributing guidelines](https://github.com/facioquo/stock-indicators-dotnet#contributing-ov-file) and [the backlog](https://github.com/users/DaveSkender/projects/1).
+This NuGet package is an open-source project [on GitHub](https://github.com/facioquo/stock-indicators-dotnet).  v2 no longer accepts changes.  If you want to report bugs or contribute fixes, new indicators, or new features to the latest version, please review our [contributing guidelines](https://github.com/facioquo/stock-indicators-dotnet#contributing-ov-file).
 
 Special thanks to all of our community code contributors!
 
