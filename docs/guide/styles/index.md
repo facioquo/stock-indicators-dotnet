@@ -40,8 +40,11 @@ The library provides three distinct indicator styles to support different use ca
 | Chainable | yes | manual | yes |
 | Pruning | with utility | auto-preset | auto-preset |
 | Healing | no | no | yes |
+| Persistence | no | no | yes <Badge type="warning" text="experimental" /> |
 
 Healing: Built-in handling of out-of-order and de-duplication of incoming data.
+
+Persistence: Opt-in [saving and restoring of state](/guide/styles/stream/persistence) (experimental), so a restarted app can resume without adding its full history again.
 
 ## Which style to use?
 
