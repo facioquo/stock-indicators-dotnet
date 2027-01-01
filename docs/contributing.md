@@ -49,7 +49,7 @@ See [docs/README.md] for more information about setup and usage.
 
 Packages are deployed via two separate GitHub Actions workflows using two different modes:
 
-1. **Incremental CI packages** (`2.7.2-ci.1234` versions) are available via [GitHub Packages](https://github.com/facioquo/stock-indicators-dotnet/pkgs/nuget/Skender.Stock.Indicators) and are intended for contributor and internal use.
+1. **Incremental CI packages** (`2.7.2-ci.1234` versions) are available via GitHub Packages and are intended for contributor and internal use.
 2. **Generally available packages** (`2.7.3` versions) are available on [NuGet.org](https://www.nuget.org/packages/Skender.Stock.Indicators) and are intentionally deployed for public use.
 
 #### Internal and CI package deploy (automatic)
