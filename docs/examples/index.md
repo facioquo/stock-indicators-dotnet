@@ -67,7 +67,7 @@ IReadOnlyList<Bar> bars = GetBarsFromFeed();
 IReadOnlyList<StochRsiResult> resultsList =
   bars.ToStochRsi(14, 14, 3);
 
-// initialize
+// BacktestLedger.cs in the Backtest sample project tracks the position and gains
 BacktestLedger ledger = new();
 
 Console.WriteLine("   Date   Close  StRSI Signal  Cross  Net Gains");

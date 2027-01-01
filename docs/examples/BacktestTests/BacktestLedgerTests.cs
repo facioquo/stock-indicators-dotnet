@@ -1,6 +1,8 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using StockIndicators.Examples.Backtest;
 
+[assembly: Parallelize(Scope = ExecutionScope.MethodLevel)]
+
 namespace BacktestTests
 {
 
@@ -15,7 +17,7 @@ namespace BacktestTests
             ledger.SetPosition(-1, 110);
 
             Assert.AreEqual(10m, ledger.RealizedGain);
-            Assert.AreEqual(10m, ledger.NetGain(110));
+            Assert.AreEqual(15m, ledger.NetGain(105));
         }
 
         [TestMethod]
@@ -26,7 +28,7 @@ namespace BacktestTests
             ledger.SetPosition(-1, 90);
 
             Assert.AreEqual(-10m, ledger.RealizedGain);
-            Assert.AreEqual(-10m, ledger.NetGain(90));
+            Assert.AreEqual(-5m, ledger.NetGain(85));
         }
     }
 
