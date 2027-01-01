@@ -76,13 +76,13 @@ public class HtTrendlineStateSnapshot : StateSnapshotCases<IReusable, HtlResult>
     // empty hub, one bar, the first smoothed price, the first trendline, around the end of its warmup
     private protected override int[] WarmupSplits => [0, 1, 6, 7, 12, 13, 62, 63, 64];
 
-    // the steps dropped before the kept ones, then the count of kept steps, which an unpruned hub writes as zero
-    private protected override string[] BoundaryMembers => ["_state._offset"];
+    // the age of the oldest kept step, then the count of kept steps, which an unpruned hub writes as zeros
+    private protected override int BytesAfterMembers => 2 * sizeof(int);
 
-    private protected override int BytesAfterMembers => sizeof(int);
+    private protected override byte StateVersion => 2;
 
     [TestMethod]
-    public void Restore_DroppedStepsWithoutAFullWindow_Throws()
+    public void Restore_AgeThatKeptStepsDoNotAllow_Throws()
     {
         // a hub drops steps only once it keeps all 50 its window reads back
         BarHub barHub = new();
@@ -91,18 +91,18 @@ public class HtTrendlineStateSnapshot : StateSnapshotCases<IReusable, HtlResult>
         ChainSnapshot snapshot = barHub.CaptureSnapshot().Open();
         NodeRecord record = snapshot.RecordFor(hub.SnapshotLineage);
 
-        record.State.Should().Equal(new byte[2 * sizeof(int)], "an unpruned hub drops and keeps no steps");
+        record.State.Should().Equal(new byte[2 * sizeof(int)], "an unpruned hub keeps no steps");
 
-        foreach ((int dropped, int kept) in new[] { (-1, 0), (1, 0), (1, 49) })
+        foreach ((int age, int kept) in new[] { (-1, 0), (1, 0), (0, 1), (2, 49) })
         {
             // twelve doubles a step
             byte[] bad = [
-                .. BitConverter.GetBytes(dropped),
+                .. BitConverter.GetBytes(age),
                 .. BitConverter.GetBytes(kept),
                 .. new byte[kept * 12 * sizeof(double)]];
 
             Action act = () => barHub.RestoreSnapshot(snapshot.WithRecord(hub.SnapshotLineage, (record with { State = bad }).Write()));
-            act.Should().ThrowExactly<InvalidDataException>($"{dropped} dropped, {kept} kept");
+            act.Should().ThrowExactly<InvalidDataException>($"age {age}, {kept} kept");
             hub.Results.Should().HaveCount(80, "a rejected restore changes nothing");
         }
     }
@@ -128,6 +128,8 @@ public class KamaStateSnapshot : StateSnapshotCases<IReusable, KamaResult>
 
     // empty hub, one bar, around the first efficiency ratio and the seed
     private protected override int[] WarmupSplits => [0, 1, ErPeriods - 1, ErPeriods, ErPeriods + 1, ErPeriods + 2];
+
+    private protected override byte StateVersion => 2;
 }
 
 [TestClass]

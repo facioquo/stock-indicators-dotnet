@@ -64,6 +64,15 @@ public class KamaList : BufferList<KamaResult>, IIncrementFromChain, IKama
     /// <inheritdoc />
     public void Add(DateTime timestamp, double value)
     {
+        // restart after a NaN
+        if (double.IsNaN(value))
+        {
+            _buffer.Clear();
+            _prevKama = double.NaN;
+            AddInternal(new KamaResult(timestamp));
+            return;
+        }
+
         _buffer.Add(value);
 
         if (_buffer.Count < ErPeriods)
@@ -72,7 +81,7 @@ public class KamaList : BufferList<KamaResult>, IIncrementFromChain, IKama
             return;
         }
 
-        // without a prior KAMA (warmup or a NaN gap), re/initialize to the value
+        // without a prior KAMA, re/initialize to the value
         double er = double.NaN;
         double kama = value;
 

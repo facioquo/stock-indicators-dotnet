@@ -34,6 +34,9 @@ public class GatorHub
     }
 
     /// <inheritdoc/>
+    private protected override byte BoundaryStateVersion => 2;
+
+    /// <inheritdoc/>
     private protected override string SnapshotIdentity
         => "GATOR";
 }

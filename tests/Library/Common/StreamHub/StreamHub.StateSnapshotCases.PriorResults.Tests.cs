@@ -129,6 +129,8 @@ public class GatorStateSnapshot : StateSnapshotCases<AlligatorResult, GatorResul
 
     // empty hub, one value, the jaw seed, the first full alligator, the first gator change, the next
     private protected override int[] WarmupSplits => [0, 1, 13, 20, 21, 22];
+
+    private protected override byte StateVersion => 2;
 }
 
 [TestClass]
