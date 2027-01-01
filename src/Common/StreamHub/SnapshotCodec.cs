@@ -198,22 +198,6 @@ internal static class SnapshotCodec
         => ReadWindow(reader, capacity, static r => r.ReadDouble());
 
     /// <summary>
-    /// Replaces a window's items.
-    /// </summary>
-    /// <typeparam name="T">Item type.</typeparam>
-    /// <param name="window">Window to fill.</param>
-    /// <param name="items">Items, oldest first.</param>
-    internal static void LoadWindow<T>(Queue<T> window, T[] items)
-    {
-        window.Clear();
-
-        foreach (T item in items)
-        {
-            window.Enqueue(item);
-        }
-    }
-
-    /// <summary>
     /// Replaces a rolling window's items.
     /// </summary>
     /// <typeparam name="T">Item type.</typeparam>

@@ -53,37 +53,6 @@ public static partial class Sma
     }
 
     /// <summary>
-    /// Calculates the sum of all values in a Queue buffer.
-    /// Optimized for Queue&lt;double&gt; usage in BufferList implementations.
-    /// </summary>
-    /// <param name="buffer">Queue buffer containing values to sum.</param>
-    /// <returns>Sum of all values in the buffer.</returns>
-    internal static double Sum(this Queue<double> buffer)
-    {
-        double sum = 0;
-        foreach (double val in buffer)
-        {
-            sum += val;
-        }
-
-        return sum;
-    }
-
-    /// <summary>
-    /// Calculates the simple moving average over a rolling buffer.
-    /// Returns <see cref="double.NaN"/> until the buffer has filled to
-    /// <paramref name="lookbackPeriods"/> values (the warmup window), so all
-    /// SMA styles share one consistent fresh-sum calculation.
-    /// </summary>
-    /// <param name="buffer">Rolling buffer of the most recent values.</param>
-    /// <param name="lookbackPeriods">Size of the lookback window.</param>
-    /// <returns>Simple moving average, or NaN during warmup.</returns>
-    internal static double Average(this Queue<double> buffer, int lookbackPeriods)
-        => buffer.Count == lookbackPeriods
-            ? buffer.Sum() / lookbackPeriods
-            : double.NaN;
-
-    /// <summary>
     /// Calculates the simple moving average over a rolling buffer.
     /// Returns <see cref="double.NaN"/> until the buffer has filled to
     /// <paramref name="lookbackPeriods"/> values (the warmup window), so all

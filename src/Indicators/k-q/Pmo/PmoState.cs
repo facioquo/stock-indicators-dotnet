@@ -16,9 +16,9 @@ internal sealed class PmoState
     private readonly double _smoothingConstant3;
 
     // windows each seed averages: ROC, scaled ROC EMA, and PMO
-    private readonly Queue<double> _rocs;
-    private readonly Queue<double> _rocEmas;
-    private readonly Queue<double> _pmos;
+    private readonly RollingWindow<double> _rocs;
+    private readonly RollingWindow<double> _rocEmas;
+    private readonly RollingWindow<double> _pmos;
 
     private double _prevPrice;
     private double _prevRocEma;
@@ -51,7 +51,7 @@ internal sealed class PmoState
     {
         double roc = _prevPrice == 0 ? double.NaN : 100 * ((value / _prevPrice) - 1);
         _prevPrice = value;
-        _rocs.Update(_timePeriods, roc);
+        _rocs.Add(roc);
 
         // an incomplete window averages to NaN, as the EMA of a NaN seed would
         double rocEma = double.IsNaN(_prevRocEma)
@@ -60,14 +60,14 @@ internal sealed class PmoState
 
         double rocEmaScaled = rocEma * 10;
         _prevRocEma = rocEma;
-        _rocEmas.Update(_smoothPeriods, rocEmaScaled);
+        _rocEmas.Add(rocEmaScaled);
 
         double pmo = double.IsNaN(_prevPmo)
             ? _rocEmas.Average(_smoothPeriods)
             : _prevPmo + (_smoothingConstant1 * (rocEmaScaled - _prevPmo));
 
         _prevPmo = pmo;
-        _pmos.Update(_signalPeriods, pmo);
+        _pmos.Add(pmo);
 
         _prevSignal = double.IsNaN(_prevSignal)
             ? _pmos.Average(_signalPeriods)
