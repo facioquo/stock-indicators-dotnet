@@ -8,7 +8,7 @@ using FacioQuo.Stock.Indicators;
 // The WebSocket "ohlc" snapshot holds only a few candles, so warmup history comes from REST first:
 // about two years of daily bars for context and 12 hours of minutes for signals.
 // Updates then repeat the forming candle with the same timestamp until the next one begins.
-sealed class KrakenFeed(Desk desk, ILogger<KrakenFeed> log) : BackgroundService
+internal sealed class KrakenFeed(Desk desk, ILogger<KrakenFeed> log) : BackgroundService
 {
     private static readonly TimeSpan Pace = TimeSpan.FromSeconds(1);
     private readonly Dictionary<string, DateTime> latest = [];

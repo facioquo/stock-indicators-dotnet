@@ -2,7 +2,7 @@ using FacioQuo.Stock.Indicators;
 
 // Daily market context for one symbol: absolute regime (trend, strength, volatility, drawdown)
 // and relative rotation against the benchmark. Recalculated from the hubs' current results.
-sealed record Regime(
+internal sealed record Regime(
     string Symbol,
     DateTime AsOf,
     double Price,
@@ -24,9 +24,9 @@ sealed record Regime(
 
 // RS-ratio: the symbol/benchmark price ratio against its own 50-day average (100 = in line).
 // RS-momentum: the 10-day rate of change of RS-ratio (100 = flat). A simplified relative-rotation view.
-sealed record RotationPoint(DateTime Time, double Ratio, double Momentum);
+internal sealed record RotationPoint(DateTime Time, double Ratio, double Momentum);
 
-static class Analysis
+internal static class Analysis
 {
     // Windows are counted in bars, so they follow the market's calendar: 7 daily bars a week for crypto, 5 for US markets.
     public static Regime Evaluate(Tape tape, Tape? benchmark, int barsPerWeek)

@@ -3,7 +3,7 @@ using System.Text;
 using static System.Net.WebUtility;
 
 // One renderer for the rotation chart and the snapshot page, shared by the live page and headless runs.
-static class Report
+internal static class Report
 {
     private const int Size = 520;
     private const int Pad = 44;

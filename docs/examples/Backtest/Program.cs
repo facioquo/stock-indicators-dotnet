@@ -1,6 +1,6 @@
 using System.Text.Json;
+using Examples.Backtest;
 using FacioQuo.Stock.Indicators;
-using StockIndicators.Examples.Backtest;
 
 // See ConsoleApp first.  This is more advanced.
 
