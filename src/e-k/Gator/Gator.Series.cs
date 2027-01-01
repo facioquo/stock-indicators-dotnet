@@ -20,8 +20,8 @@ public static partial class Indicator
             GatorResult p = results[i - 1];
 
             // directional information
-            r.UpperIsExpanding = p.Upper is not null ? (r.Upper > p.Upper) : null;
-            r.LowerIsExpanding = p.Lower is not null ? (r.Lower < p.Lower) : null;
+            r.UpperIsExpanding = r.Upper is not null && p.Upper is not null ? (r.Upper > p.Upper) : null;
+            r.LowerIsExpanding = r.Lower is not null && p.Lower is not null ? (r.Lower < p.Lower) : null;
         }
 
         return results;

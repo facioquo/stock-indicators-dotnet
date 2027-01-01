@@ -73,5 +73,24 @@ public class Chains : TestBase
         Assert.IsNotNull(alligator[^1].Lips);
         Assert.IsNotNull(gator[^1].Upper);
         Assert.IsNotNull(gator[^1].Lower);
+
+        // direction needs both the current and prior values
+        Assert.IsNull(gator[205].Lower);
+        Assert.IsEmpty(gator.Where(static x => x.Upper is null && x.UpperIsExpanding is not null));
+        Assert.IsEmpty(gator.Where(static x => x.Lower is null && x.LowerIsExpanding is not null));
+    }
+
+    [TestMethod]
+    [DataRow("HT Trendline")]
+    [DataRow("KAMA")]
+    public void RestartsFreshAfterGap(string name)
+    {
+        List<SmaResult> source = TestData.GetGap(200, 2);
+
+        List<double?> resumed = Chained[name](source).Skip(202).Select(static x => x.Value).ToList();
+        List<double?> fresh = Chained[name](source.Skip(202).ToList()).Select(static x => x.Value).ToList();
+
+        Assert.HasCount(300, resumed);
+        Assert.AreSequenceEqual(fresh, resumed);
     }
 }
