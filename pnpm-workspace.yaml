@@ -15,8 +15,8 @@ minimumReleaseAgeExclude:
   - "@facioquo/*"
 minimumReleaseAgeStrict: false
 
-# Some locked versions are newer than the age rule allows. Remove this after 2027-01-08, when they pass it,
-# so that install checks the lockfile again.
+# Some locked versions are newer than the age rule allows. This skips all lockfile verification (age, trust
+# policy, exotic subdependencies). Remove it after 2027-01-08, when the locked versions pass the age rule.
 trustLockfile: true
 
 # micromark-extension-math, which markdownlint and @eslint/markdown load, still
