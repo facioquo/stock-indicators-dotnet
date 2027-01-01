@@ -23,8 +23,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <GlobalPackageReference Include="Roslynator.Analyzers" Version="5.1.0" />
-    <GlobalPackageReference Include="Roslynator.Formatting.Analyzers" Version="5.1.0" />
+    <PackageVersion Include="Roslynator.Analyzers" Version="5.1.1" />
+    <PackageVersion Include="Roslynator.Formatting.Analyzers" Version="5.1.1" />
   </ItemGroup>
 
 </Project>

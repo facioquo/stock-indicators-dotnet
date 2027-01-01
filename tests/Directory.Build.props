@@ -33,4 +33,11 @@
     <NoWarn>$(NoWarn);CA1303;CS1591;CA1707</NoWarn>
 
   </PropertyGroup>
+
+  <!-- Analyzers for every centrally versioned project in this folder. Not GlobalPackageReference in
+       Directory.Packages.props: dotnet add package, which dotnet-outdated uses, cannot upgrade it. -->
+  <ItemGroup Condition="'$(ManagePackageVersionsCentrally)' == 'true'">
+    <PackageReference Include="Roslynator.Analyzers" PrivateAssets="all" />
+    <PackageReference Include="Roslynator.Formatting.Analyzers" PrivateAssets="all" />
+  </ItemGroup>
 </Project>

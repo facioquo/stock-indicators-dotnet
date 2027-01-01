@@ -27,4 +27,11 @@
          truth that the build, IDE, Roslynator, and dotnet format all read. -->
 
   </PropertyGroup>
+
+  <!-- Analyzers for every centrally versioned project in this folder. Not GlobalPackageReference in
+       Directory.Packages.props: dotnet add package, which dotnet-outdated uses, cannot upgrade it. -->
+  <ItemGroup Condition="'$(ManagePackageVersionsCentrally)' == 'true'">
+    <PackageReference Include="Roslynator.Analyzers" PrivateAssets="all" />
+    <PackageReference Include="Roslynator.Formatting.Analyzers" PrivateAssets="all" />
+  </ItemGroup>
 </Project>

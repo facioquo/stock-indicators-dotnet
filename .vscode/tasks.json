@@ -167,9 +167,9 @@
     },
     {
       "label": "Update: .NET packages (examples)",
-      "detail": "Upgrade outdated NuGet packages in the Examples using dotnet-outdated",
+      "detail": "Re-resolve the floating library version (3.*) and upgrade other outdated NuGet packages in the Examples",
       "type": "shell",
-      "command": "dotnet tool run dotnet-outdated docs/examples --upgrade",
+      "command": "dotnet restore docs/examples --force && dotnet tool run dotnet-outdated --exclude FacioQuo.Stock.Indicators docs/examples --upgrade",
       "dependsOn": ["Install: .NET tools", "Install: .NET packages"]
     },
     {

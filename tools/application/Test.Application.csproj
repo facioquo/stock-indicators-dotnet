@@ -10,7 +10,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Skender.Stock.Indicators" Version="2.7.4" PrivateAssets="all" />
+    <PackageReference Include="Skender.Stock.Indicators" Version="2.7.5" PrivateAssets="all" />
     <!-- <ProjectReference Include="..\..\..\src\Indicators.csproj" /> -->
   </ItemGroup>
 
