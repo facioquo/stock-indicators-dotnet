@@ -42,8 +42,8 @@ public interface IStreamObserver<in T>
 The hub calls these methods on every subscribed observer in response to upstream activity:
 
 - **`OnAdd(item, notify, indexHint)`** — A new result is being appended (or, for late-arriving data, an item is being inserted at `indexHint`). The `notify` flag indicates whether downstream cascading is desired; for most external integrations, ignore it and just process `item`.
-- **`OnRebuild(fromTimestamp)`** — The hub is replaying its cache from `fromTimestamp` onward in response to a late arrival, a `Rebuild(...)` call, or a `RemoveAt(...)`. Observers that maintain derived state (e.g. a UI list view) typically clear their state from `fromTimestamp` and let subsequent `OnAdd` calls re-populate it.
-- **`OnPrune(toTimestamp)`** — The hub's cache exceeded its `MaxCacheSize`, and the entries up to `toTimestamp` are about to be dropped from the head. The hub sends this before it removes them, so `Results` still holds them during the call. Observers persisting older results can use this signal to flush their own retention window.
+- **`OnRebuild(fromTimestamp)`** — The hub is replaying its cache from `fromTimestamp` onward in response to a changed bar, such as the current bar as trades update it, a late arrival, a `Rebuild(...)` call, or a `RemoveAt(...)`. Observers that maintain derived state (e.g. a UI list view) typically clear their state from `fromTimestamp` and let subsequent `OnAdd` calls re-populate it.
+- **`OnPrune(toTimestamp)`** — The hub's cache exceeded its `MaxCacheSize`, and the entries up to `toTimestamp` are about to be removed to make room. The hub sends this before it removes them, so `Results` still holds them during the call. Observers persisting older results can use this signal to flush their own retention window.
 - **`OnError(exception)`** — The hub entered a faulted state. Observers should surface this to the operator (log, alert, halt the pipeline) and decide whether to call `Unsubscribe()`.
 - **`OnCompleted()`** — The provider declared it will send no more data. Finite streams only; live feeds typically never call this.
 
