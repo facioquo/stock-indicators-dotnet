@@ -69,4 +69,4 @@ jobs:
           }
           check ConsoleApp '^SMA on 2021-08-12 .* was .1\.466$'
           check Backtest '^2022-03-04 .* SHORT '
-          check CustomIndicatorsUsage '^Extended daily pivots .*: S5 [0-9.]+, PP [0-9.]+, R5 [0-9.]+$'
+          check CustomIndicatorsUsage '^Extended hourly pivots .*: S5 [0-9.]+, PP [0-9.]+, R5 [0-9.]+$'

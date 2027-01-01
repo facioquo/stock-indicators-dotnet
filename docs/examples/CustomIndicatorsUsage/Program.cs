@@ -18,7 +18,7 @@ bars = bars
 
 // Calculate custom indicators
 IReadOnlyList<AtrWmaResult> atrWma = bars.ToAtrWma(10);
-IReadOnlyList<ExtendedPivotPointsResult> pivots = bars.ToExtendedPivotPoints(BarInterval.Day);
+IReadOnlyList<ExtendedPivotPointsResult> pivots = bars.ToExtendedPivotPoints(BarInterval.OneHour);
 
 // Show results
 Console.WriteLine("ATR WMA Results ---------------------------");
@@ -31,4 +31,4 @@ foreach (AtrWmaResult r in atrWma.Take(30))
 
 ExtendedPivotPointsResult latest = pivots[pivots.Count - 1];
 Console.WriteLine();
-Console.WriteLine($"Extended daily pivots on {latest.Timestamp:d}: S5 {latest.S5:N3}, PP {latest.PP:N3}, R5 {latest.R5:N3}");
+Console.WriteLine($"Extended hourly pivots on {latest.Timestamp:d}: S5 {latest.S5:N3}, PP {latest.PP:N3}, R5 {latest.R5:N3}");
