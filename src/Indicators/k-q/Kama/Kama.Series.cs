@@ -43,11 +43,20 @@ public static partial class Kama
             pv[i] = i > 0 ? Math.Abs(values[i] - values[i - 1]) : double.NaN;
         }
 
+        int start = 0; // first value after the last NaN
+
         // roll through source values
         for (int i = 0; i < length; i++)
         {
+            // restart after a NaN
+            if (double.IsNaN(values[i]))
+            {
+                start = i + 1;
+                prevKama = double.NaN;
+            }
+
             // skip incalculable periods
-            if (i < erPeriods - 1)
+            if (i - start < erPeriods - 1)
             {
                 results.Add(new(source[i].Timestamp));
                 continue;

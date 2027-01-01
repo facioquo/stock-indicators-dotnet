@@ -47,17 +47,13 @@ public class KamaHub
         ArgumentNullException.ThrowIfNull(item);
         int i = indexHint ?? ProviderCache.IndexOf(item, true);
 
-        if (i + ProviderPrunedCount < ErPeriods - 1)
-        {
-            KamaResult r = new(item.Timestamp);
-            return (r, i);
-        }
-
-        // without a prior KAMA (warmup or a NaN gap), re/initialize to the value
         double er = double.NaN;
-        double kama = item.Value;
+        double kama = double.NaN;
 
-        if (i + ProviderPrunedCount > ErPeriods - 1 && ResultAt(i - 1).Kama is not null)
+        // a prior KAMA means its whole window has values
+        if (i + ProviderPrunedCount > ErPeriods - 1
+            && !double.IsNaN(item.Value)
+            && ResultAt(i - 1).Kama is not null)
         {
             double change = Math.Abs(item.Value - ProviderAt(i - ErPeriods).Value);
 
@@ -70,6 +66,12 @@ public class KamaHub
             (er, kama) = Kama.Increment(_scFast, _scSlow, ResultAt(i - 1).Value, item.Value, change, sumPv);
         }
 
+        // without one, re/initialize to the value once the window has no NaN
+        else if (i + ProviderPrunedCount >= ErPeriods - 1 && HasFullWindow(i))
+        {
+            kama = item.Value;
+        }
+
         KamaResult result = new(
             Timestamp: item.Timestamp,
             Er: er.NaN2Null(),
@@ -77,6 +79,22 @@ public class KamaHub
 
         return (result, i);
     }
+
+    private bool HasFullWindow(int i)
+    {
+        for (int p = i; p > i - ErPeriods; p--)
+        {
+            if (double.IsNaN(ProviderAt(p).Value))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /// <inheritdoc/>
+    private protected override byte BoundaryStateVersion => 2;
 
     /// <inheritdoc/>
     private protected override string SnapshotIdentity

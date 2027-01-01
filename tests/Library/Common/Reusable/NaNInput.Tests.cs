@@ -1,5 +1,8 @@
 using System.Reflection;
 
+// the stream hub snapshot members are experimental; this file exercises them on purpose
+#pragma warning disable FQSI0001
+
 namespace Reusables;
 
 /// <summary>
@@ -79,6 +82,38 @@ public class NaNInputTests : TestBase
     public void StreamHub_WithNaNValues_MatchesSeriesExactly(string indicator)
         => cases[indicator].AssertHub();
 
+    [TestMethod]
+    [DynamicData(nameof(Indicators))]
+    public void StreamHub_PrunedJustAfterNaN_CorrectsAndRestoresExactly(string indicator)
+    {
+        // the gap at 201 sits just before the cache head, then is the oldest step HT Trendline keeps
+        foreach (int head in new[] { 203, 251 })
+        {
+            cases[indicator].AssertPrunedHub(head);
+        }
+    }
+
+    [TestMethod]
+    [DataRow("HTL")]
+    [DataRow("KAMA")]
+    public void Series_AfterNaNValues_MatchesFreshStart(string indicator)
+        => cases[indicator].AssertFreshStart();
+
+    [TestMethod]
+    public void ToGator_WithNaNValues_ExpandsOnlyBetweenTwoValues()
+    {
+        IReadOnlyList<GatorResult> results = nanValues.ToGator();
+
+        for (int i = 1; i < results.Count; i++)
+        {
+            GatorResult r = results[i];
+            GatorResult prior = results[i - 1];
+
+            r.UpperIsExpanding.HasValue.Should().Be(r.Upper.HasValue && prior.Upper.HasValue, "upper at {0}", i);
+            r.LowerIsExpanding.HasValue.Should().Be(r.Lower.HasValue && prior.Lower.HasValue, "lower at {0}", i);
+        }
+    }
+
     private static List<Bar> ZeroedBars()
         => [.. Bars.Select(static (b, i) => zeroes.Contains(i)
             ? b with { Open = 0, High = 0, Low = 0, Close = 0 }
@@ -99,6 +134,8 @@ public class NaNInputTests : TestBase
         internal abstract void AssertSeries();
         internal abstract void AssertBuffer();
         internal abstract void AssertHub();
+        internal abstract void AssertPrunedHub(int head);
+        internal abstract void AssertFreshStart();
     }
 
     private sealed class NaNCase<TResult>(
@@ -176,6 +213,53 @@ public class NaNInputTests : TestBase
             observer.Results.IsExactly(series(bars.ToRoc(1)));
 
             barHub.EndTransmission();
+        }
+
+        internal override void AssertPrunedHub(int head)
+        {
+            const int cacheSize = 150;
+            List<Bar> bars = [.. ZeroedBars().Take(head + cacheSize + 50)];
+
+            BarHub barHub = new(cacheSize);
+            IStreamObservable<TResult> observer = hub(barHub.ToRocHub(1));
+            barHub.Add(bars.Take(head + cacheSize).ToList());
+
+            BarHub restoredHub = new(cacheSize);
+            IStreamObservable<TResult> restored = hub(restoredHub.ToRocHub(1));
+            restoredHub.RestoreSnapshot(barHub.CaptureSnapshot());
+
+            bars[head] = bars[head] with { High = bars[head].High + 2, Close = bars[head].Close + 1 };
+            AssertBoth(head + cacheSize, bars[head]);
+
+            for (int i = head + cacheSize; i < bars.Count; i++)
+            {
+                AssertBoth(i + 1, bars[i]);
+            }
+
+            void AssertBoth(int count, Bar added)
+            {
+                IReadOnlyList<TResult> expected = series(bars.Take(count).ToList().ToRoc(1))
+                    .TakeLast(cacheSize)
+                    .ToList();
+
+                barHub.Add(added);
+                observer.Results.IsExactly(expected);
+
+                restoredHub.Add(added);
+                restored.Results.IsExactly(expected);
+            }
+        }
+
+        internal override void AssertFreshStart()
+        {
+            // the SMA warmup, then the gap at 200
+            foreach (int start in new[] { 4, 201 })
+            {
+                IReadOnlyList<IReusable> source = [.. nanValues.Take(501)];
+
+                series(source).Skip(start).ToList()
+                    .IsExactly(series([.. source.Skip(start)]));
+            }
         }
 
         private static void HasOnlyFiniteOrNull(IReadOnlyList<TResult> results)
