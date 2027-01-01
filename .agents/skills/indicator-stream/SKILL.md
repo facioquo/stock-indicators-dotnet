@@ -34,7 +34,7 @@ A new aggregator follows `BarAggregatorHub`. `BarHub` and `TradeTickHub` origina
 `ToIndicator` cost must not grow with history: no Series call, no loop from index 0, no per-tick collection or LINQ allocation. Use the previous result or incremental state; a loop bounded by the lookback is fine.
 
 - A highest or lowest over a window uses `CircularDoubleBuffer`. It is a mutable struct: a `readonly` field silently never fills.
-- A window scanned whole each tick uses `RollingWindow<double>` (`CciHub`); one that only adds and removes at its ends uses a `Queue<double>`.
+- A window averaged or scanned whole, each tick (`CciHub`) or only to seed an EMA (`TsiState`), uses `RollingWindow<double>`. One whose dropped value the step needs uses a `Queue<double>`.
 
 ## Rollback state
 
