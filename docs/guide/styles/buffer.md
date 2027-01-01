@@ -183,15 +183,15 @@ RsiList rsiList = bars.ToRsiList(14);
 rsiList.Add(nextBar);
 ```
 
-A list rebuilt from the same bars gives the same results as one that never stopped, and one set of saved bars rebuilds every list you use. Save the bars rather than the results, because a list can't be loaded from saved results.
+A list rebuilt from the same bars gives the same results as one that never stopped, and one set of saved bars rebuilds every list that reads that series. A [two-series list](#two-series-indicators) needs the bars of both. Save the bars rather than the results, because a list can't be loaded from saved results.
 
-Most indicators don't need the full history. Save enough bars for the indicator that needs the most; see [How much historical bar data do I need?](/guide/getting-started#how-much-historical-bar-data-do-i-need) A few need more:
+Most indicators don't need the full history. With fewer bars, those that smooth values or follow a trend, such as EMA or SuperTrend, start out slightly different and then converge, so save enough bars for the indicator that needs the most. See [How much historical bar data do I need?](/guide/getting-started#how-much-historical-bar-data-do-i-need) A few don't converge:
 
-- [OBV](/indicators/obv) is a running total, so it needs its full history. With fewer bars, every value is off by the same amount.
+- [OBV](/indicators/obv) and [ADL](/indicators/adl) are running totals, so they need their full history. With fewer bars, every value is off by the same amount.
 - [VWAP](/indicators/vwap) needs the bars back to its anchor date. Pass that date as `startDate`, so the list doesn't anchor to your first saved bar.
 - [Renko](/indicators/renko) bricks depend on every earlier brick, so it needs its full history.
 
-To save and restore state instead of bars, use a [Stream hub](/guide/styles/stream/persistence).
+To save a whole chain in one step, with its recent bars and what it keeps from older ones, use a [Stream hub snapshot](/guide/styles/stream/persistence) (experimental).
 
 ## See also
 
