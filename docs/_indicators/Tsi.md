@@ -45,6 +45,7 @@ IEnumerable<TsiResult>
 - It always returns the same number of elements as there are in the historical quotes.
 - It does not return a single incremental indicator value.
 - The first `N+M-1` periods will have `null` values since there's not enough data to calculate.
+- Any later period is `null` when incalculable.
 - `Signal` will be `null` for all periods if `signalPeriods=0`.
 
 >&#9886; **Convergence warning**: The first `N+M+250` periods will have decreasing magnitude, convergence-related precision errors that can be as high as ~5% deviation in indicator values for earlier periods.

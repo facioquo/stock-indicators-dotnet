@@ -117,4 +117,4 @@ In order to develop, you can either use our repo-defined Dev Container or instal
 
 ## Getting help
 
-[Start a new discussion](https://github.com/facioquo/stock-indicators-dotnet/discussions) or [submit an issue](https://github.com/facioquo/stock-indicators-dotnet/issues) if it is publicly relevant.
+For help moving to v3, [start a new discussion](https://github.com/facioquo/stock-indicators-dotnet/discussions).

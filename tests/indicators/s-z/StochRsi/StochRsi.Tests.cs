@@ -205,5 +205,14 @@ public class StochRsiTests : TestBase
         Assert.HasCount(502, results);
         Assert.IsEmpty(results.Where(static x => x.StochRsi is < 0 or > 100));
         Assert.IsNotNull(results[^1].StochRsi);
+
+        // RSI is null while the history is flat from its start
+        List<StochRsiResult> flatStart = TestData
+            .GetFlatRange(0, 100, 250)
+            .GetStochRsi(14, 14, 3, 1)
+            .ToList();
+
+        Assert.IsTrue(flatStart.Take(100).All(static x => x.StochRsi is null && x.Signal is null));
+        Assert.IsNotNull(flatStart[^1].StochRsi);
     }
 }
