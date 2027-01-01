@@ -97,6 +97,12 @@ Without a pin, every start first runs the newest server on NuGet, which then han
 
 Each tool takes an optional `project`: a project file, solution, or folder below the workspace.
 
+## When to use it
+
+Use the server as a version-matched reference when an implementation question depends on library-specific facts: finding an indicator, checking its API or validation, understanding warmup and results, choosing a style, or following migration guidance. Start with `get_library_version` when the restored version or project is unclear, then choose the relevant tool above.
+
+Treat its answers as assistance, not a verdict. The server reads restore metadata, the library package, and versioned documentation; it does not inspect the workspace's implementation files or infer the task's requirements. Check the relevant source, tests, and requirements before recommending or changing code.
+
 ## What to expect
 
 - **Read-only.** The tools read only the projects below the folder the server starts in, their restore output, and the restored package, and make no network calls. Only `dnx`, starting a server, reaches your NuGet sources.

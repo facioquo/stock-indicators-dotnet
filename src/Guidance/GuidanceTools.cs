@@ -20,12 +20,13 @@ internal sealed partial class GuidanceTools(
 {
     /// <summary>What a client receives on connect.</summary>
     public const string Instructions =
-        "Answers questions about the FacioQuo.Stock.Indicators .NET library for the version this workspace's project restores, "
-        + "not the latest release: get_library_version to check which version and projects the answers cover, find_indicators to "
-        + "pick an indicator, then describe_indicator for its signatures, parameters, validation, results, warmup, examples, and "
-        + "migration notes. Each part names its source, and a part that version lacks is reported missing rather than filled from "
-        + "another version. Prefer these answers over recall when writing code against the library. When a result misleads, a "
-        + "needed tool is missing, or a job takes several calls, report it at https://github.com/facioquo/stock-indicators-dotnet/issues.";
+        "Use these tools as a selective, version-aware reference when a question depends on FacioQuo.Stock.Indicators: get_library_version "
+        + "to check which version and projects the answers cover, find_indicators to discover an indicator, describe_indicator for its "
+        + "API, parameters, validation, results, warmup, examples, and migration notes, and read_guide for styles, chaining, utilities, and "
+        + "other library guidance. Each answer names its source; content missing from the restored version is never filled from another one. "
+        + "These tools assist implementation and review, but are not a substitute for checking relevant source, tests, and requirements. "
+        + "When a result misleads, a needed tool is missing, or a job takes several calls, report it at "
+        + "https://github.com/facioquo/stock-indicators-dotnet/issues.";
 
     private readonly string _workspace = ResolvedVersionFinder.RealPath(workspace);
     private readonly Dictionary<string, LibraryGuidance> _loaded = new(StringComparer.Ordinal);

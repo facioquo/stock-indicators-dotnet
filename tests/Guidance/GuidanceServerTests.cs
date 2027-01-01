@@ -111,6 +111,7 @@ public sealed class GuidanceServerTests(TestContext testContext) : IDisposable
         Assert.IsTrue(File.Exists(blessed), "Contract/tools.json is missing: run with BLESS_GUIDANCE_TOOLS=1 once.");
         Assert.AreEqual((await File.ReadAllTextAsync(blessed, cancel).ConfigureAwait(false)).ReplaceLineEndings("\n"), actualText);
         Assert.AreEqual(GuidanceTools.Instructions, client.ServerInstructions);
+        Assert.Contains("not a substitute for checking relevant source, tests, and requirements", client.ServerInstructions, StringComparison.Ordinal);
     }
 
     [TestMethod]
