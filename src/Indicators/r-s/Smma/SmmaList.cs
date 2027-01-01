@@ -5,7 +5,7 @@ namespace FacioQuo.Stock.Indicators;
 /// </summary>
 public class SmmaList : BufferList<SmmaResult>, IIncrementFromChain, ISmma
 {
-    private readonly Queue<double> _buffer;
+    private readonly RollingWindow<double> _buffer;
     private double _previousSmma = double.NaN;
 
     /// <summary>
@@ -20,7 +20,7 @@ public class SmmaList : BufferList<SmmaResult>, IIncrementFromChain, ISmma
         Smma.Validate(lookbackPeriods);
         LookbackPeriods = lookbackPeriods;
 
-        _buffer = new Queue<double>(lookbackPeriods);
+        _buffer = new RollingWindow<double>(lookbackPeriods);
 
         Name = $"SMMA({lookbackPeriods})";
     }
@@ -42,7 +42,7 @@ public class SmmaList : BufferList<SmmaResult>, IIncrementFromChain, ISmma
     /// <inheritdoc />
     public void Add(DateTime timestamp, double value)
     {
-        _buffer.Update(LookbackPeriods, value);
+        _buffer.Add(value);
 
         // add nulls for incalculable periods
         if (_buffer.Count < LookbackPeriods)

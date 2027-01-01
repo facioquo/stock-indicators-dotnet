@@ -8,9 +8,8 @@ public class HmaList : BufferList<HmaResult>, IIncrementFromChain, IHma
     private readonly int wmaN1Periods;
     private readonly int wmaN2Periods;
     private readonly int sqrtPeriods;
-    private readonly Queue<double> bufferN1;
-    private readonly Queue<double> bufferN2;
-    private readonly Queue<double> synthBuffer;
+    private readonly RollingWindow<double> buffer;
+    private readonly RollingWindow<double> synthBuffer;
     private readonly double divisorN1;
     private readonly double divisorN2;
     private readonly double divisorSqrt;
@@ -36,9 +35,8 @@ public class HmaList : BufferList<HmaResult>, IIncrementFromChain, IHma
         divisorSqrt = (double)sqrtPeriods * (sqrtPeriods + 1) / 2d;
 
         // initialize buffers for nested calculations
-        bufferN1 = new Queue<double>(wmaN1Periods);
-        bufferN2 = new Queue<double>(wmaN2Periods);
-        synthBuffer = new Queue<double>(sqrtPeriods);
+        buffer = new RollingWindow<double>(wmaN1Periods);
+        synthBuffer = new RollingWindow<double>(sqrtPeriods);
 
         Name = $"HMA({lookbackPeriods})";
     }
@@ -58,9 +56,7 @@ public class HmaList : BufferList<HmaResult>, IIncrementFromChain, IHma
     /// <inheritdoc />
     public void Add(DateTime timestamp, double value)
     {
-        // update buffers for WMA calculations using extension methods
-        bufferN1.Update(wmaN1Periods, value);
-        bufferN2.Update(wmaN2Periods, value);
+        buffer.Add(value);
 
         double hma = double.NaN;
 
@@ -68,15 +64,15 @@ public class HmaList : BufferList<HmaResult>, IIncrementFromChain, IHma
         // to calculate both WMA values and then the synthetic buffer
         if (TotalCount >= LookbackPeriods - 1)
         {
+            ReadOnlySpan<double> window = buffer.Span;
+
             // synthetic value: 2 * WMA(n/2) - WMA(n)
             double synthValue
-                = (Wma.ComputeWeightedMovingAverage(bufferN2, wmaN2Periods, divisorN2) * 2d)
-                - Wma.ComputeWeightedMovingAverage(bufferN1, wmaN1Periods, divisorN1);
-
-            synthBuffer.Update(sqrtPeriods, synthValue);
+                = (Wma.Average(window[^wmaN2Periods..], divisorN2) * 2d)
+                - Wma.Average(window, divisorN1);
 
             // final HMA = WMA(sqrt(n)) of synthetic values
-            hma = Wma.ComputeWeightedMovingAverage(synthBuffer, sqrtPeriods, divisorSqrt);
+            hma = Wma.Increment(synthBuffer, sqrtPeriods, divisorSqrt, synthValue);
         }
 
         AddInternal(new HmaResult(timestamp, hma.NaN2Null()));
@@ -104,8 +100,7 @@ public class HmaList : BufferList<HmaResult>, IIncrementFromChain, IHma
     public override void Clear()
     {
         base.Clear();
-        bufferN1.Clear();
-        bufferN2.Clear();
+        buffer.Clear();
         synthBuffer.Clear();
     }
 }
