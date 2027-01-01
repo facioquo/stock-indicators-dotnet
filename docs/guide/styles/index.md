@@ -44,7 +44,7 @@ The library provides three distinct indicator styles to support different use ca
 
 Healing: Built-in handling of out-of-order and de-duplication of incoming data.
 
-Persistent storage: Built-in [saving and restoring of state](/guide/styles/stream/persistence) (experimental), so a restarted app resumes where it stopped.
+Persistent storage: Opt-in [saving and restoring of state](/guide/styles/stream/persistence) (experimental), so a restarted app can resume without adding its full history again.
 
 ## Which style to use?
 
