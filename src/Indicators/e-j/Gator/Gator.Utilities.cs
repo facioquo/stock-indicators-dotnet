@@ -45,7 +45,7 @@ public static partial class Gator
             Timestamp: a.Timestamp,
             Upper: upper,
             Lower: lower,
-            UpperIsExpanding: prior.Upper is not null ? upper > prior.Upper : null,
-            LowerIsExpanding: prior.Lower is not null ? lower < prior.Lower : null);
+            UpperIsExpanding: upper is not null && prior.Upper is not null ? upper > prior.Upper : null,
+            LowerIsExpanding: lower is not null && prior.Lower is not null ? lower < prior.Lower : null);
     }
 }

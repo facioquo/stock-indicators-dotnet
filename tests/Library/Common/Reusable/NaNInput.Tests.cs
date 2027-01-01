@@ -93,6 +93,21 @@ public class NaNInputTests : TestBase
     public void Series_AfterNaNValues_MatchesFreshStart(string indicator)
         => cases[indicator].AssertFreshStart();
 
+    [TestMethod]
+    public void ToGator_WithNaNValues_ExpandsOnlyBetweenTwoValues()
+    {
+        IReadOnlyList<GatorResult> results = nanValues.ToGator();
+
+        for (int i = 1; i < results.Count; i++)
+        {
+            GatorResult r = results[i];
+            GatorResult prior = results[i - 1];
+
+            r.UpperIsExpanding.HasValue.Should().Be(r.Upper.HasValue && prior.Upper.HasValue, "upper at {0}", i);
+            r.LowerIsExpanding.HasValue.Should().Be(r.Lower.HasValue && prior.Lower.HasValue, "lower at {0}", i);
+        }
+    }
+
     private static List<Bar> ZeroedBars()
         => [.. Bars.Select(static (b, i) => zeroes.Contains(i)
             ? b with { Open = 0, High = 0, Low = 0, Close = 0 }
