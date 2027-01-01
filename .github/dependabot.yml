@@ -23,6 +23,10 @@ updates:
     cooldown:
       default-days: 7
     open-pull-requests-limit: 5
+    # Its patch fits one exact version, so a bump fails install. Remove this when the patch is removed
+    # from patchedDependencies in pnpm-workspace.yaml.
+    ignore:
+      - dependency-name: vitepress-plugin-llms
     groups:
       npm:
         patterns: ["*"]
