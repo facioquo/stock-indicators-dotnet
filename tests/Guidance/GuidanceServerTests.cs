@@ -110,7 +110,8 @@ public sealed class GuidanceServerTests(TestContext testContext) : IDisposable
 
         Assert.IsTrue(File.Exists(blessed), "Contract/tools.json is missing: run with BLESS_GUIDANCE_TOOLS=1 once.");
         Assert.AreEqual((await File.ReadAllTextAsync(blessed, cancel).ConfigureAwait(false)).ReplaceLineEndings("\n"), actualText);
-        string instructions = Assert.IsNotNull(client.ServerInstructions);
+        string instructions = client.ServerInstructions
+            ?? throw new InvalidOperationException("The server did not provide instructions.");
         Assert.AreEqual(GuidanceTools.Instructions, instructions);
         Assert.Contains("version this workspace's project restores, not the latest release", instructions, StringComparison.Ordinal);
         Assert.Contains("not a substitute for checking relevant source, tests, and requirements", instructions, StringComparison.Ordinal);
