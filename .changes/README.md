@@ -51,7 +51,7 @@ Then write one to three plain sentences. Say that the sausage is now available, 
 
 ## Use the notes in a release
 
-1. While notes wait on `main` or a version branch, the `Prepare release` workflow keeps a pull request open that shows the next version and its text. It updates itself as notes are added.
+1. While notes wait on `main` or a version branch, the `Prepare release` workflow keeps a pull request open that shows the next version and its text. It updates itself as notes are added. For a major version it is a draft that says so in its title, and GitHub can't merge it until you approve the major version by marking it ready for review.
 2. Merge that pull request when you want to release. It deletes the notes, keeps the text in `.changes/<version>.md`, and saves it as a draft GitHub release, with GitHub's list of new contributors added.
 3. Edit the draft: merge related notes, drop any the reader above doesn't need, and put what matters most to them first. Then publish it under the same version, which deploys the packages. A draft you delete comes back with the next push.
 

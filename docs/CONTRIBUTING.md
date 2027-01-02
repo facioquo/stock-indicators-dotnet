@@ -222,7 +222,7 @@ Packages use [semantic versioning](https://semver.org). A release's version is i
 
 | Component | Format | Description |
 | --------- | --------- | ----------- |
-| Major | `x.-.-` | Removed public members, and changes to intended calculations or defaults. |
+| Major | `x.-.-` | Removed public members that weren't obsolete, and changes to intended calculations or defaults. |
 | Minor | `-.x.-` | New features, and smaller breaking changes. |
 | Patch | `-.-.x` | Bug fixes and speedups. |
 | Suffix | `-label.N` | Pre-release identifier. Automatically set based on branch and build type. |

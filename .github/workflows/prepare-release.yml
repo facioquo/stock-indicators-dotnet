@@ -2,7 +2,7 @@ name: Prepare release
 
 # Turns the change notes in .changes/unreleased into a release:
 #   1. While notes wait on main or a version branch, a "Prepare release" pull request stays open. It deletes them and writes their text to
-#      .changes/<version>.md.
+#      .changes/<version>.md. A major version's stays a draft, which can't merge until a person marks it ready.
 #   2. Merging it saves a draft GitHub release with that text, at the merged commit.
 #   3. A person edits and publishes the draft, which starts "Deploy package (NuGet.org)". That workflow refuses a
 #      stable release that wasn't prepared this way, so a release made by hand can't skip these steps.
@@ -152,20 +152,31 @@ jobs:
             exit 0
           fi
 
+          LAST=$(pnpm exec changie latest)
           pnpm exec changie batch auto
           VERSION=$(pnpm exec changie latest)
           TEXT=$(sed '/./,$!d' ".changes/$VERSION.md") # without the blank lines Changie starts with
           printf '%s\n' "$TEXT" > ".changes/$VERSION.md"
 
+          TITLE="chore: Prepare release $VERSION"
+          DRAFT=false
+          if [[ "${VERSION%%.*}" != "${LAST%%.*}" ]]; then
+            TITLE="chore: Prepare MAJOR release $VERSION"
+            DRAFT=always-true # an update that brings a major note also turns a ready pull request back into a draft
+          fi
+
           {
+            if [[ "$DRAFT" != "false" ]]; then
+              printf '%s\n' "> [!CAUTION]" "> **This is a major version, up from $LAST.** The notes under \"Major changes\" cause it. To approve it, mark this pull request as ready for review. To avoid it, change the \`kind\` of those notes in \`.changes/unreleased\` on \`$GITHUB_REF_NAME\`. Each update makes this a draft again."
+              echo
+            fi
             echo "Merge this when you want to release $VERSION. It saves the text below as a draft GitHub release, which you then edit and publish. Nothing reaches nuget.org until you publish."
             echo
             echo "This pull request updates itself as notes are added, so make your edits in the draft release, not here."
             echo
             echo "$TEXT"
           } > "$RUNNER_TEMP/description.md"
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          echo "description=$RUNNER_TEMP/description.md" >> "$GITHUB_OUTPUT"
+          printf '%s\n' "title=$TITLE" "draft=$DRAFT" "description=$RUNNER_TEMP/description.md" >> "$GITHUB_OUTPUT"
 
       # With no notes waiting nothing has changed, and this closes the pull request.
       - name: Open or update the pull request
@@ -173,8 +184,9 @@ jobs:
         with:
           token: ${{ steps.app-token.outputs.token || github.token }}
           add-paths: .changes
-          commit-message: "chore: Prepare release ${{ steps.notes.outputs.version }}"
-          title: "chore: Prepare release ${{ steps.notes.outputs.version }}"
+          commit-message: "${{ steps.notes.outputs.title || 'chore: Prepare release' }}"
+          title: "${{ steps.notes.outputs.title || 'chore: Prepare release' }}"
+          draft: ${{ steps.notes.outputs.draft || 'false' }}
           body-path: ${{ steps.notes.outputs.description }}
           branch: prepare-release-notes-${{ github.ref_name }}
           delete-branch: true
