@@ -257,8 +257,17 @@ internal sealed partial class GuidanceTools(
                 .Where(v => !LibraryPackage.SameVersion(v, current.Version))
                 .Order(NuGetVersionComparer.Instance)]
             : [];
+
+        if (from is not null && LibraryPackage.SameVersion(from.Trim(), current.Version))
+        {
+            return Error($"The project already restores {ResolvedVersionFinder.PackageId} {current.Version}, so there is nothing to compare. Name another version in `from`, or omit it for the newest older one"
+                + (versions.Length > 0 ? $". On this machine: {string.Join(", ", versions)}." : "."));
+        }
+
+        // A project upgrades from a release more often than from a prerelease, which may only be in the cache by chance.
+        string[] older = [.. versions.Where(v => NuGetVersionComparer.Instance.Compare(v, current.Version) < 0)];
         string? wanted = string.IsNullOrWhiteSpace(from)
-            ? Array.FindLast(versions, v => NuGetVersionComparer.Instance.Compare(v, current.Version) < 0)
+            ? Array.FindLast(older, static v => !v.Contains('-', StringComparison.Ordinal)) ?? older.LastOrDefault()
             : Array.Find(versions, v => LibraryPackage.SameVersion(v, from.Trim()));
 
         if (wanted is null)
@@ -274,10 +283,10 @@ internal sealed partial class GuidanceTools(
             // The same target framework on both sides, so a difference comes from the version.
             using LibraryGuidance other = LibraryGuidance.Load(
                 LibraryPackage.Open(Path.GetFullPath(Path.Combine(current.Folder, "..", wanted))), content, library.Guidance.Framework);
-            (LibraryGuidance older, LibraryGuidance newer) = NuGetVersionComparer.Instance.Compare(wanted, current.Version) < 0
+            (LibraryGuidance before, LibraryGuidance after) = NuGetVersionComparer.Instance.Compare(wanted, current.Version) < 0
                 ? (other, library.Guidance)
                 : (library.Guidance, other);
-            return Text(VersionComparison.Write(older, newer, string.IsNullOrWhiteSpace(query) ? null : query.Trim()));
+            return Text(VersionComparison.Write(before, after, string.IsNullOrWhiteSpace(query) ? null : query.Trim()));
         }
         catch (Exception ex) when (IsLoadFailure(ex))
         {

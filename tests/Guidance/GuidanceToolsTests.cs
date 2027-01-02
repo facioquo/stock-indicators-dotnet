@@ -314,6 +314,18 @@ public sealed class GuidanceToolsTests : IDisposable
     }
 
     [TestMethod]
+    public void CompareVersions_TheRestoredVersion_SaysThereIsNothingToCompare()
+    {
+        _workspace.AddProject("App", "3.1.0");
+        using GuidanceTools tools = new(_workspace.Root, _content);
+
+        CallToolResult result = tools.CompareVersions("3.1.0");
+
+        Assert.IsTrue(result.IsError);
+        Assert.Contains("already restores FacioQuo.Stock.Indicators 3.1.0", Text(result), StringComparison.Ordinal);
+    }
+
+    [TestMethod]
     public void CompareVersions_NewerVersion_ShowsWhatUpgradingWouldChange()
     {
         _workspace.AddProject("App", "3.0.4");

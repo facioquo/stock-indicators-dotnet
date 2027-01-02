@@ -42,7 +42,7 @@ public sealed class VersionComparisonTests
     public void PublicMembers_CoverEnumValuesAndWhatDerivedClassesUse()
     {
         using TwoVersions versions = new();
-        List<PublicMember> members = [.. versions.New.PublicMembers];
+        List<PublicMember> members = [.. versions.New.PublicCode.Members];
 
         Assert.IsTrue(members.Exists(static m => m is { Type: "EndType", Name: "HighLow" } && m.Signature.StartsWith("HighLow = ", StringComparison.Ordinal)));
         Assert.IsTrue(members.Exists(static m => m.Type == "StreamHub" && m.Signature.StartsWith("protected ", StringComparison.Ordinal)));
@@ -95,6 +95,105 @@ public sealed class VersionComparisonTests
         using TwoVersions versions = new();
 
         Assert.IsLessThan(20_000, VersionComparison.Write(versions.Old, versions.New, query: null).Length);
+    }
+
+    [TestMethod]
+    public void CodeChanges_TypeWithoutMembers_IsReportedRemoved()
+    {
+        string text = VersionComparison.CodeChanges(
+            Code([], ("IQuote", Type("Rename `IQuote` to `IBar`")), ("Row", Type(null, "IQuote", "IReusable")), ("IReusable", Type())),
+            Code([], ("Row", Type()), ("IReusable", Type())),
+            query: null);
+
+        Assert.Contains("- `IQuote`: Rename `IQuote` to `IBar`\n", Section(text, "Removed types"), StringComparison.Ordinal);
+        Assert.Contains("- `Row`: IReusable\n", Section(text, "Base types"), StringComparison.Ordinal);
+    }
+
+    [TestMethod]
+    public void CodeChanges_MemberMovedToABaseType_IsNotRemoved()
+    {
+        PublicType inherits = new(null, ["Hub"], ["void Rebuild()"]);
+
+        string text = VersionComparison.CodeChanges(
+            Code([Member("PivotsHub", "Rebuild", "void Rebuild()")], ("PivotsHub", Type())),
+            Code([], ("PivotsHub", inherits)),
+            query: null);
+
+        Assert.DoesNotContain("\n- ", text, StringComparison.Ordinal);
+    }
+
+    [TestMethod]
+    [DataRow("", "static ", true)]
+    [DataRow("virtual ", "", true)]
+    [DataRow("virtual ", "abstract ", true)]
+    [DataRow("", "required ", true)]
+    [DataRow("", "virtual ", false)]
+    public void CodeChanges_Modifiers_ReportsTheOnesThatBreakCode(string before, string after, bool reported)
+    {
+        string text = VersionComparison.CodeChanges(
+            Code([Member("Hub", "Run", "void Run()", before)], ("Hub", Type())),
+            Code([Member("Hub", "Run", "void Run()", after)], ("Hub", Type())),
+            query: null);
+
+        Assert.AreEqual(reported, Section(text, "Changed modifiers").Contains($"`{before}void Run()` is now `{after}void Run()`", StringComparison.Ordinal));
+    }
+
+    [TestMethod]
+    public void CodeChanges_NewAbstractMember_IsSetApartFromOtherNewMembers()
+    {
+        string text = VersionComparison.CodeChanges(
+            Code([], ("Hub", Type())),
+            Code([Member("Hub", "Run", "void Run()", "abstract "), Member("Hub", "Stop", "void Stop()"), Member("New", "Go", "void Go()", "abstract ")], ("Hub", Type()), ("New", Type())),
+            query: null);
+
+        Assert.Contains("- `Hub`: `abstract void Run()`", Section(text, "New members that derived"), StringComparison.Ordinal);
+        Assert.DoesNotContain("New`", Section(text, "New members that derived"), StringComparison.Ordinal);
+        Assert.Contains("- `Hub`: Stop\n- `New`: Go\n", Section(text, "New members\n"), StringComparison.Ordinal);
+    }
+
+    [TestMethod]
+    public void CodeChanges_AbstractPropertyLosesItsSetter_IsOnlyReportedAsReadOnly()
+    {
+        string text = VersionComparison.CodeChanges(
+            Code([Member("ISmi", "Size", "int Size { get; set; }", "abstract ")], ("ISmi", Type())),
+            Code([Member("ISmi", "Size", "int Size { get; }", "abstract ")], ("ISmi", Type())),
+            query: null);
+
+        Assert.Contains("- `ISmi`: Size", Section(text, "Properties that can no longer"), StringComparison.Ordinal);
+        Assert.Contains("None.", Section(text, "New members that derived"), StringComparison.Ordinal);
+    }
+
+    [TestMethod]
+    public void CodeChanges_ObsoleteMemberBecomesAnError_SaysItNoLongerCompiles()
+    {
+        PublicMember was = new("Hub", "Run", "void Run()", string.Empty, "Use Go", ObsoleteIsError: false);
+
+        string text = VersionComparison.CodeChanges(Code([was], ("Hub", Type())), Code([was with { ObsoleteIsError = true }], ("Hub", Type())), query: null);
+
+        Assert.Contains("- `Hub`: `void Run()`. Use Go", Section(text, "Obsolete members that no longer"), StringComparison.Ordinal);
+        Assert.Contains("None.", Section(text, "Newly obsolete"), StringComparison.Ordinal);
+    }
+
+    [TestMethod]
+    [DataRow("int Size { get; set; }", "int Size { get; }")]
+    [DataRow("int Size { get; protected init; }", "int Size { get; }")]
+    [DataRow("int Size { get; }", null)]
+    public void ReadOnly_DropsTheSetterAndItsAccess(string signature, string? expected) =>
+        Assert.AreEqual(expected, VersionComparison.ReadOnly(signature));
+
+    private static PublicCode Code(PublicMember[] members, params (string Name, PublicType Type)[] types) =>
+        new(members, types.ToDictionary(static t => t.Name, static t => t.Type, StringComparer.Ordinal));
+
+    private static PublicType Type(string? obsolete = null, params string[] bases) => new(obsolete, [.. bases], []);
+
+    private static PublicMember Member(string type, string name, string signature, string modifiers = "") =>
+        new(type, name, signature, modifiers, Obsolete: null, ObsoleteIsError: false);
+
+    private static string Section(string text, string title)
+    {
+        int start = text.IndexOf($"## {title}", StringComparison.Ordinal);
+        int end = text.IndexOf("\n## ", start + 1, StringComparison.Ordinal);
+        return end < 0 ? text[start..] : text[start..end];
     }
 
     [TestMethod]

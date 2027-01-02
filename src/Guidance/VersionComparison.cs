@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using System.Text.RegularExpressions;
 
 namespace FacioQuo.Stock.Indicators.Guidance;
 
@@ -7,12 +8,24 @@ namespace FacioQuo.Stock.Indicators.Guidance;
 /// <param name="Type">The type that declares it.</param>
 /// <param name="Name">Its name, which overloads share.</param>
 /// <param name="Signature">Its C# declaration.</param>
+/// <param name="Modifiers">What <see cref="CSharpSignature.Modifiers"/> says of it, which <paramref name="Signature"/> leaves out.</param>
 /// <param name="Obsolete">The message of its <c>[Obsolete]</c> attribute, or <see langword="null"/> when it has none.</param>
 /// <param name="ObsoleteIsError">Whether that attribute makes using the member a compile error.</param>
-internal sealed record PublicMember(string Type, string Name, string Signature, string? Obsolete, bool ObsoleteIsError);
+internal sealed record PublicMember(string Type, string Name, string Signature, string Modifiers, string? Obsolete, bool ObsoleteIsError);
+
+/// <summary>One public type of a library version.</summary>
+/// <param name="Obsolete">The message of its <c>[Obsolete]</c> attribute, or <see langword="null"/> when it has none.</param>
+/// <param name="Bases">The names of every type it derives from and interface it implements.</param>
+/// <param name="Inherited">The signatures of the members those base types give it.</param>
+internal sealed record PublicType(string? Obsolete, HashSet<string> Bases, HashSet<string> Inherited);
+
+/// <summary>What a library version offers a consumer's code.</summary>
+/// <param name="Members">Its types' public and protected members.</param>
+/// <param name="Types">Its public types by name.</param>
+internal sealed record PublicCode(IReadOnlyList<PublicMember> Members, IReadOnlyDictionary<string, PublicType> Types);
 
 /// <summary>Writes what changed in the library's catalog and public members between two versions, from the two packages.</summary>
-internal static class VersionComparison
+internal static partial class VersionComparison
 {
     private const string ReleasesUrl = "https://github.com/facioquo/stock-indicators-dotnet/releases/tag/";
     private const string SiteUrl = "https://dotnet.stockindicators.dev/";
@@ -26,71 +39,110 @@ internal static class VersionComparison
     {
         string from = old.Package.Version;
         string to = current.Package.Version;
-        IReadOnlyDictionary<string, string> oldIndicators = old.IndicatorNames;
-        IReadOnlyDictionary<string, string> newIndicators = current.IndicatorNames;
-        List<PublicMember> oldMembers = [.. old.PublicMembers.Where(m => Keeps(m.Type, m.Name))];
-        List<PublicMember> newMembers = [.. current.PublicMembers.Where(m => Keeps(m.Type, m.Name))];
-        HashSet<(string, string)> oldSignatures = [.. oldMembers.Select(static m => (m.Type, m.Signature))];
-        HashSet<(string, string)> newSignatures = [.. newMembers.Select(static m => (m.Type, m.Signature))];
-        HashSet<(string, string)> compiled = [.. oldMembers.Where(static m => !m.ObsoleteIsError).Select(static m => (m.Type, m.Signature))];
-        HashSet<(string, string)> alreadyObsolete = [.. oldMembers.Where(static m => m.Obsolete is not null).Select(static m => (m.Type, m.Signature))];
+        string major = to.Split('.')[0];
 
-        StringBuilder text = new($"# {ResolvedVersionFinder.PackageId} {from} to {to}{(query is null ? string.Empty : $", names containing \"{query}\"")}\n");
-
-        HashSet<string> newTypes = [.. current.PublicMembers.Select(static m => m.Type)];
-        List<PublicMember> gone = [.. oldMembers.Where(m => !newSignatures.Contains((m.Type, m.Signature)))];
-        List<PublicMember> readOnly = [.. gone.Where(m => ReadOnly(m.Signature) is { } signature && newSignatures.Contains((m.Type, signature)))];
-
-        Section("Removed types and members, which break code that uses them", Removed(
-            gone.Where(m => !newMembers.Exists(n => n.Type == m.Type && n.Name == m.Name)), newTypes));
-        Section("Changed signatures, which can break code", Changed(
-            gone.Except(readOnly).Where(m => newMembers.Exists(n => n.Type == m.Type && n.Name == m.Name)),
-            m => newMembers.Where(n => n.Type == m.Type && n.Name == m.Name && !oldSignatures.Contains((n.Type, n.Signature)))));
-        Section("Properties that can no longer be set, such as in an object initializer", ByType(readOnly));
-        Section("Obsolete members that no longer compile", newMembers
-            .Where(m => m.ObsoleteIsError && compiled.Contains((m.Type, m.Signature)))
-            .Select(ObsoleteLine));
-        Section("Newly obsolete members", newMembers
-            .Where(m => m is { Obsolete: not null, ObsoleteIsError: false } && !alreadyObsolete.Contains((m.Type, m.Signature)))
-            .Select(ObsoleteLine));
-        Section("Changed parameter ranges and defaults in the catalog", RangeChanges(old, current)
-            .Where(c => query is null || old.IndicatorMatches(c.Id, query) || current.IndicatorMatches(c.Id, query))
-            .Select(static c => c.Text));
-        Section("Removed indicators", Missing(old, newIndicators));
-        Section("New indicators", Missing(current, oldIndicators));
-        Section("New members", ByType(newMembers
-            .Where(m => m.Obsolete is null && !oldSignatures.Contains((m.Type, m.Signature))
-                && !oldMembers.Exists(o => o.Type == m.Type && o.Name == m.Name && !newSignatures.Contains((o.Type, o.Signature))))));
-
-        return text.Append(CultureInfo.InvariantCulture, $"\nSignatures don't show changes in calculated values. Read the release notes for those, for {to} and each version between: {ReleasesUrl}{to}")
-            .Append(from.Split('.')[0] == to.Split('.')[0] ? string.Empty : $"\nThe major version changed. Read its migration guide: page migration/v{to.Split('.')[0]} in read_guide once a project restores {to}, or {SiteUrl}migration/v{to.Split('.')[0]}")
+        return new StringBuilder($"# {ResolvedVersionFinder.PackageId} {from} to {to}{(query is null ? string.Empty : $", names containing \"{query}\"")}\n")
+            .Append(CodeChanges(old.PublicCode, current.PublicCode, query))
+            .Append(Section("Changed parameter ranges and defaults in the catalog", RangeChanges(old, current)
+                .Where(c => query is null || old.IndicatorMatches(c.Id, query) || current.IndicatorMatches(c.Id, query))
+                .Select(static c => c.Text)))
+            .Append(Section("Removed indicators", Missing(old, current)))
+            .Append(Section("New indicators", Missing(current, old)))
+            .Append(CultureInfo.InvariantCulture, $"\nSignatures don't show changes in calculated values. Read the release notes for those, for {to} and each version between: {ReleasesUrl}{to}")
+            .Append(from.Split('.')[0] == major ? string.Empty : $"\nThe major version changed. Read its migration guide: page migration/v{major} in read_guide once a project restores {to}, or {SiteUrl}migration/v{major}")
             .Append(CultureInfo.InvariantCulture, $"\n\nSource: the catalogs and the public and protected members of {old.Package.Folder} (lib/{old.Framework}) and {current.Package.Folder} (lib/{current.Framework})")
             .ToString();
+
+        IEnumerable<string> Missing(LibraryGuidance there, LibraryGuidance here) => there.IndicatorNames
+            .Where(i => !here.IndicatorNames.ContainsKey(i.Key) && (query is null || there.IndicatorMatches(i.Key, query)))
+            .Select(static i => $"- {i.Key}: {i.Value}");
+    }
+
+    /// <summary>What changed in the types and members a consumer's code can use, as Markdown sections.</summary>
+    /// <param name="old">What the version upgraded from offers.</param>
+    /// <param name="current">What the version upgraded to offers.</param>
+    /// <param name="query">Keeps only types and members whose name contains it; <see langword="null"/> keeps all.</param>
+    internal static string CodeChanges(PublicCode old, PublicCode current, string? query)
+    {
+        List<PublicMember> oldMembers = [.. old.Members.Where(m => Keeps(m.Type, m.Name))];
+        List<PublicMember> newMembers = [.. current.Members.Where(m => Keeps(m.Type, m.Name))];
+        Dictionary<(string, string), PublicMember> before = BySignature(oldMembers);
+        Dictionary<(string, string), PublicMember> after = BySignature(newMembers);
+        HashSet<(string, string)> newNames = [.. newMembers.Select(static m => (m.Type, m.Name))];
+
+        // A member that moved to a base type is still there for the code that uses it.
+        List<PublicMember> gone = [.. oldMembers.Where(m => !after.ContainsKey((m.Type, m.Signature)) && !Inherits(current, m))];
+        List<PublicMember> added = [.. newMembers.Where(m => !before.ContainsKey((m.Type, m.Signature)) && !Inherits(old, m))];
+        List<PublicMember> readOnly = [.. gone.Where(m => ReadOnly(m.Signature) is { } signature && after.ContainsKey((m.Type, signature)))];
+        HashSet<(string, string)> replaced = [.. gone.Select(static m => (m.Type, m.Name))];
+        List<PublicMember> demanded = [.. added.Where(m => old.Types.ContainsKey(m.Type) && !replaced.Contains((m.Type, m.Name))
+            && (m.Modifiers.Contains("abstract", StringComparison.Ordinal) || m.Modifiers.Contains("required", StringComparison.Ordinal)))];
+        List<(PublicMember Old, PublicMember New)> kept = [.. newMembers
+            .Where(m => before.ContainsKey((m.Type, m.Signature)))
+            .Select(m => (before[(m.Type, m.Signature)], m))];
+
+        return string.Concat(
+            Section("Removed types and members, which break code that uses them",
+                Removed(gone.Where(m => !newNames.Contains((m.Type, m.Name))), current.Types)
+                    .Concat(old.Types
+                        .Where(t => !current.Types.ContainsKey(t.Key) && Keeps(t.Key, t.Key) && !gone.Exists(m => m.Type == t.Key))
+                        .Select(static t => RemovedLine(t.Key, t.Value.Obsolete)))),
+            Section("Base types and interfaces that types no longer have", old.Types
+                .Where(t => current.Types.ContainsKey(t.Key) && Keeps(t.Key, t.Key))
+                .Select(t => (Type: t.Key, Lost: t.Value.Bases.Except(current.Types[t.Key].Bases)
+                    .Where(b => !old.Types.ContainsKey(b) || current.Types.ContainsKey(b))
+                    .Order(StringComparer.Ordinal)
+                    .ToList()))
+                .Where(static t => t.Lost.Count > 0)
+                .Select(static t => $"- `{t.Type}`: {string.Join(", ", t.Lost)}")),
+            Section("Changed signatures, which can break code", Changed(
+                gone.Except(readOnly).Where(m => newNames.Contains((m.Type, m.Name))),
+                m => added.Where(n => n.Type == m.Type && n.Name == m.Name))),
+            // Code that used a member as it was still can once it is virtual.
+            Section("Changed modifiers, which can break code", kept
+                .Where(static m => m.Old.Modifiers != m.New.Modifiers && (m.Old.Modifiers, m.New.Modifiers) is not ("", "virtual "))
+                .Select(static m => $"- `{m.New.Type}`: `{m.Old.Modifiers}{m.Old.Signature}` is now `{m.New.Modifiers}{m.New.Signature}`")),
+            Section("New members that derived classes, implementers, or object initializers must supply", demanded
+                .Select(static m => $"- `{m.Type}`: `{m.Modifiers}{m.Signature}`")),
+            Section("Properties that can no longer be set, such as in an object initializer", ByType(readOnly)),
+            Section("Obsolete members that no longer compile", kept
+                .Where(static m => m.New.ObsoleteIsError && !m.Old.ObsoleteIsError)
+                .Select(static m => ObsoleteLine(m.New))),
+            Section("Newly obsolete members", newMembers
+                .Where(m => m is { Obsolete: not null, ObsoleteIsError: false }
+                    && !(before.TryGetValue((m.Type, m.Signature), out PublicMember? was) && was.Obsolete is not null))
+                .Select(ObsoleteLine)),
+            Section("New members", ByType(added.Except(demanded)
+                .Where(m => m.Obsolete is null && !replaced.Contains((m.Type, m.Name))))));
 
         bool Keeps(string type, string name) => query is null
             || type.Contains(query, StringComparison.OrdinalIgnoreCase)
             || name.Contains(query, StringComparison.OrdinalIgnoreCase);
+    }
 
-        IEnumerable<string> Missing(LibraryGuidance there, IReadOnlyDictionary<string, string> here) => there.IndicatorNames
-            .Where(i => !here.ContainsKey(i.Key) && (query is null || there.IndicatorMatches(i.Key, query)))
-            .Select(static i => $"- {i.Key}: {i.Value}");
+    private static bool Inherits(PublicCode code, PublicMember member) =>
+        code.Types.TryGetValue(member.Type, out PublicType? type) && type.Inherited.Contains(member.Signature);
 
-        void Section(string title, IEnumerable<string> lines)
-        {
-            string body = string.Join('\n', lines);
-            text.Append(CultureInfo.InvariantCulture, $"\n## {title}\n\n{(body.Length > 0 ? body : "None.")}\n");
-        }
+    // Types that differ only in their type parameters share a name, and so can their members.
+    private static Dictionary<(string, string), PublicMember> BySignature(IEnumerable<PublicMember> members) => members
+        .GroupBy(static m => (m.Type, m.Signature))
+        .ToDictionary(static g => g.Key, static g => g.First());
+
+    private static string Section(string title, IEnumerable<string> lines)
+    {
+        string body = string.Join('\n', lines);
+        return $"\n## {title}\n\n{(body.Length > 0 ? body : "None.")}\n";
     }
 
     // A removed type is one line unless its members name different replacements. The type that held the v2 methods names one
     // for each, too many to list, so its line says how to ask for one.
-    private static IEnumerable<string> Removed(IEnumerable<PublicMember> gone, HashSet<string> remainingTypes) => gone
+    private static IEnumerable<string> Removed(IEnumerable<PublicMember> gone, IReadOnlyDictionary<string, PublicType> remainingTypes) => gone
         .GroupBy(static m => m.Type, StringComparer.Ordinal)
         .SelectMany(type => {
             string[] names = [.. type.Select(static m => m.Name).Distinct(StringComparer.Ordinal)];
             int messages = type.Select(static m => m.Obsolete).Distinct(StringComparer.Ordinal).Count();
 
-            return remainingTypes.Contains(type.Key) || (messages > 1 && names.Length <= MaxListedMembers)
+            return remainingTypes.ContainsKey(type.Key) || (messages > 1 && names.Length <= MaxListedMembers)
                 ? names.Select(name => RemovedLine($"{type.Key}.{name}", type.First(m => m.Name == name).Obsolete))
                 : [messages > 1
                     ? $"- `{type.Key}`, with {names.Length} members such as `{names[0]}`, whose replacements differ: pass a member's name as query to see its own."
@@ -118,10 +170,11 @@ internal static class VersionComparison
     private static string Signatures(IEnumerable<PublicMember> members) => string.Join(", ", members.Select(static m => $"`{m.Signature}`"));
 
     // The signature a settable property has once its setter is gone, or null for anything else.
-    private static string? ReadOnly(string signature) =>
-        signature.EndsWith("init; }", StringComparison.Ordinal) || signature.EndsWith("set; }", StringComparison.Ordinal)
-            ? signature.Replace("init; }", "}", StringComparison.Ordinal).Replace("set; }", "}", StringComparison.Ordinal)
-            : null;
+    internal static string? ReadOnly(string signature) =>
+        Setter().Match(signature) is { Success: true } setter ? signature[..setter.Index] + "}" : null;
+
+    [GeneratedRegex("(?:protected )?(?:init|set); }$")]
+    private static partial Regex Setter();
 
     private static IEnumerable<(string Id, string Text)> RangeChanges(LibraryGuidance old, LibraryGuidance current)
     {

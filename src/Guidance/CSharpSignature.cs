@@ -55,6 +55,29 @@ internal static class CSharpSignature
     internal static string Write(ConstructorInfo constructor) =>
         $"new {(constructor.DeclaringType is { } type ? Name(type, null) : string.Empty)}({Parameters(constructor, new NullabilityInfoContext(), extension: false)})";
 
+    /// <summary>
+    /// The modifiers of <paramref name="member"/> that code using or deriving from it depends on, such as <c>static </c> or
+    /// <c>abstract </c>, or an empty string.
+    /// </summary>
+    /// <param name="member">The member, as its declaring type lists it.</param>
+    internal static string Modifiers(MemberInfo member)
+    {
+        MethodInfo? method = member switch {
+            MethodInfo m => m,
+            PropertyInfo p => p.GetMethod ?? p.SetMethod,
+            EventInfo e => e.AddMethod,
+            _ => null,
+        };
+        string required = member.IsDefined(typeof(RequiredMemberAttribute), inherit: false) ? "required " : string.Empty;
+
+        return required + (method switch {
+            { IsStatic: true } => "static ",
+            { IsAbstract: true } => "abstract ",
+            { IsVirtual: true, IsFinal: false, DeclaringType.IsSealed: false } => "virtual ",
+            _ => string.Empty,
+        });
+    }
+
     private static string WriteAccessible(PropertyInfo property)
     {
         string get = Access(property.GetMethod);
