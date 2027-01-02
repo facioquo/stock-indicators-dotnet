@@ -14,10 +14,10 @@ public abstract class TestBase
     internal static readonly IReadOnlyList<Bar> Bars = TestData.GetDefault();
 
     /// <summary>
-    /// The default bars, with one price held from index 100 to 299, longer than any default lookback.
-    /// The price has no exact double value, so averages of it round.
+    /// The default bars, with one price held from index 108 to 307, longer than any default lookback.
+    /// The average of this price rounds to another number over both 14 and 20 periods.
     /// </summary>
-    internal static readonly IReadOnlyList<Bar> FlatBars = BoundaryBars.WithHeldPrice(Bars, 100, 200);
+    internal static readonly IReadOnlyList<Bar> FlatBars = BoundaryBars.WithHeldPrice(Bars, 108, 200);
 
     internal static readonly IReadOnlyList<Bar> Intraday = TestData.GetIntraday();
     internal static readonly IReadOnlyList<Bar> OtherBars = TestData.GetCompare();

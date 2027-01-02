@@ -78,7 +78,7 @@ public class RsiSeriesTests : StaticSeriesTestBase
     public void NoGainOrLoss_AfterPricesMove_HoldsRsi()
     {
         // one period has no prior average to hold
-        FlatBars.ToRsi(1).Skip(100).Take(200).Should().OnlyContain(static x => x.Rsi == null);
+        FlatBars.ToRsi(1).Skip(108).Take(200).Should().OnlyContain(static x => x.Rsi == null);
 
         // long enough for the averages of the shortest lookback to shrink to 0
         IReadOnlyList<Bar> bars = BoundaryBars.WithHeldPrice(LongestBars, 60, 1440);

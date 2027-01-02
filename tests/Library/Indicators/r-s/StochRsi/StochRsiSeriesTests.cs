@@ -143,10 +143,10 @@ public class StochRsiSeriesTests : StaticSeriesTestBase
     {
         IReadOnlyList<StochRsiResult> sut = FlatBars.ToStochRsi(14, 14, 3, 1);
 
-        // the last move is at 99, so the first window of one RSI ends at 112
-        sut[111].StochRsi.Should().NotBeNull();
-        sut.Skip(112).Take(188).Should().OnlyContain(static x => x.StochRsi == null && x.Signal == null);
-        sut[300].StochRsi.Should().NotBeNull();
+        // the last move is at 107, so the first window of one RSI ends at 120
+        sut[119].StochRsi.Should().NotBeNull();
+        sut.Skip(120).Take(188).Should().OnlyContain(static x => x.StochRsi == null && x.Signal == null);
+        sut[308].StochRsi.Should().NotBeNull();
 
         FlatBars.ToStochRsiList(14, 14, 3, 1).IsExactly(sut);
         FlatBars.ToStochRsiHub(14, 14, 3, 1).Results.IsExactly(sut);
