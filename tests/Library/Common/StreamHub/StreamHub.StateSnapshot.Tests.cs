@@ -77,7 +77,7 @@ public class StateSnapshot : TestBase
         ema.SnapshotLineage.Should().Be("BARS/RSI(14)/EMA(20)");
 
         // an unpruned hub keeps nothing from before its cache
-        snapshot.RecordFor(RsiLineage).Should().BeEquivalentTo(new NodeRecord(1, 0, false, 0, [], [], [], new byte[16]),
+        snapshot.RecordFor(RsiLineage).Should().BeEquivalentTo(new NodeRecord(2, 0, false, 0, [], [], [], new byte[24]),
             static o => o.Excluding(static r => r.State));
     }
 
@@ -425,9 +425,9 @@ public class StateSnapshot : TestBase
         byte[] changedBar = [.. snapshot];
         changedBar[itemsAt + open.Items.Length - 16] ^= 0x01;
 
-        // a middle byte of the boundary average gain, the last 16 bytes of the RSI record
+        // a middle byte of the boundary average gain, in the last 24 bytes of the RSI record
         byte[] record = open.Records.Single().Bytes;
-        int stateAt = snapshot.AsSpan().LastIndexOf(record) + record.Length - 16;
+        int stateAt = snapshot.AsSpan().LastIndexOf(record) + record.Length - 24;
         byte[] changedRecord = [.. snapshot];
         changedRecord[stateAt + 3] ^= 0x01;
 
@@ -920,7 +920,7 @@ public class StateSnapshot : TestBase
         flagTwo[1 + sizeof(long)] = 2;
 
         (string Case, byte[] Bad, string Message)[] cases = [
-            ("other version", (record with { Version = 2 }).Write(), "*version 2*"),
+            ("other version", (record with { Version = 1 }).Write(), "*version 1*"),
             ("truncated", record.Write()[..^1], "*shorter*"),
             ("longer", [.. record.Write(), 0], "*longer*"),
             ("empty", [], "*empty*"),
@@ -958,14 +958,14 @@ public class StateSnapshot : TestBase
     [TestMethod]
     public void Capture_RsiRecord_FollowsTheDocumentedLayout()
     {
-        // version, pruned count, pruned boundary, three blocks, then the boundary averages
+        // version, pruned count, pruned boundary, three blocks, then the boundary averages and RSI
         (BarHub barHub, _) = Chain(Bars.Take(200), maxCacheSize: 150);
         byte[] record = barHub.CaptureSnapshot().Open().Records.Single().Bytes;
 
         using MemoryStream stream = new(record);
         using BinaryReader r = new(stream);
 
-        r.ReadByte().Should().Be(1);
+        r.ReadByte().Should().Be(2);
         r.ReadInt64().Should().Be(50);
         r.ReadBoolean().Should().BeTrue();
         SnapshotCodec.FromStored(r.ReadInt64()).Should().Be(Bars[49].Timestamp);
@@ -975,9 +975,11 @@ public class StateSnapshot : TestBase
 
         double gain = r.ReadDouble();
         double loss = r.ReadDouble();
+        double rsi = r.ReadDouble();
         stream.Position.Should().Be(stream.Length);
         double.IsFinite(gain).Should().BeTrue();
         double.IsFinite(loss).Should().BeTrue();
+        rsi.Should().Be(Bars.ToRsi(Lookback)[49].Rsi);
     }
 
     [TestMethod]

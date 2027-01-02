@@ -132,6 +132,7 @@ public class ConnorsRsiHub
         private double _prevValue = double.NaN;
         private double _avgGain = double.NaN;
         private double _avgLoss = double.NaN;
+        private double _rsi = double.NaN;
 
         internal StreakState(int streakPeriods, int rankPeriods)
         {
@@ -180,7 +181,7 @@ public class ConnorsRsiHub
 
             _streaks.Add(_streak);
 
-            double rsi = n == 0 ? double.NaN : StreakRsi(n);
+            _rsi = n == 0 ? double.NaN : StreakRsi(n);
 
             // Calculate gain for percent rank
             double gain = double.IsNaN(value) || double.IsNaN(_prevValue) || _prevValue <= 0
@@ -190,7 +191,7 @@ public class ConnorsRsiHub
             Gains.Add(gain);
 
             _prevValue = value;
-            return (_streak, rsi, gain);
+            return (_streak, _rsi, gain);
         }
 
         /// <summary>
@@ -205,6 +206,7 @@ public class ConnorsRsiHub
             _prevValue = other._prevValue;
             _avgGain = other._avgGain;
             _avgLoss = other._avgLoss;
+            _rsi = other._rsi;
         }
 
         /// <summary>
@@ -217,6 +219,7 @@ public class ConnorsRsiHub
             writer.Write(_prevValue);
             writer.Write(_avgGain);
             writer.Write(_avgLoss);
+            writer.Write(_rsi);
             SnapshotCodec.WriteWindow(writer, _streaks);
             SnapshotCodec.WriteWindow(writer, Gains);
         }
@@ -233,6 +236,7 @@ public class ConnorsRsiHub
             double prevValue = reader.ReadDouble();
             double avgGain = reader.ReadDouble();
             double avgLoss = reader.ReadDouble();
+            double rsi = reader.ReadDouble();
             double[] streaks = SnapshotCodec.ReadWindow(reader, _streakPeriods + 1);
             double[] gains = SnapshotCodec.ReadWindow(reader, _rankPeriods + 1);
 
@@ -241,6 +245,7 @@ public class ConnorsRsiHub
                 _prevValue = prevValue;
                 _avgGain = avgGain;
                 _avgLoss = avgLoss;
+                _rsi = rsi;
                 SnapshotCodec.LoadWindow(_streaks, streaks);
                 SnapshotCodec.LoadWindow(Gains, gains);
             };
@@ -288,10 +293,7 @@ public class ConnorsRsiHub
             // Wilder's smoothing
             if (n > _streakPeriods)
             {
-                _avgGain = Smma.Increment(_streakPeriods, _avgGain, gain);
-                _avgLoss = Smma.Increment(_streakPeriods, _avgLoss, loss);
-
-                return Rsi.Score(_avgGain, _avgLoss);
+                return Rsi.Increment(_streakPeriods, gain, loss, ref _avgGain, ref _avgLoss, _rsi);
             }
 
             return double.NaN;
@@ -300,6 +302,9 @@ public class ConnorsRsiHub
         // streak counted back from the newest, where 0 is the newest
         private double StreakBack(int back) => _streaks.Span[^(back + 1)];
     }
+
+    /// <inheritdoc/>
+    private protected override byte BoundaryStateVersion => 2;
 
     // the streak state at the prune boundary, which the rebuild after a restore replays from
     /// <inheritdoc/>

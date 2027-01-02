@@ -24,6 +24,7 @@ public static partial class Rsi
         int length = source.Count;
         double avgGain = double.NaN;
         double avgLoss = double.NaN;
+        double rsi = double.NaN;
 
         List<RsiResult> results = [with(length)];
         double[] gain = new double[length]; // gain
@@ -51,7 +52,6 @@ public static partial class Rsi
                 loss[i] = s.Value < prevValue ? prevValue - s.Value : 0;
             }
 
-            double? rsi = null;
             prevValue = s.Value;
 
             // re/initialize average gain
@@ -69,21 +69,19 @@ public static partial class Rsi
                 avgGain = sumGain / lookbackPeriods;
                 avgLoss = sumLoss / lookbackPeriods;
 
-                rsi = Score(avgGain, avgLoss).NaN2Null();
+                rsi = Score(avgGain, avgLoss);
             }
 
             // calculate RSI normally
             else if (i > lookbackPeriods)
             {
-                avgGain = Smma.Increment(lookbackPeriods, avgGain, gain[i]);
-                avgLoss = Smma.Increment(lookbackPeriods, avgLoss, loss[i]);
                 // NaN input leaves the averages NaN, and the next period re-initializes
-                rsi = Score(avgGain, avgLoss).NaN2Null();
+                rsi = Increment(lookbackPeriods, gain[i], loss[i], ref avgGain, ref avgLoss, rsi);
             }
 
             RsiResult r = new(
                 Timestamp: s.Timestamp,
-                Rsi: rsi);
+                Rsi: rsi.NaN2Null());
 
             results.Add(r);
         }
