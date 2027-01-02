@@ -139,7 +139,7 @@ The first `N+100` periods will have decreasing magnitude, convergence-related pr
 | ----- | ----------- |
 | `Timestamp`<br>_`DateTime`_ | Date from evaluated `TBar` |
 | `Oscillator` or `K`<br>_`double?`_ | %K Oscillator |
-| `Signal` or `D`<br>_`double?`_ | %D Simple moving average of Oscillator |
+| `Signal` or `D`<br>_`double?`_ | %D Moving average (SMA or SMMA) of Oscillator |
 | `PercentJ` or `J`<br>_`double?`_ | %J is the weighted divergence of %K and %D: `%J = kFactor × %K - dFactor × %D` |
 
 Note: aliases of `K`, `D`, and `J` are also provided.  They can be used interchangeably with the standard outputs.
@@ -215,3 +215,11 @@ Warmup removal is left out. Once the cache is full the hub drops its oldest resu
 :::
 
 See [Utilities and helpers](/utilities/) for more information.
+
+## References
+
+Sources:
+
+- John J. Murphy, _Technical Analysis of the Financial Markets_ (New York Institute of Finance, 1999), pages 246 and 247, for George Lane's %K and %D.
+- Perry J. Kaufman, _Trading Systems and Methods_, 5th edition (Wiley, 2013), pages 392 and 393, for the same formula.
+- J. Welles Wilder, _New Concepts in Technical Trading Systems_ (Trend Research, 1978), page 44, for the smoothing of `MaType.SMMA`.

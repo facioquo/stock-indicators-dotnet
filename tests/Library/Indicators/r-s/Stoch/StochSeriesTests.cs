@@ -76,15 +76,25 @@ public class StochSeriesTests : StaticSeriesTestBase
         r9.D.Should().BeNull();
         r9.J.Should().BeNull();
 
+        StochResult r10 = sut[10];
+        r10.K.Should().BeApproximately(64.0484, Money4);
+        r10.D.Should().BeNull();
+        r10.J.Should().BeNull();
+
+        StochResult r11 = sut[11];
+        r11.K.Should().BeApproximately(54.0625, Money4);
+        r11.D.Should().BeNull();
+        r11.J.Should().BeNull();
+
         StochResult r12 = sut[12];
-        r12.K.Should().BeApproximately(59.7656, Money4);
-        r12.D.Should().BeApproximately(59.4459, Money4);
-        r12.J.Should().BeApproximately(61.0445, Money4);
+        r12.K.Should().BeApproximately(59.7705, Money4);
+        r12.D.Should().BeApproximately(59.2938, Money4);
+        r12.J.Should().BeApproximately(61.6773, Money4);
 
         StochResult r17 = sut[17];
-        r17.K.Should().BeApproximately(82.2852, Money4);
-        r17.D.Should().BeApproximately(74.9715, Money4);
-        r17.J.Should().BeApproximately(111.5401, Money4);
+        r17.K.Should().BeApproximately(82.2859, Money4);
+        r17.D.Should().BeApproximately(74.9526, Money4);
+        r17.J.Should().BeApproximately(111.6191, Money4);
 
         StochResult r149 = sut[149];
         r149.K.Should().BeApproximately(77.1571, Money4);
@@ -100,6 +110,45 @@ public class StochSeriesTests : StaticSeriesTestBase
         r501.K.Should().BeApproximately(46.9807, Money4);
         r501.D.Should().BeApproximately(32.0413, Money4);
         r501.J.Should().BeApproximately(106.7382, Money4);
+    }
+
+    [TestMethod]
+    [DataRow(2)]
+    [DataRow(3)]
+    [DataRow(5)]
+    public void SmmaSmoothing_AnyPeriods_MatchesSmmaOfUnsmoothedOscillator(int signalPeriods)
+    {
+        const int smoothPeriods = 3;
+
+        IReadOnlyList<StochResult> sut = Bars.ToStoch(9, signalPeriods, smoothPeriods, 3, 2, MaType.SMMA);
+
+        IReadOnlyList<SmmaResult> k = Bars.ToStoch(9, 1, 1).ToSmma(smoothPeriods);
+        IReadOnlyList<SmmaResult> d = k.ToSmma(signalPeriods);
+
+        for (int i = 0; i < sut.Count; i++)
+        {
+            sut[i].K.Should().BeApproximately(k[i].Smma, Money12);
+            sut[i].D.Should().BeApproximately(d[i].Smma, Money12);
+        }
+    }
+
+    [TestMethod]
+    public void SmmaSmoothing_AfterFlatPrices_StartsAgainFromAverage()
+    {
+        // a flat window has no oscillator, so smoothing stops and then starts again
+        IReadOnlyList<StochResult> sut = FlatBars.ToStoch(9, 3, 3, 3, 2, MaType.SMMA);
+
+        IReadOnlyList<SmmaResult> k = FlatBars.ToStoch(9, 1, 1).ToSmma(3);
+        IReadOnlyList<SmmaResult> d = k.ToSmma(3);
+
+        int restart = k.ToList().FindLastIndex(static x => x.Smma is null) + 1;
+        restart.Should().BeGreaterThan(300);
+
+        for (int i = restart - 5; i < sut.Count; i++)
+        {
+            sut[i].K.Should().BeApproximately(k[i].Smma, Money12);
+            sut[i].D.Should().BeApproximately(d[i].Smma, Money12);
+        }
     }
 
     [TestMethod]

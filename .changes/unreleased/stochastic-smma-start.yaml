@@ -1,0 +1,4 @@
+kind: fix
+body: >-
+  Stochastic with `MaType.SMMA` has different values at the start of a series, and the difference fades within about 50 periods at the default settings. The default `MaType.SMA` is not affected (#2794).
+time: 2027-01-02T01:11:00Z
