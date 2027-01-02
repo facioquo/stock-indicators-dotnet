@@ -10,8 +10,8 @@ name: Deploy package (GitHub Packages)
 # Package cleanup:
 #   - Auto-cleanup after retention days (and minimum to keep)
 #
-# For production releases to nuget.org, use the separate "Production Package Deploy" workflow
-# which is triggered by creating a GitHub Release.
+# For production releases to nuget.org, see "Deploy package (NuGet.org)",
+# which runs when a GitHub Release is published.
 
 on:
   push:

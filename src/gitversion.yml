@@ -16,10 +16,6 @@ calculation:
       source-branches: []
       is-main-branch: true
       # Empty label = stable versions in production
-      # For preview releases from main (e.g., 2.8.0-preview.1):
-      #   Create a Git tag with the desired suffix before publishing:
-      #   git tag v2.8.0-preview.1 && git push origin v2.8.0-preview.1
-      #   Then trigger manual deployment with preview=true
       label: ""
 
     # Support branches for maintaining old major versions (v2, etc.)
