@@ -159,6 +159,28 @@ public class CorrelationSeriesTests : StaticSeriesTestBase
     }
 
     [TestMethod]
+    [DataRow(231.375)]
+    [DataRow(2_000d)]
+    [DataRow(100_000d)]
+    [DataRow(10_000_000d)]
+    public void SmallMove_AtAnyPrice_MatchesSameMoveFromZero(double price)
+    {
+        DateTime start = new(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        List<TimeValue> rising = [.. Enumerable.Range(0, 20).Select(i => new TimeValue(start.AddDays(i), 100 + i))];
+
+        // 1/64 is exact in binary, so both levels hold the same move
+        List<TimeValue> AtPrice(double level) => [.. Enumerable.Range(0, 20)
+            .Select(i => new TimeValue(start.AddDays(i), i == 7 ? level + 0.015625 : level))];
+
+        CorrResult expected = AtPrice(0).ToCorrelation(rising, 20)[^1];
+        CorrResult sut = AtPrice(price).ToCorrelation(rising, 20)[^1];
+
+        sut.VarianceA.Should().BeApproximately(0.0475 * 0.015625 * 0.015625, 1e-17);
+        sut.Covariance.Should().BeApproximately(expected.Covariance, 1e-15);
+        sut.Correlation.Should().BeApproximately(expected.Correlation, 1e-12);
+    }
+
+    [TestMethod]
     public void FlatSeries_WithNaNInOther_HasNoCovariance()
     {
         // the second moving average is still NaN while the price holds

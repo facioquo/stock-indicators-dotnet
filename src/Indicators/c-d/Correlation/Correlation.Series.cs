@@ -107,6 +107,10 @@ public static partial class Correlation
     /// <param name="dataA">Data series A.</param>
     /// <param name="dataB">Data series B.</param>
     /// <returns>The variance of each series and their covariance.</returns>
+    /// <remarks>
+    /// Sums deviations from each average in a second pass. The average of the squares minus
+    /// the square of the average loses most of its digits when a series barely moves.
+    /// </remarks>
     internal static (double VarianceA, double VarianceB, double Covariance) PeriodCovariance(
         ReadOnlySpan<double> dataA,
         ReadOnlySpan<double> dataB)
@@ -114,35 +118,30 @@ public static partial class Correlation
         int length = dataA.Length;
         double sumA = 0;
         double sumB = 0;
-        double sumA2 = 0;
-        double sumB2 = 0;
+
+        for (int i = 0; i < length; i++)
+        {
+            sumA += dataA[i];
+            sumB += dataB[i];
+        }
+
+        double avgA = Numerical.AreEqual(dataA) ? dataA[0] : sumA / length;
+        double avgB = Numerical.AreEqual(dataB) ? dataB[0] : sumB / length;
+
+        double sumSqA = 0;
+        double sumSqB = 0;
         double sumAb = 0;
 
         for (int i = 0; i < length; i++)
         {
-            double a = dataA[i];
-            double b = dataB[i];
+            double devA = dataA[i] - avgA;
+            double devB = dataB[i] - avgB;
 
-            sumA += a;
-            sumB += b;
-            sumA2 += a * a;
-            sumB2 += b * b;
-            sumAb += a * b;
+            sumSqA += devA * devA;
+            sumSqB += devB * devB;
+            sumAb += devA * devB;
         }
 
-        double avgA = sumA / length;
-        double avgB = sumB / length;
-        double avgA2 = sumA2 / length;
-        double avgB2 = sumB2 / length;
-        double avgAb = sumAb / length;
-
-        bool isFlatA = Numerical.AreEqual(dataA);
-        bool isFlatB = Numerical.AreEqual(dataB);
-
-        double varA = isFlatA ? 0 : avgA2 - (avgA * avgA);
-        double varB = isFlatB ? 0 : avgB2 - (avgB * avgB);
-        double cov = (isFlatA || isFlatB) && double.IsFinite(avgAb) ? 0 : avgAb - (avgA * avgB);
-
-        return (varA, varB, cov);
+        return (sumSqA / length, sumSqB / length, sumAb / length);
     }
 }
