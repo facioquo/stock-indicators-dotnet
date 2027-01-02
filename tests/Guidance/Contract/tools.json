@@ -106,7 +106,7 @@
   {
     "name": "read_guide",
     "title": "Read the guides",
-    "description": "Reads the FacioQuo.Stock.Indicators guides. Call it with guide/styles when you write, review, or improve code that calculates stock indicators, to check that its style (Series, Buffer, or Stream) suits how its price bars arrive. Other pages cover getting started, chaining, custom indicators, bar and result utilities, and migration from v2. Without page, lists every page with its id and summary. Answers for the version the workspace's project restores, or for this server's own release when no project restores the library yet, such as before it is installed.",
+    "description": "Reads the FacioQuo.Stock.Indicators guides. Call it with guide/best-practices when you write, review, or improve code that calculates stock indicators, for a checklist and which style (Series, Buffer, or Stream) suits how its price bars arrive; older versions have guide/styles instead. Other pages cover getting started, chaining, custom indicators, bar and result utilities, and migration from v2. Without page, lists every page with its id and summary. Answers for the version the workspace's project restores, or for this server's own release when no project restores the library yet, such as before it is installed.",
     "inputSchema": {
       "type": "object",
       "properties": {

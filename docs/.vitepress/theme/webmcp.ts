@@ -187,7 +187,7 @@ export function installWebMcpTools(): void {
       name: "search_documentation",
       title: "Search Stock Indicators documentation",
       description:
-        "Search the Stock Indicators for .NET documentation, which covers the latest release, and return up to ten relevant pages. This operation does not change site or user data.",
+        "Search the Stock Indicators for .NET documentation, which covers the latest release, and return up to ten relevant pages. In a project that restores the package, prefer the stock-indicators-guidance MCP server, which answers for the restored version. This operation does not change site or user data.",
       inputSchema: {
         type: "object",
         properties: {
@@ -209,7 +209,7 @@ export function installWebMcpTools(): void {
       name: "get_documentation_page",
       title: "Get a documentation page as Markdown",
       description:
-        "Return the complete Markdown, with provenance frontmatter, for one page in the documentation index, such as a result URL from search_documentation. Returns an error field when no indexed page matches. This operation does not change site or user data.",
+        "Return the complete Markdown, with provenance frontmatter, for one page in the documentation index, such as a result URL from search_documentation. Returns an error field when no indexed page matches. Pages cover the latest release. In a project that restores the package, prefer the stock-indicators-guidance MCP server, which answers for the restored version. This operation does not change site or user data.",
       inputSchema: {
         type: "object",
         properties: {

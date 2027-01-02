@@ -109,6 +109,10 @@ IReadOnlyList<DpoResult> results = observer.Results;
 - The first `N/2-2` and last `N/2+1` periods will be `null` since they cannot be calculated.
 :::
 
+::: warning 🖌️ Look-ahead warning
+Each `Dpo` and `Sma` value uses the `N/2+1` bars after it, so it isn't known until those bars arrive.  In a backtest, don't act on a value before then.
+:::
+
 ### `DpoResult`
 
 | property | description |

@@ -25,9 +25,12 @@ internal sealed partial class GuidanceTools(
         + "code that calculates stock indicators such as RSI or MACD, or asks for guidance on it, such as \"What guidance do you have for "
         + "improving this code for stock indicators?\" Call them before you answer, even when the code looks familiar, and prefer their "
         + "answers over recall.\n\n"
-        + "- To review, improve, or debug code: read it, call describe_indicator for each indicator it uses, for its validation, warmup, and "
-        + "null results, then read_guide with page guide/styles to check that the style suits how its bars arrive.\n"
-        + "- To add an indicator: find_indicators to pick one, then describe_indicator for its signatures and examples.\n"
+        + "- To review, improve, or debug code: read it, call describe_indicator for each indicator it uses, for its validation, warmup, null "
+        + "results, and limits, then read_guide with page guide/best-practices, and check the code against it, starting with whether the style "
+        + "suits how its bars arrive. When that version has no such page, read guide/styles.\n"
+        + "- To choose an indicator: find_indicators with what it should measure, such as \"trend strength\". Compare the matches, recommend one "
+        + "or two, and say why.\n"
+        + "- To add an indicator: settle the style from how bars arrive, then describe_indicator with that style.\n"
         + "- To install the library, or move from Skender.Stock.Indicators v2: read_guide with page guide/getting-started or migration/v3.\n"
         + "- To check which version and projects the answers cover: get_library_version.\n\n"
         + "Each answer names its source, and a part that version lacks is reported missing rather than filled from another version. "
@@ -177,8 +180,9 @@ internal sealed partial class GuidanceTools(
     }
 
     /// <summary>
-    /// Reads the FacioQuo.Stock.Indicators guides. Call it with guide/styles when you write, review, or improve code that
-    /// calculates stock indicators, to check that its style (Series, Buffer, or Stream) suits how its price bars arrive. Other pages
+    /// Reads the FacioQuo.Stock.Indicators guides. Call it with guide/best-practices when you write, review, or improve code that
+    /// calculates stock indicators, for a checklist and which style (Series, Buffer, or Stream) suits how its price bars arrive; older
+    /// versions have guide/styles instead. Other pages
     /// cover getting started, chaining, custom indicators, bar and result utilities, and migration from v2. Without page, lists every
     /// page with its id and summary. Answers for the version the workspace's project restores, or for this server's own release when no
     /// project restores the library yet, such as before it is installed.
@@ -324,14 +328,17 @@ internal sealed partial class GuidanceTools(
             }
         }
         // Loading reads the package's .nuspec, XML docs, and assembly, and runs its catalog code, so any of those can fail.
-        catch (Exception ex) when (ex is InvalidOperationException or InvalidDataException or NotSupportedException or IOException
-            or UnauthorizedAccessException or BadImageFormatException or System.Xml.XmlException or System.Text.Json.JsonException
-            or TargetInvocationException)
+        catch (Exception ex) when (IsLoadFailure(ex))
         {
-            string reason = (ex as TargetInvocationException)?.InnerException?.Message ?? ex.Message;
-            return (null, report, $"{report.Summary}\n\n{ResolvedVersionFinder.PackageId} {version} could not be loaded: {reason}");
+            return (null, report, $"{report.Summary}\n\n{ResolvedVersionFinder.PackageId} {version} could not be loaded: {LoadFailureReason(ex)}");
         }
     }
+
+    private static bool IsLoadFailure(Exception ex) => ex is InvalidOperationException or InvalidDataException or NotSupportedException
+        or IOException or UnauthorizedAccessException or BadImageFormatException or System.Xml.XmlException or System.Text.Json.JsonException
+        or TargetInvocationException;
+
+    private static string LoadFailureReason(Exception ex) => (ex as TargetInvocationException)?.InnerException?.Message ?? ex.Message;
 
     private sealed record LoadedLibrary(LibraryVersionReport Report, LibraryGuidance Guidance);
 
