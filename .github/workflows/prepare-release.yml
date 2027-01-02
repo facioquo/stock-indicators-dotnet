@@ -51,6 +51,7 @@ jobs:
       - name: Check the notes and show the release text so far
         run: |
           if compgen -G ".changes/unreleased/*.yaml" > /dev/null; then
+            set -o pipefail # so a malformed note fails the check
             pnpm exec changie batch auto --dry-run | tee -a "$GITHUB_STEP_SUMMARY"
           else
             echo "No notes are waiting."
@@ -84,11 +85,25 @@ jobs:
       - name: Install Changie
         run: pnpm install --frozen-lockfile --filter stock-indicators-dotnet
 
+      # A pull request opened as the App runs CI on its own. The App can also save a release at a commit whose workflow
+      # files differ from main's, which GITHUB_TOKEN can't. Without the App's key GITHUB_TOKEN does both jobs, and a
+      # person has to approve the pull request's CI run.
+      - name: Mint facioquobo token
+        id: app-token
+        if: env.HAS_APP_KEY == 'true'
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ vars.FACIOQUOBO_CLIENT_ID }}
+          private-key: ${{ secrets.FACIOQUOBO_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+          permission-workflows: write
+
       # Runs on every push, so the next one retries a draft that failed to save, and brings back one that was deleted.
       # A release that exists, draft or published, is never changed: a person may have edited it.
       - name: Save a draft release for the newest prepared version
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ steps.app-token.outputs.token || github.token }}
         run: |
           VERSION=$(pnpm exec changie latest)
           FILE=".changes/$VERSION.md"
@@ -99,11 +114,10 @@ jobs:
             exit 0
           fi
 
-          # Newest first: the merged commits that wrote this version's text.
-          mapfile -t PREPARED < <(git log --first-parent --format=%H -- "$FILE")
+          PREPARED=$(git log -1 --first-parent --format=%H -- "$FILE") # the merged commit
 
           # The deploy refuses a commit with notes waiting, so the draft needs one without.
-          for COMMIT in "${PREPARED[0]}" "$(git rev-parse HEAD)"; do
+          for COMMIT in "$PREPARED" "$(git rev-parse HEAD)"; do
             WAITING=$(git ls-tree --name-only "$COMMIT" .changes/unreleased/)
             if [[ "$WAITING" != *.yaml* ]]; then
               gh release create "$VERSION" --draft --target "$COMMIT" --title "$VERSION" --notes-file "$FILE"
@@ -112,13 +126,14 @@ jobs:
             fi
           done
 
-          # A note reached this branch just before the pull request merged. Put the used notes back, so the next step
-          # prepares this version again with all of them.
-          for COMMIT in "${PREPARED[@]}"; do
-            git diff --name-only --diff-filter=D "$COMMIT^" "$COMMIT" -- .changes/unreleased |
-              xargs -r git restore --source="$COMMIT^" --
-          done
+          # A note reached this branch just before the pull request merged. Put back every note used since the last
+          # release, so the next step prepares them all again. The version can rise each time this happens.
           rm "$FILE"
+          RELEASED=$(git log -1 --first-parent --format=%H -- ".changes/$(pnpm exec changie latest).md")
+          for COMMIT in $(git log --first-parent --format=%H "$RELEASED..HEAD" -- ".changes/[0-9]*.md"); do
+            git diff -z --name-only --diff-filter=D "$COMMIT^" "$COMMIT" -- .changes/unreleased |
+              xargs -0 -r git restore --source="$COMMIT^" --
+          done
           echo "::warning::Release $VERSION was not saved, because a note arrived while its pull request was merging. Merge the new 'Prepare release' pull request."
 
       - name: Use the waiting notes
@@ -143,18 +158,6 @@ jobs:
           } > "$RUNNER_TEMP/description.md"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "description=$RUNNER_TEMP/description.md" >> "$GITHUB_OUTPUT"
-
-      # A pull request opened as the App runs CI on its own. Without the App's key it is opened with GITHUB_TOKEN, and
-      # a person has to approve its CI run.
-      - name: Mint facioquobo token
-        id: app-token
-        if: env.HAS_APP_KEY == 'true'
-        uses: actions/create-github-app-token@v3
-        with:
-          client-id: ${{ vars.FACIOQUOBO_CLIENT_ID }}
-          private-key: ${{ secrets.FACIOQUOBO_PRIVATE_KEY }}
-          permission-contents: write
-          permission-pull-requests: write
 
       # With no notes waiting nothing has changed, and this closes the pull request.
       - name: Open or update the pull request
