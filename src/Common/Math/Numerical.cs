@@ -135,6 +135,10 @@ public static class Numerical
     /// Compares two price sums at 15 significant digits, so sums with equal
     /// source prices tie even when <see cref="double"/> rounding separates them.
     /// </summary>
+    /// <remarks>
+    /// Prices of opposite sign that nearly cancel can still miss a tie, because
+    /// their rounding error is large beside the sum.
+    /// </remarks>
     /// <param name="left">First price sum.</param>
     /// <param name="right">Second price sum.</param>
     /// <returns>1 when <paramref name="left"/> is greater, -1 when it is less, or 0 when they tie or either is NaN.</returns>
