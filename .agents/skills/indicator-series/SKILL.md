@@ -56,5 +56,5 @@ Series-only indicators skip the List and Hub items.
 - [ ] Regression baseline and `{Name}RegressionTests` (testing-standards skill).
 - [ ] Benchmarks for each style (performance-testing skill).
 - [ ] `docs/indicators/{slug}.md` (documentation skill).
-- [ ] `docs/migration/v3.md`, when someone who upgrades needs to change or check their code. Uncommon data or settings go under _Rare cases_; a fix that asks nothing of them goes only in the change note.
+- [ ] `docs/migration/v3.md`, when someone who upgrades needs to change or check their code. Uncommon data or settings go under _Rare cases_; a fix that asks nothing of them goes at most in the change note.
 - [ ] A change note in `.changes/` (code-completion skill).

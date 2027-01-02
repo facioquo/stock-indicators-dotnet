@@ -20,14 +20,30 @@ bump: minor
 | `type` | `feature`, `breaking`, `fix`, `performance`, or `guidance` for a change to the guidance server alone |
 | `bump` | `major`, `minor`, or `patch`: the smallest version change this needs |
 
-- Write one to three sentences for someone who uses the library. Say what changed for them and what to do about it, not how the code changed.
-- A change to calculated values names the indicators and when the values differ.
-- Changes users can't see, such as tests, refactoring, builds, and documentation, need no note.
-- When a later pull request changes something not yet released, edit its note instead of adding another.
+## Who reads it
+
+The reader is a developer who uses the packages and is deciding whether to upgrade. They don't know this repository, its internals, or its pull requests.
+
+Write a note only when that reader would do something differently or see something different: code that stops compiling, values that change, a problem they could have hit, something new they can use, or a speedup they could measure. When in doubt, leave it out. These never get a note:
+
+- Tests, refactoring, builds, CI, tooling, and repository or contributor documentation
+- Fixes to something not yet released; edit that change's note instead
+- Changes too small or rare for anyone to notice or act on
+
+Then write one to three plain sentences:
+
+- Start with what changed for the reader, and say what to do about it when there is something to do.
+- Name only what they can use or see: public types, methods, parameters, indicators, and results. Leave out internal types, how the code changed, and why the work was done.
+- For changed values, name the indicators and say when the values differ.
+
+| Instead of | Write |
+| ---------- | ----- |
+| Moved `SmaList` from `Queue<double>` to `RollingWindow<double>` | Faster buffer lists: SMA and WMA |
+| Fixed a null guard in `CandleResult` handling | Marubozu no longer matches a bar with no range |
 
 ## Use the notes in a release
 
-1. Draft the GitHub release from the notes, under `### New features`, `### Breaking changes`, `### Fixes`, `### Performance`, and `### Guidance server`. Merge related notes, and put what matters most to users first.
+1. Draft the GitHub release from the notes, under `### New features`, `### Breaking changes`, `### Fixes`, `### Performance`, and `### Guidance server`. Merge related notes, drop any the reader above doesn't need, and put what matters most to them first.
 2. Add each note's pull request number. `git log --diff-filter=A --format=%s -- .changes/<file>` prints the commit that added it, whose title ends with the number.
 3. Check the version: it moves by at least the largest `bump`.
 4. Delete the notes in a pull request and merge it, then publish the release from that commit.

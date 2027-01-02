@@ -11,7 +11,7 @@ Run these gates in order before reporting work as done. `.vscode/tasks.json` has
 2. `pnpm run lint:fix`. An unfixable ESLint or markdownlint finding stops the later fixers, so fix it and rerun. A .NET finding with no code fix surfaces in the build.
 3. `dotnet build "Stock.Indicators.slnx" -v minimal --nologo -warnAsError`. CI builds with `-warnAsError`, so a warning that passes a plain local build fails there.
 4. Run the unit tests (commands in `tests/README.md`), and the regression tests when an indicator's calculation changed.
-5. For a public API or behavior change, update the XML docs, the indicator page (documentation skill), and any [migration shim](#migration-shims). When users of the packages would notice the change, including a speedup or a guidance server change, add or update its note in `.changes/`; `.changes/README.md` has the format.
+5. For a public API or behavior change, update the XML docs, the indicator page (documentation skill), and any [migration shim](#migration-shims). When users of the packages would notice the change, including a speedup or a guidance server change, add or update its note in `.changes/`. Read `.changes/README.md` first: it says who the note is for, what never gets one, and the format.
 6. `pnpm run lint`.
 7. When anything under `docs/` changed, run the [docs site tests](#docs-site-tests).
 
