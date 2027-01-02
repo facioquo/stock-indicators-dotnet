@@ -9,24 +9,23 @@ public class RsiHubTests : StreamHubTestBase, ITestChainObserver, ITestChainProv
     public void NoPriceChange_WithPruningRollbackAndRestore_MatchesSeriesExactly()
     {
         // pruning, the late bar, the removal, and the snapshot all fall where the price holds
-        IReadOnlyList<Bar> bars = StaticSeries.RsiSeriesTests.ThenFlat(220);
         BarHub barHub = new(60);
         Action<IEnumerable<Bar>> assertHubs = Subscribe(barHub);
 
-        barHub.Add(bars.Take(180).Where(static (_, i) => i != 130));
-        barHub.Add(bars[130]);
-        assertHubs(bars.Take(180));
+        barHub.Add(FlatBars.Take(260).Where(static (_, i) => i != 210));
+        barHub.Add(FlatBars[210]);
+        assertHubs(FlatBars.Take(260));
 
-        barHub.Remove(bars[135]);
-        IReadOnlyList<Bar> expected = [.. bars.Where(static (_, i) => i != 135)];
-        assertHubs(expected.Take(179));
+        barHub.Remove(FlatBars[215]);
+        IReadOnlyList<Bar> expected = [.. FlatBars.Where(static (_, i) => i != 215)];
+        assertHubs(expected.Take(259));
 
         BarHub restored = new(60);
         Action<IEnumerable<Bar>> assertRestored = Subscribe(restored);
 #pragma warning disable FQSI0001 // experimental snapshot members, exercised on purpose
         restored.RestoreSnapshot(barHub.CaptureSnapshot());
 #pragma warning restore FQSI0001
-        restored.Add(bars.Skip(180));
+        restored.Add(FlatBars.Skip(260));
         assertRestored(expected);
 
         static Action<IEnumerable<Bar>> Subscribe(BarHub source)

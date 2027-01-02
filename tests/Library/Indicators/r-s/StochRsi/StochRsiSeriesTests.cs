@@ -141,16 +141,15 @@ public class StochRsiSeriesTests : StaticSeriesTestBase
     [TestMethod]
     public void NoPriceChange_AcrossLookback_IsNull()
     {
-        IReadOnlyList<Bar> bars = RsiSeriesTests.ThenFlat(100);
-        IReadOnlyList<StochRsiResult> sut = bars.ToStochRsi(14, 14, 3, 1);
+        IReadOnlyList<StochRsiResult> sut = FlatBars.ToStochRsi(14, 14, 3, 1);
 
-        // the last move is at 59, so the first window of one RSI ends at 72
-        sut[71].StochRsi.Should().NotBeNull();
-        sut.Skip(72).Take(28).Should().OnlyContain(static x => x.StochRsi == null && x.Signal == null);
-        sut[100].StochRsi.Should().NotBeNull();
+        // the last move is at 99, so the first window of one RSI ends at 112
+        sut[111].StochRsi.Should().NotBeNull();
+        sut.Skip(112).Take(188).Should().OnlyContain(static x => x.StochRsi == null && x.Signal == null);
+        sut[300].StochRsi.Should().NotBeNull();
 
-        bars.ToStochRsiList(14, 14, 3, 1).IsExactly(sut);
-        bars.ToStochRsiHub(14, 14, 3, 1).Results.IsExactly(sut);
+        FlatBars.ToStochRsiList(14, 14, 3, 1).IsExactly(sut);
+        FlatBars.ToStochRsiHub(14, 14, 3, 1).Results.IsExactly(sut);
     }
 
     [TestMethod]

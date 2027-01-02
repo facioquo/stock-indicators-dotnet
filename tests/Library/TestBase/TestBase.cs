@@ -1,4 +1,5 @@
 using System.Globalization;
+using Test.Data;
 using TestData = Test.Data.Data;
 
 namespace Test.Base;
@@ -11,6 +12,13 @@ public abstract class TestBase
     internal static readonly CultureInfo invariantCulture = CultureInfo.InvariantCulture;
 
     internal static readonly IReadOnlyList<Bar> Bars = TestData.GetDefault();
+
+    /// <summary>
+    /// The default bars, with one price held from index 100 to 299, longer than any default lookback.
+    /// The price has no exact double value, so averages of it round.
+    /// </summary>
+    internal static readonly IReadOnlyList<Bar> FlatBars = BoundaryBars.WithHeldPrice(Bars, 100, 200);
+
     internal static readonly IReadOnlyList<Bar> Intraday = TestData.GetIntraday();
     internal static readonly IReadOnlyList<Bar> OtherBars = TestData.GetCompare();
     internal static readonly IReadOnlyList<Bar> BadBars = TestData.GetBad();

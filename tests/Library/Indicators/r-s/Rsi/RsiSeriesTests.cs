@@ -78,27 +78,20 @@ public class RsiSeriesTests : StaticSeriesTestBase
     public void NoGainOrLoss_AfterPricesMove_HoldsRsi()
     {
         // one period has no prior average to hold
-        ThenFlat(100).ToRsi(1).Skip(61).Take(39).Should().OnlyContain(static x => x.Rsi == null);
+        FlatBars.ToRsi(1).Skip(100).Take(200).Should().OnlyContain(static x => x.Rsi == null);
+
+        // long enough for the averages of the shortest lookback to shrink to 0
+        IReadOnlyList<Bar> bars = BoundaryBars.WithHeldPrice(LongestBars, 60, 1440);
 
         foreach (int lookbackPeriods in (int[])[2, 3, 14])
         {
-            // long enough for the averages of the shortest lookback to shrink to 0
-            IReadOnlyList<RsiResult> sut = ThenFlat(1500).ToRsi(lookbackPeriods);
+            IReadOnlyList<RsiResult> sut = bars.ToRsi(lookbackPeriods);
 
             sut[59].Rsi.Should().NotBeNull();
             sut.Skip(60).Take(1440).Should().OnlyContain(x => x.Rsi == sut[59].Rsi);
             sut[1500].Rsi.Should().NotBe(sut[59].Rsi);
         }
     }
-
-    /// <summary>
-    /// Bars that move, hold one close from index 59 until <paramref name="flatEnd"/>, then move again.
-    /// </summary>
-    internal static IReadOnlyList<Bar> ThenFlat(int flatEnd)
-        => [.. Enumerable.Range(0, flatEnd + 60).Select(i => {
-            decimal close = Bars[i < 60 ? i : i < flatEnd ? 59 : i - flatEnd + 60].Close;
-            return new Bar(Bars[0].Timestamp.AddDays(i), close, close, close, close, 1000);
-        })];
 
     [TestMethod]
     public void CryptoData_WithBitcoinBars_ReturnsExpectedCount()
