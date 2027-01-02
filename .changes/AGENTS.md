@@ -57,7 +57,7 @@ One note covers one thing a reader would notice. Split a note that needs "also" 
 
 ## Wording
 
-- Use the names a user types or reads on the documentation site: indicators, public types, methods, parameters, and result properties.
+- Use the names a user types or reads on the documentation site: indicators, public types, methods, parameters, and result properties. For a result, name its own property, such as `Rsi`, never the shared `Value`.
 - Describe the case by what the user's data or settings look like, such as "when the price hasn't moved" or "with `lookbackPeriods: 1`".
 - Leave out the cause and the repair. Words such as rounding, `double`, window state, cache, kernel, and snapshot version mean the note is explaining the library.
 - State the exact case. "Values that can't be calculated are now `null`" alarms everyone; "CCI is `null` when every typical price is the same" tells each reader whether it is theirs.
