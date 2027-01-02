@@ -23,12 +23,27 @@ indent_size = 4
 # File headers are disabled
 file_header_template = unset
 
+# var preferences, use explicit var names in examples projects
+csharp_style_var_elsewhere = false              # Do not prefer 'var' elsewhere
+csharp_style_var_for_built_in_types = false     # Do not prefer 'var' for built-in types
+csharp_style_var_when_type_is_apparent = false  # Do not prefer 'var' when type is apparent
+
 # Organize 'using' directives
 dotnet_sort_system_directives_first = true
 dotnet_separate_import_directive_groups = false
 
-# Allow singular 'using' directive
+# Labeling and using directives
+csharp_indent_labels = one_less_than_current
+csharp_using_directive_placement = outside_namespace:warning
+csharp_prefer_static_local_function = true:suggestion
+csharp_prefer_static_anonymous_function = true:suggestion
+
+# Namespace and method preferences
 dotnet_style_namespace_match_folder = false:none
+csharp_style_namespace_declarations = file_scoped:suggestion
+csharp_style_prefer_method_group_conversion = true:suggestion
+csharp_style_prefer_top_level_statements = true:suggestion
+csharp_style_prefer_primary_constructors = true:suggestion
 
 # Diagnostic analyzer suppressions
 dotnet_diagnostic.IDE0028.severity = none  # Simplify collection initialization (flakey)

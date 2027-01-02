@@ -3,7 +3,7 @@ using FacioQuo.Stock.Indicators;
 
 // One symbol on the desk: a one-minute stream for live signals, and a daily stream for market context.
 // Both are BarHubs with chained indicator hubs; the Desk serializes every write.
-sealed class Tape
+internal sealed class Tape
 {
     private readonly Func<DateTime, DateTime> dayOf;
 
@@ -100,16 +100,16 @@ sealed class Tape
     }
 }
 
-sealed record Signal(DateTime Time, string Side, double Price, string Reason, bool Strong);
+internal sealed record Signal(DateTime Time, string Side, double Price, string Reason, bool Strong);
 
-static class Json
+internal static class Json
 {
     // a JSON null where a feed promises text is a broken message
     public static string Text(this JsonElement value) =>
         value.GetString() ?? throw new InvalidDataException("The feed sent null instead of text.");
 }
 
-static class Fmt
+internal static class Fmt
 {
     // crypto quotes range from fractions of a cent to six figures
     public static string Price(double value) => value switch

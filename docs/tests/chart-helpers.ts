@@ -1,4 +1,4 @@
-import type { Page, Route } from "@playwright/test";
+import type { Page } from "@playwright/test";
 
 /**
  * Make the live chart API unavailable so every chart is served by the library's
@@ -15,7 +15,7 @@ import type { Page, Route } from "@playwright/test";
 const API = "charts-api\\.stockindicators\\.dev";
 
 export async function serveChartsFromSnapshot(page: Page): Promise<void> {
-  await page.route(new RegExp(`${API}/`), (route: Route) =>
+  await page.route(new RegExp(`${API}/`), (route) =>
     route.fulfill({ status: 404, contentType: "application/json", body: "{}" })
   );
 }

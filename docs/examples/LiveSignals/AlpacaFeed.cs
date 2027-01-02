@@ -8,7 +8,7 @@ using FacioQuo.Stock.Indicators;
 // Daily history (split- and dividend-adjusted) gives market context; one-minute bars drive signals.
 // "bars" arrive just after each minute closes and "updatedBars" revise a minute a late trade changed;
 // trades in between build the forming candle, which the closed bar then replaces by timestamp.
-sealed class AlpacaFeed(Desk desk, IConfiguration config, ILogger<AlpacaFeed> log) : BackgroundService
+internal sealed class AlpacaFeed(Desk desk, IConfiguration config, ILogger<AlpacaFeed> log) : BackgroundService
 {
     private readonly string key = Required(config, "ALPACA_KEY");
     private readonly string secret = Required(config, "ALPACA_SECRET");
@@ -76,11 +76,9 @@ sealed class AlpacaFeed(Desk desk, IConfiguration config, ILogger<AlpacaFeed> lo
             + $"&start={start.ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture)}&limit=1000&sort={sort}";
         using JsonDocument doc = JsonDocument.Parse(await http.GetStringAsync(url, ct));
 
-        if (!doc.RootElement.GetProperty("bars").TryGetProperty(symbol, out JsonElement rows))
-        {
-            throw new InvalidOperationException($"Alpaca returned no IEX bars for {symbol}.");
-        }
-        return [.. rows.EnumerateArray().Select(ToBar).OrderBy(b => b.Timestamp)];
+        return !doc.RootElement.GetProperty("bars").TryGetProperty(symbol, out JsonElement rows)
+            ? throw new InvalidOperationException($"Alpaca returned no IEX bars for {symbol}.")
+            : [.. rows.EnumerateArray().Select(ToBar).OrderBy(b => b.Timestamp)];
     }
 
     private async Task Seed(HttpClient http, CancellationToken ct)

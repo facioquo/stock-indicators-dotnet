@@ -31,6 +31,8 @@ jobs:
     steps:
       - name: Checkout source
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Setup .NET SDK
         uses: actions/setup-dotnet@v6
@@ -47,9 +49,28 @@ jobs:
           --property:ContinuousIntegrationBuild=true
           -warnAsError
 
-      - name: Test custom indicators
+      # From the examples folder, so the global.json in the download selects the test runner, not the root one.
+      - name: Test examples
+        working-directory: docs/examples
         run: >
           dotnet test
-          --project docs/examples/CustomIndicatorsTests/CustomIndicatorsTests.csproj
+          --solution Examples.slnx
           --configuration Release
           --no-build
+
+      # A build cannot see sample data the library no longer reads, so check what each example prints.
+      # LiveSignals and UseQuoteApi need live feeds.
+      - name: Run offline examples
+        run: |
+          check() {
+            local output
+            output="$(cd "docs/examples/$1" && dotnet run --configuration Release --no-build)"
+            if ! grep -qE "$2" <<<"$output"; then
+              echo "::error::$1 did not print the expected result: $2"
+              echo "$output"
+              return 1
+            fi
+          }
+          check ConsoleApp '^SMA on 2021-08-12 .* was .1\.466$'
+          check Backtest '^2022-03-04 .* SHORT +.*817\.07$'
+          check CustomIndicatorsUsage '^Extended hourly pivots .*: S5 [0-9.]+, PP [0-9.]+, R5 [0-9.]+$'

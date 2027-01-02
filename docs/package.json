@@ -29,18 +29,18 @@
     "@playwright/test": "^1.66.1",
     "@types/markdown-it": "^14.2.0",
     "@types/node": "^26",
-    "sass-embedded": "^2.2.0",
-    "tsx": "^4.23.16",
+    "sass-embedded": "^2.3.0",
+    "tsx": "^4.23.18",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
     "vitepress": "2.0.0-alpha.21",
-    "vitepress-plugin-llms": "1.15.0",
-    "vue": "^3.5.48",
-    "vue-tsc": "^3.4.4",
-    "wrangler": "^4.176.1"
+    "vitepress-plugin-llms": "1.16.0",
+    "vue": "^3.5.49",
+    "vue-tsc": "^3.4.5",
+    "wrangler": "^4.177.0"
   },
   "dependencies": {
-    "@facioquo/indy-charts": "^0.18.2",
-    "chart.js": "^4.6.3",
+    "@facioquo/indy-charts": "^0.18.3",
+    "chart.js": "^4.6.5",
     "chartjs-plugin-annotation": "^3.1.0"
   }
 }

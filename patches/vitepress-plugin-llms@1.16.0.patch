@@ -1,8 +1,8 @@
 diff --git a/dist/index.js b/dist/index.js
-index 1b0bec6304cd9e9478551baa4d4474562ca3521f..f034ece27e7c4afecb493d32d629d6c69be17696 100644
+index 6825caf5ad67d529dd76d7865286d402712750f1..e83183f0574fc5e374f6688a0cffa7caf0234857 100644
 --- a/dist/index.js
 +++ b/dist/index.js
-@@ -910,9 +910,11 @@ function extractImageMap(bundle) {
+@@ -1004,9 +1004,11 @@ function extractImageMap(bundle) {
  	}
  	return imageMap;
  }

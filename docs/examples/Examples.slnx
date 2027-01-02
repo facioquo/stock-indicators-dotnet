@@ -1,7 +1,8 @@
 <Solution>
   <Folder Name="/Applications/">
-    <Project Path="ConsoleApp/ConsoleApp.csproj" />
     <Project Path="Backtest/Backtest.csproj" />
+    <Project Path="BacktestTests/BacktestTests.csproj" />
+    <Project Path="ConsoleApp/ConsoleApp.csproj" />
     <Project Path="UseQuoteApi/UseQuoteApi.csproj" />
   </Folder>
   <Folder Name="/Custom Indicators/">
@@ -16,6 +17,7 @@
     <File Path=".editorconfig" />
     <File Path=".mcp.json" />
     <File Path="Directory.Build.props" />
+    <File Path="global.json" />
     <File Path="index.md" />
   </Folder>
 </Solution>

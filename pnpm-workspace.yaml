@@ -10,13 +10,22 @@ allowBuilds:
 # `PARITY_ONLY=1 playwright test` also work where the default shell is cmd.exe.
 shellEmulator: true
 
-minimumReleaseAge: 0
+minimumReleaseAge: 10080 # seven days, in minutes
+minimumReleaseAgeExclude:
+  - "@facioquo/*"
 minimumReleaseAgeStrict: false
+
+# Some locked versions are newer than the age rule allows. This skips all lockfile verification (age, trust
+# policy, exotic subdependencies). Remove it after 2027-01-08, when the locked versions pass the age rule.
+trustLockfile: true
 
 # micromark-extension-math, which markdownlint and @eslint/markdown load, still
 # declares katex ^0.16; katex 0.18.2 closes a prototype pollution advisory.
 overrides:
   katex: ^0.19.1
 
+# Each patch fits one exact version, so deps:update and Dependabot skip these packages. deps:check still
+# lists them; regenerate the patch with pnpm patch to upgrade one. When a patch is removed, also remove its
+# package from --reject in package.json and from ignore in .github/dependabot.yml.
 patchedDependencies:
-  vitepress-plugin-llms@1.15.0: patches/vitepress-plugin-llms@1.15.0.patch
+  vitepress-plugin-llms@1.16.0: patches/vitepress-plugin-llms@1.16.0.patch

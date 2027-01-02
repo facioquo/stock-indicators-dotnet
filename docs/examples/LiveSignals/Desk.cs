@@ -5,7 +5,7 @@ using System.Threading.Channels;
 using FacioQuo.Stock.Indicators;
 
 // Owns every tape. Only the feed thread writes; browser clients and the console get insights and JSON snapshots.
-sealed class Desk : IDisposable
+internal sealed class Desk : IDisposable
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
     private static readonly TimeSpan Quiet = TimeSpan.FromMinutes(15);
@@ -365,9 +365,9 @@ sealed class Desk : IDisposable
 }
 
 // Live is false for the opening briefing and true for what happens after it.
-sealed record Insight(DateTime Time, string? Symbol, string Kind, string Text, bool Live);
+internal sealed record Insight(DateTime Time, string? Symbol, string Kind, string Text, bool Live);
 
-sealed record DeskSnapshot(
+internal sealed record DeskSnapshot(
     DateTime AsOf,
     string Provider,
     string Benchmark,

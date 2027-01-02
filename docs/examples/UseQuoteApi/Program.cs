@@ -41,37 +41,46 @@ IAlpacaDataClient client = Environments.Paper.GetAlpacaDataClient(secretKey);
 
 // compose request
 // (excludes last 15 minutes for free delayed quotes)
-DateTime into = DateTime.Now.Subtract(TimeSpan.FromMinutes(16));
+DateTime into = DateTime.UtcNow.Subtract(TimeSpan.FromMinutes(16));
 DateTime from = into.Subtract(TimeSpan.FromDays(1000));
 
-HistoricalBarsRequest request = new(symbol, from, into, BarTimeFrame.Minute);
+HistoricalBarsRequest request = new(symbol, from, into, BarTimeFrame.Day);
 
-// fetch minute-bar quotes in Alpaca's format
-IPage<Alpaca.Markets.IBar> barSet = await client.ListHistoricalBarsAsync(request);
+// fetch every page; wider ranges or minute bars can exceed Alpaca's page limit
+List<Bar> bars = [];
+string? pageToken = null;
+do
+{
+    HistoricalBarsRequest pageRequest = pageToken is null
+        ? request
+        : request.WithPageToken(pageToken);
+    IPage<Alpaca.Markets.IBar> page = await client.ListHistoricalBarsAsync(pageRequest);
 
-// convert library compatible quotes
-List<Bar> bars = barSet
-    .Items
-    .Select(static bar => new Bar(
+    bars.AddRange(page.Items.Select(static bar => new Bar(
         Timestamp: bar.TimeUtc,
         Open: bar.Open,
         High: bar.High,
         Low: bar.Low,
         Close: bar.Close,
-        Volume: bar.Volume))
-    .OrderBy(static x => x.Timestamp)
+        Volume: bar.Volume)));
+    pageToken = page.NextPageToken;
+}
+while (pageToken is not null);
+
+bars = bars
+    .OrderBy(static bar => bar.Timestamp)
     .ToList();
 
 // calculate 10-period SMA
-IEnumerable<SmaResult> results = bars.ToSma(10);
+List<SmaResult> results = bars.ToSma(10).ToList();
 
-if (results == null || !results.Any())
+if (results.Count == 0)
 {
     throw new InvalidOperationException("No indicator results were returned.");
 }
 
 // show results
-Console.WriteLine($"{symbol} Results ------- (last 10 of {results.Count()}) --");
+Console.WriteLine($"{symbol} Results ------- (last 10 of {results.Count}) --");
 
 foreach (SmaResult r in results.TakeLast(10))
 {
@@ -92,15 +101,12 @@ Console.WriteLine($"{symbol} Analysis --------------------------");
   with the same ordinal position.
  ************************************************************/
 
-List<SmaResult> resultsList = results
-    .ToList();
-
-for (int i = bars.Count - 25; i < bars.Count; i++)
+for (int i = Math.Max(0, bars.Count - 25); i < bars.Count; i++)
 {
     // only showing ~25 records for brevity
 
     Bar q = bars[i];
-    SmaResult r = resultsList[i];
+    SmaResult r = results[i];
 
     bool isBullish = (double)q.Close > r.Sma;
 

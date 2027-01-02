@@ -3,7 +3,7 @@ using System.Text.Json;
 
 // No browser: insights print to the console as they happen; the snapshot is written once history
 // is loaded and again at the end, so an agent can show the chart early and narrate what follows.
-sealed class Headless(Desk desk, IConfiguration config, IHostApplicationLifetime life) : BackgroundService
+internal sealed class Headless(Desk desk, IConfiguration config, IHostApplicationLifetime life) : BackgroundService
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { WriteIndented = true };
 

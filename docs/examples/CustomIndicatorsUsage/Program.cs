@@ -7,7 +7,7 @@ using FacioQuo.Stock.Indicators;
 
 // Fetch historical quotes from data provider.
 // We're mocking with a simple JSON file import
-string json = File.ReadAllText("quotes.data.json");
+string json = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "quotes.data.json"));
 
 IReadOnlyList<Bar> bars = JsonSerializer
     .Deserialize<IReadOnlyList<Bar>>(json)
@@ -18,7 +18,7 @@ bars = bars
 
 // Calculate custom indicators
 IReadOnlyList<AtrWmaResult> atrWma = bars.ToAtrWma(10);
-IReadOnlyList<ExtendedPivotPointsResult> pivots = bars.ToExtendedPivotPoints();
+IReadOnlyList<ExtendedPivotPointsResult> pivots = bars.ToExtendedPivotPoints(BarInterval.OneHour);
 
 // Show results
 Console.WriteLine("ATR WMA Results ---------------------------");
@@ -31,4 +31,4 @@ foreach (AtrWmaResult r in atrWma.Take(30))
 
 ExtendedPivotPointsResult latest = pivots[pivots.Count - 1];
 Console.WriteLine();
-Console.WriteLine($"Extended monthly pivots on {latest.Timestamp:d}: S5 {latest.S5:N3}, PP {latest.PP:N3}, R5 {latest.R5:N3}");
+Console.WriteLine($"Extended hourly pivots on {latest.Timestamp:u}: S5 {latest.S5:N3}, PP {latest.PP:N3}, R5 {latest.R5:N3}");

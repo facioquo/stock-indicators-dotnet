@@ -6,7 +6,7 @@ using FacioQuo.Stock.Indicators;
 
 // Fetch historical quotes from data provider.
 // We're mocking with a simple JSON file import
-string json = File.ReadAllText("quotes.data.json");
+string json = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "quotes.data.json"));
 
 IReadOnlyCollection<Bar> importedBars = JsonSerializer
     .Deserialize<IReadOnlyCollection<Bar>>(json)
