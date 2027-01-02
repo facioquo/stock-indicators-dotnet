@@ -17,7 +17,7 @@ name: Deploy package (NuGet.org)
 #   - Tag v3.0.0-preview.2 → deploys 3.0.0-preview.2 (preview)
 #   - Tag v2.8.0-alpha.1 → deploys 2.8.0-alpha.1 (pre-release)
 #
-# For CI builds to GitHub Packages, see the separate "CI Package Deploy" workflow.
+# For CI builds to GitHub Packages, see "Deploy package (GitHub Packages)".
 
 on:
   release:
