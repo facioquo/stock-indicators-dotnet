@@ -42,7 +42,7 @@ public static partial class StdDev
 
         if (Numerical.AreEqual(window.Span))
         {
-            return (mean, 0);
+            return (value, 0);
         }
 
         double sumSq = 0;

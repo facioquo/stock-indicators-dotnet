@@ -1,7 +1,8 @@
 namespace Catalogging;
 
 /// <summary>
-/// Holds readings that divide by a measure of movement to null once their window has none.
+/// Holds readings that divide by a measure of movement to null once their window has none,
+/// and bands and averages to the price.
 /// <see cref="CatalogBadBars"/> holds the buffer list and stream hub to the same results.
 /// </summary>
 [TestClass]
@@ -31,5 +32,18 @@ public class CatalogFlatBars : TestBase
         sut[first - 1].Should().NotBeNull();
         sut[first..315].Should().OnlyContain(static v => v == null);
         sut[315].Should().NotBeNull();
+    }
+
+    [TestMethod]
+    public void Average_WithOnePriceAcrossWindow_IsThatPrice()
+    {
+        double price = (double)FlatBars[115].Close;
+
+        IReadOnlyList<BollingerBandsResult> bands = FlatBars.ToBollingerBands(20);
+        bands.Take(133..315).Should().OnlyContain(
+            r => r.Sma == price && r.UpperBand == price && r.LowerBand == price && r.Width == 0);
+
+        IReadOnlyList<StdDevResult> deviations = FlatBars.ToStdDev(14);
+        deviations.Take(127..315).Should().OnlyContain(r => r.Mean == price && r.StdDev == 0);
     }
 }
