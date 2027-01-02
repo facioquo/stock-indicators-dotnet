@@ -117,7 +117,7 @@ See [Utilities and helpers](/utilities/) for more information.
 
 ## References
 
-Source: Perry J. Kaufman, _Trading Systems and Methods_, 5th edition (Wiley, 2013), pages 184 and 185, which builds a swing chart from a minimum price change, the swing filter.
+Source: Perry J. Kaufman, _Trading Systems and Methods_, 5th edition (Wiley, 2013), pages 184 and 185, which builds a swing chart from a minimum price change, the swing filter. Swing charts predate the book.
 
 Where this indicator departs from that source:
 
