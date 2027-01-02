@@ -31,7 +31,7 @@ One page serves all three styles. Usage, Response, Chaining, and Utilities go in
 - **Response** — drop the warmup bullet when no period is null. Add the snapshot persistence sentence, which says the support is experimental and ends with the `experimental` badge, only when the hub supports snapshots.
 - **Chaining** — document only the directions each style supports: input needs `IIncrementFromChain` or a hub factory that takes `IChainProvider<IReusable>`, output needs an `IReusable` result or a `ChainHub`.
 - **Utilities** — list `.RemoveWarmupPeriods()` without an argument only when it removes the warmup. Buffer and stream containers leave warmup removal out, because a full list or cache already drops its oldest results.
-- **References** (last section) — the publication the formula comes from, with the pages read, then only the points where the indicator contradicts that source or corrects it, and why. Leave out options it adds, variants it lacks, and how it draws lines. The intro does not link here. Cite only a source that was read and that `docs/PRINCIPLES.md` accepts.
+- **References** (last section) — the publication the formula comes from, with the pages read, then only the points where the indicator contradicts that source or corrects it, and why. Describe the indicator's behavior first in each point, then the source's. Leave out options it adds, variants it lacks, and how it draws lines. The intro does not link here. Cite only a source that was read and that `docs/PRINCIPLES.md` accepts.
 
 A variant with its own result type gets its own page (`sma-analysis.md`).
 
