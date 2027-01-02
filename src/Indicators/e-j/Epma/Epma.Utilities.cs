@@ -63,7 +63,17 @@ public static partial class Epma
         }
 
         double avgX = sumX / lookbackPeriods;
-        double avgY = sumY / lookbackPeriods;
+
+        // the sum of equal values can round, so their average can miss them by a digit
+        double last = source[endIndex].Value;
+        int first = startIndex;
+
+        while (first < endIndex && source[first].Value == last)
+        {
+            first++;
+        }
+
+        double avgY = first == endIndex ? last : sumY / lookbackPeriods;
 
         // Least squares method
         double sumSqX = 0;

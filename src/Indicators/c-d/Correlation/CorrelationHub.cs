@@ -71,6 +71,9 @@ public class CorrelationHub
     }
 
     /// <inheritdoc/>
+    private protected override byte BoundaryStateVersion => 2;
+
+    /// <inheritdoc/>
     private protected override string SnapshotIdentity
         => string.Create(CultureInfo.InvariantCulture, $"CORR({LookbackPeriods})");
 }

@@ -1,0 +1,4 @@
+kind: fix
+body: >-
+  CCI is `null` when every bar in its window has the same price, where rounding alone used to give a value (#2779).
+time: 2027-01-02T01:01:00Z

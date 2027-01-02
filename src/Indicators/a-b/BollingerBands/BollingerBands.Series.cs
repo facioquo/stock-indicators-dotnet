@@ -45,7 +45,8 @@ public static partial class BollingerBands
                     n++;
                 }
 
-                double? sma = (sum / lookbackPeriods).NaN2Null();
+                double average = Numerical.AreEqual(window) ? s.Value : sum / lookbackPeriods;
+                double? sma = average.NaN2Null();
                 double? stdDev = window.StdDev().NaN2Null();
 
                 double? upperBand = sma + (standardDeviations * stdDev);

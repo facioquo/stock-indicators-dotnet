@@ -20,6 +20,17 @@ public class Numericals : TestBase
     }
 
     [TestMethod]
+    public void StdDev_WithEqualValues_IsZero()
+        // ten times 0.1 sums to less than 1
+        => Enumerable.Repeat(0.1, 10).ToArray().StdDev().Should().Be(0);
+
+    [TestMethod]
+    [DataRow(double.NaN)]
+    [DataRow(double.PositiveInfinity)]
+    public void StdDev_WithNonFiniteValues_IsNaN(double value)
+        => Enumerable.Repeat(value, 3).ToArray().StdDev().Should().Be(double.NaN);
+
+    [TestMethod]
     public void StdDevNull()
         => FluentActions
             .Invoking(static () => Numerical.StdDev(null!))

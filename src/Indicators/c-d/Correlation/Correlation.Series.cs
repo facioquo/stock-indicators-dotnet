@@ -85,6 +85,32 @@ public static partial class Correlation
         ReadOnlySpan<double> dataA,
         ReadOnlySpan<double> dataB)
     {
+        (double varA, double varB, double cov) = PeriodCovariance(dataA, dataB);
+        double divisor = Math.Sqrt(varA * varB);
+
+        double? corr = divisor == 0
+            ? null
+            : (cov / divisor).NaN2Null();
+
+        return new(
+            Timestamp: timestamp,
+            VarianceA: varA.NaN2Null(),
+            VarianceB: varB.NaN2Null(),
+            Covariance: cov.NaN2Null(),
+            Correlation: corr,
+            RSquared: corr * corr);
+    }
+
+    /// <summary>
+    /// Calculates the variances and covariance for a given period.
+    /// </summary>
+    /// <param name="dataA">Data series A.</param>
+    /// <param name="dataB">Data series B.</param>
+    /// <returns>The variance of each series and their covariance.</returns>
+    internal static (double VarianceA, double VarianceB, double Covariance) PeriodCovariance(
+        ReadOnlySpan<double> dataA,
+        ReadOnlySpan<double> dataB)
+    {
         int length = dataA.Length;
         double sumA = 0;
         double sumB = 0;
@@ -110,21 +136,13 @@ public static partial class Correlation
         double avgB2 = sumB2 / length;
         double avgAb = sumAb / length;
 
-        double varA = avgA2 - (avgA * avgA);
-        double varB = avgB2 - (avgB * avgB);
-        double cov = avgAb - (avgA * avgB);
-        double divisor = Math.Sqrt(varA * varB);
+        bool isFlatA = Numerical.AreEqual(dataA);
+        bool isFlatB = Numerical.AreEqual(dataB);
 
-        double? corr = divisor == 0
-            ? null
-            : (cov / divisor).NaN2Null();
+        double varA = isFlatA ? 0 : avgA2 - (avgA * avgA);
+        double varB = isFlatB ? 0 : avgB2 - (avgB * avgB);
+        double cov = (isFlatA || isFlatB) && double.IsFinite(avgAb) ? 0 : avgAb - (avgA * avgB);
 
-        return new(
-            Timestamp: timestamp,
-            VarianceA: varA.NaN2Null(),
-            VarianceB: varB.NaN2Null(),
-            Covariance: cov.NaN2Null(),
-            Correlation: corr,
-            RSquared: corr * corr);
+        return (varA, varB, cov);
     }
 }

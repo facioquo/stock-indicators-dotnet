@@ -159,6 +159,17 @@ public class CorrelationSeriesTests : StaticSeriesTestBase
     }
 
     [TestMethod]
+    public void FlatSeries_WithNaNInOther_HasNoCovariance()
+    {
+        // the second moving average is still NaN while the price holds
+        IReadOnlyList<CorrResult> sut = FlatBars.ToCorrelation(FlatBars.ToSma(200), 20);
+
+        sut[199].VarianceA.Should().Be(0);
+        sut[199].Covariance.Should().BeNull();
+        sut[218].Covariance.Should().Be(0);
+    }
+
+    [TestMethod]
     public void Exceptions_InvalidParameters_ThrowsExpectedException()
     {
         // bad lookback period

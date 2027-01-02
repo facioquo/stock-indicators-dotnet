@@ -24,11 +24,17 @@ public static partial class Slope
         // initialize
         int length = source.Count;
         List<SlopeResult> results = [with(length)];
+        double prevValue = double.NaN;
+        int equalValues = 0; // up to and including the current one
 
         // roll through source values
         for (int i = 0; i < length; i++)
         {
             IReusable s = source[i];
+            double value = s.Value;
+
+            equalValues = value == prevValue ? equalValues + 1 : 1;
+            prevValue = value;
 
             // skip initialization period
             if (i < lookbackPeriods - 1)
@@ -50,7 +56,8 @@ public static partial class Slope
             }
 
             double avgX = sumX / lookbackPeriods;
-            double avgY = sumY / lookbackPeriods;
+            // the sum of equal values can round, so their average can miss them by a digit
+            double avgY = equalValues >= lookbackPeriods ? value : sumY / lookbackPeriods;
 
             // least squares method
             double sumSqX = 0;
