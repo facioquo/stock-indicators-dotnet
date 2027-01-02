@@ -76,8 +76,11 @@ try {
     version: string;
     packages: { version: string }[];
   };
-  if (entry.version !== version || entry.packages.some((p) => p.version !== version)) {
-    problems.push(`.mcp/server.json names version ${entry.version}, not ${version}`);
+  const versions = [entry.version, ...entry.packages.map((p) => p.version)];
+  if (versions.some((v) => v !== version)) {
+    problems.push(
+      `.mcp/server.json names version ${entry.version} and package versions ${versions.slice(1).join(", ")}; each should be ${version}`
+    );
   }
 
   if (!readFileSync(join(scratch, "README.md"), "utf8").includes(`mcp-name: ${entry.name} `)) {

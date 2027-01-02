@@ -92,7 +92,7 @@
       <_RegistryEntryText>$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)/.mcp/server.json').Replace('0.0.0-packed', '$(PackageVersion)'))</_RegistryEntryText>
     </PropertyGroup>
 
-    <WriteLinesToFile File="$(_RegistryEntry)" Lines="$(_RegistryEntryText)" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <WriteLinesToFile File="$(_RegistryEntry)" Lines="$([MSBuild]::Escape($(_RegistryEntryText)))" Overwrite="true" WriteOnlyWhenDifferent="true" />
 
     <ItemGroup>
       <None Include="$(_RegistryEntry)" Pack="true" PackagePath=".mcp/" />

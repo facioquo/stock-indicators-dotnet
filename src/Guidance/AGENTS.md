@@ -35,7 +35,7 @@ The workspace is the folder the client starts the server in. Each tool takes an 
 
 ## MCP Registry
 
-`.mcp/server.json` is the server's entry for the official MCP Registry, packed with the package's version. Its name must match the `mcp-name` line in `README.md`. Packing it publishes nothing: after a release is on nuget.org, an owner of the facioquo organization runs `mcp-publisher publish` (#2540).
+`.mcp/server.json` is the server's entry for the official MCP Registry, packed with the package's version. Its name must match the `mcp-name` line in `README.md`. Packing it publishes nothing: after a release is on nuget.org, an owner of the facioquo organization extracts `.mcp/server.json` from the released package and runs `mcp-publisher publish` on that copy (#2540). The file in this folder holds a placeholder version and must not be published.
 
 ## Commands
 
