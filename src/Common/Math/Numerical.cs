@@ -132,6 +132,36 @@ public static class Numerical
     }
 
     /// <summary>
+    /// Compares two price sums at 15 significant digits, so sums with equal
+    /// source prices tie even when <see cref="double"/> rounding separates them.
+    /// </summary>
+    /// <remarks>
+    /// Prices of opposite sign that nearly cancel can still miss a tie, because
+    /// their rounding error is large beside the sum.
+    /// </remarks>
+    /// <param name="left">First price sum.</param>
+    /// <param name="right">Second price sum.</param>
+    /// <returns>1 when <paramref name="left"/> is greater, -1 when it is less, or 0 when they tie or either is NaN.</returns>
+    internal static int ComparePriceSums(double left, double right)
+        // Not a tolerance: one unit in the 15th digit is at most 1e-14 of the value,
+        // so rounding can't change the order of sums further apart than that.
+        => left != right && Math.Abs(left - right) <= 1e-14 * Math.Abs(left)
+            ? RoundTo15Digits(left).CompareTo(RoundTo15Digits(right))
+            : left > right ? 1
+            : left < right ? -1
+            : 0;
+
+    // kept out of its callers, whose per-period loops almost never need it
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static double RoundTo15Digits(double value)
+    {
+        // a cast to decimal rounds to 15 digits on .NET 10, but not on .NET 11
+        Span<char> digits = stackalloc char[32];
+        _ = value.TryFormat(digits, out int length, "G15", CultureInfo.InvariantCulture);
+        return double.Parse(digits[..length], NumberStyles.Float, CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>
     /// Calculates the natural logarithm of the gamma function.
     /// </summary>
     /// <param name="x">Positive input value.</param>

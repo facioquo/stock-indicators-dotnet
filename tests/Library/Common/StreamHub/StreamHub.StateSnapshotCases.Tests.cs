@@ -596,7 +596,7 @@ public class AdxStateSnapshot : StateSnapshotCases<IBar, AdxResult>
         "_boundary._prevTrs", "_boundary._prevPdm", "_boundary._prevMdm", "_boundary._prevAdx",
         "_boundary._sumTr", "_boundary._sumPdm", "_boundary._sumMdm", "_boundary._sumDx"];
 
-    private protected override byte StateVersion => 2;
+    private protected override byte StateVersion => 3;
 
     // first bar, smoothing seed, first ADX, first ADXR
     private protected override int[] WarmupSplits => [0, 1, Lookback, (2 * Lookback) - 1, (3 * Lookback) - 1];
@@ -621,6 +621,8 @@ public class KvoStateSnapshot : StateSnapshotCases<IBar, KvoResult>
     private protected override string[] BoundaryMembers => [
         "_boundary.PrevHlc", "_boundary.PrevTrend", "_boundary.PrevDm", "_boundary.PrevCm",
         "_boundary.PrevVfFastEma", "_boundary.PrevVfSlowEma", "_boundary.SumVf", "_boundary.Periods"];
+
+    private protected override byte StateVersion => 2;
 
     // empty hub, HLC basis, trend seed, first volume force, then just after the fast, slow and signal seeds
     private protected override int[] WarmupSplits => [0, 1, 2, 3, Fast + 2, Slow + 2, Slow + Signal + 1];

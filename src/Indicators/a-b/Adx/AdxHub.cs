@@ -99,7 +99,7 @@ public class AdxHub
         => string.Create(CultureInfo.InvariantCulture, $"ADX({LookbackPeriods})");
 
     /// <inheritdoc/>
-    private protected override byte BoundaryStateVersion => 2;
+    private protected override byte BoundaryStateVersion => 3;
 
     // the state at the prune boundary, which the rebuild after a restore replays from
     /// <inheritdoc/>

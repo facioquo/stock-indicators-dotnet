@@ -1,0 +1,4 @@
+kind: fix
+body: >-
+  MFI, ADX, and KVO values can change where consecutive bars have different prices that add up to the same total: high, low, and close, or high and low for ADX. Rounding used to decide whether that total rose or fell (#2790).
+time: 2027-01-02T01:03:00Z
