@@ -1,4 +1,4 @@
 kind: fix
 body: >-
-  SuperTrend and ATR Stop no longer turn bearish after hundreds of bars at one price. When the price has not moved since the first bar, they read bullish instead of bearish (#2782).
+  A price that holds still no longer turns SuperTrend and ATR Stop bearish. The trend stays as it was, or as it started, until the price moves (#2782).
 time: 2027-01-02T01:02:00Z
