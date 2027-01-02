@@ -41,11 +41,6 @@ internal sealed class StochState
     }
 
     /// <summary>
-    /// Gets the number of periods the state has taken in.
-    /// </summary>
-    internal int Periods { get; private set; }
-
-    /// <summary>
     /// Gets the raw %K of the latest period, NaN while incalculable.
     /// </summary>
     internal double RawK { get; private set; } = double.NaN;
@@ -59,9 +54,6 @@ internal sealed class StochState
     /// <returns>Oscillator (%K) and signal (%D), each NaN while incalculable.</returns>
     internal (double oscillator, double signal) Increment(double high, double low, double close)
     {
-        // the period count, not a cache index, gates each warmup, since a pruned cache stops growing
-        int i = Periods++;
-
         AddBar(high, low, close);
 
         double rawK = _highs.Count == _lookbackPeriods
@@ -79,9 +71,7 @@ internal sealed class StochState
         {
             // buffer every value, NaN included, so a window holding a NaN yields NaN
             _rawKs.Add(rawK);
-            smoothK = i >= _smoothPeriods
-                ? Smooth(_rawKs, _smoothPeriods, rawK, ref _prevSmoothK)
-                : double.NaN;
+            smoothK = Smooth(_rawKs, _smoothPeriods, rawK, ref _prevSmoothK);
         }
 
         double signal;
@@ -92,9 +82,7 @@ internal sealed class StochState
         else
         {
             _smoothKs.Add(smoothK);
-            signal = i >= _signalPeriods
-                ? Smooth(_smoothKs, _signalPeriods, smoothK, ref _prevSignal)
-                : double.NaN;
+            signal = Smooth(_smoothKs, _signalPeriods, smoothK, ref _prevSignal);
         }
 
         return (smoothK, signal);
@@ -117,13 +105,12 @@ internal sealed class StochState
     /// so a hub can rebuild its windows without reading bars it has pruned.
     /// Call <see cref="SetPrior(double, double)"/> after the last one.
     /// </summary>
-    /// <param name="periods">Number of periods taken in through this one.</param>
     /// <param name="high">High price.</param>
     /// <param name="low">Low price.</param>
     /// <param name="close">Close price.</param>
     /// <param name="rawK">Raw %K of the period.</param>
     /// <param name="oscillator">Smoothed oscillator (%K) of the period.</param>
-    internal void Restore(int periods, double high, double low, double close, double rawK, double oscillator)
+    internal void Restore(double high, double low, double close, double rawK, double oscillator)
     {
         AddBar(high, low, close);
 
@@ -137,15 +124,13 @@ internal sealed class StochState
             _smoothKs.Add(oscillator);
         }
 
-        Periods = periods;
         RawK = rawK;
     }
 
     /// <summary>
     /// Returns the state to before the first period.
     /// </summary>
-    /// <param name="periods">Number of periods already taken in, when a replay starts past the first.</param>
-    internal void Reset(int periods = 0)
+    internal void Reset()
     {
         _highs.Clear();
         _lows.Clear();
@@ -153,7 +138,6 @@ internal sealed class StochState
         _smoothKs.Clear();
         _prevSmoothK = double.NaN;
         _prevSignal = double.NaN;
-        Periods = periods;
         RawK = double.NaN;
     }
 
