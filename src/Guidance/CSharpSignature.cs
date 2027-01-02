@@ -29,7 +29,7 @@ internal static class CSharpSignature
             => Access(method) + Write(method),
         ConstructorInfo { IsStatic: false } constructor => Access(constructor) + Write(constructor),
         PropertyInfo property => WriteAccessible(property),
-        FieldInfo { IsSpecialName: false } field when Visible(field.Attributes, field.DeclaringType) => Write(field),
+        FieldInfo { IsSpecialName: false } field when Visible(field) => Write(field),
         EventInfo { AddMethod: { } add, EventHandlerType: { } handler } => $"{Access(add)}event {Name(handler, null)} {member.Name}",
         _ => null,
     } is { } signature && !signature.StartsWith(Hidden, StringComparison.Ordinal) ? signature : null;
@@ -104,12 +104,8 @@ internal static class CSharpSignature
         : (method.IsFamily || method.IsFamilyOrAssembly) && method.DeclaringType is { IsSealed: false } ? Protected
         : Hidden;
 
-    private static bool Visible(FieldAttributes attributes, Type? type) =>
-        (attributes & FieldAttributes.FieldAccessMask) switch {
-            FieldAttributes.Public => true,
-            FieldAttributes.Family or FieldAttributes.FamORAssem => type is { IsSealed: false },
-            _ => false,
-        };
+    private static bool Visible(FieldInfo field) =>
+        field.IsPublic || ((field.IsFamily || field.IsFamilyOrAssembly) && field.DeclaringType is { IsSealed: false });
 
     private static bool IsInit(MethodInfo setter) =>
         setter.ReturnParameter.GetRequiredCustomModifiers().Contains(typeof(IsExternalInit));
