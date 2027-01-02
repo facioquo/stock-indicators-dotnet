@@ -10,7 +10,7 @@ internal sealed class MfiState
     // raw money flow and its direction (1 up, -1 down, 0 flat or first)
     private readonly RollingWindow<(double MoneyFlow, int Direction)> _window;
 
-    private double _prevTruePrice;
+    private double _prevPriceSum;
 
     internal MfiState(int lookbackPeriods)
     {
@@ -75,15 +75,12 @@ internal sealed class MfiState
 
     private void Push(double high, double low, double close, double volume)
     {
-        double truePrice = (high + low + close) / 3;
-        double moneyFlow = truePrice * volume;
-
-        int direction = truePrice > _prevTruePrice ? 1
-            : truePrice < _prevTruePrice ? -1
-            : 0;
+        double priceSum = high + low + close;
+        double moneyFlow = priceSum / 3 * volume;
+        int direction = Numerical.ComparePriceSums(priceSum, _prevPriceSum);
 
         _window.Add((moneyFlow, direction));
-        _prevTruePrice = truePrice;
+        _prevPriceSum = priceSum;
     }
 
     /// <summary>
@@ -99,6 +96,6 @@ internal sealed class MfiState
     internal void Reset()
     {
         _window.Clear();
-        _prevTruePrice = double.NaN;
+        _prevPriceSum = double.NaN;
     }
 }

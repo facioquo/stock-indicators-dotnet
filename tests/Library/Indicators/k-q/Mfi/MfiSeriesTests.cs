@@ -93,6 +93,42 @@ public class MfiSeriesTests : StaticSeriesTestBase
     }
 
     [TestMethod]
+    public void EqualTypicalPrices_WithUnequalBars_HaveNoMoneyFlow()
+    {
+        // equal in decimal, but not when calculated in double
+        IReadOnlyList<Bar> bars = [.. Bars.Select(static (b, i) => i % 2 == 0
+            ? b with { High = 90.60m, Low = 89.25m, Close = 89.82m }
+            : b with { High = 90.70m, Low = 89.23m, Close = 89.74m })];
+
+        IReadOnlyList<MfiResult> sut = bars.ToMfi(14);
+
+        sut.Skip(14).Should().OnlyContain(static x => x.Mfi == null);
+
+        bars.ToMfiList(14).IsExactly(sut);
+        bars.ToMfiHub(14).Results.IsExactly(sut);
+    }
+
+    [TestMethod]
+    public void EqualPrices_WithDecimalPlaces_TieAsWholeNumbersDo()
+    {
+        // doubles hold whole prices and their sums exactly, and the scale of prices doesn't change MFI
+        IReadOnlyList<MfiResult> whole = LongestBars
+            .Select(static b => b with { High = b.High * 10000, Low = b.Low * 10000, Close = b.Close * 10000 })
+            .ToList()
+            .ToMfi();
+
+        IReadOnlyList<MfiResult> sut = LongestBars.ToMfi();
+
+        for (int i = 0; i < sut.Count; i++)
+        {
+            sut[i].Mfi.Should().BeApproximately(whole[i].Mfi, Money8);
+        }
+
+        LongestBars.ToMfiList().IsExactly(sut);
+        LongestBars.ToMfiHub().Results.IsExactly(sut);
+    }
+
+    [TestMethod]
     public override void BadBars_DoesNotFail()
     {
         IReadOnlyList<MfiResult> r = BadBars

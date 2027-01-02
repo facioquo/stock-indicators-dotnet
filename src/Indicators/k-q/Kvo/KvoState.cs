@@ -52,7 +52,7 @@ internal readonly record struct KvoState(
             return this with { PrevHlc = hlc };
         }
 
-        double trend = hlc > PrevHlc ? 1 : -1;
+        double trend = Numerical.ComparePriceSums(hlc, PrevHlc) > 0 ? 1 : -1;
 
         if (i == 1)
         {

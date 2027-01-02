@@ -56,6 +56,27 @@ public class KvoSeriesTests : StaticSeriesTestBase
     }
 
     [TestMethod]
+    public void EqualPrices_WithDecimalPlaces_TieAsWholeNumbersDo()
+    {
+        // doubles hold whole prices and their sums exactly, and the scale of prices doesn't change KVO
+        IReadOnlyList<KvoResult> whole = LongestBars
+            .Select(static b => b with { High = b.High * 10000, Low = b.Low * 10000, Close = b.Close * 10000 })
+            .ToList()
+            .ToKvo();
+
+        IReadOnlyList<KvoResult> sut = LongestBars.ToKvo();
+
+        for (int i = 0; i < sut.Count; i++)
+        {
+            sut[i].Oscillator.Should().BeApproximately(whole[i].Oscillator, Money2);
+            sut[i].Signal.Should().BeApproximately(whole[i].Signal, Money2);
+        }
+
+        LongestBars.ToKvoList().IsExactly(sut);
+        LongestBars.ToKvoHub().Results.IsExactly(sut);
+    }
+
+    [TestMethod]
     public override void BadBars_DoesNotFail()
     {
         IReadOnlyList<KvoResult> r = BadBars
