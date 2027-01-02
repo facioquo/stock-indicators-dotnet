@@ -111,6 +111,15 @@ public sealed class GuidanceServerTests(TestContext testContext) : IDisposable
         Assert.IsTrue(File.Exists(blessed), "Contract/tools.json is missing: run with BLESS_GUIDANCE_TOOLS=1 once.");
         Assert.AreEqual((await File.ReadAllTextAsync(blessed, cancel).ConfigureAwait(false)).ReplaceLineEndings("\n"), actualText);
         Assert.AreEqual(GuidanceTools.Instructions, client.ServerInstructions);
+
+        // Claude Code cuts longer instructions and descriptions off.
+        Assert.IsLessThanOrEqualTo(2048, GuidanceTools.Instructions.Length);
+
+        // A client may drop the instructions, so each description has to say which library it serves.
+        foreach (McpClientTool tool in tools)
+        {
+            Assert.Contains("FacioQuo.Stock.Indicators", tool.Description, StringComparison.Ordinal);
+        }
     }
 
     [TestMethod]

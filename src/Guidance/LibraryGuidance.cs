@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Reflection;
 using System.Runtime.Loader;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Xml.Linq;
 
 namespace FacioQuo.Stock.Indicators.Guidance;
@@ -11,7 +12,7 @@ namespace FacioQuo.Stock.Indicators.Guidance;
 /// catalog and XML documentation in its package, and the documentation pages at the commit the
 /// package was built from. A part the version lacks is reported missing, never taken from another version.
 /// </summary>
-internal sealed class LibraryGuidance : IDisposable
+internal sealed partial class LibraryGuidance : IDisposable
 {
     private const string Namespace = "FacioQuo.Stock.Indicators";
 
@@ -113,7 +114,7 @@ internal sealed class LibraryGuidance : IDisposable
     public IReadOnlyList<string> IndicatorIds => [.. _catalog.Select(static l => l.Id).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)];
 
     /// <summary>The version's catalog, one line per indicator.</summary>
-    /// <param name="query">Keeps only ids or names that contain it; <see langword="null"/> keeps all.</param>
+    /// <param name="query">Keeps only ids, names, or categories that contain it; <see langword="null"/> keeps all.</param>
     public string ListIndicators(string? query = null)
     {
         IEnumerable<IGrouping<string, CatalogListing>> indicators = Matching(query);
@@ -126,12 +127,35 @@ internal sealed class LibraryGuidance : IDisposable
             text.Append(CultureInfo.InvariantCulture, $"- {indicator.Key}: {first.Name} ({first.Category}; {string.Join(", ", indicator.Select(static l => $"{l.Style} `{l.MethodName}`"))})\n");
         }
 
+        // A purpose such as "volatility" matches few names, so a filtered list must not read as every indicator that serves it.
+        string scope = query is null
+            ? string.Empty
+            : "The query matches ids, names, and categories only. To choose by purpose, call find_indicators without it.\n\n";
+
         return text.Length == 0
-            ? $"{ResolvedVersionFinder.PackageId} {Version}'s catalog lists no indicator matching \"{query}\".\n\nSource: {AssemblySource}"
-            : $"{text}\nSource: {AssemblySource}";
+            ? $"{ResolvedVersionFinder.PackageId} {Version}'s catalog lists no indicator matching \"{query}\". {scope}Source: {AssemblySource}"
+            : $"{text}\n{scope}Source: {AssemblySource}";
     }
 
-    /// <summary>The ids of indicators whose id or name contains <paramref name="query"/>.</summary>
+    /// <summary>The ids of the indicators that a catalog id, or a method or type name from code, names.</summary>
+    /// <param name="name">Such as <c>RSI</c>, <c>ToRsi</c>, <c>RsiHub</c>, or <c>RsiResult</c>, ignoring case.</param>
+    /// <returns>One id, none, or several when indicators share the method, as PLUS and PLUS-SERIES do.</returns>
+    public IReadOnlyList<string> IdsFor(string name)
+    {
+        if (IndicatorIds.FirstOrDefault(id => id.Equals(name, StringComparison.OrdinalIgnoreCase)) is { } exact)
+        {
+            return [exact];
+        }
+
+        return [.. _catalog
+            .Where(l => BareName(l.MethodName).Equals(BareName(name), StringComparison.OrdinalIgnoreCase)
+                || name.Equals(l.ResultType, StringComparison.OrdinalIgnoreCase))
+            .Select(static l => l.Id)
+            .Distinct(StringComparer.Ordinal)
+            .Order(StringComparer.Ordinal)];
+    }
+
+    /// <summary>The ids of indicators whose id, name, or category contains <paramref name="query"/>.</summary>
     /// <param name="query">The text to look for, ignoring case.</param>
     public IReadOnlyList<string> FindIds(string query) => [.. Matching(query).Select(static g => g.Key)];
 
@@ -177,8 +201,15 @@ internal sealed class LibraryGuidance : IDisposable
             .GroupBy(l => l.Id, StringComparer.Ordinal)
             .Where(g => query is null
                 || g.Key.Contains(query, StringComparison.OrdinalIgnoreCase)
-                || g.First().Name.Contains(query, StringComparison.OrdinalIgnoreCase))
+                || g.First().Name.Contains(query, StringComparison.OrdinalIgnoreCase)
+                || g.First().Category.Contains(query, StringComparison.OrdinalIgnoreCase))
             .OrderBy(g => g.Key, StringComparer.Ordinal);
+
+    // ToRsi, v2's GetRsi, ToRsiHub, RsiHub, and RsiList all name Rsi.
+    private static string BareName(string name) => Affixes().Replace(name, string.Empty);
+
+    [GeneratedRegex("^(?:To|Get)(?=[A-Z])|(?:Hub|List)$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex Affixes();
 
     // The library serializes its own catalog, so the shape read here is the shape that version ships.
     // Its ToJson uses reflection-based JSON, so the host must not turn that off.

@@ -20,12 +20,19 @@ internal sealed partial class GuidanceTools(
 {
     /// <summary>What a client receives on connect.</summary>
     public const string Instructions =
-        "Answers questions about the FacioQuo.Stock.Indicators .NET library for the version this workspace's project restores, "
-        + "not the latest release: get_library_version to check which version and projects the answers cover, find_indicators to "
-        + "pick an indicator, then describe_indicator for its signatures, parameters, validation, results, warmup, examples, and "
-        + "migration notes. Each part names its source, and a part that version lacks is reported missing rather than filled from "
-        + "another version. Prefer these answers over recall when writing code against the library. When a result misleads, a "
-        + "needed tool is missing, or a job takes several calls, report it at https://github.com/facioquo/stock-indicators-dotnet/issues.";
+        "Guidance for using FacioQuo.Stock.Indicators, the .NET technical analysis library, correctly, for the version this workspace's "
+        + "project restores, not the latest release. Use these tools whenever the person writes, reviews, improves, debugs, or upgrades .NET "
+        + "code that calculates stock indicators such as RSI or MACD, or asks for guidance on it, such as \"What guidance do you have for "
+        + "improving this code for stock indicators?\" Call them before you answer, even when the code looks familiar, and prefer their "
+        + "answers over recall.\n\n"
+        + "- To review, improve, or debug code: read it, call describe_indicator for each indicator it uses, for its validation, warmup, and "
+        + "null results, then read_guide with page guide/styles to check that the style suits how its bars arrive.\n"
+        + "- To add an indicator: find_indicators to pick one, then describe_indicator for its signatures and examples.\n"
+        + "- To install the library, or move from Skender.Stock.Indicators v2: read_guide with page guide/getting-started or migration/v3.\n"
+        + "- To check which version and projects the answers cover: get_library_version.\n\n"
+        + "Each answer names its source, and a part that version lacks is reported missing rather than filled from another version. "
+        + "When a result misleads, a needed tool is missing, or a job takes several calls, report it at "
+        + "https://github.com/facioquo/stock-indicators-dotnet/issues.";
 
     private readonly string _workspace = ResolvedVersionFinder.RealPath(workspace);
     private readonly Dictionary<string, LibraryGuidance> _loaded = new(StringComparer.Ordinal);
@@ -51,7 +58,8 @@ internal sealed partial class GuidanceTools(
 
     /// <summary>
     /// Reports the FacioQuo.Stock.Indicators version the workspace's project restores, read from obj/project.assets.json,
-    /// with the target frameworks that version ships and the source commit it was built from. When nothing resolves, says what to run.
+    /// with the target frameworks that version ships and the source commit it was built from. Call it when the version or the
+    /// project is unclear, or to diagnose a missing package. When nothing resolves, says what to run.
     /// </summary>
     /// <param name="project">
     /// A project file, a .sln or .slnx file, or a folder, relative to the workspace. Defaults to the workspace.
@@ -69,10 +77,15 @@ internal sealed partial class GuidanceTools(
     }
 
     /// <summary>
-    /// Lists the indicators in the catalog of the library version the workspace's project restores: id, name, category,
-    /// and the method for each style (Series, Buffer, Stream). Pass the id to describe_indicator.
+    /// Finds stock market indicators in FacioQuo.Stock.Indicators, the .NET technical analysis library. Call it when choosing or
+    /// adding an indicator, such as for trend, volatility, or momentum, or before hand-writing one. Lists the catalog of the version the
+    /// workspace's project restores: id, name, category, and the method for each style (Series, Buffer, Stream). Pass the id to
+    /// describe_indicator.
     /// </summary>
-    /// <param name="query">Keeps only indicators whose id or name contains this text, such as "rsi" or "average". Omit to list all.</param>
+    /// <param name="query">
+    /// Keeps only indicators whose id, name, or category contains this text, such as "rsi" or "average". Omit it to list all, such as
+    /// when choosing by purpose.
+    /// </param>
     /// <param name="project">
     /// A project file, a .sln or .slnx file, or a folder, relative to the workspace. Defaults to the workspace.
     /// Needed only when projects there resolve different library versions.
@@ -84,12 +97,15 @@ internal sealed partial class GuidanceTools(
         Answer(project, (_, guidance) => guidance.ListIndicators(string.IsNullOrWhiteSpace(query) ? null : query.Trim()));
 
     /// <summary>
-    /// Describes one indicator for the library version the workspace's project restores: method signatures, parameters with
-    /// defaults and ranges, validation, result properties, warmup and convergence, C# examples, and migration notes. The catalog and
-    /// signatures come from the restored package; examples and notes come from the library's documentation at the commit that version
-    /// was built from, when the server has that documentation. Each part names its source; a part that version lacks is reported missing.
+    /// Describes how to use one FacioQuo.Stock.Indicators indicator correctly. Call it for each indicator in code you write, review,
+    /// improve, or debug, such as code that calls ToRsi or MacdHub, throws on a null result, or returns unexpected values. Gives method
+    /// signatures, parameters with defaults and ranges, validation, result properties, warmup and convergence, C# examples, and migration
+    /// notes for the version the workspace's project restores. Each part names its source; a part that version lacks is reported missing.
     /// </summary>
-    /// <param name="id">The indicator's catalog id from find_indicators, such as "RSI" or "MACD".</param>
+    /// <param name="id">
+    /// The indicator's catalog id from find_indicators, such as "RSI" or "MACD", or its method or type name in code, such as "ToRsi" or
+    /// "MacdHub".
+    /// </param>
     /// <param name="project">
     /// A project file, a .sln or .slnx file, or a folder, relative to the workspace. Defaults to the workspace.
     /// Needed only when projects there resolve different library versions.
@@ -113,23 +129,32 @@ internal sealed partial class GuidanceTools(
 
         string wanted = id.Trim();
 
+        IReadOnlyList<string> named = guidance.IdsFor(wanted);
+
+        if (named.Count > 1)
+        {
+            return Error($"\"{wanted}\" names several indicators in {ResolvedVersionFinder.PackageId} {report.Version}: {string.Join(", ", named)}. "
+                + "Call describe_indicator with one of these ids.");
+        }
+
         // A name or a guessed id is the likeliest mistake, and find_indicators lists the ids.
-        if (!guidance.IndicatorIds.Contains(wanted, StringComparer.OrdinalIgnoreCase))
+        if (named.Count == 0)
         {
             string[] close = [.. guidance.FindIds(wanted).Take(5)];
             return Error($"\"{wanted}\" is not an indicator id in {ResolvedVersionFinder.PackageId} {report.Version}'s catalog. "
-                + (close.Length > 0 ? $"Indicators whose id or name contains it: {string.Join(", ", close)}. " : string.Empty)
+                + (close.Length > 0 ? $"Indicators whose id, name, or category contains it: {string.Join(", ", close)}. " : string.Empty)
                 + "Call find_indicators to list the ids, with a query such as \"rsi\" to narrow them.");
         }
 
-        return Text((await guidance.DescribeAsync(wanted, cancellationToken).ConfigureAwait(false)).Markdown);
+        return Text((await guidance.DescribeAsync(named[0], cancellationToken).ConfigureAwait(false)).Markdown);
     }
 
     /// <summary>
-    /// Lists or reads the library's guide pages for the version the workspace's project restores: getting started, the
-    /// Series, Buffer, and Stream styles and when to use each, chaining, customization, custom indicators, bar and result
-    /// utilities, and migration guides. Without page, lists every page with its id and summary. When no project restores
-    /// the library yet, such as before it is installed, answers from the pages of this server's own release.
+    /// Reads the FacioQuo.Stock.Indicators guides. Call it with guide/styles when you write, review, or improve code that
+    /// calculates stock indicators, to check that its style (Series, Buffer, or Stream) suits how its price bars arrive. Other pages
+    /// cover getting started, chaining, custom indicators, bar and result utilities, and migration from v2. Without page, lists every
+    /// page with its id and summary. Answers for the version the workspace's project restores, or for this server's own release when no
+    /// project restores the library yet, such as before it is installed.
     /// </summary>
     /// <param name="page">
     /// The page id from the list, such as "guide/getting-started" or "guide/styles/stream", which is the page's path on
