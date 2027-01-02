@@ -5,7 +5,7 @@ description: Created by J. Welles Wilder, the Average Directional Index (ADX) is
 
 # Average Directional Index (ADX)
 
-Created by J. Welles Wilder, the [Average Directional Movement Index](https://en.wikipedia.org/wiki/Average_directional_movement_index) (ADX) is part of the Directional Movement system (commonly referred to as DMI). This system includes the Positive and Negative Directional Indicators (+DI and −DI), the Directional Index (DX), and ADX, and is used to measure the strength of price trends.
+Created by J. Welles Wilder, the [Average Directional Movement Index](https://en.wikipedia.org/wiki/Average_directional_movement_index) (ADX) is part of the Directional Movement system (commonly referred to as DMI). This system includes the Positive and Negative Directional Indicators (+DI and −DI), the Directional Index (DX), and ADX, and is used to measure the strength of price trends.  See [References](#references) for the source of the formula.
 [[Discuss] &#128172;](https://github.com/facioquo/stock-indicators-dotnet/discussions/270 "Community discussion about this indicator")
 
 <StyleSwitch />
@@ -81,6 +81,7 @@ IReadOnlyList<AdxResult>
 - It always returns the same number of elements as there are in the historical price bars.
 - It does not return a single incremental indicator value.
 - The first `2×N-1` periods will have `null` values for `Adx` since there's not enough data to calculate.
+- The first `3×N-2` periods will have `null` values for `Adxr`.
 - Any later period is `null` when incalculable.
 :::
 
@@ -93,6 +94,7 @@ AdxList : IReadOnlyList<AdxResult>
 - The list itself holds the results, one for each bar or value added, in timestamp order.
 - It keeps up to 100,000 results by default and drops the oldest beyond that; set `MaxListSize` to keep fewer.
 - The first `2×N-1` periods will have `null` values for `Adx` since there's not enough data to calculate.
+- The first `3×N-2` periods will have `null` values for `Adxr`.
 - Any later period is `null` when incalculable.
 :::
 
@@ -107,6 +109,7 @@ IReadOnlyList<AdxResult> results = observer.Results;
 - The cache keeps up to 100,000 results by default; set `maxCacheSize` on the `BarHub` to keep fewer.
 - The hub has experimental support for [persisting and restoring state](/guide/styles/stream/persistence): a snapshot captured from its `BarHub` restores it after a restart, when every other hub in that chain supports snapshots too. <Badge type="warning" text="experimental" />
 - The first `2×N-1` periods will have `null` values for `Adx` since there's not enough data to calculate.
+- The first `3×N-2` periods will have `null` values for `Adxr`.
 - Any later period is `null` when incalculable.
 :::
 
@@ -205,3 +208,12 @@ Warmup removal is left out. Once the cache is full the hub drops its oldest resu
 :::
 
 See [Utilities and helpers](/utilities/) for more information.
+
+## References
+
+Source: J. Welles Wilder, _New Concepts in Technical Trading Systems_ (Trend Research, 1978), pages 41 to 47.
+
+Where this indicator settles or departs from that source:
+
+- **ADXR lookback:** the text averages today's ADX with the ADX "14 days ago", but the worksheet pairs Day 41 with Day 28, which is 13 periods earlier. `Adxr` follows the worksheet and looks back `N-1` periods.
+- **First sums:** the worksheet has no true range or directional movement for the first day, and starts from the sum of the 13 days that follow. This indicator sums a full `N` periods, so its earliest values differ slightly from the worksheet and then converge.
