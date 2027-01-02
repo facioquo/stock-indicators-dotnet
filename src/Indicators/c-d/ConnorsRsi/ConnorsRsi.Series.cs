@@ -33,38 +33,34 @@ public static partial class ConnorsRsi
         List<ConnorsRsiResult> streakInfo
             = source.CalcStreak(rsiPeriods, rankPeriods);
 
-        // RSI of streak
-        IReadOnlyList<RsiResult> rsiStreak = streakInfo
-            .ConvertAll(static si => new TimeValue(si.Timestamp, si.Streak))
-            .ToRsi(streakPeriods);
+        // RSI of streak; the first bar has no prior price, so it has no streak to compare with
+        List<TimeValue> streaks = streakInfo
+            .ConvertAll(static si => new TimeValue(si.Timestamp, si.Streak));
+
+        if (length > 0)
+        {
+            streaks[0] = new(streaks[0].Timestamp, double.NaN);
+        }
+
+        IReadOnlyList<RsiResult> rsiStreak = streaks.ToRsi(streakPeriods);
 
         // compose final results
         for (int i = 0; i < length; i++)
         {
-            if (i >= streakPeriods + 2)
+            ConnorsRsiResult sInfo = streakInfo[i];
+            RsiResult sRsi = rsiStreak[i];
+
+            double? crsi = null;
+
+            if (i >= startPeriod - 1)
             {
-                ConnorsRsiResult sInfo = streakInfo[i];
-                RsiResult sRsi = rsiStreak[i];
-
-                double? crsi = null;
-
-                if (i >= startPeriod - 1)
-                {
-                    crsi = (sInfo.Rsi + sRsi.Rsi + sInfo.PercentRank) / 3;
-                }
-
-                results.Add(sInfo with {
-                    ConnorsRsi = crsi,
-                    RsiStreak = sRsi.Rsi
-                });
+                crsi = (sInfo.Rsi + sRsi.Rsi + sInfo.PercentRank) / 3;
             }
 
-            // warmup periods
-            else
-            {
-                ConnorsRsiResult sInfo = streakInfo[i];
-                results.Add(sInfo);
-            }
+            results.Add(sInfo with {
+                ConnorsRsi = crsi,
+                RsiStreak = sRsi.Rsi
+            });
         }
 
         return results;
@@ -102,6 +98,7 @@ public static partial class ConnorsRsi
             if (i == 0)
             {
                 prevPrice = s.Value;
+                gain[i] = double.NaN;
                 results.Add(new(s.Timestamp, 0));
                 continue;
             }

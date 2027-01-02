@@ -25,8 +25,27 @@ public class ConnorsRsiSeriesTests : StaticSeriesTestBase
         r1.PercentRank.Should().BeApproximately(88.0000, Money4);
         r1.ConnorsRsi.Should().BeApproximately(74.7662, Money4);
 
+        // the first bar has no streak to compare with
+        results1[1].Streak.Should().Be(1);
+        results1[2].RsiStreak.Should().BeNull();
+        results1[3].RsiStreak.Should().BeApproximately(50, Money4);
+        results1[4].RsiStreak.Should().BeApproximately(25, Money4);
+        results1[6].RsiStreak.Should().BeApproximately(70, Money4);
+
+        // the first rank needs a full window of earlier returns
+        results1[100].PercentRank.Should().BeNull();
+        results1[101].PercentRank.Should().Be(39);
+        results1[101].ConnorsRsi.Should().BeApproximately(40.7503, Money4);
+
+        // a new high ranks above every earlier return
+        results1[268].PercentRank.Should().Be(100);
+        results1[268].ConnorsRsi.Should().BeApproximately(88.5293, Money4);
+
         // different parameters
         IReadOnlyList<ConnorsRsiResult> results2 = Bars.ToConnorsRsi(14, 20, 10).ToList();
+        results2[20].ConnorsRsi.Should().BeNull();
+        results2[21].ConnorsRsi.Should().NotBeNull();
+
         ConnorsRsiResult r2 = results2[501];
         r2.Rsi.Should().BeApproximately(42.0773, Money4);
         r2.RsiStreak.Should().BeApproximately(52.7386, Money4);
@@ -157,7 +176,8 @@ public class ConnorsRsiSeriesTests : StaticSeriesTestBase
         // Series used integer division, truncating 66.67 to 66 when 100 * qty / rankPeriods had a fraction
         IReadOnlyList<ConnorsRsiResult> series = Bars.ToConnorsRsi(3, 2, 3);
 
-        series[3].PercentRank.Should().BeApproximately(200d / 3, 1e-12);
+        series[3].PercentRank.Should().BeNull();
+        series[5].PercentRank.Should().BeApproximately(200d / 3, 1e-12);
 
         Bars.ToConnorsRsiList(3, 2, 3).IsExactly(series);
         Bars.ToConnorsRsiHub(3, 2, 3).Results.IsExactly(series);
