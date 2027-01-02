@@ -30,7 +30,7 @@ Write a note only when that reader would do something differently or see somethi
 - Fixes to something not yet released; edit that change's note instead
 - Other changes too small or rare for anyone to notice or act on
 
-Then write one to three plain sentences:
+Then write one to three plain sentences. Say that the sausage is now available, never how it is made:
 
 - Start with what changed for the reader, and say what to do about it when there is something to do.
 - Name only what they can use or see: public types, methods, parameters, indicators, and results. Leave out internal types, how the code changed, and why the work was done.

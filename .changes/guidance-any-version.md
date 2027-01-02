@@ -3,4 +3,4 @@ type: guidance
 bump: minor
 ---
 
-**The newest server answers for every library version.** It reads the documentation pages released with the version your project uses, and downloads them once when they are not on your machine. That download needs the .NET SDK 10.0.200 or later (#2784).
+**The newest server answers for every library version.** You get the latest tools, with answers that match the version your project uses. For older versions, documentation pages need the .NET SDK 10.0.200 or later (#2784).
