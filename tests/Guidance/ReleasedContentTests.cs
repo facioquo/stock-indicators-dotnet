@@ -1,3 +1,5 @@
+using ModelContextProtocol.Protocol;
+
 namespace FacioQuo.Stock.Indicators.Guidance.Tests;
 
 [TestClass]
@@ -9,6 +11,8 @@ public sealed class ReleasedContentTests(TestContext testContext) : IDisposable
     private static readonly LibraryPackage New = new("unused", "3.1.0", [], Repository, TwoVersions.NewCommit);
 
     private readonly string _folder = Directory.CreateTempSubdirectory("guidance-released-").FullName;
+
+    private readonly StringWriter _log = new();
 
     private string Packages => Path.Combine(_folder, "packages");
 
@@ -88,6 +92,28 @@ public sealed class ReleasedContentTests(TestContext testContext) : IDisposable
     }
 
     [TestMethod]
+    public async Task Tools_PagesOfAnotherVersion_AreFetchedByWhicheverToolAsksFirst()
+    {
+        using Workspace workspace = new();
+        workspace.AddProject("App", "3.0.4");
+
+        foreach (Func<GuidanceTools, Task<CallToolResult>> call in (Func<GuidanceTools, Task<CallToolResult>>[])[
+            tools => tools.ReadGuide("guide/sample", cancellationToken: testContext.CancellationToken),
+            tools => tools.DescribeIndicator("RSI", cancellationToken: testContext.CancellationToken)])
+        {
+            using GuidanceTools tools = new(workspace.Root, Content((version, _, _) => {
+                AddRelease(version, TwoVersions.OldCommit, "# Old\n\n```csharp\nold.ToRsi();\n```");
+                return Task.FromResult(true);
+            }));
+
+            CallToolResult result = await call(tools).ConfigureAwait(false);
+
+            Assert.Contains("old.ToRsi();", result.Content.OfType<TextContentBlock>().Single().Text, StringComparison.Ordinal);
+            Directory.Delete(Packages, recursive: true);
+        }
+    }
+
+    [TestMethod]
     public async Task Prepare_DownloadsTurnedOff_SaysSo()
     {
         ReleasedContent content = Content(download: null);
@@ -135,7 +161,7 @@ public sealed class ReleasedContentTests(TestContext testContext) : IDisposable
         using CancellationTokenSource stop = new();
         await stop.CancelAsync().ConfigureAwait(false);
 
-        bool downloaded = await new PackageDownloader(log, TimeSpan.FromMinutes(1)).DownloadAsync("0.0.0-none", Packages, stop.Token).ConfigureAwait(false);
+        bool downloaded = await new PackageDownloader(log, TimeSpan.FromMinutes(1), Installed(), _folder + "-workspace").DownloadAsync("0.0.0-none", Packages, stop.Token).ConfigureAwait(false);
 
         Assert.IsFalse(downloaded);
         Assert.Contains("was stopped before it finished", log.ToString(), StringComparison.Ordinal);
@@ -150,6 +176,47 @@ public sealed class ReleasedContentTests(TestContext testContext) : IDisposable
         await content.PrepareAsync(Old, testContext.CancellationToken).ConfigureAwait(false);
 
         Assert.AreEqual(ContentState.Unreadable, (await Read(content, TwoVersions.OldCommit).ConfigureAwait(false)).State);
+        Assert.Contains("disk", _log.ToString(), StringComparison.Ordinal);
+    }
+
+    [TestMethod]
+    [OSCondition(ConditionMode.Exclude, OperatingSystems.Windows)]
+    [System.Runtime.Versioning.UnsupportedOSPlatform("windows")]
+    public async Task Download_StoppedWhileRunning_EndsTheCommand()
+    {
+        string pid = Path.Combine(_folder, "pid");
+        string script = Path.Combine(_folder, "dotnet");
+        await File.WriteAllTextAsync(script, $"#!/bin/sh\necho $$ > '{pid}.new'\nmv '{pid}.new' '{pid}'\nexec sleep 60\n", testContext.CancellationToken).ConfigureAwait(false);
+        File.SetUnixFileMode(script, UnixFileMode.UserRead | UnixFileMode.UserExecute);
+        using CancellationTokenSource stop = new();
+
+        Task<bool> download = new PackageDownloader(_log, TimeSpan.FromMinutes(1), script, _folder + "-workspace").DownloadAsync("3.0.4", Packages, stop.Token);
+
+        while (!File.Exists(pid))
+        {
+            await Task.Delay(10, testContext.CancellationToken).ConfigureAwait(false);
+        }
+
+        using System.Diagnostics.Process command = System.Diagnostics.Process.GetProcessById(
+            int.Parse(await File.ReadAllTextAsync(pid, testContext.CancellationToken).ConfigureAwait(false), System.Globalization.CultureInfo.InvariantCulture));
+        await stop.CancelAsync().ConfigureAwait(false);
+
+        Assert.IsFalse(await download.ConfigureAwait(false));
+        await command.WaitForExitAsync(testContext.CancellationToken).WaitAsync(TimeSpan.FromSeconds(5), testContext.CancellationToken).ConfigureAwait(false);
+    }
+
+    [TestMethod]
+    public async Task Download_PackagesFolderInsideTheWorkspace_IsRefused()
+    {
+        bool downloaded = await new PackageDownloader(_log, TimeSpan.FromMinutes(1), Installed(), _folder)
+            .DownloadAsync("3.0.4", Packages, testContext.CancellationToken).ConfigureAwait(false);
+
+        Assert.IsFalse(downloaded);
+        Assert.Contains("inside this workspace", _log.ToString(), StringComparison.Ordinal);
+        Assert.IsFalse(PackageDownloader.ReadsSettingsOf(Path.Combine(_folder, "app"), Packages));
+
+        string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        Assert.IsFalse(PackageDownloader.ReadsSettingsOf(home, Path.Combine(home, ".nuget", "packages")));
     }
 
     [TestMethod]
@@ -179,14 +246,20 @@ public sealed class ReleasedContentTests(TestContext testContext) : IDisposable
         Assert.IsNull(PackageDownloader.DotnetPath(null, static name => name == "PATH" ? "." : "dotnet"));
     }
 
-    public void Dispose() => Directory.Delete(_folder, recursive: true);
+    private static string? Installed() => PackageDownloader.DotnetPath(Environment.ProcessPath, Environment.GetEnvironmentVariable);
+
+    public void Dispose()
+    {
+        _log.Dispose();
+        Directory.Delete(_folder, recursive: true);
+    }
 
     private ReleasedContent Content(PagesDownload? download, TimeSpan? patience = null)
     {
         Write(Path.Combine(_folder, "own"), TwoVersions.NewCommit, "# Own");
         PackedContent? own = PackedContent.Find(Path.Combine(_folder, "own"));
         Assert.IsNotNull(own);
-        return new ReleasedContent(own, [Packages], download, patience ?? TimeSpan.FromSeconds(30), testContext.CancellationToken);
+        return new ReleasedContent(own, [Packages], download, patience ?? TimeSpan.FromSeconds(30), _log, testContext.CancellationToken);
     }
 
     private void AddRelease(string version, string commit, string page) =>
@@ -198,6 +271,8 @@ public sealed class ReleasedContentTests(TestContext testContext) : IDisposable
         File.WriteAllText(Path.Combine(folder, "docs", "source.json"),
             $$"""{ "repository": "https://github.com/facioquo/stock-indicators-dotnet", "commit": "{{commit}}" }""");
         File.WriteAllText(Path.Combine(folder, Page), page);
+        Directory.CreateDirectory(Path.Combine(folder, "docs", "guide"));
+        File.WriteAllText(Path.Combine(folder, "docs", "guide", "sample.md"), page);
     }
 
     private Task<VersionedFile> Read(ReleasedContent content, string commit) =>

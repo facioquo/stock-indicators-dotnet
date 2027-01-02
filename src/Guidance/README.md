@@ -4,7 +4,7 @@ A local [MCP](https://modelcontextprotocol.io) server that lets your coding agen
 
 ## Requirements
 
-- The .NET 10 SDK or later, which provides the `dotnet dnx` command
+- The .NET 10 SDK or later, which provides the `dotnet dnx` command; 10.0.200 or later to fetch the documentation pages of other library versions
 - A project that references `FacioQuo.Stock.Indicators`, restored or built at least once
 
 ## Add it to your agent

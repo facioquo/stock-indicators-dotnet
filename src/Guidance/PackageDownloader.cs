@@ -9,12 +9,20 @@ namespace FacioQuo.Stock.Indicators.Guidance;
 /// </summary>
 /// <param name="log">Where the command's output goes; never stdout, which carries the protocol.</param>
 /// <param name="limit">How long a download may take.</param>
-internal sealed class PackageDownloader(TextWriter log, TimeSpan limit)
+/// <param name="dotnet">The dotnet host's full path, or <see langword="null"/> when there is none.</param>
+/// <param name="workspace">The folder the server works in, whose files must not choose where the package comes from.</param>
+internal sealed class PackageDownloader(TextWriter log, TimeSpan limit, string? dotnet, string workspace)
 {
     /// <inheritdoc cref="PagesDownload"/>
     public async Task<bool> DownloadAsync(string version, string packagesFolder, CancellationToken cancellationToken)
     {
-        if (DotnetPath(Environment.ProcessPath, Environment.GetEnvironmentVariable) is not { } dotnet)
+        if (ReadsSettingsOf(workspace, packagesFolder))
+        {
+            await log.WriteLineAsync($"Did not download {ReleasedContent.PackageId} {version}: the packages folder {packagesFolder} is inside this workspace, so NuGet would use the workspace's own settings.").ConfigureAwait(false);
+            return false;
+        }
+
+        if (dotnet is null)
         {
             await log.WriteLineAsync($"Could not download {ReleasedContent.PackageId} {version}: no dotnet command was found in DOTNET_HOST_PATH, DOTNET_ROOT, or PATH.").ConfigureAwait(false);
             return false;
@@ -37,8 +45,7 @@ internal sealed class PackageDownloader(TextWriter log, TimeSpan limit)
             return false;
         }
 
-        // Stopping the command ends the reads below, which may not stop on their own while the pipe is silent. Whoever cancels
-        // also waits for this, so the server doesn't exit before the command does.
+        // Stopping the command ends the reads below, which may not stop on their own while the pipe is silent.
         CancellationTokenRegistration stop = timeout.Token.Register(() => Stop(process));
         await using ConfiguredAsyncDisposable disposeStop = stop.ConfigureAwait(false);
 
@@ -53,7 +60,7 @@ internal sealed class PackageDownloader(TextWriter log, TimeSpan limit)
 
             if (timeout.IsCancellationRequested)
             {
-                return await StoppedAsync(version).ConfigureAwait(false);
+                return await StoppedAsync(process, version).ConfigureAwait(false);
             }
 
             if (process.ExitCode != 0)
@@ -65,7 +72,7 @@ internal sealed class PackageDownloader(TextWriter log, TimeSpan limit)
         }
         catch (Exception ex) when (ex is OperationCanceledException || (ex is IOException && timeout.IsCancellationRequested))
         {
-            return await StoppedAsync(version).ConfigureAwait(false);
+            return await StoppedAsync(process, version).ConfigureAwait(false);
         }
     }
 
@@ -90,8 +97,26 @@ internal sealed class PackageDownloader(TextWriter log, TimeSpan limit)
         };
     }
 
-    private async Task<bool> StoppedAsync(string version)
+    /// <summary>
+    /// Whether NuGet, started in the packages folder, would read settings from the workspace. A workspace that holds the
+    /// person's home folder is their own, so it doesn't count.
+    /// </summary>
+    /// <param name="workspace">The folder the server works in.</param>
+    /// <param name="packagesFolder">NuGet's global packages folder.</param>
+    internal static bool ReadsSettingsOf(string workspace, string packagesFolder)
     {
+        string root = ResolvedVersionFinder.RealPath(workspace);
+        string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+
+        return (ResolvedVersionFinder.IsWithin(Path.GetFullPath(packagesFolder), Path.GetFullPath(workspace))
+                || ResolvedVersionFinder.IsWithin(ResolvedVersionFinder.RealPath(packagesFolder), root))
+            && (home.Length == 0 || !ResolvedVersionFinder.IsWithin(ResolvedVersionFinder.RealPath(home), root));
+    }
+
+    private async Task<bool> StoppedAsync(Process process, string version)
+    {
+        // The reads can end before the cancellation reaches the command, so stop it here too before reporting it stopped.
+        Stop(process);
         await log.WriteLineAsync($"The download of {ReleasedContent.PackageId} {version} was stopped before it finished.").ConfigureAwait(false);
         return false;
     }
@@ -102,8 +127,9 @@ internal sealed class PackageDownloader(TextWriter log, TimeSpan limit)
         {
             process.Kill(entireProcessTree: true);
         }
-        catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception)
+        catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception or AggregateException)
         {
+            // It already exited, or the system won't let it or a process it started be stopped.
         }
     }
 

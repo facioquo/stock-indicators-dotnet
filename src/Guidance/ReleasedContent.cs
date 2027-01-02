@@ -17,12 +17,14 @@ internal delegate Task<bool> PagesDownload(string version, string packagesFolder
 /// <param name="packagesFolders">NuGet's global packages folders; a download goes in the first.</param>
 /// <param name="download">Downloads a release's package, or <see langword="null"/> to read only packages already there.</param>
 /// <param name="patience">How long one call waits for a download, which continues after the wait ends.</param>
+/// <param name="log">Where the reason a release's pages could not be read goes.</param>
 /// <param name="stop">Stops every download when the server stops.</param>
 internal sealed partial class ReleasedContent(
     PackedContent own,
     IReadOnlyList<string> packagesFolders,
     PagesDownload? download,
     TimeSpan patience,
+    TextWriter log,
     CancellationToken stop) : IVersionedContent
 {
     /// <summary>The NuGet package that carries each release's pages.</summary>
@@ -87,7 +89,7 @@ internal sealed partial class ReleasedContent(
                     : $"missing, because {PackageId} {version} carries another commit's pages"
             : download is null
                 ? $"missing, because this server was told not to download {PackageId} {version}, which carries them"
-                : $"missing, because {PackageId} {version}, which would carry them, could not be downloaded; versions before 3.1.1 have none, and restarting the server retries";
+                : $"missing, because {PackageId} {version}, which would carry them, could not be downloaded or read; versions before 3.1.1 have none, the download needs the .NET SDK 10.0.200 or later, and the server's log has the reason. Restarting the server retries";
     }
 
     /// <inheritdoc/>
@@ -97,6 +99,15 @@ internal sealed partial class ReleasedContent(
     /// <inheritdoc/>
     public IReadOnlyList<string>? ListPages(Uri repository, string commit, string directory) =>
         PagesFor(repository, commit)?.ListPages(repository, commit, directory);
+
+    /// <summary>Completes when no download is running. Stop them first.</summary>
+    internal Task FinishAsync()
+    {
+        lock (_lock)
+        {
+            return Task.WhenAll(_releases.Values);
+        }
+    }
 
     private PackedContent? PagesFor(Uri repository, string commit) =>
         own.Covers(repository, commit) ? own
@@ -136,12 +147,13 @@ internal sealed partial class ReleasedContent(
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             // Everything but the pages can still be answered.
+            await log.WriteLineAsync($"{PackageId} {version} could not be downloaded: {ex.Message}").ConfigureAwait(false);
             return null;
         }
     }
 
     // tools/{framework}/any/docs/source.json sits beside that release's server, whatever framework it targets.
-    private static PackedContent? Read(string packagesFolder, string version)
+    private PackedContent? Read(string packagesFolder, string version)
     {
         try
         {
@@ -153,6 +165,7 @@ internal sealed partial class ReleasedContent(
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
         {
+            log.WriteLine($"The pages in {PackageId} {version} in {packagesFolder} could not be read: {ex.Message}");
             return null;
         }
     }

@@ -30,16 +30,22 @@ using PosixSignalRegistration terminate = PosixSignalRegistration.Create(PosixSi
 
 // A released server answers for any library version: it reads the pages of other versions from the packages released
 // with them. One built from source has no pages, and says so.
-IVersionedContent content = packed is null
-    ? new UnpackedContent()
+ReleasedContent? released = packed is null
+    ? null
     : new ReleasedContent(
         packed,
         [.. ResolvedVersionFinder.GlobalPackagesFolders()],
         ServerLaunch.AllowsDownloads(args, Environment.GetEnvironmentVariable(ServerLaunch.NoHandoffVariable))
-            ? new PackageDownloader(Console.Error, TimeSpan.FromMinutes(2)).DownloadAsync
+            ? new PackageDownloader(
+                Console.Error,
+                TimeSpan.FromMinutes(2),
+                PackageDownloader.DotnetPath(Environment.ProcessPath, Environment.GetEnvironmentVariable),
+                Environment.CurrentDirectory).DownloadAsync
             : null,
         patience: TimeSpan.FromSeconds(30),
+        Console.Error,
         downloads.Token);
+IVersionedContent content = (IVersionedContent?)released ?? new UnpackedContent();
 using GuidanceTools tools = new(Environment.CurrentDirectory, content);
 
 McpServerOptions options = new() {
@@ -83,8 +89,13 @@ catch (OperationCanceledException) when (stop.IsCancellationRequested)
 }
 finally
 {
-    // Canceling also waits for the download's process to be stopped.
+    // Canceling doesn't wait for a cancellation already under way, so wait for the downloads themselves to end.
     await downloads.CancelAsync().ConfigureAwait(false);
+
+    if (released is not null)
+    {
+        await released.FinishAsync().WaitAsync(TimeSpan.FromSeconds(5)).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+    }
 }
 
 async Task StopDownloadsOnDisconnectAsync()

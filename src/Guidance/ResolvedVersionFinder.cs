@@ -246,7 +246,7 @@ internal static partial class ResolvedVersionFinder
         return current;
     }
 
-    private static bool IsWithin(string path, string folder)
+    internal static bool IsWithin(string path, string folder)
     {
         StringComparison comparison = OperatingSystem.IsLinux() ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
         string root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder)) + Path.DirectorySeparatorChar;

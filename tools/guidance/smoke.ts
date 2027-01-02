@@ -88,6 +88,7 @@ try {
         !about.isError && about.text.includes(`resolves FacioQuo.Stock.Indicators ${serverless}`),
         about.text
       );
+      assert(about.text.includes("could not be downloaded"), about.text);
     }
   );
 
