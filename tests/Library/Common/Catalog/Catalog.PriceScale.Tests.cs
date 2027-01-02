@@ -83,7 +83,7 @@ public class CatalogPriceScale : TestBase
 
         Dictionary<string, object> series = (listing.Parameters ?? [])
             .Where(static p => p.DataType == IndicatorParam.SeriesDataType)
-            .ToDictionary(static p => p.ParameterName, p => (object)bars, StringComparer.Ordinal);
+            .ToDictionary(static p => p.ParameterName, _ => (object)bars, StringComparer.Ordinal);
 
         return ListingExecutor.Execute<object>(bars, listing, series);
     }
