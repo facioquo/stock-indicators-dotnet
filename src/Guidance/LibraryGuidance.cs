@@ -159,7 +159,8 @@ internal sealed partial class LibraryGuidance : IDisposable
         [.. types.SelectMany(static t => t.IsInterface
                 ? t.GetInterfaces().SelectMany(static i => i.GetMembers())
                 : t.GetMembers(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance).Where(m => m.DeclaringType != t))
-            .Where(static m => CSharpSignature.Modifiers(m).Contains("abstract", StringComparison.Ordinal))
+            .Where(static m => CSharpSignature.Modifiers(m) is var modifiers
+                && (modifiers.Contains("abstract", StringComparison.Ordinal) || modifiers.Contains("required", StringComparison.Ordinal)))
             .Select(static m => (Base: m.DeclaringType is { } declaring ? CSharpSignature.TypeName(declaring) : string.Empty, Signature: CSharpSignature.WriteAccessible(m) ?? string.Empty))
             .Where(static m => m.Signature.Length > 0)]);
 

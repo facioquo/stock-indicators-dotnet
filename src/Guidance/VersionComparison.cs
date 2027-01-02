@@ -18,9 +18,9 @@ internal sealed record PublicMember(string Type, string Name, string Signature, 
 /// <param name="Obsolete">The message of its <c>[Obsolete]</c> attribute, or <see langword="null"/> when it has none.</param>
 /// <param name="Bases">Every type it derives from and interface it implements, with type arguments.</param>
 /// <param name="Inherited">The signatures of the members those base types give it.</param>
-/// <param name="Abstract">The members of its base types that a type deriving from it must supply.</param>
+/// <param name="ToSupply">The members of its base types that a type deriving from it, or an object initializer, must supply.</param>
 internal sealed record PublicType(
-    string Kind, string? Obsolete, HashSet<string> Bases, HashSet<string> Inherited, HashSet<(string Base, string Signature)> Abstract);
+    string Kind, string? Obsolete, HashSet<string> Bases, HashSet<string> Inherited, HashSet<(string Base, string Signature)> ToSupply);
 
 /// <summary>What a library version offers a consumer's code.</summary>
 /// <param name="Members">Its types' public and protected members.</param>
@@ -112,8 +112,9 @@ internal static partial class VersionComparison
                     .Select(static m => $"- `{m.New.Type}`: `{m.Old.Modifiers}{m.Old.Signature}` is now `{m.New.Modifiers}{m.New.Signature}`"))),
             Section("New members that derived classes, implementers, or object initializers must supply", demanded
                 .Select(static m => $"- `{m.Type}`: `{m.Modifiers}{m.Signature}`")
-                .Concat(types.SelectMany(t => t.New.Abstract
+                .Concat(types.SelectMany(t => t.New.ToSupply
                     .Where(m => !t.Old.Bases.Any(b => SimpleName(b) == SimpleName(m.Base))
+                        && !t.Old.ToSupply.Any(o => o.Signature == m.Signature)
                         && !old.Members.Any(o => o.Type == t.Name && o.Signature == m.Signature))
                     .OrderBy(static m => m.Signature, StringComparer.Ordinal)
                     .Select(m => $"- `{t.Name}`: `{m.Signature}`, from its new base `{m.Base}`")))),

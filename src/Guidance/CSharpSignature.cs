@@ -25,7 +25,7 @@ internal static class CSharpSignature
     /// <summary>A public or protected member's declaration, or <see langword="null"/> for one a consumer's code can't name.</summary>
     /// <param name="member">The member, as its declaring type lists it.</param>
     internal static string? WriteAccessible(MemberInfo member) => member switch {
-        MethodInfo method when (!method.IsSpecialName || method.Name.StartsWith("op_", StringComparison.Ordinal)) && method.GetBaseDefinition() == method
+        MethodInfo method when (!method.IsSpecialName || method.Name.StartsWith("op_", StringComparison.Ordinal)) && method.GetBaseDefinition().DeclaringType == method.DeclaringType
             => Access(method) + Write(method),
         ConstructorInfo { IsStatic: false } constructor => Access(constructor) + Write(constructor),
         PropertyInfo property => WriteAccessible(property),

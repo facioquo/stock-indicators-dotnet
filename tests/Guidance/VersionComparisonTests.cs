@@ -195,13 +195,26 @@ public sealed class VersionComparisonTests
     }
 
     [TestMethod]
+    public void CodeChanges_MemberToSupplyMovesToANewBase_IsNotReported()
+    {
+        string text = VersionComparison.CodeChanges(
+            Code([], ("Hub", Type(null, "Base") with { ToSupply = [("Base", "void Run()")] })),
+            Code([], ("Hub", Type(null, "Base", "Middle") with { ToSupply = [("Middle", "void Run()")] })),
+            query: null);
+
+        Assert.Contains("None.", Section(text, "New members that derived"), StringComparison.Ordinal);
+    }
+
+    [TestMethod]
     public void Describe_ReadsKindBasesAndMembersToSupply()
     {
         PublicType list = LibraryGuidance.Describe([typeof(IReadOnlyList<int>)]);
 
         Assert.AreEqual("interface", list.Kind);
         Assert.Contains("IReadOnlyCollection<int>", list.Bases);
-        Assert.Contains(("IReadOnlyCollection<int>", "int Count { get; }"), list.Abstract);
+        Assert.Contains(("IReadOnlyCollection<int>", "int Count { get; }"), list.ToSupply);
+        Assert.Contains(("MethodBase", "ParameterInfo[] GetParameters()"), LibraryGuidance.Describe([typeof(System.Reflection.MethodInfo)]).ToSupply);
+        Assert.Contains(("Required", "int Size { get; init; }"), LibraryGuidance.Describe([new RequiredToo { Size = 1 }.GetType()]).ToSupply);
         Assert.AreEqual("static class", CSharpSignature.Kind(typeof(Math)));
         Assert.AreEqual("abstract class", CSharpSignature.Kind(typeof(Stream)));
         Assert.AreEqual("sealed class", CSharpSignature.Kind(typeof(string)));
@@ -217,7 +230,9 @@ public sealed class VersionComparisonTests
         Assert.AreEqual("Use Create", LibraryGuidance.ObsoleteOn(constructors.Single(static c => c.GetParameters().Length == 1))?.Message);
     }
 
-    private sealed class Required
+    private sealed class RequiredToo : Required;
+
+    private class Required
     {
         public Required()
         {
