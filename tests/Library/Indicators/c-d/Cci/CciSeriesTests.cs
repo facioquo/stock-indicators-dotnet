@@ -30,6 +30,42 @@ public class CciSeriesTests : StaticSeriesTestBase
     }
 
     [TestMethod]
+    public void EqualTypicalPrices_WithUnequalBars_ReturnsNull()
+    {
+        // equal in decimal, but not when calculated in double
+        IReadOnlyList<Bar> bars = [.. Bars.Select(static (b, i) => i % 2 == 0
+            ? b with { High = 90.60m, Low = 89.25m, Close = 89.82m }
+            : b with { High = 90.70m, Low = 89.23m, Close = 89.74m })];
+
+        IReadOnlyList<CciResult> sut = bars.ToCci(20);
+
+        sut.Should().OnlyContain(static x => x.Cci == null);
+
+        bars.ToCciList(20).IsExactly(sut);
+        bars.ToCciHub(20).Results.IsExactly(sut);
+    }
+
+    [TestMethod]
+    public void EqualPrices_WithDecimalPlaces_TieAsWholeNumbersDo()
+    {
+        // doubles hold whole prices and their sums exactly, and the scale of prices doesn't change CCI
+        IReadOnlyList<CciResult> whole = LongestBars
+            .Select(static b => b with { High = b.High * 10000, Low = b.Low * 10000, Close = b.Close * 10000 })
+            .ToList()
+            .ToCci(2);
+
+        IReadOnlyList<CciResult> sut = LongestBars.ToCci(2);
+
+        for (int i = 0; i < sut.Count; i++)
+        {
+            sut[i].Cci.Should().BeApproximately(whole[i].Cci, Money8);
+        }
+
+        LongestBars.ToCciList(2).IsExactly(sut);
+        LongestBars.ToCciHub(2).Results.IsExactly(sut);
+    }
+
+    [TestMethod]
     public override void BadBars_DoesNotFail()
     {
         IReadOnlyList<CciResult> r = BadBars
