@@ -26,6 +26,15 @@ public class ConnorsRsiTests : TestBase
         Assert.AreEqual(88.0000, r1.PercentRank.Round(4));
         Assert.AreEqual(74.7662, r1.ConnorsRsi.Round(4));
 
+        // the first rank needs a full window of earlier returns
+        Assert.IsNull(results1[100].PercentRank);
+        Assert.AreEqual(39d, results1[101].PercentRank);
+        Assert.AreEqual(40.7503, results1[101].ConnorsRsi.Round(4));
+
+        // a new high ranks above every earlier return
+        Assert.AreEqual(100d, results1[268].PercentRank);
+        Assert.AreEqual(88.5293, results1[268].ConnorsRsi.Round(4));
+
         // different parameters
         List<ConnorsRsiResult> results2 = quotes.GetConnorsRsi(14, 20, 10).ToList();
         ConnorsRsiResult r2 = results2[501];
