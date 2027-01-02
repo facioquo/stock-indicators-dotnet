@@ -1,0 +1,4 @@
+kind: fix
+body: >-
+  HT Trendline and MAMA values can change slightly during and after a stretch of unchanged prices, where rounding used to affect the cycle length (#2780).
+time: 2027-01-02T01:05:00Z
