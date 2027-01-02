@@ -43,6 +43,9 @@ public class ConnorsRsiSeriesTests : StaticSeriesTestBase
 
         // different parameters
         IReadOnlyList<ConnorsRsiResult> results2 = Bars.ToConnorsRsi(14, 20, 10).ToList();
+        results2[20].ConnorsRsi.Should().BeNull();
+        results2[21].ConnorsRsi.Should().NotBeNull();
+
         ConnorsRsiResult r2 = results2[501];
         r2.Rsi.Should().BeApproximately(42.0773, Money4);
         r2.RsiStreak.Should().BeApproximately(52.7386, Money4);
