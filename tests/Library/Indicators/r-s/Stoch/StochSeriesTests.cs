@@ -219,6 +219,48 @@ public class StochSeriesTests : StaticSeriesTestBase
     }
 
     [TestMethod]
+    [DataRow(MaType.SMA)]
+    [DataRow(MaType.SMMA)]
+    public void LookbackOfOne_AnyStyle_StartsWhenWindowIsFull(MaType maType)
+    {
+        bool isSma = maType == MaType.SMA;
+
+        // smoothed %K
+        IReadOnlyList<StochResult> slow = Bars.ToStoch(1, 3, 3, 3, 2, maType);
+
+        slow.Take(2).Should().OnlyContain(static x => x.K == null);
+        slow.Skip(2).Should().OnlyContain(static x => x.K != null);
+        slow.Take(4).Should().OnlyContain(static x => x.D == null);
+        slow.Skip(4).Should().OnlyContain(static x => x.D != null);
+
+        slow[2].K.Should().BeApproximately(79.5486, Money4);
+        slow[3].K.Should().BeApproximately(isSma ? 79.8526 : 76.6515, Money4);
+        slow[4].K.Should().BeApproximately(isSma ? 53.6542 : 53.2515, Money4);
+        slow[4].D.Should().BeApproximately(isSma ? 71.0185 : 69.8172, Money4);
+        slow[4].J.Should().BeApproximately(isSma ? 18.9257 : 20.1201, Money4);
+        slow[501].K.Should().BeApproximately(isSma ? 71.3993 : 63.3164, Money4);
+        slow[501].D.Should().BeApproximately(isSma ? 70.7576 : 50.3281, Money4);
+
+        Bars.ToStochList(1, 3, 3, 3, 2, maType).IsExactly(slow);
+        Bars.ToBarHub().ToStochHub(1, 3, 3, 3, 2, maType).Results.IsExactly(slow);
+
+        // unsmoothed %K
+        IReadOnlyList<StochResult> fast = Bars.ToStoch(1, 3, 1, 3, 2, maType);
+
+        fast.Should().OnlyContain(static x => x.K != null);
+        fast.Take(2).Should().OnlyContain(static x => x.D == null);
+        fast.Skip(2).Should().OnlyContain(static x => x.D != null);
+
+        fast[0].K.Should().BeApproximately(69.9454, Money4);
+        fast[2].D.Should().BeApproximately(79.5486, Money4);
+        fast[3].D.Should().BeApproximately(isSma ? 79.8526 : 76.6515, Money4);
+        fast[501].D.Should().BeApproximately(isSma ? 71.3993 : 63.3164, Money4);
+
+        Bars.ToStochList(1, 3, 1, 3, 2, maType).IsExactly(fast);
+        Bars.ToBarHub().ToStochHub(1, 3, 1, 3, 2, maType).Results.IsExactly(fast);
+    }
+
+    [TestMethod]
     public void NoPriceRange_IsNull_UntilPricesMove()
     {
         IReadOnlyList<Bar> bars = [.. Bars.Select(static (b, i) => i is >= 100 and < 200

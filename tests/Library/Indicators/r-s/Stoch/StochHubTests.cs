@@ -357,25 +357,32 @@ public class StochHubTests : StreamHubTestBase, ITestBarObserver
     }
 
     [TestMethod]
-    public void RemoveAt_WithSmma_MatchesSeriesExactly()
+    [DataRow(MaType.SMA)]
+    [DataRow(MaType.SMMA)]
+    public void RemoveAt_InAndPastWarmup_MatchesSeriesExactly(MaType maType)
     {
         IReadOnlyList<Bar> bars = Bars.Take(60).ToList();
 
-        // removals inside and past the warmup both replay the SMMA carry
-        for (int k = 0; k <= 40; k++)
+        foreach ((int lookbackPeriods, int smoothPeriods) in new[] { (14, 3), (1, 3), (1, 1) })
         {
-            BarHub barHub = new();
-            StochHub observer = barHub.ToStochHub(14, 3, 3, 3, 2, MaType.SMMA);
-            barHub.Add(bars);
-            barHub.RemoveAt(k);
+            // removals inside and past the warmup both replay the SMMA carry
+            for (int k = 0; k <= 40; k++)
+            {
+                BarHub barHub = new();
+                StochHub observer = barHub.ToStochHub(lookbackPeriods, 3, smoothPeriods, 3, 2, maType);
+                barHub.Add(bars);
+                barHub.RemoveAt(k);
 
-            IReadOnlyList<StochResult> expected
-                = bars.Where((_, idx) => idx != k).ToList().ToStoch(14, 3, 3, 3, 2, MaType.SMMA);
+                IReadOnlyList<StochResult> expected = bars
+                    .Where((_, idx) => idx != k)
+                    .ToList()
+                    .ToStoch(lookbackPeriods, 3, smoothPeriods, 3, 2, maType);
 
-            observer.Results.IsExactly(expected);
+                observer.Results.IsExactly(expected);
 
-            observer.Unsubscribe();
-            barHub.EndTransmission();
+                observer.Unsubscribe();
+                barHub.EndTransmission();
+            }
         }
     }
 
@@ -383,7 +390,7 @@ public class StochHubTests : StreamHubTestBase, ITestBarObserver
     public void Revision_AtSmallestCacheSize_MatchesSeriesExactly()
     {
         // a smoothing window as long as the cache, too, which its index alone never fills
-        (int lookbackPeriods, int signalPeriods, int smoothPeriods)[] cases = [(14, 3, 3), (5, 8, 13)];
+        (int lookbackPeriods, int signalPeriods, int smoothPeriods)[] cases = [(14, 3, 3), (5, 8, 13), (1, 3, 3)];
 
         foreach ((int lookbackPeriods, int signalPeriods, int smoothPeriods) in cases)
         {
