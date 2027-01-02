@@ -5,6 +5,7 @@
 // - the library package carries the library alone: its lib/ assemblies and docs, plus root files
 // - the server package's server starts and reports the package version as its own
 // - its docs/source.json names the commit the package was built from
+// - its .mcp/server.json and README agree with the package, as the MCP Registry requires
 // - the server package's size, with a warning above the 1 MB guideline, which never fails the check
 //
 // Needs `dotnet` and `unzip` on PATH.
@@ -67,6 +68,20 @@ try {
   };
   if (source.commit !== commit) {
     problems.push(`docs/source.json names commit ${source.commit ?? "none"}, not ${commit}`);
+  }
+
+  // The MCP Registry accepts an entry only when its version and name match the package and its README.
+  const entry = JSON.parse(readFileSync(join(scratch, ".mcp", "server.json"), "utf8")) as {
+    name: string;
+    version: string;
+    packages: { version: string }[];
+  };
+  if (entry.version !== version || entry.packages.some((p) => p.version !== version)) {
+    problems.push(`.mcp/server.json names version ${entry.version}, not ${version}`);
+  }
+
+  if (!readFileSync(join(scratch, "README.md"), "utf8").includes(`mcp-name: ${entry.name} `)) {
+    problems.push(`the README does not name the registry entry ${entry.name}`);
   }
 
   const size = statSync(server).size;

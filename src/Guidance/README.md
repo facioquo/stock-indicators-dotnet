@@ -44,3 +44,5 @@ Ask your agent as you code, for example:
 - "Should I use a stream hub or a buffer list for live ticks?"
 
 Full setup, tools, and limits: [guidance MCP server](https://dotnet.stockindicators.dev/guide/guidance-server). The library itself: [Stock Indicators for .NET](https://github.com/facioquo/stock-indicators-dotnet#readme).
+
+<!-- mcp-name: io.github.facioquo/stock-indicators-guidance -->

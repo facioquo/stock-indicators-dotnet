@@ -6,7 +6,7 @@ Node.js scripts that check the developer guidance server from a consumer's side,
 | ------ | ------ |
 | `pack.ts` | Builds the library once and packs it into `feed/` as two local versions with the server, and a third without it |
 | `smoke.ts` | `dnx` starts the server from the sample's `.mcp.json` entry, and it answers for the project's version: run as that version, run as another version that reads the project version's pages, with `--no-handoff`, for a version without a server, with a feed only the project's `nuget.config` names, in a workspace with two versions, and with the network blocked |
-| `verify-package.ts` | The library package carries the library alone, and the server package's server reports the package version, its pages name the build commit, and reports the package size, warning above a 1 MB guideline |
+| `verify-package.ts` | The library package carries the library alone, and the server package's server reports the package version, its pages name the build commit, its MCP Registry entry matches the package, and reports the package size, warning above a 1 MB guideline |
 
 ```bash
 node tools/guidance/pack.ts

@@ -15,6 +15,8 @@
     <RootNamespace>FacioQuo.Stock.Indicators.Guidance</RootNamespace>
 
     <PackAsTool>true</PackAsTool>
+    <!-- McpServer lists the tool among nuget.org's MCP servers. -->
+    <PackageType>McpServer</PackageType>
     <ToolCommandName>stock-indicators-guidance</ToolCommandName>
     <PackageId>FacioQuo.Stock.Indicators.Guidance</PackageId>
     <Authors>Dave Skender</Authors>
@@ -80,6 +82,20 @@
       <!-- The guide nests pages, such as guide/styles/stream/threading.md, so its paths keep their folders. -->
       <_GuidanceGuidePage Include="$(_GuidanceDocsDir)guide/**/*.md" />
       <ResolvedFileToPublish Include="@(_GuidanceGuidePage)" RelativePath="docs/guide/%(_GuidanceGuidePage.RecursiveDir)%(_GuidanceGuidePage.Filename)%(_GuidanceGuidePage.Extension)" CopyToPublishDirectory="PreserveNewest" />
+    </ItemGroup>
+  </Target>
+
+  <!-- The MCP Registry entry, which nuget.org also reads, with this package's version in place of the placeholder. -->
+  <Target Name="AddRegistryEntry" BeforeTargets="_GetPackageFiles">
+    <PropertyGroup>
+      <_RegistryEntry>$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(IntermediateOutputPath)', 'mcp', 'server.json'))</_RegistryEntry>
+      <_RegistryEntryText>$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)/.mcp/server.json').Replace('0.0.0-packed', '$(PackageVersion)'))</_RegistryEntryText>
+    </PropertyGroup>
+
+    <WriteLinesToFile File="$(_RegistryEntry)" Lines="$(_RegistryEntryText)" Overwrite="true" WriteOnlyWhenDifferent="true" />
+
+    <ItemGroup>
+      <None Include="$(_RegistryEntry)" Pack="true" PackagePath=".mcp/" />
     </ItemGroup>
   </Target>
 
