@@ -1,0 +1,4 @@
+kind: fix
+body: >-
+  MFI, ADX, and KVO values can change near consecutive bars with equal prices, where rounding used to decide whether the price rose or fell (#2790).
+time: 2027-01-02T01:03:00Z
