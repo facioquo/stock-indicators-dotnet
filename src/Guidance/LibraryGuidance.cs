@@ -132,32 +132,44 @@ internal sealed partial class LibraryGuidance : IDisposable
 
         HashSet<string> named = [.. FindIds(query)];
         string[] words = [.. Word().Matches(query).Select(static m => m.Value).Where(static w => !FillerWords.Contains(w)).Distinct(StringComparer.OrdinalIgnoreCase)];
-        List<(IGrouping<string, CatalogListing> Indicator, string? Description, int Matched)> scored = [];
+        List<(IGrouping<string, CatalogListing> Indicator, string? Description, string[] Matched)> found = [];
+        int unread = 0;
 
         foreach (IGrouping<string, CatalogListing> indicator in indicators)
         {
-            string? description = await DescriptionAsync([.. indicator], cancellationToken).ConfigureAwait(false);
+            (string? description, bool readable) = await DescriptionAsync([.. indicator], cancellationToken).ConfigureAwait(false);
             CatalogListing first = indicator.First();
             string text = $"{first.Id} {first.Name} {CategoryWords(first.Category)} {description}";
-            int matched = named.Contains(first.Id) ? int.MaxValue : words.Count(w => StartsAWord(text, w));
-            scored.Add((indicator, description, matched));
+            found.Add((indicator, description, [.. words.Where(w => StartsAWord(text, w))]));
+            unread += readable ? 0 : 1;
         }
 
-        // Every word matching is the answer; otherwise the indicators that match the most words are the closest there are.
-        int most = Math.Min(scored.Max(static s => s.Matched), words.Length);
-        List<(IGrouping<string, CatalogListing> Indicator, string? Description, int Matched)> kept =
-            [.. scored.Where(s => s.Matched > 0 && s.Matched >= most).OrderByDescending(static s => s.Matched == int.MaxValue)];
+        // A word few indicators share says more about the purpose than one that most do, such as "price".
+        Dictionary<string, double> weights = words.ToDictionary(
+            static w => w,
+            w => Math.Log((found.Count + 1.0) / (found.Count(f => f.Matched.Contains(w)) + 0.5)));
+        List<(IGrouping<string, CatalogListing> Indicator, string? Description, double Score, bool Full)> scored = [.. found.Select(f => (
+            f.Indicator,
+            f.Description,
+            named.Contains(f.Indicator.Key) ? double.PositiveInfinity : f.Matched.Sum(w => weights[w]),
+            named.Contains(f.Indicator.Key) || (words.Length > 0 && f.Matched.Length == words.Length)))];
+
+        // Beside an indicator the query names, only full matches belong; otherwise those close to the best match do.
+        double closest = named.Count > 0 ? double.PositiveInfinity : scored.Max(static s => s.Score) * CloseMatch;
+        List<(IGrouping<string, CatalogListing> Indicator, string? Description, double Score, bool Full)> kept =
+            [.. scored.Where(s => s.Full || (s.Score > 0 && s.Score >= closest)).OrderByDescending(static s => s.Full).ThenByDescending(static s => s.Score)];
 
         bool described = scored.Exists(static s => s.Description is not null);
         string searched = described
             ? "Matches follow the wording of each indicator's page, so others can serve the same purpose. To weigh them all, call find_indicators without a query.\n\n"
+                + (unread == 0 ? string.Empty : $"The search was partial: the pages of {unread} of the indicators could not be read, so only their ids, names, and categories were searched.\n\n")
             : "Only ids, names, and categories were searched, because this version's pages, which say what each indicator measures, "
                 + $"are {(Package.RepositoryCommit is { } commit ? PagesOrigin(commit) : "missing")}. To choose by purpose, call find_indicators without a query.\n\n";
         string source = described ? $"{AssemblySource} and {PageSource("docs/indicators/")}" : AssemblySource;
 
         return kept.Count == 0
             ? $"{ResolvedVersionFinder.PackageId} {Version}'s catalog lists no indicator matching \"{query}\". Try one word for what it measures, such as \"momentum\", or omit the query to list all.\n\n{searched}Source: {source}"
-            : (most < words.Length && named.Count == 0 ? "No indicator matches every word; these match the most.\n\n" : string.Empty)
+            : (!kept.Exists(static k => k.Full) ? "No indicator matches every word; these are the closest.\n\n" : string.Empty)
                 + $"{string.Concat(kept.Select(static k => Line(k.Indicator, k.Description)))}\n{searched}Source: {source}";
     }
 
@@ -168,27 +180,41 @@ internal sealed partial class LibraryGuidance : IDisposable
             + (description is null ? "\n" : $". {description}\n");
     }
 
-    private async Task<string?> DescriptionAsync(IReadOnlyList<CatalogListing> listings, CancellationToken cancellationToken)
+    private async Task<(string? Text, bool Readable)> DescriptionAsync(IReadOnlyList<CatalogListing> listings, CancellationToken cancellationToken)
     {
         CatalogListing primary = Primary(listings);
         Type? declaringType = Methods(primary).Select(static m => m.DeclaringType).FirstOrDefault();
         (_, VersionedFile page) = await IndicatorPageAsync(primary, declaringType, cancellationToken).ConfigureAwait(false);
-        return page.Text is { } text ? DocsPage.Description(text) : null;
+        return (page.Text is { } text ? DocsPage.Description(text) : null, page.State != ContentState.Unreadable);
     }
 
     private static CatalogListing Primary(IReadOnlyList<CatalogListing> listings) =>
         listings.FirstOrDefault(static l => l.Style == nameof(IndicatorStyle.Series)) ?? listings[0];
 
-    // "trend" finds "trends" and "trending", and "rsi" doesn't find "reversion".
+    // "trend" and "trends" both find "trending", and "rsi" doesn't find "reversion".
     private static bool StartsAWord(string text, string word) =>
-        Regex.IsMatch(text, $@"(?<![\p{{L}}\p{{N}}]){Regex.Escape(word)}", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
+        Regex.IsMatch(text, $@"(?<![\p{{L}}\p{{N}}]){Regex.Escape(Singular(word))}", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
+
+    // The part a plural shares with its singular, which is enough to match the start of either.
+    private static string Singular(string word) =>
+        word.Length <= 3 || word.EndsWith("ss", StringComparison.OrdinalIgnoreCase) ? word
+        : PluralEnding().Replace(word, string.Empty);
 
     // PriceTrend is two words to someone searching.
     private static string CategoryWords(string category) => WordStart().Replace(category, " ");
 
     private static readonly HashSet<string> FillerWords = new(
-        ["a", "an", "and", "are", "for", "in", "indicator", "indicators", "is", "measure", "measures", "of", "or", "that", "the", "to", "which", "with"],
+        [
+            "a", "an", "and", "are", "can", "detect", "do", "does", "find", "for", "how", "i", "in", "indicator", "indicators", "is", "it", "me",
+            "measure", "measures", "my", "of", "on", "or", "show", "shows", "that", "the", "this", "to", "what", "when", "which", "with",
+        ],
         StringComparer.OrdinalIgnoreCase);
+
+    // The share of the best match's score that still counts as close.
+    private const double CloseMatch = 0.6;
+
+    [GeneratedRegex("ies$|(?<=ss|x|ch|sh)es$|s$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex PluralEnding();
 
     [GeneratedRegex(@"[\p{L}\p{N}%]+")]
     private static partial Regex Word();
@@ -415,9 +441,9 @@ internal sealed partial class LibraryGuidance : IDisposable
             && b.Note?.Contains("convergence", StringComparison.OrdinalIgnoreCase) != true
             && b.Section != "Utilities"), style);
 
-    // The Response section's code only names the result types, which the methods already do.
+    // Each style's Response snippet only names the result type, which the methods already do. Code beside them is a real example.
     private static string? ExamplesText(string page, IndicatorStyle? style) =>
-        ByStyle(DocsPage.StyledBlocks(page).Where(static b => b.IsCode && b.Section != "Response"), style);
+        ByStyle(DocsPage.StyledBlocks(page).Where(static b => b.IsCode && (b.Section != "Response" || (b.Style is null && b.Text.Contains(';', StringComparison.Ordinal)))), style);
 
     private static string? ByStyle(IEnumerable<PageBlock> blocks, IndicatorStyle? style) =>
         Join([.. blocks
@@ -425,7 +451,7 @@ internal sealed partial class LibraryGuidance : IDisposable
             .GroupBy(static b => b.Style)
             .OrderBy(static g => g.Key is null ? -1 : (int)g.Key)
             .Select(static g => (g.Key is null ? string.Empty : $"### {g.Key}\n\n")
-                + string.Join("\n\n", g.Select(static b => b.Note is null ? b.Text : $"{b.Note}: {b.Text}").Distinct(StringComparer.Ordinal)))]);
+                + string.Join("\n\n", g.Select(static b => b.Note is null ? b.Text : $"{b.Note}:{(b.IsCode || b.Text.StartsWith("- ", StringComparison.Ordinal) ? "\n\n" : " ")}{b.Text}").Distinct(StringComparer.Ordinal)))]);
 
     private async Task<GuidanceSection> MigrationSectionAsync(CatalogListing listing, Type? declaringType, string? page, CancellationToken cancellationToken)
     {

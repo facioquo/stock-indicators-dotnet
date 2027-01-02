@@ -74,7 +74,7 @@
       "title": "Find indicators",
       "destructiveHint": false,
       "idempotentHint": true,
-      "openWorldHint": false,
+      "openWorldHint": true,
       "readOnlyHint": true
     }
   },

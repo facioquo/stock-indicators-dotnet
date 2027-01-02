@@ -429,11 +429,75 @@ public sealed class LibraryGuidanceTests(TestContext testContext)
     }
 
     [TestMethod]
+    [DataRow("oscillators", "RSI")]
+    [DataRow("volatilities", "ATR")]
+    public async Task ListIndicatorsAsync_Plural_MatchesTheSingular(string query, string expected) =>
+        Assert.Contains($"- {expected}:", await WithDescriptions().ListIndicatorsAsync(query, testContext.CancellationToken).ConfigureAwait(false), StringComparison.Ordinal);
+
+    [TestMethod]
+    public async Task ListIndicatorsAsync_CommonWordBesideARareOne_KeepsWhatTheRareOneMatches()
+    {
+        string list = await WithDescriptions().ListIndicatorsAsync("how gaps trend", testContext.CancellationToken).ConfigureAwait(false);
+
+        Assert.Contains("- ATR:", list, StringComparison.Ordinal);
+        Assert.DoesNotContain("- ADX:", list, StringComparison.Ordinal);
+    }
+
+    [TestMethod]
+    public async Task ListIndicatorsAsync_SomePagesUnreadable_SaysTheSearchWasPartial()
+    {
+        ScriptedContent content = new(new() {
+            ["docs/indicators/atr.md"] = new(ContentState.Found, "---\ndescription: A measure of volatility.\n---\n"),
+            ["docs/indicators/adx.md"] = VersionedFile.Unreadable,
+        });
+        using LibraryGuidance library = LibraryGuidance.Load(Versions.New.Package, content);
+
+        string list = await library.ListIndicatorsAsync("volatility", testContext.CancellationToken).ConfigureAwait(false);
+
+        Assert.Contains("- ATR:", list, StringComparison.Ordinal);
+        Assert.Contains("The search was partial: the pages of 1 of", list, StringComparison.Ordinal);
+    }
+
+    [TestMethod]
+    public async Task DescribeAsync_CodeInANoteOrResponse_StaysAFencedExample()
+    {
+        FakeContent content = new();
+        content.Add(TwoVersions.NewCommit, "docs/indicators/rsi.md", """
+            # RSI
+
+            ::: info Compound hub
+            ```csharp
+            hub.Nested();
+            ```
+            :::
+
+            ## Response
+
+            ::: stream
+            ```csharp
+            IReadOnlyList<RsiResult> results = observer.Results;
+            ```
+            :::
+
+            ```csharp
+            var some = results.Condense();
+            ```
+            """);
+        using LibraryGuidance library = LibraryGuidance.Load(Versions.New.Package, content);
+
+        IndicatorGuidance rsi = await library.DescribeAsync("RSI", cancellationToken: testContext.CancellationToken).ConfigureAwait(false);
+
+        Assert.AreEqual(
+            "Compound hub:\n\n```csharp\nhub.Nested();\n```\n\n```csharp\nvar some = results.Condense();\n```",
+            rsi["Examples"].Text);
+    }
+
+    [TestMethod]
     public async Task ListIndicatorsAsync_NoIndicatorMatchesEveryWord_GivesTheClosestAndSaysSo()
     {
         string list = await WithDescriptions().ListIndicatorsAsync("volatility gaps zzz", testContext.CancellationToken).ConfigureAwait(false);
 
-        Assert.StartsWith("No indicator matches every word; these match the most.\n\n- ATR:", list, StringComparison.Ordinal);
+        Assert.StartsWith("No indicator matches every word; these are the closest.\n\n- ATR:", list, StringComparison.Ordinal);
         Assert.Contains(". A measure of volatility & gaps.\n", list, StringComparison.Ordinal);
     }
 

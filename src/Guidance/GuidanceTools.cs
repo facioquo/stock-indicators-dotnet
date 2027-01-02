@@ -97,7 +97,7 @@ internal sealed partial class GuidanceTools(
     /// Needed only when projects there resolve different library versions.
     /// </param>
     /// <param name="cancellationToken">Cancels reading the documentation pages.</param>
-    [McpServerTool(Name = "find_indicators", Title = "Find indicators", ReadOnly = true, Idempotent = true, Destructive = false, OpenWorld = false)]
+    [McpServerTool(Name = "find_indicators", Title = "Find indicators", ReadOnly = true, Idempotent = true, Destructive = false, OpenWorld = true)]
     public async partial Task<CallToolResult> FindIndicators(
         string? query = null,
         string? project = null,
