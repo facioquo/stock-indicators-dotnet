@@ -20,7 +20,7 @@ time: 2027-01-02T00:00:00Z
 | Kind | Use for | Next version, at least |
 | ---- | ------- | ---------------------- |
 | `breaking` | Something users must change or check in their code to upgrade, including a removed `[Obsolete]` member or a break in an experimental API | Minor |
-| `major` | A break that [the project's rules](../docs/PRINCIPLES.md) keep for a major version: a removed public member that no released version marks `[Obsolete]`, or a formula, parameter, or default that worked as documented and now differs | Major |
+| `major` | A break that [the project's rules](../docs/PRINCIPLES.md) keep for a major version: outside experimental APIs, a removed public member that no released version marks `[Obsolete]`, or a formula, parameter, or default that worked as documented and now differs | Major |
 | `feature` | Something new to use | Minor |
 | `guidance` | Any change to the guidance server alone | Minor |
 | `fix` | Values or behavior that didn't match the documentation, and now do | Patch |
