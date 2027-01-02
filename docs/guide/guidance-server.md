@@ -70,7 +70,7 @@ The installed server answers for any library version, just as the `dnx` entry do
 
 The entry names no version and stays the same through library upgrades. It runs the latest server, so you always have the newest tools, and each answer comes from the version your project restores: the catalog, signatures, and XML docs from your restored package, and the documentation pages from the server package released with that version.
 
-- **The first question about a version downloads its pages**, with `dotnet package download` from your own NuGet sources into your NuGet packages folder. Only the pages in that package are read; nothing in it runs. If the download takes more than 30 seconds, the answer says the pages are still downloading, and the next question finds them.
+- **The first question about a version downloads its pages**, with `dotnet package download` from the NuGet sources in your user or machine settings into your NuGet packages folder. A `nuget.config` in the repository isn't used, so a cloned repository can't choose where the package comes from. If your feed is set up only there, add it to your user settings. Only the pages in that package are read; nothing in it runs. If the download takes more than 30 seconds, the answer says the pages are still downloading, and the next question finds them.
 - **When your projects restore different versions**, pass a tool's `project` argument to pick the project. Each one is answered from its own version's pages.
 - **When your version's pages can't be downloaded**, or don't exist because your version is older than 3.1.1, the answer reports them missing and never fills them from another release. Restart the server to retry a failed download.
 
@@ -112,7 +112,7 @@ Before you write, review, or debug code that uses FacioQuo.Stock.Indicators, cal
 
 ## What to expect
 
-- **Read-only.** The tools read only the projects below the folder the server starts in, their restore output, and the restored package, and make no network calls. Only `dnx`, starting a server, reaches your NuGet sources.
+- **Read-only.** The tools read only the projects below the folder the server starts in, their restore output, and the restored package, and change none of them. Only two things reach your NuGet sources: `dnx` starting a server, and the download of another version's pages.
 - **It runs your package's code.** It loads the restored library assembly to read its catalog, as a build of your project would, and only from NuGet's global packages folder (`.nuget/packages` in your home folder, or the folder `NUGET_PACKAGES` names), so a cloned repository can't plant a package for it to run. If your restore uses another folder, such as one a `globalPackagesFolder` setting names, set `NUGET_PACKAGES` to that folder in the server's environment, for example with an `env` entry in your client's MCP configuration.
 - **It reads restore output only from `obj/`.** A moved `BaseIntermediateOutputPath` or the artifacts output layout isn't searched, and the answer says so.
 - **It answers these MCP revisions:** `2024-11-05`, `2025-03-26`, `2025-06-18`, `2025-11-25`, and `2026-07-28`.

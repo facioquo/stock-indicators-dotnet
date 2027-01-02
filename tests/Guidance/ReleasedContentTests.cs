@@ -153,6 +153,16 @@ public sealed class ReleasedContentTests(TestContext testContext) : IDisposable
     }
 
     [TestMethod]
+    public void Command_StartsInThePackagesFolder_NotTheWorkspace()
+    {
+        System.Diagnostics.ProcessStartInfo command = PackageDownloader.Command("/usr/bin/dotnet", "3.0.4", Packages);
+
+        Assert.AreEqual(Packages, command.WorkingDirectory);
+        Assert.Contains("FacioQuo.Stock.Indicators.Guidance@3.0.4", command.ArgumentList);
+        Assert.Contains(Packages, command.ArgumentList);
+    }
+
+    [TestMethod]
     public void DotnetPath_RunsOnlyAFileItFoundByFullPath()
     {
         string file = OperatingSystem.IsWindows() ? "dotnet.exe" : "dotnet";

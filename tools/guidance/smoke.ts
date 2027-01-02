@@ -7,9 +7,10 @@
 // 2. A server of another version answers itself, from the pages in the package released with the project's version.
 // 3. With --no-handoff, that server downloads no pages and says so.
 // 4. When the project's version has no server package, the server answers and reports the pages missing.
-// 5. Over a workspace whose projects resolve two versions, the server asks for a project, then answers each
+// 5. When only the project's nuget.config names the feed that has the pages, the server doesn't download from it.
+// 6. Over a workspace whose projects resolve two versions, the server asks for a project, then answers each
 //    one from its own version's pages.
-// 6. With the network blocked, a server already downloaded answers from its packed pages, and still reports
+// 7. With the network blocked, a server already downloaded answers from its packed pages, and still reports
 //    a page that version lacks as missing.
 //
 // Packs into tools/guidance/feed/ first. Needs `dotnet` on PATH and network access to nuget.org.
@@ -87,6 +88,15 @@ try {
         !about.isError && about.text.includes(`resolves FacioQuo.Stock.Indicators ${serverless}`),
         about.text
       );
+    }
+  );
+
+  await step(
+    "a feed only the project's nuget.config names: the server never downloads pages from it",
+    async () => {
+      const project = sampleCopy(join(scratch, "planted"), first, { userFeed: false });
+      const [about] = await session(launch(project, second), [["get_library_version", {}]]);
+      assert(!about.isError && about.text.includes("could not be downloaded"), about.text);
     }
   );
 

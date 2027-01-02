@@ -76,15 +76,21 @@ export function packLibrary(): void {
 export function sampleCopy(
   folder: string,
   version: string,
-  options: { packages?: string } = {}
+  options: { packages?: string; userFeed?: boolean } = {}
 ): string {
-  const { packages = packagesFolder(folder) } = options;
+  const { packages = packagesFolder(folder), userFeed = true } = options;
   cpSync(join(here, "sample"), folder, {
     recursive: true,
     filter: (s) => !/[\\/](bin|obj)$/.test(s)
   });
   writeFileSync(join(folder, "Sample.csproj"), sampleProject(version));
   useFeed(folder, packages);
+  // The server downloads pages with the person's own NuGet settings, never the project's. A nuget.config in the
+  // packages folder stands in for those.
+  if (userFeed) {
+    useFeed(packages, packages);
+  }
+
   // --packages wins over a NUGET_PACKAGES set on the machine, which would beat the copy's nuget.config.
   dotnet(folder, "restore", "--packages", packages);
   return folder;

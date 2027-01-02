@@ -4,8 +4,8 @@ using System.Runtime.CompilerServices;
 namespace FacioQuo.Stock.Indicators.Guidance;
 
 /// <summary>
-/// Downloads a release's guidance package with <c>dotnet package download</c>, from the NuGet sources the person's own
-/// restore uses, without running anything in it.
+/// Downloads a release's guidance package with <c>dotnet package download</c>, from the NuGet sources in the
+/// person's own settings, without running anything in it.
 /// </summary>
 /// <param name="log">Where the command's output goes; never stdout, which carries the protocol.</param>
 /// <param name="limit">How long a download may take.</param>
@@ -20,20 +20,9 @@ internal sealed class PackageDownloader(TextWriter log, TimeSpan limit)
             return false;
         }
 
-        ProcessStartInfo start = new(dotnet) {
-            RedirectStandardInput = true,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            UseShellExecute = false,
-        };
-
-        // Without --prerelease, the command doesn't find a prerelease even when it is named.
-        foreach (string argument in (string[])["package", "download", $"{ReleasedContent.PackageId}@{version}", "--prerelease", "--output", packagesFolder, "--verbosity", "quiet"])
-        {
-            start.ArgumentList.Add(argument);
-        }
-
-        using Process process = new() { StartInfo = start };
+        ProcessStartInfo command = Command(dotnet, version, packagesFolder);
+        Directory.CreateDirectory(command.WorkingDirectory);
+        using Process process = new() { StartInfo = command };
         using CancellationTokenSource timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeout.CancelAfter(limit);
         await log.WriteLineAsync($"Downloading {ReleasedContent.PackageId} {version} for its documentation pages.").ConfigureAwait(false);
@@ -78,6 +67,27 @@ internal sealed class PackageDownloader(TextWriter log, TimeSpan limit)
         {
             return await StoppedAsync(version).ConfigureAwait(false);
         }
+    }
+
+    /// <summary>
+    /// The download command, started in the packages folder. NuGet reads every nuget.config from the working folder up, so
+    /// starting it in the workspace would let a cloned repository choose where a package in the shared cache comes from.
+    /// </summary>
+    /// <param name="dotnet">The dotnet host's full path.</param>
+    /// <param name="version">The version to download.</param>
+    /// <param name="packagesFolder">NuGet's global packages folder.</param>
+    internal static ProcessStartInfo Command(string dotnet, string version, string packagesFolder)
+    {
+        string folder = Path.GetFullPath(packagesFolder);
+
+        // Without --prerelease, the command doesn't find a prerelease even when it is named.
+        return new(dotnet, ["package", "download", $"{ReleasedContent.PackageId}@{version}", "--prerelease", "--output", folder, "--verbosity", "quiet"]) {
+            WorkingDirectory = folder,
+            RedirectStandardInput = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            UseShellExecute = false,
+        };
     }
 
     private async Task<bool> StoppedAsync(string version)
