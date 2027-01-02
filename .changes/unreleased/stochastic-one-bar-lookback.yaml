@@ -1,4 +1,4 @@
 kind: fix
 body: >-
-  Stochastic with `lookbackPeriods: 1` starts a period sooner. With `MaType.SMMA`, its later values change too (#2799).
+  Stochastic with `lookbackPeriods: 1` starts its smoothed %K, or %D when `smoothPeriods` is 1, a period sooner. With `MaType.SMMA`, later values change too (#2799).
 time: 2027-01-02T01:13:00Z
