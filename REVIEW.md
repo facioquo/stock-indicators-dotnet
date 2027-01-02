@@ -35,6 +35,7 @@
 - A `tsx` devDependency or `tsx <file>.ts` script: repository scripts run under `tsx` by design, even where Node can strip types. Never suggest `node <file>.ts`.
 - That a change to `.github/zizmor.yml` or `.github/actionlint.yaml` does not trigger the workflow lint: only workflow file changes trigger it, by design.
 - That linter installs are unpinned, by design: actionlint is built from `main`, not a pinned commit or `@latest`, and rebuilt on every setup.
+- That a `global.json` pins no .NET SDK version, by design: builds use the latest installed SDK, including a new major version. Do not suggest a pin as a precaution; do report a change that breaks on a specific SDK.
 
 ## Org review preferences
 
