@@ -58,7 +58,7 @@ public static class Numerix
     }
 
     // COMPARE PRICE SUMS at 15 significant digits: 1, -1, or 0 when they tie or either is NaN
-    // Sums with equal source prices tie, even when rounding separates them.
+    // Sums of up to 15 significant digits tie when they are equal in decimal, even when rounding separates them.
     // Not a tolerance: one unit in the 15th digit is at most 1e-14 of the value,
     // so rounding can't change the order of sums further apart than that.
     internal static int ComparePriceSums(double left, double right)

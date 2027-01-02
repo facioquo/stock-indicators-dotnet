@@ -36,7 +36,7 @@ public static partial class Indicator
                     n++;
                 }
 
-                double? periodAvg = (sum / lookbackPeriods).NaN2Null();
+                double? periodAvg = (Numerix.AreEqual(window) ? value : sum / lookbackPeriods).NaN2Null();
                 double? stdDev = window.StdDev().NaN2Null();
 
                 r.Sma = periodAvg;

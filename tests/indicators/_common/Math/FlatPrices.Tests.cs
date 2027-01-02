@@ -35,6 +35,19 @@ public class FlatPrices : TestBase
     }
 
     [TestMethod]
+    public void AverageIsThePrice()
+    {
+        const double price = 231.36;
+
+        flat.GetBollingerBands(20).Skip(134).Take(181)
+            .Should().OnlyContain(static r => r.Sma == price && r.UpperBand == price && r.LowerBand == price);
+        flat.GetStdDev(14).Skip(128).Take(187)
+            .Should().OnlyContain(static r => r.Mean == price && r.StdDev == 0);
+        flat.GetStdDev(20).Skip(134).Take(181)
+            .Should().OnlyContain(static r => r.Mean == price && r.StdDev == 0);
+    }
+
+    [TestMethod]
     public void RsiHolds()
     {
         foreach (int lookbackPeriods in (int[])[2, 3, 14])
