@@ -48,7 +48,7 @@ public class CatalogPriceScale : TestBase
     }
 
     /// <summary>
-    /// Finds the first value from the held price on that differs, once its units are converted.
+    /// Finds the first value that differs, once its units are converted.
     /// </summary>
     private static IEnumerable<string> Check(
         PropertyInfo property, double scale, IReadOnlyList<object> expected, IReadOnlyList<object> actual)
@@ -63,7 +63,7 @@ public class CatalogPriceScale : TestBase
             .MinBy(f => Enumerable.Range(0, x.Length).Where(i => double.IsFinite(x[i]) && double.IsFinite(y[i]))
                 .Sum(i => Math.Abs((y[i] / f) - x[i])));
 
-        for (int i = 115; i < x.Length; i++)
+        for (int i = 0; i < x.Length; i++)
         {
             if (double.IsNaN(x[i]) != double.IsNaN(y[i]) || Math.Abs((y[i] / factor) - x[i]) > tolerance)
             {

@@ -204,6 +204,8 @@ public class MfiStateSnapshot : StateSnapshotCases<IBar, MfiResult>
 
     private protected override Func<BarHub, StreamHub<IBar, MfiResult>>[] Variants => [static b => b.ToMfiHub(15)];
 
+    private protected override byte StateVersion => 2;
+
     // empty hub, the first bar, the last bar before the first full window of flows, the first full window, the first slide
     private protected override int[] WarmupSplits => [0, 1, 14, 15, 16];
 }

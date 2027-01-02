@@ -137,4 +137,42 @@ public class Numericals : TestBase
 
         TimeSpan.Zero.Should().Be(BarInterval.Month.ToTimeSpan());
     }
+
+    [TestMethod]
+    [DataRow(1)]
+    [DataRow(2)]
+    [DataRow(5)]
+    [DataRow(9)]
+    public void ComparePriceSums_WithEqualOrCloseSums_MatchesDecimal(int decimals)
+    {
+        Random random = new(2776);
+        decimal tick = new(1, 0, 0, false, (byte)decimals);
+
+        for (int i = 0; i < 20_000; i++)
+        {
+            // 15 digits at most in the sum, moved by offsetting ticks with up to one left over
+            decimal high = random.NextInt64(1, 300_000_000_000_000) * tick;
+            decimal low = random.NextInt64(1, 300_000_000_000_000) * tick;
+            decimal close = random.NextInt64(1, 300_000_000_000_000) * tick;
+            decimal up = random.Next(1, 1000) * tick;
+            decimal priorLow = low + (random.Next(-1, 2) * tick);
+
+            double current = (double)high + (double)low + (double)close;
+            double prior = (double)(high + up) + (double)priorLow + (double)(close - up);
+
+            Numerical.ComparePriceSums(current, prior).Should().Be(
+                Math.Sign((high + low + close).CompareTo(high + priorLow + close)));
+        }
+    }
+
+    [TestMethod]
+    public void ComparePriceSums_WithSpecialValues_KeepsDoubleOrder()
+    {
+        Numerical.ComparePriceSums(double.NaN, 1).Should().Be(0);
+        Numerical.ComparePriceSums(1, double.NaN).Should().Be(0);
+        Numerical.ComparePriceSums(double.PositiveInfinity, 1).Should().Be(1);
+        Numerical.ComparePriceSums(1, double.PositiveInfinity).Should().Be(-1);
+        Numerical.ComparePriceSums(0, 0).Should().Be(0);
+        Numerical.ComparePriceSums(-1, 1).Should().Be(-1);
+    }
 }

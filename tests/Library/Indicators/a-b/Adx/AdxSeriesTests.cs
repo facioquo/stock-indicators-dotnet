@@ -92,6 +92,44 @@ public class AdxSeriesTests : StaticSeriesTestBase
     }
 
     [TestMethod]
+    public void EqualHighAndLowMoves_HaveNoDirectionalMovement()
+    {
+        // equal in decimal, but not when calculated in double
+        IReadOnlyList<Bar> bars = [.. Bars.Select(static (b, i) => i % 2 == 0
+            ? b with { High = 1207.43m, Low = 1197.15m, Close = 1200m }
+            : b with { High = 1210.50m, Low = 1194.08m, Close = 1200m })];
+
+        IReadOnlyList<AdxResult> sut = bars.ToAdx(14);
+
+        sut.Skip(14).Should().OnlyContain(static x => x.Pdi == 0 && x.Mdi == 0 && x.Dx == 0);
+
+        bars.ToAdxList(14).IsExactly(sut);
+        bars.ToAdxHub(14).Results.IsExactly(sut);
+    }
+
+    [TestMethod]
+    public void EqualPrices_WithDecimalPlaces_TieAsWholeNumbersDo()
+    {
+        // doubles hold whole prices and their sums exactly, and the scale of prices doesn't change ADX
+        IReadOnlyList<AdxResult> whole = LongestBars
+            .Select(static b => b with { High = b.High * 10000, Low = b.Low * 10000, Close = b.Close * 10000 })
+            .ToList()
+            .ToAdx();
+
+        IReadOnlyList<AdxResult> sut = LongestBars.ToAdx();
+
+        for (int i = 0; i < sut.Count; i++)
+        {
+            sut[i].Pdi.Should().BeApproximately(whole[i].Pdi, Money8);
+            sut[i].Mdi.Should().BeApproximately(whole[i].Mdi, Money8);
+            sut[i].Adx.Should().BeApproximately(whole[i].Adx, Money8);
+        }
+
+        LongestBars.ToAdxList().IsExactly(sut);
+        LongestBars.ToAdxHub().Results.IsExactly(sut);
+    }
+
+    [TestMethod]
     public override void BadBars_DoesNotFail()
     {
         IReadOnlyList<AdxResult> r = BadBars.ToAdx(20);

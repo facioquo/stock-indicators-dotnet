@@ -80,8 +80,11 @@ internal sealed class AdxState
         double plml = _prevLow - low;
 
         double tr = Tr.Increment(high, low, _prevClose);
-        double pdm1 = hmph > plml ? Math.Max(hmph, 0) : 0;
-        double mdm1 = plml > hmph ? Math.Max(plml, 0) : 0;
+
+        // the up move exceeds the down move when High + Low rises
+        int direction = Numerical.ComparePriceSums(high + low, _prevHigh + _prevLow);
+        double pdm1 = direction > 0 ? Math.Max(hmph, 0) : 0;
+        double mdm1 = direction < 0 ? Math.Max(plml, 0) : 0;
 
         _prevHigh = high;
         _prevLow = low;
