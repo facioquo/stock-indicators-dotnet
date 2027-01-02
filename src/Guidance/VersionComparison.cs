@@ -3,17 +3,19 @@ using System.Text;
 
 namespace FacioQuo.Stock.Indicators.Guidance;
 
-/// <summary>One public member of a library version.</summary>
+/// <summary>One public or protected member of a library version.</summary>
 /// <param name="Type">The type that declares it.</param>
 /// <param name="Name">Its name, which overloads share.</param>
 /// <param name="Signature">Its C# declaration.</param>
 /// <param name="Obsolete">The message of its <c>[Obsolete]</c> attribute, or <see langword="null"/> when it has none.</param>
-internal sealed record PublicMember(string Type, string Name, string Signature, string? Obsolete);
+/// <param name="ObsoleteIsError">Whether that attribute makes using the member a compile error.</param>
+internal sealed record PublicMember(string Type, string Name, string Signature, string? Obsolete, bool ObsoleteIsError);
 
 /// <summary>Writes what changed in the library's catalog and public members between two versions, from the two packages.</summary>
 internal static class VersionComparison
 {
     private const string ReleasesUrl = "https://github.com/facioquo/stock-indicators-dotnet/releases/tag/";
+    private const string SiteUrl = "https://dotnet.stockindicators.dev/";
     private const int MaxListedMembers = 10;
 
     /// <summary>The differences as Markdown, each section naming what it compared.</summary>
@@ -30,6 +32,7 @@ internal static class VersionComparison
         List<PublicMember> newMembers = [.. current.PublicMembers.Where(m => Keeps(m.Type, m.Name))];
         HashSet<(string, string)> oldSignatures = [.. oldMembers.Select(static m => (m.Type, m.Signature))];
         HashSet<(string, string)> newSignatures = [.. newMembers.Select(static m => (m.Type, m.Signature))];
+        HashSet<(string, string)> compiled = [.. oldMembers.Where(static m => !m.ObsoleteIsError).Select(static m => (m.Type, m.Signature))];
         HashSet<(string, string)> alreadyObsolete = [.. oldMembers.Where(static m => m.Obsolete is not null).Select(static m => (m.Type, m.Signature))];
 
         StringBuilder text = new($"# {ResolvedVersionFinder.PackageId} {from} to {to}{(query is null ? string.Empty : $", names containing \"{query}\"")}\n");
@@ -44,27 +47,32 @@ internal static class VersionComparison
             gone.Except(readOnly).Where(m => newMembers.Exists(n => n.Type == m.Type && n.Name == m.Name)),
             m => newMembers.Where(n => n.Type == m.Type && n.Name == m.Name && !oldSignatures.Contains((n.Type, n.Signature)))));
         Section("Properties that can no longer be set, such as in an object initializer", ByType(readOnly));
+        Section("Obsolete members that no longer compile", newMembers
+            .Where(m => m.ObsoleteIsError && compiled.Contains((m.Type, m.Signature)))
+            .Select(ObsoleteLine));
         Section("Newly obsolete members", newMembers
-            .Where(m => m.Obsolete is not null && !alreadyObsolete.Contains((m.Type, m.Signature)))
-            .Select(static m => $"- `{m.Type}`: `{m.Signature}`. {(m.Obsolete is { Length: > 0 } message ? message : "No replacement is named.")}"));
-        Section("Changed parameter ranges and defaults in the catalog", RangeChanges(old, current).Where(c => Keeps(c.Id, c.Id)).Select(static c => c.Text));
-        Section("Removed indicators", Missing(oldIndicators, newIndicators));
-        Section("New indicators", Missing(newIndicators, oldIndicators));
+            .Where(m => m is { Obsolete: not null, ObsoleteIsError: false } && !alreadyObsolete.Contains((m.Type, m.Signature)))
+            .Select(ObsoleteLine));
+        Section("Changed parameter ranges and defaults in the catalog", RangeChanges(old, current)
+            .Where(c => query is null || old.IndicatorMatches(c.Id, query) || current.IndicatorMatches(c.Id, query))
+            .Select(static c => c.Text));
+        Section("Removed indicators", Missing(old, newIndicators));
+        Section("New indicators", Missing(current, oldIndicators));
         Section("New members", ByType(newMembers
             .Where(m => m.Obsolete is null && !oldSignatures.Contains((m.Type, m.Signature))
                 && !oldMembers.Exists(o => o.Type == m.Type && o.Name == m.Name && !newSignatures.Contains((o.Type, o.Signature))))));
 
         return text.Append(CultureInfo.InvariantCulture, $"\nSignatures don't show changes in calculated values. Read the release notes for those, for {to} and each version between: {ReleasesUrl}{to}")
-            .Append(from.Split('.')[0] == to.Split('.')[0] ? string.Empty : $"\nThe major version changed: call read_guide with page migration/v{to.Split('.')[0]}.")
-            .Append(CultureInfo.InvariantCulture, $"\n\nSource: the catalogs and public members of {old.Package.Folder} (lib/{old.Framework}) and {current.Package.Folder} (lib/{current.Framework})")
+            .Append(from.Split('.')[0] == to.Split('.')[0] ? string.Empty : $"\nThe major version changed. Read its migration guide: page migration/v{to.Split('.')[0]} in read_guide once a project restores {to}, or {SiteUrl}migration/v{to.Split('.')[0]}")
+            .Append(CultureInfo.InvariantCulture, $"\n\nSource: the catalogs and the public and protected members of {old.Package.Folder} (lib/{old.Framework}) and {current.Package.Folder} (lib/{current.Framework})")
             .ToString();
 
         bool Keeps(string type, string name) => query is null
             || type.Contains(query, StringComparison.OrdinalIgnoreCase)
             || name.Contains(query, StringComparison.OrdinalIgnoreCase);
 
-        IEnumerable<string> Missing(IReadOnlyDictionary<string, string> there, IReadOnlyDictionary<string, string> here) => there
-            .Where(i => !here.ContainsKey(i.Key) && Keeps(i.Key, i.Value))
+        IEnumerable<string> Missing(LibraryGuidance there, IReadOnlyDictionary<string, string> here) => there.IndicatorNames
+            .Where(i => !here.ContainsKey(i.Key) && (query is null || there.IndicatorMatches(i.Key, query)))
             .Select(static i => $"- {i.Key}: {i.Value}");
 
         void Section(string title, IEnumerable<string> lines)
@@ -88,6 +96,9 @@ internal static class VersionComparison
                     ? $"- `{type.Key}`, with {names.Length} members such as `{names[0]}`, whose replacements differ: pass a member's name as query to see its own."
                     : RemovedLine(type.Key, type.First().Obsolete)];
         });
+
+    private static string ObsoleteLine(PublicMember member) =>
+        $"- `{member.Type}`: `{member.Signature}`. {(member.Obsolete is { Length: > 0 } message ? message : "No replacement is named.")}";
 
     private static string RemovedLine(string name, string? obsolete) =>
         $"- `{name}`{(string.IsNullOrEmpty(obsolete) ? string.Empty : $": {obsolete}")}";

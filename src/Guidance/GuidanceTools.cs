@@ -226,12 +226,13 @@ internal sealed partial class GuidanceTools(
 
     /// <summary>
     /// Compares two versions of FacioQuo.Stock.Indicators. Call it when the person upgrades the library, asks what changed, or has code
-    /// that stopped compiling after an upgrade. Lists removed and changed members, newly obsolete members with their replacements, changed
+    /// that stopped compiling after an upgrade, or wants to know what an upgrade would change. Lists removed and changed members, newly obsolete members with their replacements, changed
     /// parameter ranges, and new indicators and members, from the packages on this machine. For Skender.Stock.Indicators v2, call
     /// read_guide with page migration/v3 instead.
     /// </summary>
     /// <param name="from">
-    /// The version upgraded from, such as "3.1.0". Defaults to the newest older version in the NuGet packages folder.
+    /// The version to compare the restored one with, such as "3.1.0". An older one shows what the upgrade from it changed, and a newer
+    /// one what upgrading to it would change. Defaults to the newest older version in the NuGet packages folder.
     /// </param>
     /// <param name="query">Keeps only indicators, types, and members whose name contains this text, such as "Macd". Omit it for all.</param>
     /// <param name="project">
@@ -270,8 +271,13 @@ internal sealed partial class GuidanceTools(
 
         try
         {
-            using LibraryGuidance old = LibraryGuidance.Load(LibraryPackage.Open(Path.Combine(current.Folder, "..", wanted)), content);
-            return Text(VersionComparison.Write(old, library.Guidance, string.IsNullOrWhiteSpace(query) ? null : query.Trim()));
+            // The same target framework on both sides, so a difference comes from the version.
+            using LibraryGuidance other = LibraryGuidance.Load(
+                LibraryPackage.Open(Path.GetFullPath(Path.Combine(current.Folder, "..", wanted))), content, library.Guidance.Framework);
+            (LibraryGuidance older, LibraryGuidance newer) = NuGetVersionComparer.Instance.Compare(wanted, current.Version) < 0
+                ? (other, library.Guidance)
+                : (library.Guidance, other);
+            return Text(VersionComparison.Write(older, newer, string.IsNullOrWhiteSpace(query) ? null : query.Trim()));
         }
         catch (Exception ex) when (IsLoadFailure(ex))
         {

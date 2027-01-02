@@ -22,6 +22,18 @@ internal static class CSharpSignature
         ["System.Void"] = "void",
     };
 
+    /// <summary>A public or protected member's declaration, or <see langword="null"/> for one a consumer's code can't name.</summary>
+    /// <param name="member">The member, as its declaring type lists it.</param>
+    internal static string? WriteAccessible(MemberInfo member) => member switch {
+        MethodInfo method when (!method.IsSpecialName || method.Name.StartsWith("op_", StringComparison.Ordinal)) && method.GetBaseDefinition() == method
+            => Access(method) + Write(method),
+        ConstructorInfo { IsStatic: false } constructor => Access(constructor) + Write(constructor),
+        PropertyInfo property => WriteAccessible(property),
+        FieldInfo { IsSpecialName: false } field when Visible(field.Attributes, field.DeclaringType) => Write(field),
+        EventInfo { AddMethod: { } add, EventHandlerType: { } handler } => $"{Access(add)}event {Name(handler, null)} {member.Name}",
+        _ => null,
+    } is { } signature && !signature.StartsWith(Hidden, StringComparison.Ordinal) ? signature : null;
+
     internal static string Write(MethodInfo method)
     {
         NullabilityInfoContext nullability = new();
@@ -43,15 +55,61 @@ internal static class CSharpSignature
     internal static string Write(ConstructorInfo constructor) =>
         $"new {(constructor.DeclaringType is { } type ? Name(type, null) : string.Empty)}({Parameters(constructor, new NullabilityInfoContext(), extension: false)})";
 
-    internal static string Write(PropertyInfo property)
+    private static string WriteAccessible(PropertyInfo property)
     {
-        string getter = property.GetMethod is { IsPublic: true } ? "get; " : string.Empty;
-        string setter = property.SetMethod is { IsPublic: true } set ? IsInit(set) ? "init; " : "set; " : string.Empty;
+        string get = Access(property.GetMethod);
+        string set = Access(property.SetMethod);
+
+        if (get == Hidden && set == Hidden)
+        {
+            return Hidden;
+        }
+
+        // The property has its widest accessor's access, and a narrower accessor states its own.
+        string access = get.Length == 0 || set.Length == 0 ? string.Empty : Protected;
+        string getter = get == Hidden ? string.Empty : Narrower(get) + "get; ";
+        string setter = set == Hidden ? string.Empty : Narrower(set) + (property.SetMethod is { } method && IsInit(method) ? "init; " : "set; ");
         string name = property.GetIndexParameters() is { Length: > 0 } index
             ? $"this[{string.Join(", ", index.Select(static p => $"{Name(p.ParameterType, null)} {p.Name}"))}]"
             : property.Name;
-        return $"{Name(property.PropertyType, new NullabilityInfoContext().Create(property))} {name} {{ {getter}{setter}}}";
+        return $"{access}{Name(property.PropertyType, new NullabilityInfoContext().Create(property))} {name} {{ {getter}{setter}}}";
+
+        string Narrower(string accessor) => accessor == access ? string.Empty : accessor;
     }
+
+    // An enum value or constant carries its value, because code compiled against it does too.
+    private static string Write(FieldInfo field)
+    {
+        string value = field.IsLiteral ? " = " + Convert.ToString(field.GetRawConstantValue(), CultureInfo.InvariantCulture) : string.Empty;
+
+        if (field.DeclaringType is { IsEnum: true })
+        {
+            return field.Name + value;
+        }
+
+        string access = field.IsPublic ? string.Empty : Protected;
+        string kind = field.IsLiteral ? "const " : field.IsStatic ? "static " : string.Empty;
+        string readOnly = field.IsInitOnly ? "readonly " : string.Empty;
+        return $"{access}{kind}{readOnly}{Name(field.FieldType, new NullabilityInfoContext().Create(field))} {field.Name}{value}";
+    }
+
+    private const string Protected = "protected ";
+
+    // Marks what a consumer's code can't name. No C# declaration starts with it.
+    private const string Hidden = "\0";
+
+    private static string Access(MethodBase? method) =>
+        method is null ? Hidden
+        : method.IsPublic ? string.Empty
+        : (method.IsFamily || method.IsFamilyOrAssembly) && method.DeclaringType is { IsSealed: false } ? Protected
+        : Hidden;
+
+    private static bool Visible(FieldAttributes attributes, Type? type) =>
+        (attributes & FieldAttributes.FieldAccessMask) switch {
+            FieldAttributes.Public => true,
+            FieldAttributes.Family or FieldAttributes.FamORAssem => type is { IsSealed: false },
+            _ => false,
+        };
 
     private static bool IsInit(MethodInfo setter) =>
         setter.ReturnParameter.GetRequiredCustomModifiers().Contains(typeof(IsExternalInit));

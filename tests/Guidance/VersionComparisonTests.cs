@@ -27,6 +27,70 @@ public sealed class VersionComparisonTests
     }
 
     [TestMethod]
+    [DataRow("BollingerBands")]
+    [DataRow("ToBollingerBands")]
+    [DataRow("BB")]
+    public void IndicatorMatches_NamesItsCodeUses_FindTheCatalogEntry(string name)
+    {
+        using TwoVersions versions = new();
+
+        Assert.IsTrue(versions.New.IndicatorMatches("BB", name));
+        Assert.IsFalse(versions.New.IndicatorMatches("RSI", name));
+    }
+
+    [TestMethod]
+    public void PublicMembers_CoverEnumValuesAndWhatDerivedClassesUse()
+    {
+        using TwoVersions versions = new();
+        List<PublicMember> members = [.. versions.New.PublicMembers];
+
+        Assert.IsTrue(members.Exists(static m => m is { Type: "EndType", Name: "HighLow" } && m.Signature.StartsWith("HighLow = ", StringComparison.Ordinal)));
+        Assert.IsTrue(members.Exists(static m => m.Type == "StreamHub" && m.Signature.StartsWith("protected ", StringComparison.Ordinal)));
+        Assert.IsFalse(members.Exists(static m => m.Name is "EqualityContract" or "PrintMembers" or "value__"));
+    }
+
+    [TestMethod]
+    public void WriteAccessible_WritesWhatConsumersCanNameOnly()
+    {
+        string?[] written = [.. typeof(Sample)
+            .GetMembers(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance
+                | System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.DeclaredOnly)
+            .Select(CSharpSignature.WriteAccessible)
+            .Where(static s => s is not null)
+            .Order(StringComparer.Ordinal)];
+
+        CollectionAssert.AreEqual(
+            (string[])[
+                "const int Limit = 3",
+                "event EventHandler Changed",
+                "int Size { get; protected set; }",
+                "protected int Count { get; }",
+                "protected new Sample()",
+                "protected void Reset()",
+            ],
+            written);
+    }
+
+    private abstract class Sample
+    {
+        public const int Limit = 3;
+
+        protected Sample() => Changed?.Invoke(this, EventArgs.Empty);
+
+        public event EventHandler? Changed;
+
+        public int Size { get; protected set; }
+
+        protected int Count => Size + Hidden;
+
+        private int Hidden { get; } = Limit;
+
+        protected void Reset() => Size = 0;
+
+        internal void Skip() => Reset();
+    }
+
+    [TestMethod]
     public void Write_BothVersions_StaysShortEnoughToRead()
     {
         using TwoVersions versions = new();

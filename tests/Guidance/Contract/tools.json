@@ -2,12 +2,12 @@
   {
     "name": "compare_versions",
     "title": "Compare library versions",
-    "description": "Compares two versions of FacioQuo.Stock.Indicators. Call it when the person upgrades the library, asks what changed, or has code that stopped compiling after an upgrade. Lists removed and changed members, newly obsolete members with their replacements, changed parameter ranges, and new indicators and members, from the packages on this machine. For Skender.Stock.Indicators v2, call read_guide with page migration/v3 instead.",
+    "description": "Compares two versions of FacioQuo.Stock.Indicators. Call it when the person upgrades the library, asks what changed, or has code that stopped compiling after an upgrade, or wants to know what an upgrade would change. Lists removed and changed members, newly obsolete members with their replacements, changed parameter ranges, and new indicators and members, from the packages on this machine. For Skender.Stock.Indicators v2, call read_guide with page migration/v3 instead.",
     "inputSchema": {
       "type": "object",
       "properties": {
         "from": {
-          "description": "The version upgraded from, such as \"3.1.0\". Defaults to the newest older version in the NuGet packages folder.",
+          "description": "The version to compare the restored one with, such as \"3.1.0\". An older one shows what the upgrade from it changed, and a newer one what upgrading to it would change. Defaults to the newest older version in the NuGet packages folder.",
           "type": [
             "string",
             "null"

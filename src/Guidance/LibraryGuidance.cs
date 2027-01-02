@@ -120,6 +120,14 @@ internal sealed partial class LibraryGuidance : IDisposable
         .OrderBy(static g => g.Key, StringComparer.Ordinal)
         .ToDictionary(static g => g.Key, static g => g.First().Name, StringComparer.Ordinal);
 
+    /// <summary>Whether <paramref name="text"/> is part of an indicator's id, name, or the methods and types its code uses.</summary>
+    /// <param name="id">The indicator's catalog id.</param>
+    /// <param name="text">What to look for, in any case.</param>
+    internal bool IndicatorMatches(string id, string text) => _catalog
+        .Any(l => l.Id == id && new[] { l.Id, l.Name, l.MethodName, l.ResultType ?? string.Empty }
+            .Concat(Methods(l).SelectMany(static m => new[] { m.DeclaringType?.Name ?? string.Empty, m.ReturnType.Name }))
+            .Any(name => name.Contains(text, StringComparison.OrdinalIgnoreCase)));
+
     /// <summary>The default and range the catalog lists for each indicator's parameters.</summary>
     internal Dictionary<(string Id, string Parameter), string> CatalogRanges => _catalog
         .GroupBy(static l => l.Id, StringComparer.Ordinal)
@@ -128,26 +136,32 @@ internal sealed partial class LibraryGuidance : IDisposable
             static p => p.Key,
             static p => $"default {p.Parameter.Default ?? "none"}, range {p.Parameter.Minimum ?? "any"} to {p.Parameter.Maximum ?? "any"}");
 
-    /// <summary>The methods, constructors, and properties the version's public types declare, without what the compiler or a base type adds.</summary>
+    /// <summary>
+    /// The members a consumer's code can use: what the version's public types declare, and the protected members a class
+    /// derived from them can. What the compiler or a base type adds is left out.
+    /// </summary>
     internal IEnumerable<PublicMember> PublicMembers => _assembly.GetExportedTypes()
         // A JSON serializer context declares one generated property per type.
         .Where(static t => t.Namespace == Namespace && t.BaseType?.Name != "JsonSerializerContext")
         .OrderBy(static t => t.FullName, StringComparer.Ordinal)
-        .SelectMany(static t => t.GetMembers(BindingFlags.Public | BindingFlags.Static | BindingFlags.Instance | BindingFlags.DeclaredOnly)
-            .Where(static m => !m.IsDefined(typeof(CompilerGeneratedAttribute), inherit: false))
-            .Select(m => m switch {
-                MethodInfo { IsSpecialName: false } method when method.GetBaseDefinition() == method => CSharpSignature.Write(method),
-                ConstructorInfo { IsStatic: false } constructor => CSharpSignature.Write(constructor),
-                PropertyInfo property => CSharpSignature.Write(property),
-                _ => null,
-            } is { } signature
-                ? new PublicMember(t.Name.Split('`')[0], m is ConstructorInfo ? "new" : m.Name, signature, ObsoleteMessage(m) ?? ObsoleteMessage(t))
-                : null)
+        .SelectMany(static t => t.GetMembers(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.Instance | BindingFlags.DeclaredOnly)
+            // EqualityContract is the one member a record adds without marking it generated.
+            .Where(static m => !m.IsDefined(typeof(CompilerGeneratedAttribute), inherit: false) && m.Name != "EqualityContract")
+            .Select(m => CSharpSignature.WriteAccessible(m) is { } signature ? Member(t, m, signature) : null)
             .OfType<PublicMember>()
             .OrderBy(static m => m.Signature, StringComparer.Ordinal));
 
-    private static string? ObsoleteMessage(MemberInfo member) =>
-        member.GetCustomAttribute<ObsoleteAttribute>(inherit: false) is { } obsolete ? obsolete.Message ?? string.Empty : null;
+    private static PublicMember Member(Type type, MemberInfo member, string signature)
+    {
+        ObsoleteAttribute? obsolete = member.GetCustomAttribute<ObsoleteAttribute>(inherit: false) ?? type.GetCustomAttribute<ObsoleteAttribute>(inherit: false);
+
+        return new PublicMember(
+            type.Name.Split('`')[0],
+            member is ConstructorInfo ? "new" : member.Name,
+            signature,
+            obsolete is null ? null : obsolete.Message ?? string.Empty,
+            obsolete is { IsError: true });
+    }
 
     /// <summary>The version's catalog, one line per indicator.</summary>
     /// <param name="query">

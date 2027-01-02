@@ -314,6 +314,18 @@ public sealed class GuidanceToolsTests : IDisposable
     }
 
     [TestMethod]
+    public void CompareVersions_NewerVersion_ShowsWhatUpgradingWouldChange()
+    {
+        _workspace.AddProject("App", "3.0.4");
+        using GuidanceTools tools = new(_workspace.Root, _content);
+
+        string text = Text(tools.CompareVersions("3.1.0"));
+
+        Assert.StartsWith("# FacioQuo.Stock.Indicators 3.0.4 to 3.1.0\n", text, StringComparison.Ordinal);
+        Assert.IsGreaterThan(text.IndexOf("## New indicators", StringComparison.Ordinal), text.IndexOf("- PLUS-SERIES: ", StringComparison.Ordinal));
+    }
+
+    [TestMethod]
     public void CompareVersions_Query_KeepsMatchingNamesOnly()
     {
         _workspace.AddProject("App", "3.1.0");
