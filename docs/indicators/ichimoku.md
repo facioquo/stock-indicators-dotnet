@@ -126,6 +126,10 @@ IReadOnlyList<IchimokuResult> results = observer.Results;
 - The first `T-1`, `K-1`, and `S-1` periods will have various `null` values since there's not enough data to calculate.  Custom offset periods may also increase `null` results for warmup periods.
 :::
 
+::: warning 🖌️ Look-ahead warning
+`ChikouSpan` is the `Close` from `chikouOffset` periods later, placed on the earlier bar, so it isn't known until that later bar arrives.  In a backtest, don't act on a value before then.
+:::
+
 ### `IchimokuResult`
 
 | property | description |
@@ -135,7 +139,7 @@ IReadOnlyList<IchimokuResult> results = observer.Results;
 | `KijunSen`<br>_`double?`_ | Base line |
 | `SenkouSpanA`<br>_`double?`_ | Leading span A |
 | `SenkouSpanB`<br>_`double?`_ | Leading span B |
-| `ChikouSpan`<br>_`double?`_ | Lagging span |
+| `ChikouSpan`<br>_`double?`_ | Lagging span: the `Close` from `chikouOffset` periods later |
 
 ## Chaining
 
