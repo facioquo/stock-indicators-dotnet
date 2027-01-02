@@ -19,10 +19,10 @@ time: 2027-01-02T00:00:00Z
 
 | Kind | Use for | Next version, at least |
 | ---- | ------- | ---------------------- |
-| `breaking` | Code that stops compiling or must change | Major |
+| `breaking` | Code that stops compiling or must change, or a formula, parameter, or default that worked as documented and now differs | Major |
 | `feature` | Something new to use | Minor |
 | `guidance` | Any change to the guidance server alone | Minor |
-| `fix` | Wrong values or behavior, now right | Patch |
+| `fix` | Values or behavior that didn't match the documentation, and now do | Patch |
 | `performance` | A speedup users can measure | Patch |
 
 End the text with the pull request's number once it has one.

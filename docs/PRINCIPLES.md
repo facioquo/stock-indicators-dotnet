@@ -20,7 +20,7 @@ Performance-sensitive calculations MUST prioritize correctness and efficiency wi
 - Any new indicator requires a written spec (math definition + parameter constraints) before implementation.
 - Changing *intended* mathematical behavior — replacing a formula, redefining a parameter, or altering a documented default that was correct as specified — requires a MAJOR library version bump.
 - Correcting a *defect* — where the shipped behavior never matched its own documentation, specification, or reference data — is a bug fix, and versions as one. Restoring the specified behavior is not a breaking change to it.
-- Both require a release note callout naming the affected indicator, the observable change in output, and the version it lands in. The version bump distinguishes the two cases; the disclosure obligation does not.
+- Both require a [change note](https://github.com/facioquo/stock-indicators-dotnet/tree/main/.changes) naming the affected indicator and the observable change in output. The version bump distinguishes the two cases; the disclosure obligation does not.
 - When it is genuinely unclear whether behavior was intended or defective, treat it as intended and bump MAJOR. The ambiguity itself should be resolved in the indicator's documentation so the next occurrence is not ambiguous.
 
 **Formula sourcing hierarchy:**
