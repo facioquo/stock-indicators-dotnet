@@ -8,6 +8,7 @@ public class RsiList : BufferList<RsiResult>, IIncrementFromChain, IRsi
     private readonly Queue<(double Gain, double Loss)> _buffer;
     private double _avgGain = double.NaN;
     private double _avgLoss = double.NaN;
+    private double _rsi = double.NaN;
     private double _prevValue = double.NaN;
     private bool _isInitialized;
 
@@ -63,7 +64,6 @@ public class RsiList : BufferList<RsiResult>, IIncrementFromChain, IRsi
         // Update buffer using universal buffer utilities with consolidated tuple
         _buffer.Update(LookbackPeriods, (gain, loss));
 
-        double? rsi = null;
         _prevValue = value;
 
         // Calculate RSI when we have enough data points
@@ -85,18 +85,16 @@ public class RsiList : BufferList<RsiResult>, IIncrementFromChain, IRsi
             _avgGain = sumGain / LookbackPeriods;
             _avgLoss = sumLoss / LookbackPeriods;
 
-            rsi = Rsi.Score(_avgGain, _avgLoss).NaN2Null();
+            _rsi = Rsi.Score(_avgGain, _avgLoss);
         }
         // Calculate RSI using exponential smoothing for subsequent periods
         else if (totalValuesProcessed > LookbackPeriods + 1)
         {
-            _avgGain = Smma.Increment(LookbackPeriods, _avgGain, gain);
-            _avgLoss = Smma.Increment(LookbackPeriods, _avgLoss, loss);
             // NaN input leaves the averages NaN, and the next period re-initializes
-            rsi = Rsi.Score(_avgGain, _avgLoss).NaN2Null();
+            _rsi = Rsi.Increment(LookbackPeriods, gain, loss, ref _avgGain, ref _avgLoss, _rsi);
         }
 
-        AddInternal(new RsiResult(timestamp, rsi));
+        AddInternal(new RsiResult(timestamp, _rsi.NaN2Null()));
     }
 
     /// <inheritdoc />
@@ -124,6 +122,7 @@ public class RsiList : BufferList<RsiResult>, IIncrementFromChain, IRsi
         _buffer.Clear();
         _avgGain = double.NaN;
         _avgLoss = double.NaN;
+        _rsi = double.NaN;
         _prevValue = double.NaN;
         _isInitialized = false;
     }

@@ -75,6 +75,27 @@ public class RsiSeriesTests : StaticSeriesTestBase
     }
 
     [TestMethod]
+    public void NoGainOrLoss_AfterPricesMove_HoldsRsi()
+    {
+        // one period has no prior average to hold
+        FlatBars.ToRsi(1).Skip(115).Take(200).Should().OnlyContain(static x => x.Rsi == null);
+
+        // long enough for the averages of the shortest lookback to shrink to 0
+        IReadOnlyList<Bar> bars = BoundaryBars.WithHeldPrice(LongestBars, 60, 1440);
+
+        foreach (int lookbackPeriods in (int[])[2, 3, 14])
+        {
+            IReadOnlyList<RsiResult> sut = bars.ToRsi(lookbackPeriods);
+
+            sut[59].Rsi.Should().NotBeNull();
+            sut.Skip(60).Take(1440).Should().OnlyContain(x => x.Rsi == sut[59].Rsi);
+            sut[1500].Rsi.Should().NotBe(sut[59].Rsi);
+
+            bars.ToRsiList(lookbackPeriods).IsExactly(sut);
+        }
+    }
+
+    [TestMethod]
     public void CryptoData_WithBitcoinBars_ReturnsExpectedCount()
     {
         IReadOnlyList<Bar> btc = Data.GetBitcoin();

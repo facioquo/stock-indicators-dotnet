@@ -11,6 +11,13 @@ public abstract class TestBase
     internal static readonly CultureInfo invariantCulture = CultureInfo.InvariantCulture;
 
     internal static readonly IReadOnlyList<Bar> Bars = TestData.GetDefault();
+
+    /// <summary>
+    /// The default bars, with one price held from index 115 to 314, longer than any default lookback.
+    /// The average of this price rounds to another number over both 14 and 20 periods.
+    /// </summary>
+    internal static readonly IReadOnlyList<Bar> FlatBars = BoundaryBars.WithHeldPrice(Bars, 115, 200);
+
     internal static readonly IReadOnlyList<Bar> Intraday = TestData.GetIntraday();
     internal static readonly IReadOnlyList<Bar> OtherBars = TestData.GetCompare();
     internal static readonly IReadOnlyList<Bar> BadBars = TestData.GetBad();

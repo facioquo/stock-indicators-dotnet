@@ -188,6 +188,24 @@ internal static class BoundaryBars
     }
 
     /// <summary>
+    /// Replaces bars with ones that hold the close before them, so nothing trades away from one price.
+    /// Measures of movement shrink toward 0 or reach it there, which exposes rounding that
+    /// an indicator scales up to a full reading.
+    /// </summary>
+    /// <param name="bars">Bars that move before and after the held price.</param>
+    /// <param name="start">Index of the first bar at the held price.</param>
+    /// <param name="count">Number of bars at the held price.</param>
+    /// <returns>List of bars with the same timestamps and volumes.</returns>
+    internal static IReadOnlyList<Bar> WithHeldPrice(IReadOnlyList<Bar> bars, int start, int count)
+    {
+        decimal price = bars[start - 1].Close;
+
+        return [.. bars.Select((b, i) => i >= start && i < start + count
+            ? b with { Open = price, High = price, Low = price, Close = price }
+            : b)];
+    }
+
+    /// <summary>
     /// Generates bars with extremely small price movements to test precision limits.
     /// Uses values near the limits of double precision (around 1e-14 relative error).
     /// </summary>
