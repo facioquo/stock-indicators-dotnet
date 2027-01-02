@@ -52,7 +52,7 @@ public static partial class Beta
     /// <param name="previous">Previous value, or NaN before the first.</param>
     /// <returns>The return; NaN when incalculable.</returns>
     internal static double Return(double value, double previous)
-        => previous != 0 ? (value / previous) - 1d : double.NaN;
+        => previous != 0 ? (value - previous) / previous : double.NaN;
 
     /// <summary>
     /// Calculates a Beta result from a full lookback window of returns.

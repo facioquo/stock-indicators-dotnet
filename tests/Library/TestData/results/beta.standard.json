@@ -17,7 +17,7 @@
     "ratio": null,
     "convexity": null,
     "returnsEval": 0.046085073044840774,
-    "returnsMrkt": 0.005921052631578938
+    "returnsMrkt": 0.005921052631578904
   },
   {
     "timestamp": "2017-01-05T00:00:00",
@@ -26,8 +26,8 @@
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.0010573153002335633,
-    "returnsMrkt": -0.0007941698589181145
+    "returnsEval": -0.0010573153002335304,
+    "returnsMrkt": -0.0007941698589181347
   },
   {
     "timestamp": "2017-01-06T00:00:00",
@@ -36,8 +36,8 @@
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.009966923925027515,
-    "returnsMrkt": 0.0035999812987985713
+    "returnsEval": 0.009966923925027524,
+    "returnsMrkt": 0.003599981298798496
   },
   {
     "timestamp": "2017-01-09T00:00:00",
@@ -46,8 +46,8 @@
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.009912230906947261,
-    "returnsMrkt": -0.0033075561352837735
+    "returnsEval": 0.00991223090694734,
+    "returnsMrkt": -0.003307556135283742
   },
   {
     "timestamp": "2017-01-10T00:00:00",
@@ -56,7 +56,7 @@
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.00609650639916981,
+    "returnsEval": -0.006096506399169823,
     "returnsMrkt": 0
   },
   {
@@ -66,8 +66,8 @@
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.000609039892113028,
-    "returnsMrkt": 0.0028043935498949235
+    "returnsEval": -0.0006090398921129976,
+    "returnsMrkt": 0.0028043935498949417
   },
   {
     "timestamp": "2017-01-12T00:00:00",
@@ -76,8 +76,8 @@
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.0006094110477516956,
-    "returnsMrkt": -0.0024702866464693107
+    "returnsEval": -0.0006094110477516491,
+    "returnsMrkt": -0.0024702866464693597
   },
   {
     "timestamp": "2017-01-13T00:00:00",
@@ -86,8 +86,8 @@
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.035541617666274616,
-    "returnsMrkt": 0.0022895056536771374
+    "returnsEval": 0.03554161766627465,
+    "returnsMrkt": 0.002289505653677136
   },
   {
     "timestamp": "2017-01-17T00:00:00",
@@ -96,8 +96,8 @@
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.009127234490010516,
-    "returnsMrkt": -0.003542958370239102
+    "returnsEval": -0.009127234490010462,
+    "returnsMrkt": -0.0035429583702391073
   },
   {
     "timestamp": "2017-01-18T00:00:00",
@@ -106,8 +106,8 @@
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.01180066219543252,
-    "returnsMrkt": 0.0021988304093567557
+    "returnsEval": 0.011800662195432554,
+    "returnsMrkt": 0.0021988304093567197
   },
   {
     "timestamp": "2017-01-19T00:00:00",
@@ -116,8 +116,8 @@
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.02265480785366658,
-    "returnsMrkt": -0.003687797591261255
+    "returnsEval": 0.022654807853666626,
+    "returnsMrkt": -0.003687797591261283
   },
   {
     "timestamp": "2017-01-20T00:00:00",
@@ -126,8 +126,8 @@
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.003979323925172196,
-    "returnsMrkt": 0.0036545940120882303
+    "returnsEval": 0.003979323925172296,
+    "returnsMrkt": 0.0036545940120882776
   },
   {
     "timestamp": "2017-01-23T00:00:00",
@@ -136,8 +136,8 @@
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.017120908756588893,
-    "returnsMrkt": -0.0025675738761029576
+    "returnsEval": 0.017120908756588886,
+    "returnsMrkt": -0.002567573876102943
   },
   {
     "timestamp": "2017-01-24T00:00:00",
@@ -146,8 +146,8 @@
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.022858749799132383,
-    "returnsMrkt": 0.006412056538425581
+    "returnsEval": 0.02285874979913236,
+    "returnsMrkt": 0.006412056538425557
   },
   {
     "timestamp": "2017-01-25T00:00:00",
@@ -156,8 +156,8 @@
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.0005498605710695381,
-    "returnsMrkt": 0.008649955820118072
+    "returnsEval": -0.0005498605710695368,
+    "returnsMrkt": 0.008649955820118054
   },
   {
     "timestamp": "2017-01-26T00:00:00",
@@ -166,8 +166,8 @@
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.007702283176798885,
-    "returnsMrkt": -0.0010604453870625141
+    "returnsEval": -0.007702283176798868,
+    "returnsMrkt": -0.0010604453870625191
   },
   {
     "timestamp": "2017-01-27T00:00:00",
@@ -176,8 +176,8 @@
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.0017425052473170055,
-    "returnsMrkt": -0.0015692790547401358
+    "returnsEval": 0.001742505247316929,
+    "returnsMrkt": -0.0015692790547401617
   },
   {
     "timestamp": "2017-01-30T00:00:00",
@@ -186,8 +186,8 @@
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.009171773077683354,
-    "returnsMrkt": -0.006194526627218977
+    "returnsEval": -0.00917177307768331,
+    "returnsMrkt": -0.006194526627218951
   },
   {
     "timestamp": "2017-01-31T00:00:00",
@@ -196,8 +196,8 @@
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.005186928939073576,
-    "returnsMrkt": -9.303190994502941E-05
+    "returnsEval": 0.0051869289390735806,
+    "returnsMrkt": -9.303190994502657E-05
   },
   {
     "timestamp": "2017-02-01T00:00:00",
@@ -206,8 +206,8 @@
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.010677569166038126,
-    "returnsMrkt": 0.0004186825455898546
+    "returnsEval": -0.010677569166038176,
+    "returnsMrkt": 0.00041868254558989306
   },
   {
     "timestamp": "2017-02-02T00:00:00",
@@ -216,8 +216,8 @@
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.009268175252768351,
-    "returnsMrkt": 0.0006510113926994077
+    "returnsEval": 0.009268175252768424,
+    "returnsMrkt": 0.0006510113926993088
   },
   {
     "timestamp": "2017-02-03T00:00:00",
@@ -226,8 +226,8 @@
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.0008745776187636389,
-    "returnsMrkt": 0.006877643013151191
+    "returnsEval": -0.0008745776187636607,
+    "returnsMrkt": 0.006877643013151121
   },
   {
     "timestamp": "2017-02-06T00:00:00",
@@ -236,8 +236,8 @@
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.025623682011697735,
-    "returnsMrkt": -0.0017999723081182362
+    "returnsEval": 0.025623682011697645,
+    "returnsMrkt": -0.0017999723081182737
   },
   {
     "timestamp": "2017-02-07T00:00:00",
@@ -246,8 +246,8 @@
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.0011250339449895286,
-    "returnsMrkt": 4.623636027378808E-05
+    "returnsEval": -0.0011250339449895785,
+    "returnsMrkt": 4.62363602736772E-05
   },
   {
     "timestamp": "2017-02-08T00:00:00",
@@ -256,8 +256,8 @@
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.017865465278856574,
-    "returnsMrkt": 0.0013407924545749683
+    "returnsEval": 0.017865465278856477,
+    "returnsMrkt": 0.001340792454574971
   },
   {
     "timestamp": "2017-02-09T00:00:00",
@@ -266,8 +266,8 @@
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.027167277167277293,
-    "returnsMrkt": 0.005910056330224345
+    "returnsEval": 0.027167277167277185,
+    "returnsMrkt": 0.005910056330224402
   },
   {
     "timestamp": "2017-02-10T00:00:00",
@@ -276,8 +276,8 @@
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.00011144130757800852,
-    "returnsMrkt": 0.00394748921325605
+    "returnsEval": 0.00011144130757811871,
+    "returnsMrkt": 0.003947489213256152
   },
   {
     "timestamp": "2017-02-13T00:00:00",
@@ -286,8 +286,8 @@
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.04223154923299788,
-    "returnsMrkt": 0.005440746159473209
+    "returnsEval": 0.04223154923299782,
+    "returnsMrkt": 0.0054407461594732885
   },
   {
     "timestamp": "2017-02-14T00:00:00",
@@ -296,8 +296,8 @@
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.0013542409123306065,
-    "returnsMrkt": 0.004001637033331784
+    "returnsEval": 0.0013542409123307037,
+    "returnsMrkt": 0.004001637033331797
   },
   {
     "timestamp": "2017-02-15T00:00:00",
@@ -306,8 +306,8 @@
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.004341946045982037,
-    "returnsMrkt": 0.005208569228678961
+    "returnsEval": -0.004341946045982017,
+    "returnsMrkt": 0.005208569228678861
   },
   {
     "timestamp": "2017-02-16T00:00:00",
@@ -316,8 +316,8 @@
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.038640263082642234,
-    "returnsMrkt": -0.0008560872307831202
+    "returnsEval": -0.038640263082642276,
+    "returnsMrkt": -0.0008560872307830843
   },
   {
     "timestamp": "2017-02-17T00:00:00",
@@ -326,8 +326,8 @@
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.012195575385759438,
-    "returnsMrkt": 0.0015783540022547005
+    "returnsEval": 0.012195575385759546,
+    "returnsMrkt": 0.0015783540022547657
   },
   {
     "timestamp": "2017-02-21T00:00:00",
@@ -336,8 +336,8 @@
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.018954560481945215,
-    "returnsMrkt": 0.005988293561458802
+    "returnsEval": 0.018954560481945295,
+    "returnsMrkt": 0.005988293561458859
   },
   {
     "timestamp": "2017-02-22T00:00:00",
@@ -346,8 +346,8 @@
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.01398752658711555,
-    "returnsMrkt": -0.0008951349415925458
+    "returnsEval": -0.013987526587115598,
+    "returnsMrkt": -0.0008951349415925213
   },
   {
     "timestamp": "2017-02-23T00:00:00",
@@ -356,8 +356,8 @@
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.06405615882417459,
-    "returnsMrkt": 0.0006719526945302423
+    "returnsEval": -0.06405615882417455,
+    "returnsMrkt": 0.0006719526945303306
   },
   {
     "timestamp": "2017-02-24T00:00:00",
@@ -366,8 +366,8 @@
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.003945466619789784,
-    "returnsMrkt": 0.0012534694242993805
+    "returnsEval": 0.0039454666197898,
+    "returnsMrkt": 0.0012534694242994052
   },
   {
     "timestamp": "2017-02-27T00:00:00",
@@ -376,8 +376,8 @@
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.041906614785992224,
-    "returnsMrkt": 0.0015648752570867064
+    "returnsEval": -0.04190661478599226,
+    "returnsMrkt": 0.001564875257086624
   },
   {
     "timestamp": "2017-02-28T00:00:00",
@@ -387,7 +387,7 @@
     "ratio": null,
     "convexity": null,
     "returnsEval": 0.015270275758437313,
-    "returnsMrkt": -0.0026784518548278458
+    "returnsMrkt": -0.0026784518548278844
   },
   {
     "timestamp": "2017-03-01T00:00:00",
@@ -396,8 +396,8 @@
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.00012000480019191961,
-    "returnsMrkt": 0.013965355176581262
+    "returnsEval": 0.00012000480019201222,
+    "returnsMrkt": 0.013965355176581195
   },
   {
     "timestamp": "2017-03-02T00:00:00",
@@ -406,8 +406,8 @@
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.0018398528117749002,
-    "returnsMrkt": -0.006268485410320879
+    "returnsEval": 0.0018398528117749761,
+    "returnsMrkt": -0.0062684854103208735
   },
   {
     "timestamp": "2017-03-03T00:00:00",
@@ -416,8 +416,8 @@
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.004351644841903646,
-    "returnsMrkt": 0.0006219181733373436
+    "returnsEval": 0.004351644841903559,
+    "returnsMrkt": 0.0006219181733374188
   },
   {
     "timestamp": "2017-03-06T00:00:00",
@@ -426,8 +426,8 @@
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.001431013236872336,
-    "returnsMrkt": -0.002974472807991013
+    "returnsEval": -0.0014310132368723825,
+    "returnsMrkt": -0.0029744728079910653
   },
   {
     "timestamp": "2017-03-07T00:00:00",
@@ -436,8 +436,8 @@
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.010429521117789942,
-    "returnsMrkt": -0.0029833466916021623
+    "returnsEval": -0.010429521117789914,
+    "returnsMrkt": -0.0029833466916021722
   },
   {
     "timestamp": "2017-03-08T00:00:00",
@@ -446,8 +446,8 @@
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.006919023291363291,
-    "returnsMrkt": -0.0018757536510204398
+    "returnsEval": -0.006919023291363284,
+    "returnsMrkt": -0.0018757536510204435
   },
   {
     "timestamp": "2017-03-09T00:00:00",
@@ -456,8 +456,8 @@
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.00797990845384211,
-    "returnsMrkt": 0.001297597207928769
+    "returnsEval": -0.007979908453842098,
+    "returnsMrkt": 0.0012975972079287308
   },
   {
     "timestamp": "2017-03-10T00:00:00",
@@ -466,8 +466,8 @@
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.004940792160065377,
-    "returnsMrkt": 0.003485566181070654
+    "returnsEval": -0.004940792160065365,
+    "returnsMrkt": 0.0034855661810706995
   },
   {
     "timestamp": "2017-03-13T00:00:00",
@@ -476,8 +476,8 @@
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.010176864048586198,
-    "returnsMrkt": 0.0004898468115424048
+    "returnsEval": 0.010176864048586276,
+    "returnsMrkt": 0.0004898468115425063
   },
   {
     "timestamp": "2017-03-14T00:00:00",
@@ -486,8 +486,8 @@
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.04805622131047649,
-    "returnsMrkt": -0.003827836382249483
+    "returnsEval": 0.04805622131047655,
+    "returnsMrkt": -0.003827836382249456
   },
   {
     "timestamp": "2017-03-15T00:00:00",
@@ -496,748 +496,748 @@
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.00879844961240317,
-    "returnsMrkt": 0.008668066663688023
+    "returnsEval": -0.00879844961240314,
+    "returnsMrkt": 0.00866806666368794
   },
   {
     "timestamp": "2017-03-16T00:00:00",
-    "beta": 0.45354724579533334,
+    "beta": 0.45354724579533634,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.024713565088179124,
-    "returnsMrkt": -0.0019490586932446874
+    "returnsEval": 0.024713565088179023,
+    "returnsMrkt": -0.0019490586932447297
   },
   {
     "timestamp": "2017-03-17T00:00:00",
-    "beta": 0.223440772838582,
+    "beta": 0.22344077283858604,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.0020988360999809608,
-    "returnsMrkt": -0.0017753317651236777
+    "returnsEval": -0.002098836099980963,
+    "returnsMrkt": -0.0017753317651236326
   },
   {
     "timestamp": "2017-03-20T00:00:00",
-    "beta": 0.21770226016910485,
+    "beta": 0.21770226016910915,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.0016061185468452255,
-    "returnsMrkt": -0.00111155573340449
+    "returnsEval": 0.0016061185468451851,
+    "returnsMrkt": -0.001111555733404473
   },
   {
     "timestamp": "2017-03-21T00:00:00",
-    "beta": 0.7916732662539382,
+    "beta": 0.7916732662539414,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.04291386682956633,
-    "returnsMrkt": -0.012819371494703136
+    "returnsEval": -0.04291386682956631,
+    "returnsMrkt": -0.012819371494703087
   },
   {
     "timestamp": "2017-03-22T00:00:00",
-    "beta": 0.8611456155528144,
+    "beta": 0.8611456155528183,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.017273017392691825,
-    "returnsMrkt": 0.0023446658851113966
+    "returnsEval": 0.017273017392691815,
+    "returnsMrkt": 0.002344665885111418
   },
   {
     "timestamp": "2017-03-23T00:00:00",
-    "beta": 0.858003389451442,
+    "beta": 0.8580033894514455,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.0009019254146895861,
-    "returnsMrkt": -0.0010796221322537658
+    "returnsEval": -0.0009019254146895799,
+    "returnsMrkt": -0.0010796221322537521
   },
   {
     "timestamp": "2017-03-24T00:00:00",
-    "beta": 0.8217483919628369,
+    "beta": 0.8217483919628426,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.03289112175209996,
-    "returnsMrkt": -0.0007205259839683231
+    "returnsEval": 0.03289112175209995,
+    "returnsMrkt": -0.0007205259839682815
   },
   {
     "timestamp": "2017-03-27T00:00:00",
-    "beta": 0.7723424619851655,
+    "beta": 0.7723424619851708,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.026827785377717017,
-    "returnsMrkt": -0.001036502929247507
+    "returnsEval": 0.026827785377716986,
+    "returnsMrkt": -0.0010365029292474907
   },
   {
     "timestamp": "2017-03-28T00:00:00",
-    "beta": 0.8450499074815813,
+    "beta": 0.8450499074815881,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.026755976611649634,
-    "returnsMrkt": 0.0073081607795371095
+    "returnsEval": 0.02675597661164962,
+    "returnsMrkt": 0.007308160779537171
   },
   {
     "timestamp": "2017-03-29T00:00:00",
-    "beta": 0.8051270065556355,
+    "beta": 0.8051270065556422,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.00025229771129930967,
-    "returnsMrkt": 0.0009404809888486909
+    "returnsEval": -0.00025229771129930864,
+    "returnsMrkt": 0.0009404809888486183
   },
   {
     "timestamp": "2017-03-30T00:00:00",
-    "beta": 0.7879282859544131,
+    "beta": 0.7879282859544205,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.0019467878001298011,
-    "returnsMrkt": 0.0031767337807606655
+    "returnsEval": 0.0019467878001298597,
+    "returnsMrkt": 0.003176733780760662
   },
   {
     "timestamp": "2017-03-31T00:00:00",
-    "beta": 0.8956375779765158,
+    "beta": 0.8956375779765244,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.0013672999424294563,
-    "returnsMrkt": -0.0023192542705500196
+    "returnsEval": 0.0013672999424294598,
+    "returnsMrkt": -0.0023192542705499763
   },
   {
     "timestamp": "2017-04-03T00:00:00",
-    "beta": 0.7070752201237134,
+    "beta": 0.7070752201237218,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.07265540783327329,
-    "returnsMrkt": -0.0017434842862890099
+    "returnsEval": 0.07265540783327333,
+    "returnsMrkt": -0.0017434842862889999
   },
   {
     "timestamp": "2017-04-04T00:00:00",
-    "beta": 0.7586422810764131,
+    "beta": 0.7586422810764211,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.01735227120460947,
-    "returnsMrkt": 0.0006269592476488839
+    "returnsEval": 0.01735227120460943,
+    "returnsMrkt": 0.0006269592476488417
   },
   {
     "timestamp": "2017-04-05T00:00:00",
-    "beta": 0.7881438755865273,
+    "beta": 0.7881438755865351,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.02864669081330251,
-    "returnsMrkt": -0.0029538131041890736
+    "returnsEval": -0.028646690813302567,
+    "returnsMrkt": -0.002953813104189029
   },
   {
     "timestamp": "2017-04-06T00:00:00",
-    "beta": 0.8985856867220007,
+    "beta": 0.8985856867220089,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.012542372881355845,
-    "returnsMrkt": 0.002783014633270575
+    "returnsEval": 0.012542372881355894,
+    "returnsMrkt": 0.0027830146332705114
   },
   {
     "timestamp": "2017-04-07T00:00:00",
-    "beta": 0.8602842690155226,
+    "beta": 0.8602842690155305,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
     "returnsEval": 0.012855708068296057,
-    "returnsMrkt": -0.0010295434198747122
+    "returnsMrkt": -0.0010295434198747456
   },
   {
     "timestamp": "2017-04-10T00:00:00",
-    "beta": 0.8590161502703862,
+    "beta": 0.8590161502703922,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.032557678323527295,
-    "returnsMrkt": 0.0006273244611731954
+    "returnsEval": 0.03255767832352735,
+    "returnsMrkt": 0.000627324461173163
   },
   {
     "timestamp": "2017-04-11T00:00:00",
-    "beta": 0.8285283910371556,
+    "beta": 0.8285283910371614,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.011780146611607312,
-    "returnsMrkt": -0.0012090815458332127
+    "returnsEval": -0.011780146611607308,
+    "returnsMrkt": -0.0012090815458331925
   },
   {
     "timestamp": "2017-04-12T00:00:00",
-    "beta": 1.0571823273622833,
+    "beta": 1.0571823273622882,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.03845032554824923,
-    "returnsMrkt": -0.004393830703012913
+    "returnsEval": -0.03845032554824918,
+    "returnsMrkt": -0.004393830703012867
   },
   {
     "timestamp": "2017-04-13T00:00:00",
-    "beta": 0.8389626871685832,
+    "beta": 0.8389626871685878,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.02412073844495355,
-    "returnsMrkt": -0.006484733855714686
+    "returnsEval": 0.024120738444953597,
+    "returnsMrkt": -0.006484733855714662
   },
   {
     "timestamp": "2017-04-17T00:00:00",
-    "beta": 0.673770307908569,
+    "beta": 0.6737703079085748,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.008421052631578996,
-    "returnsMrkt": 0.008884054029553168
+    "returnsEval": -0.008421052631578954,
+    "returnsMrkt": 0.008884054029553114
   },
   {
     "timestamp": "2017-04-18T00:00:00",
-    "beta": 0.7538092884495231,
+    "beta": 0.7538092884495283,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.003947717622080682,
-    "returnsMrkt": -0.003010153652619363
+    "returnsEval": -0.003947717622080672,
+    "returnsMrkt": -0.003010153652619354
   },
   {
     "timestamp": "2017-04-19T00:00:00",
-    "beta": 0.7723618609592867,
+    "beta": 0.7723618609592935,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.01755203996669441,
-    "returnsMrkt": -0.0018475958722004027
+    "returnsEval": 0.017552039966694362,
+    "returnsMrkt": -0.0018475958722004263
   },
   {
     "timestamp": "2017-04-20T00:00:00",
-    "beta": 0.6243349109578715,
+    "beta": 0.6243349109578737,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.009852055511914037,
-    "returnsMrkt": 0.008171557562076659
+    "returnsEval": -0.009852055511914084,
+    "returnsMrkt": 0.00817155756207676
   },
   {
     "timestamp": "2017-04-21T00:00:00",
-    "beta": 0.5804556881446361,
+    "beta": 0.5804556881446378,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.010214538362368186,
-    "returnsMrkt": -0.003179436657561263
+    "returnsEval": 0.010214538362368292,
+    "returnsMrkt": -0.0031794366575612736
   },
   {
     "timestamp": "2017-04-24T00:00:00",
-    "beta": 0.46818266390691826,
+    "beta": 0.46818266390691854,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.007951570680628128,
-    "returnsMrkt": 0.010961365678346713
+    "returnsEval": 0.007951570680628108,
+    "returnsMrkt": 0.010961365678346801
   },
   {
     "timestamp": "2017-04-25T00:00:00",
-    "beta": 0.5420399903184625,
+    "beta": 0.5420399903184636,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.018699477323637526,
-    "returnsMrkt": 0.005821187344472012
+    "returnsEval": 0.018699477323637463,
+    "returnsMrkt": 0.005821187344472104
   },
   {
     "timestamp": "2017-04-26T00:00:00",
-    "beta": 0.3962520802796811,
+    "beta": 0.3962520802796802,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.011536377832308209,
-    "returnsMrkt": -0.0006185111552904354
+    "returnsEval": -0.011536377832308245,
+    "returnsMrkt": -0.0006185111552904191
   },
   {
     "timestamp": "2017-04-27T00:00:00",
-    "beta": 0.4013798706998273,
+    "beta": 0.4013798706998266,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.004965019183028718,
-    "returnsMrkt": 0.0008399275009947083
+    "returnsEval": -0.004965019183028728,
+    "returnsMrkt": 0.0008399275009946409
   },
   {
     "timestamp": "2017-04-28T00:00:00",
-    "beta": 0.4001786926051417,
+    "beta": 0.40017869260514,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.017626283899815354,
-    "returnsMrkt": -0.002164310954063664
+    "returnsEval": 0.017626283899815305,
+    "returnsMrkt": -0.0021643109540636445
   },
   {
     "timestamp": "2017-05-01T00:00:00",
-    "beta": 0.39883586981378144,
+    "beta": 0.39883586981378066,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.027891871238895805,
-    "returnsMrkt": 0.002523128679562614
+    "returnsEval": 0.02789187123889576,
+    "returnsMrkt": 0.0025231286795626274
   },
   {
     "timestamp": "2017-05-02T00:00:00",
-    "beta": 0.39111207220603933,
+    "beta": 0.39111207220603744,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.012204565870582051,
-    "returnsMrkt": 0.00035323207347226493
+    "returnsEval": -0.012204565870582034,
+    "returnsMrkt": 0.0003532320734723265
   },
   {
     "timestamp": "2017-05-03T00:00:00",
-    "beta": 0.3561864517431764,
+    "beta": 0.3561864517431747,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.024679356517921525,
-    "returnsMrkt": -0.001191737288135597
+    "returnsEval": -0.024679356517921556,
+    "returnsMrkt": -0.0011917372881356384
   },
   {
     "timestamp": "2017-05-04T00:00:00",
-    "beta": 0.2945894878369341,
+    "beta": 0.29458948783693034,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.0500289370458491,
-    "returnsMrkt": 0.0011489681382297334
+    "returnsEval": -0.05002893704584915,
+    "returnsMrkt": 0.0011489681382297907
   },
   {
     "timestamp": "2017-05-05T00:00:00",
-    "beta": 0.451244053024559,
+    "beta": 0.45124405302455767,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.04362688688824212,
-    "returnsMrkt": 0.003928492606488643
+    "returnsEval": 0.04362688688824221,
+    "returnsMrkt": 0.003928492606488573
   },
   {
     "timestamp": "2017-05-08T00:00:00",
-    "beta": 0.45503373189094565,
+    "beta": 0.4550337318909445,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.003761958813037203,
-    "returnsMrkt": -0.00013190291945130994
+    "returnsEval": -0.003761958813037214,
+    "returnsMrkt": -0.00013190291945128885
   },
   {
     "timestamp": "2017-05-09T00:00:00",
-    "beta": 0.46180400835099944,
+    "beta": 0.4618040083509962,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.04580227220938182,
-    "returnsMrkt": -0.000923442240886585
+    "returnsEval": 0.045802272209381795,
+    "returnsMrkt": -0.0009234422408865396
   },
   {
     "timestamp": "2017-05-10T00:00:00",
-    "beta": 0.5024156208636934,
+    "beta": 0.5024156208636903,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.012326464545850735,
-    "returnsMrkt": 0.0018045774647887924
+    "returnsEval": 0.012326464545850827,
+    "returnsMrkt": 0.0018045774647888425
   },
   {
     "timestamp": "2017-05-11T00:00:00",
-    "beta": 0.7269269173710198,
+    "beta": 0.7269269173710134,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.006518664288789111,
-    "returnsMrkt": -0.002064935635517018
+    "returnsEval": -0.006518664288789141,
+    "returnsMrkt": -0.0020649356355170127
   },
   {
     "timestamp": "2017-05-12T00:00:00",
-    "beta": 0.7324824695356039,
+    "beta": 0.732482469535597,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.005292479108635062,
-    "returnsMrkt": -0.001672977018578825
+    "returnsEval": 0.005292479108635033,
+    "returnsMrkt": -0.00167297701857883
   },
   {
     "timestamp": "2017-05-15T00:00:00",
-    "beta": 0.5050933065496743,
+    "beta": 0.505093306549667,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.027492995905298523,
-    "returnsMrkt": 0.0055124360557416985
+    "returnsEval": -0.027492995905298502,
+    "returnsMrkt": 0.005512436055741754
   },
   {
     "timestamp": "2017-05-16T00:00:00",
-    "beta": 0.48805846682403153,
+    "beta": 0.4880584668240235,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.0035773078384195856,
-    "returnsMrkt": -0.000921012236305363
+    "returnsEval": 0.003577307838419639,
+    "returnsMrkt": -0.0009210122363053355
   },
   {
     "timestamp": "2017-05-17T00:00:00",
-    "beta": 0.9223045354498188,
+    "beta": 0.9223045354498122,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.03438377338254306,
-    "returnsMrkt": -0.017734855136084415
+    "returnsEval": -0.034383773382543066,
+    "returnsMrkt": -0.017734855136084374
   },
   {
     "timestamp": "2017-05-18T00:00:00",
-    "beta": 0.9545859508138932,
+    "beta": 0.9545859508138875,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.022704256639769937,
-    "returnsMrkt": 0.004022166607078992
+    "returnsEval": 0.02270425663976998,
+    "returnsMrkt": 0.004022166607079039
   },
   {
     "timestamp": "2017-05-19T00:00:00",
-    "beta": 0.8719142123882487,
+    "beta": 0.8719142123882445,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.007123235162588726,
-    "returnsMrkt": 0.0064987091605093195
+    "returnsEval": -0.007123235162588699,
+    "returnsMrkt": 0.006498709160509249
   },
   {
     "timestamp": "2017-05-22T00:00:00",
-    "beta": 0.8629514689687745,
+    "beta": 0.8629514689687704,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.0015442524852812278,
-    "returnsMrkt": 0.005085795153016104
+    "returnsEval": -0.0015442524852812192,
+    "returnsMrkt": 0.005085795153016123
   },
   {
     "timestamp": "2017-05-23T00:00:00",
-    "beta": 0.8175936163729098,
+    "beta": 0.8175936163729041,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.02091187369099412,
-    "returnsMrkt": 0.0022440269283230396
+    "returnsEval": -0.02091187369099407,
+    "returnsMrkt": 0.0022440269283231
   },
   {
     "timestamp": "2017-05-24T00:00:00",
-    "beta": 1.0059050643926628,
+    "beta": 1.0059050643926566,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.020930691765944864,
-    "returnsMrkt": 0.002326806567740869
+    "returnsEval": 0.02093069176594489,
+    "returnsMrkt": 0.0023268065677408073
   },
   {
     "timestamp": "2017-05-25T00:00:00",
-    "beta": 1.2075448387503223,
+    "beta": 1.2075448387503127,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.021307459222487113,
-    "returnsMrkt": 0.004774210503263099
+    "returnsEval": 0.021307459222487127,
+    "returnsMrkt": 0.004774210503263122
   },
   {
     "timestamp": "2017-05-26T00:00:00",
-    "beta": 1.2422611535522383,
+    "beta": 1.2422611535522305,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.026228576839314455,
-    "returnsMrkt": -0.00021795989537931604
+    "returnsEval": 0.02622857683931447,
+    "returnsMrkt": -0.00021795989537929977
   },
   {
     "timestamp": "2017-05-30T00:00:00",
-    "beta": 1.2044810675201314,
+    "beta": 1.204481067520122,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.030632958110352604,
-    "returnsMrkt": -0.0008720296490080104
+    "returnsEval": 0.030632958110352576,
+    "returnsMrkt": -0.0008720296490080167
   },
   {
     "timestamp": "2017-05-31T00:00:00",
-    "beta": 1.1944218673383606,
+    "beta": 1.194421867338352,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.017636526410026665,
-    "returnsMrkt": -0.0002618372245254408
+    "returnsEval": 0.017636526410026762,
+    "returnsMrkt": -0.00026183722452542994
   },
   {
     "timestamp": "2017-06-01T00:00:00",
-    "beta": 0.6414958301717926,
+    "beta": 0.6414958301717854,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.001876777807102381,
-    "returnsMrkt": 0.007988126937011675
+    "returnsEval": -0.001876777807102391,
+    "returnsMrkt": 0.007988126937011585
   },
   {
     "timestamp": "2017-06-02T00:00:00",
-    "beta": 0.6037019195128397,
+    "beta": 0.603701919512832,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.0015277492140904902,
-    "returnsMrkt": 0.0033344881344188337
+    "returnsEval": -0.001527749214090495,
+    "returnsMrkt": 0.003334488134418891
   },
   {
     "timestamp": "2017-06-05T00:00:00",
-    "beta": 0.5660470277606946,
+    "beta": 0.5660470277606874,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.02198028542003816,
-    "returnsMrkt": -0.0007769001683284316
+    "returnsEval": 0.021980285420038163,
+    "returnsMrkt": -0.0007769001683283993
   },
   {
     "timestamp": "2017-06-06T00:00:00",
-    "beta": 0.5607879677134623,
+    "beta": 0.5607879677134537,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.01592191638834506,
-    "returnsMrkt": -0.0031964062027557416
+    "returnsEval": 0.015921916388345128,
+    "returnsMrkt": -0.0031964062027557373
   },
   {
     "timestamp": "2017-06-07T00:00:00",
-    "beta": 0.6126654035146066,
+    "beta": 0.6126654035145973,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.01927164517500346,
-    "returnsMrkt": 0.0018633271222427972
+    "returnsEval": 0.01927164517500341,
+    "returnsMrkt": 0.001863327122242832
   },
   {
     "timestamp": "2017-06-08T00:00:00",
-    "beta": 0.4964219873252373,
+    "beta": 0.49642198732522685,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.028777978590296183,
-    "returnsMrkt": 0.0005190311418685756
+    "returnsEval": 0.028777978590296186,
+    "returnsMrkt": 0.0005190311418685318
   },
   {
     "timestamp": "2017-06-09T00:00:00",
-    "beta": 0.5854828922918931,
+    "beta": 0.5854828922918828,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.0342702702702703,
-    "returnsMrkt": -0.001556285664879753
+    "returnsEval": -0.03427027027027029,
+    "returnsMrkt": -0.0015562856648797564
   },
   {
     "timestamp": "2017-06-12T00:00:00",
-    "beta": 0.5982407004617935,
+    "beta": 0.5982407004617822,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.0047296540915706675,
-    "returnsMrkt": -0.0001731901627988197
+    "returnsEval": 0.004729654091570575,
+    "returnsMrkt": -0.00017319016279884161
   },
   {
     "timestamp": "2017-06-13T00:00:00",
-    "beta": 0.7538547205271646,
+    "beta": 0.7538547205271546,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.04718531517227942,
-    "returnsMrkt": 0.0048934695998614774
+    "returnsEval": 0.04718531517227932,
+    "returnsMrkt": 0.004893469599861528
   },
   {
     "timestamp": "2017-06-14T00:00:00",
-    "beta": 0.908548862253736,
+    "beta": 0.9085488622537253,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.01252826173693311,
-    "returnsMrkt": -0.0012928248222365823
+    "returnsEval": 0.012528261736933199,
+    "returnsMrkt": -0.001292824822236636
   },
   {
     "timestamp": "2017-06-15T00:00:00",
-    "beta": 0.9526486209294802,
+    "beta": 0.9526486209294711,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.013975726369989117,
-    "returnsMrkt": -0.0018985976267529292
+    "returnsEval": -0.013975726369989097,
+    "returnsMrkt": -0.0018985976267529567
   },
   {
     "timestamp": "2017-06-16T00:00:00",
-    "beta": 0.8494983227484593,
+    "beta": 0.8494983227484513,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.010497149251345483,
-    "returnsMrkt": 0.00021616013142544688
+    "returnsEval": -0.010497149251345442,
+    "returnsMrkt": 0.00021616013142540907
   },
   {
     "timestamp": "2017-06-19T00:00:00",
-    "beta": 0.7279578792457311,
+    "beta": 0.7279578792457236,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.004308023694130192,
-    "returnsMrkt": 0.008298755186721962
+    "returnsEval": -0.004308023694130226,
+    "returnsMrkt": 0.008298755186721938
   },
   {
     "timestamp": "2017-06-20T00:00:00",
-    "beta": 0.6918353262654181,
+    "beta": 0.6918353262654127,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.006598161168199113,
-    "returnsMrkt": -0.006730109739368939
+    "returnsEval": 0.00659816116819902,
+    "returnsMrkt": -0.0067301097393689694
   },
   {
     "timestamp": "2017-06-21T00:00:00",
-    "beta": 0.6880104710040202,
+    "beta": 0.6880104710040155,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.011175585643670605,
-    "returnsMrkt": -0.000258944370117864
+    "returnsEval": 0.011175585643670664,
+    "returnsMrkt": -0.0002589443701178295
   },
   {
     "timestamp": "2017-06-22T00:00:00",
-    "beta": 0.647633574889347,
+    "beta": 0.6476335748893426,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.016498405951115958,
-    "returnsMrkt": -0.0004316857327865131
+    "returnsEval": 0.016498405951115933,
+    "returnsMrkt": -0.00043168573278650683
   },
   {
     "timestamp": "2017-06-23T00:00:00",
-    "beta": 0.4516972759468455,
+    "beta": 0.4516972759468426,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.0021954470609759635,
-    "returnsMrkt": 0.0011660548477649968
+    "returnsEval": 0.002195447060975863,
+    "returnsMrkt": 0.001166054847764983
   },
   {
     "timestamp": "2017-06-26T00:00:00",
-    "beta": 0.6218010320776656,
+    "beta": 0.6218010320776638,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.015543095579606203,
-    "returnsMrkt": 0.0006901906651712864
+    "returnsEval": -0.015543095579606155,
+    "returnsMrkt": 0.0006901906651712389
   },
   {
     "timestamp": "2017-06-27T00:00:00",
-    "beta": 1.0952048901423095,
+    "beta": 1.095204890142306,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.040054041166653453,
-    "returnsMrkt": -0.008061039744805432
+    "returnsEval": -0.04005404116665343,
+    "returnsMrkt": -0.008061039744805484
   },
   {
     "timestamp": "2017-06-28T00:00:00",
-    "beta": 1.1667894516085506,
+    "beta": 1.1667894516085466,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.024477743742583602,
-    "returnsMrkt": 0.008952240232932063
+    "returnsEval": 0.02447774374258356,
+    "returnsMrkt": 0.008952240232931962
   },
   {
     "timestamp": "2017-06-29T00:00:00",
-    "beta": 1.3790820447537324,
+    "beta": 1.3790820447537289,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.028256653377868757,
-    "returnsMrkt": -0.0087866649437911
+    "returnsEval": -0.028256653377868788,
+    "returnsMrkt": -0.008786664943791154
   },
   {
     "timestamp": "2017-06-30T00:00:00",
@@ -1246,1058 +1246,1058 @@
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.0023839223839223767,
-    "returnsMrkt": 0.0018685091035501866
+    "returnsEval": 0.0023839223839224218,
+    "returnsMrkt": 0.001868509103550197
   },
   {
     "timestamp": "2017-07-03T00:00:00",
-    "beta": 1.5537914158363038,
+    "beta": 1.5537914158363064,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.024861038135007396,
-    "returnsMrkt": 0.0016915336571825534
+    "returnsEval": -0.02486103813500735,
+    "returnsMrkt": 0.001691533657182453
   },
   {
     "timestamp": "2017-07-05T00:00:00",
-    "beta": 1.534212064340306,
+    "beta": 1.5342120643403196,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.07240088480517282,
-    "returnsMrkt": 0.002294869019268342
+    "returnsEval": -0.07240088480517279,
+    "returnsMrkt": 0.0022948690192682447
   },
   {
     "timestamp": "2017-07-06T00:00:00",
-    "beta": 1.8645327047913336,
+    "beta": 1.8645327047913494,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.05582561374545225,
-    "returnsMrkt": -0.009158458614135001
+    "returnsEval": -0.0558256137454523,
+    "returnsMrkt": -0.009158458614135027
   },
   {
     "timestamp": "2017-07-07T00:00:00",
-    "beta": 1.8696185329467019,
+    "beta": 1.8696185329467159,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.014214940258394648,
-    "returnsMrkt": 0.0064963376351585556
+    "returnsEval": 0.014214940258394726,
+    "returnsMrkt": 0.006496337635158618
   },
   {
     "timestamp": "2017-07-10T00:00:00",
-    "beta": 1.8764031507954673,
+    "beta": 1.8764031507954821,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.009035182938509578,
-    "returnsMrkt": 0.0010829542993284758
+    "returnsEval": 0.009035182938509622,
+    "returnsMrkt": 0.0010829542993285683
   },
   {
     "timestamp": "2017-07-11T00:00:00",
-    "beta": 1.888453460515871,
+    "beta": 1.8884534605158834,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.03534250909666192,
-    "returnsMrkt": -0.0007356122890522787
+    "returnsEval": 0.03534250909666197,
+    "returnsMrkt": -0.0007356122890523042
   },
   {
     "timestamp": "2017-07-12T00:00:00",
-    "beta": 1.8032533378304048,
+    "beta": 1.8032533378304176,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.0070289102133120895,
-    "returnsMrkt": 0.007491447624821346
+    "returnsEval": 0.007028910213312005,
+    "returnsMrkt": 0.00749144762482133
   },
   {
     "timestamp": "2017-07-13T00:00:00",
-    "beta": 1.780116948382939,
+    "beta": 1.7801169483829509,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.018542121874241202,
-    "returnsMrkt": 0.0016762657955815552
+    "returnsEval": -0.01854212187424119,
+    "returnsMrkt": 0.0016762657955815988
   },
   {
     "timestamp": "2017-07-14T00:00:00",
-    "beta": 1.76313658240503,
+    "beta": 1.7631365824050416,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.013512259979592267,
-    "returnsMrkt": 0.004677107916756018
+    "returnsEval": 0.013512259979592305,
+    "returnsMrkt": 0.004677107916755953
   },
   {
     "timestamp": "2017-07-17T00:00:00",
-    "beta": 1.8023159807266929,
+    "beta": 1.802315980726706,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.025047287814997765,
-    "returnsMrkt": -0.00012812847014598283
+    "returnsEval": -0.025047287814997803,
+    "returnsMrkt": -0.00012812847014594993
   },
   {
     "timestamp": "2017-07-18T00:00:00",
-    "beta": 1.6963838612977826,
+    "beta": 1.696383861297797,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.027130206214600827,
-    "returnsMrkt": 0.0005552945196702908
+    "returnsEval": 0.02713020621460092,
+    "returnsMrkt": 0.000555294519670221
   },
   {
     "timestamp": "2017-07-19T00:00:00",
-    "beta": 1.6179699570583113,
+    "beta": 1.6179699570583228,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.009078722885693447,
-    "returnsMrkt": 0.005379098360655643
+    "returnsEval": -0.00907872288569345,
+    "returnsMrkt": 0.005379098360655699
   },
   {
     "timestamp": "2017-07-20T00:00:00",
-    "beta": 1.6823939305512396,
+    "beta": 1.6823939305512494,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.01432699993851072,
-    "returnsMrkt": 0.0004670912951167949
+    "returnsEval": 0.014326999938510807,
+    "returnsMrkt": 0.00046709129511683076
   },
   {
     "timestamp": "2017-07-21T00:00:00",
-    "beta": 1.6766522896089746,
+    "beta": 1.676652289608985,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.004607177497575332,
-    "returnsMrkt": -0.0008913034251517571
+    "returnsEval": -0.004607177497575287,
+    "returnsMrkt": -0.0008913034251517675
   },
   {
     "timestamp": "2017-07-24T00:00:00",
-    "beta": 1.633496353114214,
+    "beta": 1.633496353114226,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.042996345919610324,
-    "returnsMrkt": -0.0002548853016143271
+    "returnsEval": 0.04299634591961025,
+    "returnsMrkt": -0.00025488530161428324
   },
   {
     "timestamp": "2017-07-25T00:00:00",
-    "beta": 1.6321611189007055,
+    "beta": 1.632161118900718,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.008525049632138182,
-    "returnsMrkt": 0.0024220277045976513
+    "returnsEval": -0.00852504963213815,
+    "returnsMrkt": 0.0024220277045975745
   },
   {
     "timestamp": "2017-07-26T00:00:00",
-    "beta": 1.7805670668563776,
+    "beta": 1.7805670668563938,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.012514723203769229,
-    "returnsMrkt": 4.238904667031029E-05
+    "returnsEval": 0.012514723203769139,
+    "returnsMrkt": 4.238904667030183E-05
   },
   {
     "timestamp": "2017-07-27T00:00:00",
-    "beta": 1.8250904292897394,
+    "beta": 1.825090429289753,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.02730841936891104,
-    "returnsMrkt": -0.0009325194981349982
+    "returnsEval": -0.027308419368910986,
+    "returnsMrkt": -0.0009325194981349563
   },
   {
     "timestamp": "2017-07-28T00:00:00",
-    "beta": 1.7636920129039555,
+    "beta": 1.763692012903973,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.0018238354362256626,
-    "returnsMrkt": -0.0011455239711496423
+    "returnsEval": 0.0018238354362255986,
+    "returnsMrkt": -0.0011455239711496896
   },
   {
     "timestamp": "2017-07-31T00:00:00",
-    "beta": 1.7693525959543501,
+    "beta": 1.7693525959543681,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.03461963171874527,
-    "returnsMrkt": -0.0005946565858216957
+    "returnsEval": -0.034619631718745235,
+    "returnsMrkt": -0.0005946565858217507
   },
   {
     "timestamp": "2017-08-01T00:00:00",
-    "beta": 1.8759697688464785,
+    "beta": 1.8759697688464956,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.012056759514019966,
-    "returnsMrkt": 0.002252539419439925
+    "returnsEval": -0.012056759514019952,
+    "returnsMrkt": 0.0022525394194398453
   },
   {
     "timestamp": "2017-08-02T00:00:00",
-    "beta": 1.9296134943389902,
+    "beta": 1.9296134943390073,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.019776574772350397,
-    "returnsMrkt": 0.00046645746756013295
+    "returnsEval": 0.019776574772350324,
+    "returnsMrkt": 0.00046645746756006123
   },
   {
     "timestamp": "2017-08-03T00:00:00",
-    "beta": 1.741121198244931,
+    "beta": 1.7411211982449533,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.0650526251189052,
-    "returnsMrkt": -0.0019073453990591238
+    "returnsEval": 0.06505262511890512,
+    "returnsMrkt": -0.0019073453990591151
   },
   {
     "timestamp": "2017-08-04T00:00:00",
-    "beta": 1.7426848677824291,
+    "beta": 1.7426848677824531,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.028292373735918863,
-    "returnsMrkt": 0.001783590963139181
+    "returnsEval": 0.028292373735918783,
+    "returnsMrkt": 0.0017835909631391878
   },
   {
     "timestamp": "2017-08-07T00:00:00",
-    "beta": 1.6609326526115296,
+    "beta": 1.6609326526115546,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.00487517861645792,
-    "returnsMrkt": 0.0018651971174226123
+    "returnsEval": -0.004875178616457956,
+    "returnsMrkt": 0.001865197117422627
   },
   {
     "timestamp": "2017-08-08T00:00:00",
-    "beta": 1.559976463265526,
+    "beta": 1.5599764632655477,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.028296308809865778,
-    "returnsMrkt": -0.0024540915630024696
+    "returnsEval": 0.02829630880986573,
+    "returnsMrkt": -0.002454091563002507
   },
   {
     "timestamp": "2017-08-09T00:00:00",
-    "beta": 1.6257796590900726,
+    "beta": 1.6257796590900948,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.0046273478998960504,
-    "returnsMrkt": -4.24160162877385E-05
+    "returnsEval": -0.0046273478998961025,
+    "returnsMrkt": -4.241601628771168E-05
   },
   {
     "timestamp": "2017-08-10T00:00:00",
-    "beta": 1.6425258989079663,
+    "beta": 1.6425258989079814,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.022364041482133556,
-    "returnsMrkt": -0.014125132555673381
+    "returnsEval": -0.022364041482133515,
+    "returnsMrkt": -0.014125132555673436
   },
   {
     "timestamp": "2017-08-11T00:00:00",
-    "beta": 1.788048011970895,
+    "beta": 1.7880480119709088,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.006949915588069899,
-    "returnsMrkt": 0.001505894501333982
+    "returnsEval": 0.006949915588069858,
+    "returnsMrkt": 0.0015058945013338902
   },
   {
     "timestamp": "2017-08-14T00:00:00",
-    "beta": 1.7937092836656203,
+    "beta": 1.7937092836656325,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.016570262944644698,
-    "returnsMrkt": 0.009880998410447983
+    "returnsEval": 0.016570262944644722,
+    "returnsMrkt": 0.009880998410448007
   },
   {
     "timestamp": "2017-08-15T00:00:00",
-    "beta": 1.8210434788408096,
+    "beta": 1.821043478840821,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.004040681693238124,
-    "returnsMrkt": -8.508103969018244E-05
+    "returnsEval": -0.004040681693238118,
+    "returnsMrkt": -8.508103969022763E-05
   },
   {
     "timestamp": "2017-08-16T00:00:00",
-    "beta": 1.898369487458458,
+    "beta": 1.8983694874584687,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.0016007506968787055,
-    "returnsMrkt": 0.0017443097213358794
+    "returnsEval": 0.0016007506968786491,
+    "returnsMrkt": 0.0017443097213358713
   },
   {
     "timestamp": "2017-08-17T00:00:00",
-    "beta": 1.8853739590367327,
+    "beta": 1.8853739590367409,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.030282990273070465,
-    "returnsMrkt": -0.015586511509385947
+    "returnsEval": -0.030282990273070482,
+    "returnsMrkt": -0.01558651150938595
   },
   {
     "timestamp": "2017-08-18T00:00:00",
-    "beta": 1.88646747322458,
+    "beta": 1.8864674732245879,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.012673334848829376,
-    "returnsMrkt": -0.001596272488027961
+    "returnsEval": -0.012673334848829381,
+    "returnsMrkt": -0.001596272488027976
   },
   {
     "timestamp": "2017-08-21T00:00:00",
-    "beta": 1.8285709015165585,
+    "beta": 1.8285709015165679,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.027629079606285467,
-    "returnsMrkt": 0.0007778065854291416
+    "returnsEval": -0.02762907960628552,
+    "returnsMrkt": 0.0007778065854291195
   },
   {
     "timestamp": "2017-08-22T00:00:00",
-    "beta": 1.76844772632709,
+    "beta": 1.7684477263270997,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.010329722370212568,
-    "returnsMrkt": 0.010492227979274737
+    "returnsEval": 0.01032972237021254,
+    "returnsMrkt": 0.01049222797927464
   },
   {
     "timestamp": "2017-08-23T00:00:00",
-    "beta": 1.504772635299489,
+    "beta": 1.5047726352994981,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.03345539768565975,
-    "returnsMrkt": -0.003589283425201928
+    "returnsEval": 0.033455397685659756,
+    "returnsMrkt": -0.003589283425201912
   },
   {
     "timestamp": "2017-08-24T00:00:00",
-    "beta": 1.5117071864158615,
+    "beta": 1.5117071864158709,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.0004535533066871711,
-    "returnsMrkt": -0.0023585917063339013
+    "returnsEval": 0.0004535533066871475,
+    "returnsMrkt": -0.0023585917063339394
   },
   {
     "timestamp": "2017-08-25T00:00:00",
-    "beta": 1.4690787830421776,
+    "beta": 1.469078783042187,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.013827104524976597,
-    "returnsMrkt": 0.002364167812929807
+    "returnsEval": -0.01382710452497661,
+    "returnsMrkt": 0.002364167812929898
   },
   {
     "timestamp": "2017-08-28T00:00:00",
-    "beta": 1.4699420109983414,
+    "beta": 1.4699420109983499,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.006866829478523129,
-    "returnsMrkt": 4.288348556968913E-05
+    "returnsEval": -0.006866829478523161,
+    "returnsMrkt": 4.28834855696681E-05
   },
   {
     "timestamp": "2017-08-29T00:00:00",
-    "beta": 1.5754433144999291,
+    "beta": 1.5754433144999362,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.004918127639877312,
-    "returnsMrkt": 0.0011149228130360456
+    "returnsEval": 0.004918127639877303,
+    "returnsMrkt": 0.0011149228130361035
   },
   {
     "timestamp": "2017-08-30T00:00:00",
-    "beta": 1.7187515713645747,
+    "beta": 1.7187515713645847,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.01675495163519103,
-    "returnsMrkt": 0.004754561809303448
+    "returnsEval": 0.016754951635191136,
+    "returnsMrkt": 0.004754561809303458
   },
   {
     "timestamp": "2017-08-31T00:00:00",
-    "beta": 1.7187896163990373,
+    "beta": 1.7187896163990468,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.007701455348547492,
-    "returnsMrkt": 0.006010998848957616
+    "returnsEval": 0.007701455348547399,
+    "returnsMrkt": 0.0060109988489576525
   },
   {
     "timestamp": "2017-09-01T00:00:00",
-    "beta": 1.7297727251567925,
+    "beta": 1.7297727251567998,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.001404889013767896,
-    "returnsMrkt": 0.001398423595220022
+    "returnsEval": -0.0014048890137679125,
+    "returnsMrkt": 0.001398423595219987
   },
   {
     "timestamp": "2017-09-05T00:00:00",
-    "beta": 1.7402454151801112,
+    "beta": 1.7402454151801185,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.01634777715250424,
-    "returnsMrkt": -0.007151622868266205
+    "returnsEval": -0.01634777715250423,
+    "returnsMrkt": -0.00715162286826625
   },
   {
     "timestamp": "2017-09-06T00:00:00",
-    "beta": 1.7007748362935953,
+    "beta": 1.700774836293601,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.014474098229354415,
-    "returnsMrkt": 0.0034097689881509297
+    "returnsEval": -0.014474098229354394,
+    "returnsMrkt": 0.00340976898815098
   },
   {
     "timestamp": "2017-09-07T00:00:00",
-    "beta": 1.5232954851007696,
+    "beta": 1.5232954851007767,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.01764722955910969,
-    "returnsMrkt": -0.00012743182397423336
+    "returnsEval": 0.01764722955910963,
+    "returnsMrkt": -0.00012743182397417866
   },
   {
     "timestamp": "2017-09-08T00:00:00",
-    "beta": 1.4564124440329485,
+    "beta": 1.4564124440329547,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.02056415960754121,
-    "returnsMrkt": -0.0011895152725263092
+    "returnsEval": -0.020564159607541245,
+    "returnsMrkt": -0.0011895152725263296
   },
   {
     "timestamp": "2017-09-11T00:00:00",
-    "beta": 1.7291879590901764,
+    "beta": 1.7291879590901833,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.05908561444379745,
-    "returnsMrkt": 0.010675853855641959
+    "returnsEval": 0.05908561444379738,
+    "returnsMrkt": 0.010675853855642
   },
   {
     "timestamp": "2017-09-12T00:00:00",
-    "beta": 1.711848612639261,
+    "beta": 1.7118486126392682,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.002584618768731617,
-    "returnsMrkt": 0.0033667199730662567
+    "returnsEval": -0.002584618768731606,
+    "returnsMrkt": 0.0033667199730661682
   },
   {
     "timestamp": "2017-09-13T00:00:00",
-    "beta": 1.734073407792183,
+    "beta": 1.7340734077921909,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.009593383873190975,
-    "returnsMrkt": 0.0005033134804126593
+    "returnsEval": 0.009593383873190952,
+    "returnsMrkt": 0.0005033134804127362
   },
   {
     "timestamp": "2017-09-14T00:00:00",
-    "beta": 1.8175473432484817,
+    "beta": 1.817547343248481,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.031155284930235005,
-    "returnsMrkt": -0.00033537352226031825
+    "returnsEval": 0.03115528493023501,
+    "returnsMrkt": -0.0003353735222603508
   },
   {
     "timestamp": "2017-09-15T00:00:00",
-    "beta": 1.440228418036197,
+    "beta": 1.4402284180361964,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.005746213324859806,
-    "returnsMrkt": 0.0013419441415751798
+    "returnsEval": 0.005746213324859697,
+    "returnsMrkt": 0.0013419441415750783
   },
   {
     "timestamp": "2017-09-18T00:00:00",
-    "beta": 1.441026708948058,
+    "beta": 1.4410267089480584,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.013664727100392238,
-    "returnsMrkt": 0.0021358572744785143
+    "returnsEval": 0.013664727100392295,
+    "returnsMrkt": 0.0021358572744785615
   },
   {
     "timestamp": "2017-09-19T00:00:00",
-    "beta": 1.4316843322006203,
+    "beta": 1.431684332200616,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.02571428571428569,
-    "returnsMrkt": 0.0010029671110367566
+    "returnsEval": -0.025714285714285655,
+    "returnsMrkt": 0.0010029671110368553
   },
   {
     "timestamp": "2017-09-20T00:00:00",
-    "beta": 1.4816564331220903,
+    "beta": 1.4816564331220878,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.0031724873367101614,
-    "returnsMrkt": 0.0003339873919760983
+    "returnsEval": -0.0031724873367102043,
+    "returnsMrkt": 0.0003339873919760051
   },
   {
     "timestamp": "2017-09-21T00:00:00",
-    "beta": 1.577497173698081,
+    "beta": 1.577497173698077,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.019871091974004496,
-    "returnsMrkt": -0.0026710070531280605
+    "returnsEval": -0.019871091974004457,
+    "returnsMrkt": -0.0026710070531280614
   },
   {
     "timestamp": "2017-09-22T00:00:00",
-    "beta": 1.6165683554747996,
+    "beta": 1.6165683554747954,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.04199410609037335,
-    "returnsMrkt": 0.00020923128426164617
+    "returnsEval": -0.0419941060903734,
+    "returnsMrkt": 0.00020923128426167037
   },
   {
     "timestamp": "2017-09-25T00:00:00",
-    "beta": 1.6322344357490726,
+    "beta": 1.6322344357490695,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.017374462388561218,
-    "returnsMrkt": -0.0020500376537528897
+    "returnsEval": -0.017374462388561242,
+    "returnsMrkt": -0.002050037653752862
   },
   {
     "timestamp": "2017-09-26T00:00:00",
-    "beta": 1.6187206903643196,
+    "beta": 1.618720690364317,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.0007536450331893096,
-    "returnsMrkt": 0.0006288517167651886
+    "returnsEval": 0.0007536450331893414,
+    "returnsMrkt": 0.0006288517167652106
   },
   {
     "timestamp": "2017-09-27T00:00:00",
-    "beta": 1.55050878318567,
+    "beta": 1.5505087831856663,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.012396813902968762,
-    "returnsMrkt": 0.0038545332662978105
+    "returnsEval": -0.012396813902968784,
+    "returnsMrkt": 0.0038545332662979197
   },
   {
     "timestamp": "2017-09-28T00:00:00",
-    "beta": 1.6343979181262975,
+    "beta": 1.6343979181262944,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.004017948793148984,
-    "returnsMrkt": 0.0012103505843070739
+    "returnsEval": -0.0040179487931489705,
+    "returnsMrkt": 0.0012103505843071454
   },
   {
     "timestamp": "2017-09-29T00:00:00",
-    "beta": 1.6283122984500649,
+    "beta": 1.6283122984500604,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.004416961130742081,
-    "returnsMrkt": 0.003543290674892674
+    "returnsEval": 0.004416961130742049,
+    "returnsMrkt": 0.0035432906748927543
   },
   {
     "timestamp": "2017-10-02T00:00:00",
-    "beta": 1.601445218127264,
+    "beta": 1.6014452181272607,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.0012606273819992797,
-    "returnsMrkt": 0.004320013292348657
+    "returnsEval": 0.001260627381999267,
+    "returnsMrkt": 0.004320013292348559
   },
   {
     "timestamp": "2017-10-03T00:00:00",
-    "beta": 1.661572399025548,
+    "beta": 1.6615723990255442,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.01935408309665343,
-    "returnsMrkt": 0.002150715526511693
+    "returnsEval": 0.019354083096653336,
+    "returnsMrkt": 0.002150715526511747
   },
   {
     "timestamp": "2017-10-04T00:00:00",
-    "beta": 1.6942576288574576,
+    "beta": 1.6942576288574511,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.019733440569885685,
-    "returnsMrkt": 0.001155592241023573
+    "returnsEval": 0.019733440569885692,
+    "returnsMrkt": 0.0011555922410235293
   },
   {
     "timestamp": "2017-10-05T00:00:00",
-    "beta": 1.6549779069005996,
+    "beta": 1.654977906900594,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.0009013830596320549,
-    "returnsMrkt": 0.005936186000494725
+    "returnsEval": 0.0009013830596321039,
+    "returnsMrkt": 0.005936186000494672
   },
   {
     "timestamp": "2017-10-06T00:00:00",
-    "beta": 1.6041173003244782,
+    "beta": 1.6041173003244737,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.004362142233979682,
-    "returnsMrkt": -0.0011474469305794432
+    "returnsEval": 0.004362142233979713,
+    "returnsMrkt": -0.0011474469305794654
   },
   {
     "timestamp": "2017-10-09T00:00:00",
-    "beta": 1.6912288151974109,
+    "beta": 1.6912288151974055,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.03906074871105136,
-    "returnsMrkt": -0.001641092967916702
+    "returnsEval": -0.03906074871105133,
+    "returnsMrkt": -0.0016410929679166557
   },
   {
     "timestamp": "2017-10-10T00:00:00",
-    "beta": 1.7085115052861812,
+    "beta": 1.7085115052861735,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.03688691899457619,
-    "returnsMrkt": 0.002630064929727949
+    "returnsEval": 0.036886918994576245,
+    "returnsMrkt": 0.0026300649297278968
   },
   {
     "timestamp": "2017-10-11T00:00:00",
-    "beta": 1.7276912363495625,
+    "beta": 1.7276912363495511,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.0027841052897998875,
-    "returnsMrkt": 0.0015984916796458748
+    "returnsEval": -0.0027841052897999165,
+    "returnsMrkt": 0.0015984916796459333
   },
   {
     "timestamp": "2017-10-12T00:00:00",
-    "beta": 1.721780242508605,
+    "beta": 1.7217802425085977,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.003045685279187804,
-    "returnsMrkt": -0.001514097475140197
+    "returnsEval": 0.003045685279187772,
+    "returnsMrkt": -0.0015140974751401749
   },
   {
     "timestamp": "2017-10-13T00:00:00",
-    "beta": 1.8918282906302097,
+    "beta": 1.8918282906301995,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.0003092667566352292,
-    "returnsMrkt": 0.0012295081967212962
+    "returnsEval": -0.00030926675663521606,
+    "returnsMrkt": 0.001229508196721358
   },
   {
     "timestamp": "2017-10-16T00:00:00",
-    "beta": 1.8568394284274907,
+    "beta": 1.8568394284274783,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.013977557161740206,
-    "returnsMrkt": 0.0013507981989355766
+    "returnsEval": -0.013977557161740222,
+    "returnsMrkt": 0.0013507981989356696
   },
   {
     "timestamp": "2017-10-17T00:00:00",
-    "beta": 1.86406900424625,
+    "beta": 1.8640690042462384,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.014689104392469954,
-    "returnsMrkt": 0.0006949270326617185
+    "returnsEval": 0.014689104392469985,
+    "returnsMrkt": 0.0006949270326616356
   },
   {
     "timestamp": "2017-10-18T00:00:00",
-    "beta": 1.972574566322162,
+    "beta": 1.9725745663221506,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.010962754743499614,
-    "returnsMrkt": 0.0009803921568627416
+    "returnsEval": 0.010962754743499585,
+    "returnsMrkt": 0.0009803921568626662
   },
   {
     "timestamp": "2017-10-19T00:00:00",
-    "beta": 1.981119767971571,
+    "beta": 1.981119767971557,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.021798971222021346,
-    "returnsMrkt": 0.0002448579823701724
+    "returnsEval": -0.021798971222021343,
+    "returnsMrkt": 0.00024485798237023455
   },
   {
     "timestamp": "2017-10-20T00:00:00",
-    "beta": 1.9904606079620744,
+    "beta": 1.9904606079620626,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.019072794974560048,
+    "returnsEval": -0.019072794974560072,
     "returnsMrkt": 0.005181558547531662
   },
   {
     "timestamp": "2017-10-23T00:00:00",
-    "beta": 2.0627083887222635,
+    "beta": 2.0627083887222506,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.02341350333236758,
-    "returnsMrkt": -0.003896578317165278
+    "returnsEval": -0.023413503332367545,
+    "returnsMrkt": -0.0038965783171652714
   },
   {
     "timestamp": "2017-10-24T00:00:00",
-    "beta": 2.070315619809266,
+    "beta": 2.070315619809252,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.0009494985460802852,
-    "returnsMrkt": 0.0017521698382299
+    "returnsEval": 0.0009494985460803311,
+    "returnsMrkt": 0.0017521698382299289
   },
   {
     "timestamp": "2017-10-25T00:00:00",
-    "beta": 2.2177645511120816,
+    "beta": 2.217764551112068,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.03409023537084244,
-    "returnsMrkt": -0.004921900423039416
+    "returnsEval": -0.03409023537084248,
+    "returnsMrkt": -0.004921900423039407
   },
   {
     "timestamp": "2017-10-26T00:00:00",
-    "beta": 2.2171765027973103,
+    "beta": 2.2171765027972965,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.001012767002209758,
-    "returnsMrkt": 0.0012672198830887549
+    "returnsEval": 0.001012767002209799,
+    "returnsMrkt": 0.0012672198830887555
   },
   {
     "timestamp": "2017-10-27T00:00:00",
-    "beta": 2.083668319743335,
+    "beta": 2.0836683197433197,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.016249195204954492,
-    "returnsMrkt": 0.008165264962848084
+    "returnsEval": -0.016249195204954506,
+    "returnsMrkt": 0.008165264962848045
   },
   {
     "timestamp": "2017-10-30T00:00:00",
-    "beta": 1.97898426635786,
+    "beta": 1.9789842663578452,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.002462056284476599,
-    "returnsMrkt": -0.0037256013606543625
+    "returnsEval": -0.002462056284476643,
+    "returnsMrkt": -0.0037256013606543595
   },
   {
     "timestamp": "2017-10-31T00:00:00",
-    "beta": 1.979882183563649,
+    "beta": 1.9798821835636387,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.03577230692326916,
-    "returnsMrkt": 0.0015852369726037097
+    "returnsEval": 0.03577230692326915,
+    "returnsMrkt": 0.001585236972603798
   },
   {
     "timestamp": "2017-11-01T00:00:00",
-    "beta": 2.1110068162510647,
+    "beta": 2.1110068162510545,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.03152052604590838,
-    "returnsMrkt": 0.001298648593807128
+    "returnsEval": -0.03152052604590833,
+    "returnsMrkt": 0.0012986485938070419
   },
   {
     "timestamp": "2017-11-02T00:00:00",
-    "beta": 2.6459017948011097,
+    "beta": 2.6459017948010892,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.06795814127320288,
-    "returnsMrkt": 0.00040530134154748154
+    "returnsEval": -0.06795814127320292,
+    "returnsMrkt": 0.0004053013415475327
   },
   {
     "timestamp": "2017-11-03T00:00:00",
-    "beta": 2.830883492487096,
+    "beta": 2.8308834924870827,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.022822963309496735,
-    "returnsMrkt": 0.003322124539156368
+    "returnsEval": 0.022822963309496708,
+    "returnsMrkt": 0.0033221245391564765
   },
   {
     "timestamp": "2017-11-06T00:00:00",
-    "beta": 2.8585702175361947,
+    "beta": 2.8585702175361836,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.010813812930837385,
-    "returnsMrkt": 0.0015748031496063408
+    "returnsEval": -0.010813812930837344,
+    "returnsMrkt": 0.0015748031496062441
   },
   {
     "timestamp": "2017-11-07T00:00:00",
-    "beta": 2.778513050517554,
+    "beta": 2.7785130505175415,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.010799920734526847,
-    "returnsMrkt": -0.0007256894049345597
+    "returnsEval": 0.010799920734526848,
+    "returnsMrkt": -0.0007256894049346009
   },
   {
     "timestamp": "2017-11-08T00:00:00",
-    "beta": 2.775551432329886,
+    "beta": 2.775551432329871,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.005423950334912719,
-    "returnsMrkt": 0.0017348503187282205
+    "returnsEval": -0.005423950334912678,
+    "returnsMrkt": 0.0017348503187282272
   },
   {
     "timestamp": "2017-11-09T00:00:00",
-    "beta": 2.5950867217433635,
+    "beta": 2.59508672174335,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.004599362659745698,
-    "returnsMrkt": -0.0036247935881429383
+    "returnsEval": -0.004599362659745646,
+    "returnsMrkt": -0.0036247935881429205
   },
   {
     "timestamp": "2017-11-10T00:00:00",
-    "beta": 2.6026596110207656,
+    "beta": 2.602659611020753,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
     "returnsEval": 0,
-    "returnsMrkt": -0.00032337604591936575
+    "returnsMrkt": -0.0003233760459193342
   },
   {
     "timestamp": "2017-11-13T00:00:00",
-    "beta": 2.6019290729019184,
+    "beta": 2.601929072901916,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.04095844747351385,
-    "returnsMrkt": 0.000930006873963718
+    "returnsEval": 0.04095844747351387,
+    "returnsMrkt": 0.0009300068739638097
   },
   {
     "timestamp": "2017-11-14T00:00:00",
-    "beta": 2.8268392207273316,
+    "beta": 2.8268392207273294,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.021242866201648614,
-    "returnsMrkt": -0.0023430556677708214
+    "returnsEval": -0.021242866201648666,
+    "returnsMrkt": -0.002343055667770801
   },
   {
     "timestamp": "2017-11-15T00:00:00",
-    "beta": 2.567260182072027,
+    "beta": 2.5672601820720264,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.00842241658568188,
-    "returnsMrkt": -0.004980563654033099
+    "returnsEval": 0.008422416585681965,
+    "returnsMrkt": -0.004980563654033115
   },
   {
     "timestamp": "2017-11-16T00:00:00",
-    "beta": 2.4065099065704207,
+    "beta": 2.4065099065704145,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.003854802441374927,
-    "returnsMrkt": 0.008505270011801569
+    "returnsEval": 0.003854802441374843,
+    "returnsMrkt": 0.008505270011801585
   },
   {
     "timestamp": "2017-11-17T00:00:00",
-    "beta": 2.1938951547104386,
+    "beta": 2.193895154710432,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.008159999999999945,
-    "returnsMrkt": -0.002945686385279589
+    "returnsEval": 0.008160000000000037,
+    "returnsMrkt": -0.002945686385279597
   },
   {
     "timestamp": "2017-11-20T00:00:00",
-    "beta": 1.2003165667880822,
+    "beta": 1.2003165667880722,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.020028566894143784,
-    "returnsMrkt": 0.001699785503257889
+    "returnsEval": -0.020028566894143795,
+    "returnsMrkt": 0.0016997855032578717
   },
   {
     "timestamp": "2017-11-21T00:00:00",
-    "beta": 1.548547427504247,
+    "beta": 1.5485474275042366,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.029377469715618387,
-    "returnsMrkt": 0.006545190093329545
+    "returnsEval": 0.029377469715618297,
+    "returnsMrkt": 0.006545190093329581
   },
   {
     "timestamp": "2017-11-22T00:00:00",
-    "beta": 1.6034574772841255,
+    "beta": 1.6034574772841126,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.016393442622950727,
-    "returnsMrkt": -0.000883073094368414
+    "returnsEval": -0.016393442622950755,
+    "returnsMrkt": -0.0008830730943683975
   },
   {
     "timestamp": "2017-11-24T00:00:00",
-    "beta": 1.7376175344036933,
+    "beta": 1.7376175344036842,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.009436980166346753,
-    "returnsMrkt": 0.0022899843316861457
+    "returnsEval": 0.009436980166346733,
+    "returnsMrkt": 0.0022899843316861244
   },
   {
     "timestamp": "2017-11-27T00:00:00",
-    "beta": 1.6985510107434192,
+    "beta": 1.698551010743413,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.003993028046268332,
-    "returnsMrkt": -0.00048100048100041537
+    "returnsEval": 0.003993028046268391,
+    "returnsMrkt": -0.00048100048100038534
   },
   {
     "timestamp": "2017-11-28T00:00:00",
-    "beta": 1.4922571745844637,
+    "beta": 1.4922571745844553,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.0023357848552760796,
-    "returnsMrkt": 0.01014597369265302
+    "returnsEval": 0.002335784855276062,
+    "returnsMrkt": 0.010145973692653082
   },
   {
     "timestamp": "2017-11-29T00:00:00",
-    "beta": 1.5697939853305933,
+    "beta": 1.5697939853305898,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.03152259486695008,
-    "returnsMrkt": -0.0005954980348563677
+    "returnsEval": -0.031522594866950054,
+    "returnsMrkt": -0.0005954980348563948
   },
   {
     "timestamp": "2017-11-30T00:00:00",
@@ -2306,758 +2306,758 @@
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.004259608506210544,
-    "returnsMrkt": 0.008739175339636196
+    "returnsEval": 0.004259608506210581,
+    "returnsMrkt": 0.008739175339636087
   },
   {
     "timestamp": "2017-12-01T00:00:00",
-    "beta": 1.442986749160104,
+    "beta": 1.4429867491601045,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.007511737089202053,
-    "returnsMrkt": -0.0020871071906749528
+    "returnsEval": -0.007511737089202039,
+    "returnsMrkt": -0.002087107190674967
   },
   {
     "timestamp": "2017-12-04T00:00:00",
-    "beta": 1.3730952759224488,
+    "beta": 1.373095275922449,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.004338890157570163,
-    "returnsMrkt": -0.0011838522552384267
+    "returnsEval": -0.00433889015757017,
+    "returnsMrkt": -0.001183852255238479
   },
   {
     "timestamp": "2017-12-05T00:00:00",
-    "beta": 1.284556535344303,
+    "beta": 1.2845565353443023,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.004914809960681499,
-    "returnsMrkt": -0.0035952747817155073
+    "returnsEval": -0.0049148099606815205,
+    "returnsMrkt": -0.0035952747817155585
   },
   {
     "timestamp": "2017-12-06T00:00:00",
-    "beta": 1.2315325417575265,
+    "beta": 1.2315325417575311,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.031478432663812894,
-    "returnsMrkt": 0.00015860428231562196
+    "returnsEval": 0.031478432663812984,
+    "returnsMrkt": 0.00015860428231570368
   },
   {
     "timestamp": "2017-12-07T00:00:00",
-    "beta": 1.2714482041302015,
+    "beta": 1.2714482041302089,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.00644831769137455,
-    "returnsMrkt": 0.0031715826197271646
+    "returnsEval": -0.0064483176913745196,
+    "returnsMrkt": 0.0031715826197271763
   },
   {
     "timestamp": "2017-12-08T00:00:00",
-    "beta": 1.3314426541156994,
+    "beta": 1.3314426541157065,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.012498393522683449,
-    "returnsMrkt": 0.005453683212140348
+    "returnsEval": 0.012498393522683416,
+    "returnsMrkt": 0.005453683212140356
   },
   {
     "timestamp": "2017-12-11T00:00:00",
-    "beta": 1.4509634491133636,
+    "beta": 1.4509634491133705,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.043727985275918035,
-    "returnsMrkt": 0.0030264916280167142
+    "returnsEval": 0.04372798527591797,
+    "returnsMrkt": 0.0030264916280167056
   },
   {
     "timestamp": "2017-12-12T00:00:00",
-    "beta": 1.5050046778217407,
+    "beta": 1.505004677821742,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.03684898604481446,
-    "returnsMrkt": 0.0017633919824444622
+    "returnsEval": 0.03684898604481453,
+    "returnsMrkt": 0.0017633919824444086
   },
   {
     "timestamp": "2017-12-13T00:00:00",
-    "beta": 1.4818834757304928,
+    "beta": 1.4818834757304946,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.005864586693252849,
-    "returnsMrkt": -0.00011735252699096588
+    "returnsEval": -0.0058645866932527935,
+    "returnsMrkt": -0.00011735252699097448
   },
   {
     "timestamp": "2017-12-14T00:00:00",
-    "beta": 1.4386367351469425,
+    "beta": 1.438636735146945,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.003362534289000907,
-    "returnsMrkt": -0.0041078205078048935
+    "returnsEval": -0.0033625342890009333,
+    "returnsMrkt": -0.004107820507804903
   },
   {
     "timestamp": "2017-12-15T00:00:00",
-    "beta": 1.5536302779153512,
+    "beta": 1.5536302779153517,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.016455059338838174,
-    "returnsMrkt": 0.008328095537397884
+    "returnsEval": 0.01645505933883809,
+    "returnsMrkt": 0.00832809553739788
   },
   {
     "timestamp": "2017-12-18T00:00:00",
-    "beta": 1.4197479600911127,
+    "beta": 1.41974796009111,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.013335274421313104,
-    "returnsMrkt": 0.006350319463923837
+    "returnsEval": -0.0133352744213131,
+    "returnsMrkt": 0.006350319463923934
   },
   {
     "timestamp": "2017-12-19T00:00:00",
-    "beta": 1.3905876074514243,
+    "beta": 1.3905876074514245,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.0229291468704812,
-    "returnsMrkt": -0.0038326042352212486
+    "returnsEval": -0.02292914687048125,
+    "returnsMrkt": -0.003832604235221281
   },
   {
     "timestamp": "2017-12-20T00:00:00",
-    "beta": 1.3193925195487808,
+    "beta": 1.319392519548784,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.00640289942615524,
-    "returnsMrkt": -0.0005440696409140244
+    "returnsEval": -0.0064028994261552535,
+    "returnsMrkt": -0.000544069640913984
   },
   {
     "timestamp": "2017-12-21T00:00:00",
-    "beta": 1.3326379203555363,
+    "beta": 1.332637920355539,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.008146391877925652,
-    "returnsMrkt": 0.0020608134380588616
+    "returnsEval": 0.00814639187792573,
+    "returnsMrkt": 0.002060813438058841
   },
   {
     "timestamp": "2017-12-22T00:00:00",
-    "beta": 1.3933179881428073,
+    "beta": 1.3933179881428097,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.01947777844780807,
-    "returnsMrkt": -0.0002328198362500089
+    "returnsEval": -0.019477778447808104,
+    "returnsMrkt": -0.00023281983625005734
   },
   {
     "timestamp": "2017-12-26T00:00:00",
-    "beta": 1.456208745494441,
+    "beta": 1.456208745494444,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.024323493234932214,
-    "returnsMrkt": -0.0012031826120706413
+    "returnsEval": -0.024323493234932252,
+    "returnsMrkt": -0.0012031826120706473
   },
   {
     "timestamp": "2017-12-27T00:00:00",
-    "beta": 1.4739658538007248,
+    "beta": 1.4739658538007292,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.017807053484194424,
-    "returnsMrkt": 0.00046630916297507596
+    "returnsEval": -0.017807053484194375,
+    "returnsMrkt": 0.00046630916297507016
   },
   {
     "timestamp": "2017-12-28T00:00:00",
-    "beta": 1.500962960161985,
+    "beta": 1.5009629601619916,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.011936850211782923,
-    "returnsMrkt": 0.002058572205391185
+    "returnsEval": 0.011936850211782915,
+    "returnsMrkt": 0.0020585722053912438
   },
   {
     "timestamp": "2017-12-29T00:00:00",
-    "beta": 1.522284627063957,
+    "beta": 1.5222846270639665,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.012715626585489526,
-    "returnsMrkt": -0.003759835652544785
+    "returnsEval": -0.012715626585489569,
+    "returnsMrkt": -0.0037598356525447778
   },
   {
     "timestamp": "2018-01-02T00:00:00",
-    "beta": 1.68353406478372,
+    "beta": 1.6835340647837302,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.02948450297093297,
-    "returnsMrkt": 0.00715897595517867
+    "returnsEval": 0.02948450297093287,
+    "returnsMrkt": 0.007158975955178709
   },
   {
     "timestamp": "2018-01-03T00:00:00",
-    "beta": 1.6938077086165868,
+    "beta": 1.6938077086166003,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.010233051508439117,
-    "returnsMrkt": 0.006335470910917129
+    "returnsEval": -0.010233051508439063,
+    "returnsMrkt": 0.006335470910917045
   },
   {
     "timestamp": "2018-01-04T00:00:00",
-    "beta": 1.5545360260586252,
+    "beta": 1.5545360260586383,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.008289992119779321,
-    "returnsMrkt": 0.004184261036468184
+    "returnsEval": -0.008289992119779339,
+    "returnsMrkt": 0.004184261036468234
   },
   {
     "timestamp": "2018-01-05T00:00:00",
-    "beta": 1.5469342548233775,
+    "beta": 1.5469342548233909,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.006229737461064033,
-    "returnsMrkt": 0.00668985817500678
+    "returnsEval": 0.006229737461064076,
+    "returnsMrkt": 0.0066898581750066905
   },
   {
     "timestamp": "2018-01-08T00:00:00",
-    "beta": 1.3698336827540454,
+    "beta": 1.3698336827540643,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.06263819571672258,
-    "returnsMrkt": 0.001822738664843948
+    "returnsEval": 0.0626381957167226,
+    "returnsMrkt": 0.0018227386648439973
   },
   {
     "timestamp": "2018-01-09T00:00:00",
-    "beta": 1.3600529481470147,
+    "beta": 1.3600529481470323,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.008085372016289782,
-    "returnsMrkt": 0.0022742779167614913
+    "returnsEval": -0.008085372016289727,
+    "returnsMrkt": 0.0022742779167615147
   },
   {
     "timestamp": "2018-01-10T00:00:00",
-    "beta": 1.583854335342552,
+    "beta": 1.583854335342568,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.0033264407084419023,
-    "returnsMrkt": -0.0015505634974662952
+    "returnsEval": 0.003326440708442008,
+    "returnsMrkt": -0.0015505634974662468
   },
   {
     "timestamp": "2018-01-11T00:00:00",
-    "beta": 1.6079226770169395,
+    "beta": 1.6079226770169566,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.009408602150537515,
-    "returnsMrkt": 0.007310329154198714
+    "returnsEval": 0.009408602150537565,
+    "returnsMrkt": 0.007310329154198731
   },
   {
     "timestamp": "2018-01-12T00:00:00",
-    "beta": 1.5167047731717056,
+    "beta": 1.5167047731717196,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.005119100458647607,
-    "returnsMrkt": 0.006505226742874459
+    "returnsEval": -0.005119100458647614,
+    "returnsMrkt": 0.006505226742874401
   },
   {
     "timestamp": "2018-01-16T00:00:00",
-    "beta": 1.3838905289195407,
+    "beta": 1.3838905289195509,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.011421093331746901,
-    "returnsMrkt": -0.003399708596406148
+    "returnsEval": 0.011421093331746995,
+    "returnsMrkt": -0.0033997085964061154
   },
   {
     "timestamp": "2018-01-17T00:00:00",
-    "beta": 1.3531470190607127,
+    "beta": 1.3531470190607255,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.02087866847026998,
-    "returnsMrkt": 0.009521667416404256
+    "returnsEval": 0.02087866847027002,
+    "returnsMrkt": 0.009521667416404336
   },
   {
     "timestamp": "2018-01-18T00:00:00",
-    "beta": 1.3417875588087422,
+    "beta": 1.3417875588087524,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.007460536928217576,
-    "returnsMrkt": -0.0016709988860007519
+    "returnsEval": -0.007460536928217628,
+    "returnsMrkt": -0.0016709988860007005
   },
   {
     "timestamp": "2018-01-19T00:00:00",
-    "beta": 1.3713585152008705,
+    "beta": 1.3713585152008794,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.015816815160925257,
-    "returnsMrkt": 0.00453784638274124
+    "returnsEval": 0.015816815160925177,
+    "returnsMrkt": 0.004537846382741195
   },
   {
     "timestamp": "2018-01-22T00:00:00",
-    "beta": 1.350637907665419,
+    "beta": 1.3506379076654274,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.004399748585795171,
-    "returnsMrkt": 0.008146036212833607
+    "returnsEval": 0.0043997485857951565,
+    "returnsMrkt": 0.008146036212833668
   },
   {
     "timestamp": "2018-01-23T00:00:00",
-    "beta": 1.3491847708876314,
+    "beta": 1.3491847708876397,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.0034986915462511536,
-    "returnsMrkt": 0.0020935101186321248
+    "returnsEval": 0.0034986915462510474,
+    "returnsMrkt": 0.002093510118632215
   },
   {
     "timestamp": "2018-01-24T00:00:00",
-    "beta": 1.4014151722272907,
+    "beta": 1.4014151722272992,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.01955837750503142,
-    "returnsMrkt": -0.00036651517372809916
+    "returnsEval": -0.019558377505031418,
+    "returnsMrkt": -0.0003665151737280674
   },
   {
     "timestamp": "2018-01-25T00:00:00",
-    "beta": 1.4481700926916259,
+    "beta": 1.4481700926916343,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.023851513486946696,
-    "returnsMrkt": 0.0004033145119894943
+    "returnsEval": -0.023851513486946717,
+    "returnsMrkt": 0.0004033145119894905
   },
   {
     "timestamp": "2018-01-26T00:00:00",
-    "beta": 1.4939846991337844,
+    "beta": 1.4939846991337866,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.015430636180547408,
-    "returnsMrkt": 0.011581455011911101
+    "returnsEval": 0.015430636180547437,
+    "returnsMrkt": 0.011581455011911188
   },
   {
     "timestamp": "2018-01-29T00:00:00",
-    "beta": 1.1481761086000766,
+    "beta": 1.1481761086000808,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.019483739244567477,
-    "returnsMrkt": -0.0066301945581681565
+    "returnsEval": 0.01948373924456745,
+    "returnsMrkt": -0.006630194558168125
   },
   {
     "timestamp": "2018-01-30T00:00:00",
-    "beta": 1.226946948102146,
+    "beta": 1.226946948102151,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.010614253426029174,
-    "returnsMrkt": -0.010248741702531206
+    "returnsEval": -0.010614253426029181,
+    "returnsMrkt": -0.010248741702531192
   },
   {
     "timestamp": "2018-01-31T00:00:00",
-    "beta": 1.23731898711291,
+    "beta": 1.2373189871129138,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.0245503441096524,
-    "returnsMrkt": 0.0005159007996462517
+    "returnsEval": 0.02455034410965245,
+    "returnsMrkt": 0.0005159007996461891
   },
   {
     "timestamp": "2018-02-01T00:00:00",
-    "beta": 1.32911742683393,
+    "beta": 1.3291174268339345,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.014281279105867739,
-    "returnsMrkt": -0.0011417627343376369
+    "returnsEval": -0.01428127910586775,
+    "returnsMrkt": -0.001141762734337602
   },
   {
     "timestamp": "2018-02-02T00:00:00",
-    "beta": 1.13599508974056,
+    "beta": 1.1359950897405617,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.015748031496062964,
-    "returnsMrkt": -0.021792035398229936
+    "returnsEval": -0.015748031496062992,
+    "returnsMrkt": -0.02179203539822997
   },
   {
     "timestamp": "2018-02-05T00:00:00",
-    "beta": 0.899265915334759,
+    "beta": 0.8992659153347601,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.030894545454545508,
-    "returnsMrkt": -0.041803309585736526
+    "returnsEval": -0.030894545454545466,
+    "returnsMrkt": -0.041803309585736484
   },
   {
     "timestamp": "2018-02-06T00:00:00",
-    "beta": 0.8113174696937691,
+    "beta": 0.8113174696937717,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.0025215381382643898,
-    "returnsMrkt": 0.01970889063729353
+    "returnsEval": 0.002521538138264437,
+    "returnsMrkt": 0.019708890637293437
   },
   {
     "timestamp": "2018-02-07T00:00:00",
-    "beta": 0.7489338358252855,
+    "beta": 0.748933835825288,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.03302691858550166,
-    "returnsMrkt": -0.005439604953512478
+    "returnsEval": 0.03302691858550161,
+    "returnsMrkt": -0.005439604953512474
   },
   {
     "timestamp": "2018-02-08T00:00:00",
-    "beta": 1.1785008993520623,
+    "beta": 1.1785008993520647,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.08628985507246367,
-    "returnsMrkt": -0.03750969743987598
+    "returnsEval": -0.08628985507246371,
+    "returnsMrkt": -0.037509697439875936
   },
   {
     "timestamp": "2018-02-09T00:00:00",
-    "beta": 1.1038150338004502,
+    "beta": 1.103815033800453,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.015258699996827718,
-    "returnsMrkt": 0.015032442671180535
+    "returnsEval": -0.01525869999682772,
+    "returnsMrkt": 0.015032442671180504
   },
   {
     "timestamp": "2018-02-12T00:00:00",
-    "beta": 1.1014711878002013,
+    "beta": 1.101471187800203,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.017105856581405954,
-    "returnsMrkt": 0.01469070118319693
+    "returnsEval": 0.017105856581405843,
+    "returnsMrkt": 0.014690701183196968
   },
   {
     "timestamp": "2018-02-13T00:00:00",
-    "beta": 1.119413201253642,
+    "beta": 1.1194132012536433,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.025116396921420314,
-    "returnsMrkt": 0.002465174518704094
+    "returnsEval": 0.02511639692142022,
+    "returnsMrkt": 0.0024651745187040048
   },
   {
     "timestamp": "2018-02-14T00:00:00",
-    "beta": 1.0700239379381475,
+    "beta": 1.0700239379381484,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.004171043687820619,
-    "returnsMrkt": 0.01350560131152645
+    "returnsEval": -0.004171043687820623,
+    "returnsMrkt": 0.013505601311526522
   },
   {
     "timestamp": "2018-02-15T00:00:00",
-    "beta": 1.1144363278678018,
+    "beta": 1.1144363278678022,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
     "returnsEval": 0.036486612267692564,
-    "returnsMrkt": 0.01274792990564233
+    "returnsMrkt": 0.01274792990564222
   },
   {
     "timestamp": "2018-02-16T00:00:00",
-    "beta": 1.1125283284072305,
+    "beta": 1.1125283284072314,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.004250606160385528,
-    "returnsMrkt": 0.0003042287800427701
+    "returnsEval": 0.004250606160385596,
+    "returnsMrkt": 0.0003042287800427477
   },
   {
     "timestamp": "2018-02-20T00:00:00",
-    "beta": 1.1113796065241486,
+    "beta": 1.1113796065241484,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.0021461146382903973,
-    "returnsMrkt": -0.0062728102189781865
+    "returnsEval": -0.002146114638290343,
+    "returnsMrkt": -0.006272810218978232
   },
   {
     "timestamp": "2018-02-21T00:00:00",
-    "beta": 1.1157089198527093,
+    "beta": 1.1157089198527095,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.004391074469038303,
-    "returnsMrkt": -0.004973411377634962
+    "returnsEval": -0.004391074469038356,
+    "returnsMrkt": -0.004973411377634995
   },
   {
     "timestamp": "2018-02-22T00:00:00",
-    "beta": 1.1159519056182803,
+    "beta": 1.115951905618281,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.03861386138613865,
-    "returnsMrkt": 0.0013072398016071851
+    "returnsEval": 0.03861386138613863,
+    "returnsMrkt": 0.0013072398016072584
   },
   {
     "timestamp": "2018-02-23T00:00:00",
-    "beta": 1.0956023193076154,
+    "beta": 1.0956023193076168,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.01698587399254703,
-    "returnsMrkt": 0.015935184118573087
+    "returnsEval": 0.016985873992547,
+    "returnsMrkt": 0.015935184118573042
   },
   {
     "timestamp": "2018-02-26T00:00:00",
-    "beta": 1.0943178372996367,
+    "beta": 1.0943178372996383,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.015253515125692285,
-    "returnsMrkt": 0.011603295789553325
+    "returnsEval": 0.015253515125692386,
+    "returnsMrkt": 0.01160329578955323
   },
   {
     "timestamp": "2018-02-27T00:00:00",
-    "beta": 1.1028332381941808,
+    "beta": 1.1028332381941826,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.017990039729170237,
-    "returnsMrkt": -0.012478983747431283
+    "returnsEval": -0.017990039729170182,
+    "returnsMrkt": -0.012478983747431255
   },
   {
     "timestamp": "2018-02-28T00:00:00",
-    "beta": 1.1229246574512712,
+    "beta": 1.122924657451273,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.022593236274537798,
-    "returnsMrkt": -0.01013960879270559
+    "returnsEval": -0.022593236274537756,
+    "returnsMrkt": -0.01013960879270556
   },
   {
     "timestamp": "2018-03-01T00:00:00",
-    "beta": 1.1561683815537476,
+    "beta": 1.1561683815537496,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.03535824637089724,
-    "returnsMrkt": -0.01452432824981853
+    "returnsEval": -0.035358246370897205,
+    "returnsMrkt": -0.01452432824981849
   },
   {
     "timestamp": "2018-03-02T00:00:00",
-    "beta": 1.180741278412539,
+    "beta": 1.1807412784125413,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
     "returnsEval": 0.01266128788565557,
-    "returnsMrkt": 0.005158437730287568
+    "returnsMrkt": 0.005158437730287558
   },
   {
     "timestamp": "2018-03-05T00:00:00",
-    "beta": 1.137803782779452,
+    "beta": 1.137803782779454,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.005281690140845008,
-    "returnsMrkt": 0.01153727427072071
+    "returnsEval": -0.005281690140845016,
+    "returnsMrkt": 0.011537274270720604
   },
   {
     "timestamp": "2018-03-06T00:00:00",
-    "beta": 1.1313004601071706,
+    "beta": 1.1313004601071723,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.015449227538623211,
-    "returnsMrkt": 0.002555788670608461
+    "returnsEval": -0.01544922753862317,
+    "returnsMrkt": 0.0025557886706084913
   },
   {
     "timestamp": "2018-03-07T00:00:00",
-    "beta": 1.1281646772876759,
+    "beta": 1.1281646772876777,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.012492382693479742,
-    "returnsMrkt": -0.00038048854729455517
+    "returnsEval": 0.012492382693479655,
+    "returnsMrkt": -0.0003804885472945967
   },
   {
     "timestamp": "2018-03-08T00:00:00",
-    "beta": 1.1164228823870885,
+    "beta": 1.1164228823870903,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.009629852542882955,
-    "returnsMrkt": 0.004834043848964686
+    "returnsEval": -0.009629852542882903,
+    "returnsMrkt": 0.0048340438489646075
   },
   {
     "timestamp": "2018-03-09T00:00:00",
-    "beta": 1.0498097554277968,
+    "beta": 1.0498097554277974,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.0058644788817988625,
-    "returnsMrkt": 0.017424902458426317
+    "returnsEval": -0.005864478881798866,
+    "returnsMrkt": 0.017424902458426327
   },
   {
     "timestamp": "2018-03-12T00:00:00",
-    "beta": 1.0309276492771609,
+    "beta": 1.0309276492771626,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.056056484396491024,
-    "returnsMrkt": -0.0012658699132506168
+    "returnsEval": 0.056056484396491045,
+    "returnsMrkt": -0.0012658699132505865
   },
   {
     "timestamp": "2018-03-13T00:00:00",
-    "beta": 1.034852615611557,
+    "beta": 1.0348526156115587,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.010621979103354495,
-    "returnsMrkt": -0.006449207828518211
+    "returnsEval": -0.010621979103354507,
+    "returnsMrkt": -0.006449207828518241
   },
   {
     "timestamp": "2018-03-14T00:00:00",
-    "beta": 1.0619457159773131,
+    "beta": 1.061945715977315,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.04449450035104141,
-    "returnsMrkt": -0.005140327179948945
+    "returnsEval": -0.04449450035104137,
+    "returnsMrkt": -0.005140327179948989
   },
   {
     "timestamp": "2018-03-15T00:00:00",
-    "beta": 1.0423233219384356,
+    "beta": 1.0423233219384378,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.003153415179254715,
-    "returnsMrkt": -0.0010937205355457946
+    "returnsEval": -0.003153415179254731,
+    "returnsMrkt": -0.0010937205355457803
   },
   {
     "timestamp": "2018-03-16T00:00:00",
-    "beta": 1.0552838570194414,
+    "beta": 1.0552838570194432,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.013052825552825498,
-    "returnsMrkt": 0.0010949180699235672
+    "returnsEval": -0.013052825552825552,
+    "returnsMrkt": 0.0010949180699235958
   },
   {
     "timestamp": "2018-03-19T00:00:00",
-    "beta": 1.081836009922814,
+    "beta": 1.0818360099228164,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.024241481250972474,
-    "returnsMrkt": -0.013539505940033836
+    "returnsEval": -0.024241481250972523,
+    "returnsMrkt": -0.01353950594003385
   },
   {
     "timestamp": "2018-03-20T00:00:00",
-    "beta": 1.0801530127819174,
+    "beta": 1.0801530127819188,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.00959943870391633,
-    "returnsMrkt": 0.001682214405872351
+    "returnsEval": -0.009599438703916286,
+    "returnsMrkt": 0.001682214405872449
   },
   {
     "timestamp": "2018-03-21T00:00:00",
-    "beta": 1.0582549019262604,
+    "beta": 1.0582549019262606,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.019256158428594405,
-    "returnsMrkt": -0.001908396946564861
+    "returnsEval": 0.019256158428594305,
+    "returnsMrkt": -0.0019083969465648854
   },
   {
     "timestamp": "2018-03-22T00:00:00",
@@ -3066,138 +3066,138 @@
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.023473288471866693,
-    "returnsMrkt": -0.02500956022944545
+    "returnsEval": -0.02347328847186665,
+    "returnsMrkt": -0.025009560229445477
   },
   {
     "timestamp": "2018-03-23T00:00:00",
-    "beta": 1.0539886339344642,
+    "beta": 1.0539886339344648,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.02445810417340666,
-    "returnsMrkt": -0.02129745842485098
+    "returnsEval": -0.02445810417340667,
+    "returnsMrkt": -0.021297458424850983
   },
   {
     "timestamp": "2018-03-26T00:00:00",
-    "beta": 0.9904480531349865,
+    "beta": 0.9904480531349867,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.008755057372156205,
-    "returnsMrkt": 0.02737145834168242
+    "returnsEval": 0.00875505737215622,
+    "returnsMrkt": 0.027371458341682413
   },
   {
     "timestamp": "2018-03-27T00:00:00",
-    "beta": 1.1117820284414417,
+    "beta": 1.1117820284414424,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.08218817805246892,
-    "returnsMrkt": -0.017007333437353722
+    "returnsEval": -0.08218817805246893,
+    "returnsMrkt": -0.017007333437353774
   },
   {
     "timestamp": "2018-03-28T00:00:00",
-    "beta": 1.1308813778518048,
+    "beta": 1.1308813778518063,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.07665305537645972,
-    "returnsMrkt": -0.0029761904761904656
+    "returnsEval": -0.07665305537645975,
+    "returnsMrkt": -0.002976190476190476
   },
   {
     "timestamp": "2018-03-29T00:00:00",
-    "beta": 1.1477124772557334,
+    "beta": 1.1477124772557346,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.03239196213825757,
-    "returnsMrkt": 0.012776119402985175
+    "returnsEval": 0.03239196213825752,
+    "returnsMrkt": 0.012776119402985106
   },
   {
     "timestamp": "2018-04-02T00:00:00",
-    "beta": 1.1958209756596685,
+    "beta": 1.19582097565967,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.05129072257919065,
-    "returnsMrkt": -0.021575100212214093
+    "returnsEval": -0.051290722579190644,
+    "returnsMrkt": -0.021575100212214135
   },
   {
     "timestamp": "2018-04-03T00:00:00",
-    "beta": 1.2572788292383006,
+    "beta": 1.257278829238301,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.05960868187579216,
-    "returnsMrkt": 0.012812788689400278
+    "returnsEval": 0.059608681875792074,
+    "returnsMrkt": 0.01281278868940032
   },
   {
     "timestamp": "2018-04-04T00:00:00",
-    "beta": 1.3359135017928436,
+    "beta": 1.3359135017928445,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.07255261092213972,
-    "returnsMrkt": 0.010707487309644659
+    "returnsEval": 0.07255261092213967,
+    "returnsMrkt": 0.010707487309644739
   },
   {
     "timestamp": "2018-04-05T00:00:00",
-    "beta": 1.3869932784003873,
+    "beta": 1.3869932784003882,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.06544922283404198,
-    "returnsMrkt": 0.007886682884721052
+    "returnsEval": 0.06544922283404206,
+    "returnsMrkt": 0.007886682884720986
   },
   {
     "timestamp": "2018-04-06T00:00:00",
-    "beta": 1.3674851504230634,
+    "beta": 1.3674851504230656,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.020999607483972338,
-    "returnsMrkt": -0.02230700354264814
+    "returnsEval": -0.020999607483972314,
+    "returnsMrkt": -0.022307003542648102
   },
   {
     "timestamp": "2018-04-09T00:00:00",
-    "beta": 1.3478307247955021,
+    "beta": 1.3478307247955035,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.032208486468426334,
-    "returnsMrkt": 0.004937485068089442
+    "returnsEval": -0.03220848646842628,
+    "returnsMrkt": 0.004937485068089548
   },
   {
     "timestamp": "2018-04-10T00:00:00",
-    "beta": 1.3986859342664784,
+    "beta": 1.3986859342664788,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.05192294414140708,
-    "returnsMrkt": 0.015928361993818863
+    "returnsEval": 0.05192294414140704,
+    "returnsMrkt": 0.015928361993818772
   },
   {
     "timestamp": "2018-04-11T00:00:00",
-    "beta": 1.4151265437673142,
+    "beta": 1.4151265437673144,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.012372825730226356,
-    "returnsMrkt": -0.00526521060842422
+    "returnsEval": -0.012372825730226394,
+    "returnsMrkt": -0.0052652106084242044
   },
   {
     "timestamp": "2018-04-12T00:00:00",
@@ -3206,18 +3206,18 @@
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.022762768750207774,
-    "returnsMrkt": 0.008233679670652583
+    "returnsEval": -0.022762768750207763,
+    "returnsMrkt": 0.00823367967065268
   },
   {
     "timestamp": "2018-04-13T00:00:00",
-    "beta": 1.380596668205562,
+    "beta": 1.3805966682055628,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.02128672470076176,
-    "returnsMrkt": -0.002916585650398651
+    "returnsEval": 0.021286724700761667,
+    "returnsMrkt": -0.0029165856503986
   },
   {
     "timestamp": "2018-04-16T00:00:00",
@@ -3226,178 +3226,178 @@
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.03039888126789636,
-    "returnsMrkt": 0.008190327613104564
+    "returnsEval": -0.03039888126789637,
+    "returnsMrkt": 0.008190327613104613
   },
   {
     "timestamp": "2018-04-17T00:00:00",
-    "beta": 1.3518833773875325,
+    "beta": 1.3518833773875327,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.012087496995295433,
-    "returnsMrkt": 0.010715667311411936
+    "returnsEval": -0.012087496995295429,
+    "returnsMrkt": 0.010715667311411922
   },
   {
     "timestamp": "2018-04-18T00:00:00",
-    "beta": 1.494507606294381,
+    "beta": 1.49450760629438,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.019673954603913968,
-    "returnsMrkt": 0.0007272170551537727
+    "returnsEval": 0.019673954603914023,
+    "returnsMrkt": 0.0007272170551536638
   },
   {
     "timestamp": "2018-04-19T00:00:00",
-    "beta": 1.5285787205300094,
+    "beta": 1.5285787205300092,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.022941878302369156,
-    "returnsMrkt": -0.005545781381473214
+    "returnsEval": 0.02294187830236905,
+    "returnsMrkt": -0.005545781381473222
   },
   {
     "timestamp": "2018-04-20T00:00:00",
-    "beta": 1.576822975496528,
+    "beta": 1.5768229754965277,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.03279125566515584,
-    "returnsMrkt": -0.008461213030268033
+    "returnsEval": -0.03279125566515588,
+    "returnsMrkt": -0.008461213030268023
   },
   {
     "timestamp": "2018-04-23T00:00:00",
-    "beta": 1.4415095166718443,
+    "beta": 1.4415095166718432,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.02367006615214995,
-    "returnsMrkt": -0.00015515301966573247
+    "returnsEval": -0.02367006615214996,
+    "returnsMrkt": -0.0001551530196657246
   },
   {
     "timestamp": "2018-04-24T00:00:00",
-    "beta": 1.4707350052065942,
+    "beta": 1.4707350052065928,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.00031760595687613247,
-    "returnsMrkt": -0.013461613065911315
+    "returnsEval": 0.0003176059568760807,
+    "returnsMrkt": -0.013461613065911357
   },
   {
     "timestamp": "2018-04-25T00:00:00",
-    "beta": 1.4726897465506756,
+    "beta": 1.472689746550674,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.009772101883863571,
-    "returnsMrkt": 0.0024773889107352343
+    "returnsEval": -0.009772101883863621,
+    "returnsMrkt": 0.002477388910735334
   },
   {
     "timestamp": "2018-04-26T00:00:00",
-    "beta": 1.4705414398409011,
+    "beta": 1.4705414398409002,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.017065089600627026,
-    "returnsMrkt": 0.010159651669085612
+    "returnsEval": 0.0170650896006271,
+    "returnsMrkt": 0.010159651669085532
   },
   {
     "timestamp": "2018-04-27T00:00:00",
-    "beta": 1.521786193322698,
+    "beta": 1.5217861933226986,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.030124702255849733,
-    "returnsMrkt": 0.0009319664492077884
+    "returnsEval": 0.030124702255849675,
+    "returnsMrkt": 0.0009319664492078639
   },
   {
     "timestamp": "2018-04-30T00:00:00",
-    "beta": 1.4692532742545048,
+    "beta": 1.4692532742545052,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.0006120783460282775,
-    "returnsMrkt": -0.007681564245810013
+    "returnsEval": -0.0006120783460283149,
+    "returnsMrkt": -0.0076815642458100165
   },
   {
     "timestamp": "2018-05-01T00:00:00",
-    "beta": 1.4754219328868503,
+    "beta": 1.4754219328868512,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.020483157536577146,
-    "returnsMrkt": 0.0017593244194229474
+    "returnsEval": 0.0204831575365772,
+    "returnsMrkt": 0.0017593244194230083
   },
   {
     "timestamp": "2018-05-02T00:00:00",
-    "beta": 1.4680059174091742,
+    "beta": 1.4680059174091755,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.004101093624966579,
-    "returnsMrkt": -0.0067127190414862925
+    "returnsEval": 0.004101093624966528,
+    "returnsMrkt": -0.006712719041486271
   },
   {
     "timestamp": "2018-05-03T00:00:00",
-    "beta": 1.48538903204053,
+    "beta": 1.4853890320405316,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.05545409264486134,
-    "returnsMrkt": -0.002200306471258462
+    "returnsEval": -0.055454092644861334,
+    "returnsMrkt": -0.0022003064712585057
   },
   {
     "timestamp": "2018-05-04T00:00:00",
-    "beta": 1.5103802406958462,
+    "beta": 1.5103802406958466,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.03388996308665848,
-    "returnsMrkt": 0.012955306162630631
+    "returnsEval": 0.03388996308665842,
+    "returnsMrkt": 0.01295530616263052
   },
   {
     "timestamp": "2018-05-07T00:00:00",
-    "beta": 1.5392064441813886,
+    "beta": 1.5392064441813889,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.029514774388792464,
-    "returnsMrkt": 0.003382055667858763
+    "returnsEval": 0.02951477438879257,
+    "returnsMrkt": 0.0033820556678588265
   },
   {
     "timestamp": "2018-05-08T00:00:00",
-    "beta": 1.5407730232870689,
+    "beta": 1.5407730232870682,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.0026422697096805114,
+    "returnsEval": -0.0026422697096804655,
     "returnsMrkt": 0
   },
   {
     "timestamp": "2018-05-09T00:00:00",
-    "beta": 1.5520202987072511,
+    "beta": 1.552020298707252,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.016160545749577704,
-    "returnsMrkt": 0.009647049707489197
+    "returnsEval": 0.016160545749577756,
+    "returnsMrkt": 0.00964704970748909
   },
   {
     "timestamp": "2018-05-10T00:00:00",
@@ -3406,498 +3406,498 @@
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.005963825973602899,
-    "returnsMrkt": 0.009363008442056842
+    "returnsEval": -0.00596382597360287,
+    "returnsMrkt": 0.009363008442056783
   },
   {
     "timestamp": "2018-05-11T00:00:00",
-    "beta": 1.4783127530846896,
+    "beta": 1.4783127530846913,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.012982755229165255,
-    "returnsMrkt": 0.0030413625304135383
+    "returnsEval": -0.012982755229165234,
+    "returnsMrkt": 0.003041362530413452
   },
   {
     "timestamp": "2018-05-14T00:00:00",
-    "beta": 1.4720926780171273,
+    "beta": 1.4720926780171277,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.03019331694678795,
-    "returnsMrkt": 0.0004927228623410329
+    "returnsEval": -0.030193316946787934,
+    "returnsMrkt": 0.0004927228623410109
   },
   {
     "timestamp": "2018-05-15T00:00:00",
-    "beta": 1.528170729783153,
+    "beta": 1.528170729783154,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.026680823372264295,
-    "returnsMrkt": -0.006894722885176563
+    "returnsEval": -0.02668082337226434,
+    "returnsMrkt": -0.006894722885176534
   },
   {
     "timestamp": "2018-05-16T00:00:00",
-    "beta": 1.5385621042901323,
+    "beta": 1.5385621042901325,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.008093461890351206,
-    "returnsMrkt": 0.004196070951745234
+    "returnsEval": 0.008093461890351226,
+    "returnsMrkt": 0.004196070951745271
   },
   {
     "timestamp": "2018-05-17T00:00:00",
-    "beta": 1.5403217908187048,
+    "beta": 1.5403217908187057,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.006771851438145737,
-    "returnsMrkt": -0.0008357075023742722
+    "returnsEval": -0.006771851438145761,
+    "returnsMrkt": -0.0008357075023742727
   },
   {
     "timestamp": "2018-05-18T00:00:00",
-    "beta": 1.5616389609883368,
+    "beta": 1.5616389609883374,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.02713151050818874,
-    "returnsMrkt": -0.0025092194806675128
+    "returnsEval": -0.02713151050818875,
+    "returnsMrkt": -0.0025092194806674837
   },
   {
     "timestamp": "2018-05-21T00:00:00",
-    "beta": 1.6873877287476153,
+    "beta": 1.687387728747616,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.027707535582689236,
-    "returnsMrkt": 0.007508480390288508
+    "returnsEval": 0.02770753558268917,
+    "returnsMrkt": 0.007508480390288411
   },
   {
     "timestamp": "2018-05-22T00:00:00",
-    "beta": 1.7103483390179544,
+    "beta": 1.7103483390179548,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.0333227881472109,
-    "returnsMrkt": -0.0027615949156387654
+    "returnsEval": -0.03332278814721086,
+    "returnsMrkt": -0.002761594915638804
   },
   {
     "timestamp": "2018-05-23T00:00:00",
-    "beta": 1.7221192873472164,
+    "beta": 1.722119287347218,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.014763099523653622,
-    "returnsMrkt": 0.0027313076135198067
+    "returnsEval": 0.014763099523653693,
+    "returnsMrkt": 0.0027313076135198604
   },
   {
     "timestamp": "2018-05-24T00:00:00",
-    "beta": 1.690576232062527,
+    "beta": 1.6905762320625282,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.004371663023614025,
-    "returnsMrkt": -0.002042900919305257
+    "returnsEval": -0.004371663023614041,
+    "returnsMrkt": -0.0020429009193052763
   },
   {
     "timestamp": "2018-05-25T00:00:00",
-    "beta": 1.6864128064515487,
+    "beta": 1.68641280645155,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.0035990642432968123,
-    "returnsMrkt": -0.0023882633913340223
+    "returnsEval": 0.0035990642432967425,
+    "returnsMrkt": -0.0023882633913339985
   },
   {
     "timestamp": "2018-05-29T00:00:00",
-    "beta": 1.6097946885152112,
+    "beta": 1.609794688515212,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.017608032992648237,
-    "returnsMrkt": -0.011475908192734585
+    "returnsEval": 0.01760803299264826,
+    "returnsMrkt": -0.011475908192734604
   },
   {
     "timestamp": "2018-05-30T00:00:00",
-    "beta": 1.6263750366540495,
+    "beta": 1.62637503665405,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.028051874823794787,
-    "returnsMrkt": 0.013338971323133775
+    "returnsEval": 0.028051874823794884,
+    "returnsMrkt": 0.013338971323133803
   },
   {
     "timestamp": "2018-05-31T00:00:00",
-    "beta": 1.643863914079068,
+    "beta": 1.6438639140790678,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.023961332784862233,
-    "returnsMrkt": -0.006145442130420009
+    "returnsEval": -0.023961332784862226,
+    "returnsMrkt": -0.006145442130419955
   },
   {
     "timestamp": "2018-06-01T00:00:00",
-    "beta": 1.6701006507985872,
+    "beta": 1.6701006507985867,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.024900783198117393,
-    "returnsMrkt": 0.009847704110843791
+    "returnsEval": 0.024900783198117424,
+    "returnsMrkt": 0.009847704110843864
   },
   {
     "timestamp": "2018-06-04T00:00:00",
-    "beta": 1.781309587416553,
+    "beta": 1.781309587416554,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.016859708039202337,
-    "returnsMrkt": 0.004724647541293425
+    "returnsEval": 0.016859708039202302,
+    "returnsMrkt": 0.00472464754129342
   },
   {
     "timestamp": "2018-06-05T00:00:00",
-    "beta": 1.8609608283459156,
+    "beta": 1.860960828345917,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.018905439104940358,
-    "returnsMrkt": 0.0007523888345497554
+    "returnsEval": -0.018905439104940396,
+    "returnsMrkt": 0.0007523888345496526
   },
   {
     "timestamp": "2018-06-06T00:00:00",
-    "beta": 2.2948224469907244,
+    "beta": 2.2948224469907266,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
     "returnsEval": 0.09744787551952738,
-    "returnsMrkt": 0.008345237200210631
+    "returnsMrkt": 0.008345237200210614
   },
   {
     "timestamp": "2018-06-07T00:00:00",
-    "beta": 2.077643975730778,
+    "beta": 2.0776439757307816,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.010672926447574449,
-    "returnsMrkt": -0.00011184014315546165
+    "returnsEval": -0.010672926447574413,
+    "returnsMrkt": -0.00011184014315549343
   },
   {
     "timestamp": "2018-06-08T00:00:00",
-    "beta": 1.9885743357125654,
+    "beta": 1.9885743357125676,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.0049669397956280115,
-    "returnsMrkt": 0.0029454531896648817
+    "returnsEval": 0.004966939795627986,
+    "returnsMrkt": 0.0029454531896648912
   },
   {
     "timestamp": "2018-06-11T00:00:00",
-    "beta": 1.9730427643615307,
+    "beta": 1.9730427643615311,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.045457407290814045,
-    "returnsMrkt": 0.0013382899628253675
+    "returnsEval": 0.045457407290814066,
+    "returnsMrkt": 0.0013382899628253295
   },
   {
     "timestamp": "2018-06-12T00:00:00",
-    "beta": 1.8775296644617503,
+    "beta": 1.8775296644617518,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.03212887684432397,
-    "returnsMrkt": 0.0012993762993762648
+    "returnsEval": 0.032128876844323875,
+    "returnsMrkt": 0.0012993762993761726
   },
   {
     "timestamp": "2018-06-13T00:00:00",
-    "beta": 1.7295513083720444,
+    "beta": 1.7295513083720455,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.005863990430901245,
-    "returnsMrkt": -0.003188609988506008
+    "returnsEval": 0.0058639904309011615,
+    "returnsMrkt": -0.0031886099885060134
   },
   {
     "timestamp": "2018-06-14T00:00:00",
-    "beta": 1.5621527385587044,
+    "beta": 1.562152738558702,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.03753117930274397,
-    "returnsMrkt": 0.0025292914264458677
+    "returnsEval": 0.03753117930274394,
+    "returnsMrkt": 0.0025292914264457875
   },
   {
     "timestamp": "2018-06-15T00:00:00",
-    "beta": 1.429133309021502,
+    "beta": 1.4291333090215008,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.001257967125125825,
-    "returnsMrkt": -0.001298556746929691
+    "returnsEval": 0.0012579671251257648,
+    "returnsMrkt": -0.0012985567469297144
   },
   {
     "timestamp": "2018-06-18T00:00:00",
-    "beta": 1.4693022942548166,
+    "beta": 1.4693022942548142,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
     "returnsEval": 0.03534634391490066,
-    "returnsMrkt": -0.002043242440002979
+    "returnsMrkt": -0.0020432424400030143
   },
   {
     "timestamp": "2018-06-19T00:00:00",
-    "beta": 1.6567105710328338,
+    "beta": 1.6567105710328347,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.049294825122023544,
-    "returnsMrkt": -0.003834270185757216
+    "returnsEval": -0.049294825122023496,
+    "returnsMrkt": -0.00383427018575726
   },
   {
     "timestamp": "2018-06-20T00:00:00",
-    "beta": 1.4794728225111078,
+    "beta": 1.4794728225111105,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.027428733512977033,
-    "returnsMrkt": 0.0017189835575484036
+    "returnsEval": 0.02742873351297693,
+    "returnsMrkt": 0.0017189835575485033
   },
   {
     "timestamp": "2018-06-21T00:00:00",
-    "beta": 1.5852768255119833,
+    "beta": 1.5852768255119865,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.040610678593120286,
-    "returnsMrkt": -0.006267253599940292
+    "returnsEval": -0.0406106785931203,
+    "returnsMrkt": -0.006267253599940337
   },
   {
     "timestamp": "2018-06-22T00:00:00",
-    "beta": 1.7142468645917153,
+    "beta": 1.7142468645917226,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.03994129665333368,
-    "returnsMrkt": 0.0018019370823636471
+    "returnsEval": -0.03994129665333371,
+    "returnsMrkt": 0.0018019370823636092
   },
   {
     "timestamp": "2018-06-25T00:00:00",
-    "beta": 1.6172530204384816,
+    "beta": 1.6172530204384852,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.0018583460719959755,
-    "returnsMrkt": -0.013602638087386598
+    "returnsEval": -0.0018583460719959373,
+    "returnsMrkt": -0.013602638087386628
   },
   {
     "timestamp": "2018-06-26T00:00:00",
-    "beta": 1.8165573195822904,
+    "beta": 1.8165573195822973,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.026996186300711766,
-    "returnsMrkt": 0.00220339626942212
+    "returnsEval": 0.026996186300711718,
+    "returnsMrkt": 0.0022033962694221177
   },
   {
     "timestamp": "2018-06-27T00:00:00",
-    "beta": 1.9233775624644542,
+    "beta": 1.9233775624644611,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.007309941520467822,
-    "returnsMrkt": -0.008263522990030747
+    "returnsEval": 0.007309941520467836,
+    "returnsMrkt": -0.00826352299003073
   },
   {
     "timestamp": "2018-06-28T00:00:00",
-    "beta": 1.9216528799384505,
+    "beta": 1.9216528799384587,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.015761973875181523,
-    "returnsMrkt": 0.005695065550586742
+    "returnsEval": 0.015761973875181443,
+    "returnsMrkt": 0.005695065550586741
   },
   {
     "timestamp": "2018-06-29T00:00:00",
-    "beta": 1.9968068788643796,
+    "beta": 1.9968068788643878,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.01994684651215961,
-    "returnsMrkt": 0.0014442079659471307
+    "returnsEval": -0.019946846512159628,
+    "returnsMrkt": 0.0014442079659470791
   },
   {
     "timestamp": "2018-07-02T00:00:00",
-    "beta": 1.8811751091155462,
+    "beta": 1.8811751091155564,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.02297711036594252,
-    "returnsMrkt": 0.0021252371916509194
+    "returnsEval": -0.022977110365942546,
+    "returnsMrkt": 0.0021252371916508626
   },
   {
     "timestamp": "2018-07-03T00:00:00",
-    "beta": 2.0175861651848885,
+    "beta": 2.0175861651848943,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.0722535589578297,
-    "returnsMrkt": -0.0035219268348103405
+    "returnsEval": -0.07225355895782964,
+    "returnsMrkt": -0.0035219268348102963
   },
   {
     "timestamp": "2018-07-05T00:00:00",
-    "beta": 2.135557329384022,
+    "beta": 2.135557329384033,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.005468699736215665,
-    "returnsMrkt": 0.00817086611180784
+    "returnsEval": -0.005468699736215623,
+    "returnsMrkt": 0.008170866111807765
   },
   {
     "timestamp": "2018-07-06T00:00:00",
-    "beta": 2.06761297701799,
+    "beta": 2.067612977017998,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.0008409884849270854,
-    "returnsMrkt": 0.008443908323281013
+    "returnsEval": -0.000840988484927053,
+    "returnsMrkt": 0.008443908323281096
   },
   {
     "timestamp": "2018-07-09T00:00:00",
-    "beta": 2.1459499373249833,
+    "beta": 2.1459499373249913,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.031110391712528385,
-    "returnsMrkt": 0.009008672248803862
+    "returnsEval": 0.031110391712528374,
+    "returnsMrkt": 0.009008672248803922
   },
   {
     "timestamp": "2018-07-10T00:00:00",
-    "beta": 2.153304752080481,
+    "beta": 2.153304752080488,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.012432890647075645,
-    "returnsMrkt": 0.003593524247026858
+    "returnsEval": 0.01243289064707556,
+    "returnsMrkt": 0.0035935242470268975
   },
   {
     "timestamp": "2018-07-11T00:00:00",
-    "beta": 2.209359201655692,
+    "beta": 2.209359201655698,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.0108847334635781,
-    "returnsMrkt": -0.007308970099667578
+    "returnsEval": -0.010884733463578154,
+    "returnsMrkt": -0.007308970099667632
   },
   {
     "timestamp": "2018-07-12T00:00:00",
-    "beta": 2.0865347625126907,
+    "beta": 2.0865347625126955,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.007054176072234797,
-    "returnsMrkt": 0.00907333035847091
+    "returnsEval": -0.007054176072234764,
+    "returnsMrkt": 0.009073330358470912
   },
   {
     "timestamp": "2018-07-13T00:00:00",
-    "beta": 2.1718450154320057,
+    "beta": 2.17184501543201,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.006820119352088705,
-    "returnsMrkt": 0.0007738797169809519
+    "returnsEval": 0.006820119352088741,
+    "returnsMrkt": 0.0007738797169810567
   },
   {
     "timestamp": "2018-07-16T00:00:00",
-    "beta": 2.1025089273280373,
+    "beta": 2.102508927328041,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.027503371279831823,
-    "returnsMrkt": -0.0008837500460286973
+    "returnsEval": -0.027503371279831847,
+    "returnsMrkt": -0.0008837500460286817
   },
   {
     "timestamp": "2018-07-17T00:00:00",
-    "beta": 2.1075618547643873,
+    "beta": 2.1075618547643917,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.040599806514027614,
-    "returnsMrkt": 0.004054103858769809
+    "returnsEval": 0.04059980651402765,
+    "returnsMrkt": 0.004054103858769848
   },
   {
     "timestamp": "2018-07-18T00:00:00",
-    "beta": 2.075739704838251,
+    "beta": 2.075739704838253,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.0035947813691159514,
-    "returnsMrkt": 0.0020922805858385463
+    "returnsEval": 0.0035947813691159475,
+    "returnsMrkt": 0.002092280585838539
   },
   {
     "timestamp": "2018-07-19T00:00:00",
-    "beta": 2.082517042633356,
+    "beta": 2.0825170426333592,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.011178014512891798,
-    "returnsMrkt": -0.003772893772893693
+    "returnsEval": -0.011178014512891785,
+    "returnsMrkt": -0.003772893772893673
   },
   {
     "timestamp": "2018-07-20T00:00:00",
-    "beta": 2.1236903722299245,
+    "beta": 2.1236903722299263,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.020766324204478104,
-    "returnsMrkt": -0.001139831599073382
+    "returnsEval": -0.020766324204478135,
+    "returnsMrkt": -0.0011398315990734354
   },
   {
     "timestamp": "2018-07-23T00:00:00",
@@ -3906,1117 +3906,1117 @@
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.033101600867402214,
-    "returnsMrkt": 0.0018405359640727426
+    "returnsEval": -0.03310160086740224,
+    "returnsMrkt": 0.0018405359640727378
   },
   {
     "timestamp": "2018-07-24T00:00:00",
-    "beta": 2.186210547835779,
+    "beta": 2.1862105478357754,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
     "returnsEval": -0.019030343007915507,
-    "returnsMrkt": 0.0050338036449144585
+    "returnsMrkt": 0.0050338036449145635
   },
   {
     "timestamp": "2018-07-25T00:00:00",
-    "beta": 2.2802145832940983,
+    "beta": 2.2802145832940934,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.03802575395891461,
-    "returnsMrkt": 0.00855482031221455
+    "returnsEval": 0.03802575395891471,
+    "returnsMrkt": 0.0085548203122145
   },
   {
     "timestamp": "2018-07-26T00:00:00",
-    "beta": 2.2275083919113663,
+    "beta": 2.2275083919113596,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.006769450022672929,
-    "returnsMrkt": -0.0023924312176025753
+    "returnsEval": -0.006769450022672902,
+    "returnsMrkt": -0.0023924312176025844
   },
   {
     "timestamp": "2018-07-27T00:00:00",
-    "beta": 2.304859717278754,
+    "beta": 2.304859717278751,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.030882113158323676,
-    "returnsMrkt": -0.006758475346099191
+    "returnsEval": -0.03088211315832373,
+    "returnsMrkt": -0.006758475346099186
   },
   {
     "timestamp": "2018-07-30T00:00:00",
-    "beta": 2.341379385251168,
+    "beta": 2.3413793852511637,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.02358839760414555,
-    "returnsMrkt": -0.005231388329979936
+    "returnsEval": -0.023588397604145606,
+    "returnsMrkt": -0.005231388329979904
   },
   {
     "timestamp": "2018-07-31T00:00:00",
-    "beta": 2.341396058198658,
+    "beta": 2.341396058198652,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.027466657476651557,
-    "returnsMrkt": 0.0049279199764635795
+    "returnsEval": 0.027466657476651515,
+    "returnsMrkt": 0.004927919976463573
   },
   {
     "timestamp": "2018-08-01T00:00:00",
-    "beta": 2.2776622210413215,
+    "beta": 2.2776622210413167,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.009056148118333551,
-    "returnsMrkt": -0.001646783283319908
+    "returnsEval": 0.009056148118333631,
+    "returnsMrkt": -0.0016467832833198736
   },
   {
     "timestamp": "2018-08-02T00:00:00",
-    "beta": 2.6556435659682647,
+    "beta": 2.655643565968267,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.16188006913974218,
-    "returnsMrkt": 0.005425021076939984
+    "returnsEval": 0.16188006913974223,
+    "returnsMrkt": 0.0054250210769400614
   },
   {
     "timestamp": "2018-08-03T00:00:00",
-    "beta": 2.6096927294816425,
+    "beta": 2.609692729481646,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.003919436974309076,
-    "returnsMrkt": 0.004302016114331675
+    "returnsEval": -0.003919436974309105,
+    "returnsMrkt": 0.004302016114331572
   },
   {
     "timestamp": "2018-08-06T00:00:00",
-    "beta": 2.554107640414729,
+    "beta": 2.554107640414734,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.017749949737197346,
-    "returnsMrkt": 0.0036664609576360085
+    "returnsEval": -0.017749949737197367,
+    "returnsMrkt": 0.003666460957636007
   },
   {
     "timestamp": "2018-08-07T00:00:00",
-    "beta": 2.710567164522843,
+    "beta": 2.7105671645228484,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.10988625398403462,
-    "returnsMrkt": 0.0032913773148146586
+    "returnsEval": 0.10988625398403457,
+    "returnsMrkt": 0.0032913773148146993
   },
   {
     "timestamp": "2018-08-08T00:00:00",
-    "beta": 3.147693084649329,
+    "beta": 3.147693084649335,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.024316990278473005,
-    "returnsMrkt": -0.0004326039150654992
+    "returnsEval": -0.024316990278473057,
+    "returnsMrkt": -0.0004326039150654478
   },
   {
     "timestamp": "2018-08-09T00:00:00",
-    "beta": 3.3876721223925137,
+    "beta": 3.387672122392518,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.04830696117081601,
-    "returnsMrkt": -0.0013344393551412148
+    "returnsEval": -0.048306961170815975,
+    "returnsMrkt": -0.0013344393551412146
   },
   {
     "timestamp": "2018-08-10T00:00:00",
-    "beta": 3.1815191731295616,
+    "beta": 3.181519173129567,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.008625336927223781,
-    "returnsMrkt": -0.006717226435536183
+    "returnsEval": 0.008625336927223778,
+    "returnsMrkt": -0.006717226435536139
   },
   {
     "timestamp": "2018-08-13T00:00:00",
-    "beta": 3.1999011211735495,
+    "beta": 3.199901121173559,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.0025879771582886235,
-    "returnsMrkt": -0.0037449098312973828
+    "returnsEval": 0.002587977158288604,
+    "returnsMrkt": -0.003744909831297373
   },
   {
     "timestamp": "2018-08-14T00:00:00",
-    "beta": 2.9850929881224633,
+    "beta": 2.985092988122469,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.024606492522656565,
-    "returnsMrkt": 0.0063866282252471596
+    "returnsEval": -0.0246064925226566,
+    "returnsMrkt": 0.006386628225247254
   },
   {
     "timestamp": "2018-08-15T00:00:00",
-    "beta": 3.0200338473115647,
+    "beta": 3.0200338473115687,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.02574502358761932,
-    "returnsMrkt": -0.0074702639976791385
+    "returnsEval": -0.025745023587619344,
+    "returnsMrkt": -0.00747026399767915
   },
   {
     "timestamp": "2018-08-16T00:00:00",
-    "beta": 2.3910780246273244,
+    "beta": 2.391078024627327,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.009566270040449965,
-    "returnsMrkt": 0.008074534161490732
+    "returnsEval": -0.009566270040449996,
+    "returnsMrkt": 0.008074534161490817
   },
   {
     "timestamp": "2018-08-17T00:00:00",
-    "beta": 2.16666694389306,
+    "beta": 2.1666669438930675,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.08928305261588909,
-    "returnsMrkt": 0.0035518828603529062
+    "returnsEval": -0.08928305261588908,
+    "returnsMrkt": 0.0035518828603528733
   },
   {
     "timestamp": "2018-08-20T00:00:00",
-    "beta": 2.174116888403941,
+    "beta": 2.174116888403947,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.009623567921440257,
-    "returnsMrkt": 0.0021308100689805265
+    "returnsEval": 0.009623567921440255,
+    "returnsMrkt": 0.002130810068980577
   },
   {
     "timestamp": "2018-08-21T00:00:00",
-    "beta": 2.2026287083070986,
+    "beta": 2.2026287083071017,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.04363895733367906,
-    "returnsMrkt": 0.002342511171976369
+    "returnsEval": 0.04363895733367909,
+    "returnsMrkt": 0.0023425111719762763
   },
   {
     "timestamp": "2018-08-22T00:00:00",
-    "beta": 2.1848996197817354,
+    "beta": 2.184899619781742,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.0008077042559800907,
-    "returnsMrkt": -0.0006112249667422631
+    "returnsEval": -0.0008077042559800899,
+    "returnsMrkt": -0.0006112249667422282
   },
   {
     "timestamp": "2018-08-23T00:00:00",
-    "beta": 2.22853678933938,
+    "beta": 2.2285367893393873,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.004787961696306353,
-    "returnsMrkt": -0.001331126780831804
+    "returnsEval": -0.004787961696306317,
+    "returnsMrkt": -0.001331126780831791
   },
   {
     "timestamp": "2018-08-24T00:00:00",
-    "beta": 2.1705369321776726,
+    "beta": 2.1705369321776797,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.008497344579818655,
-    "returnsMrkt": 0.006052091213660349
+    "returnsEval": 0.008497344579818714,
+    "returnsMrkt": 0.00605209121366046
   },
   {
     "timestamp": "2018-08-27T00:00:00",
-    "beta": 2.052929732035047,
+    "beta": 2.0529297320350586,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.010996840344464465,
-    "returnsMrkt": 0.007877681097146372
+    "returnsEval": -0.010996840344464442,
+    "returnsMrkt": 0.007877681097146294
   },
   {
     "timestamp": "2018-08-28T00:00:00",
-    "beta": 2.15504937498997,
+    "beta": 2.1550493749899835,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.023209195978325492,
-    "returnsMrkt": 0.0004973887092762919
+    "returnsEval": -0.023209195978325457,
+    "returnsMrkt": 0.0004973887092762509
   },
   {
     "timestamp": "2018-08-29T00:00:00",
-    "beta": 1.9317272615484764,
+    "beta": 1.9317272615484897,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.021964984287821565,
-    "returnsMrkt": 0.005362025496253642
+    "returnsEval": -0.02196498428782153,
+    "returnsMrkt": 0.005362025496253651
   },
   {
     "timestamp": "2018-08-30T00:00:00",
-    "beta": 1.895167263290525,
+    "beta": 1.895167263290536,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.006098160716042189,
-    "returnsMrkt": -0.004026561175473287
+    "returnsEval": -0.006098160716042142,
+    "returnsMrkt": -0.004026561175473249
   },
   {
     "timestamp": "2018-08-31T00:00:00",
-    "beta": 1.7610514497148093,
+    "beta": 1.7610514497148215,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.004915058551871798,
+    "returnsEval": -0.004915058551871854,
     "returnsMrkt": 0
   },
   {
     "timestamp": "2018-09-04T00:00:00",
-    "beta": 1.8552894792983725,
+    "beta": 1.8552894792983827,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.04213352781276947,
-    "returnsMrkt": -0.001702248386410421
+    "returnsEval": -0.04213352781276946,
+    "returnsMrkt": -0.001702248386410448
   },
   {
     "timestamp": "2018-09-05T00:00:00",
-    "beta": 2.28780028962208,
+    "beta": 2.287800289622096,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.028413220280325224,
-    "returnsMrkt": -0.0026998223801065757
+    "returnsEval": -0.028413220280325245,
+    "returnsMrkt": -0.0026998223801065397
   },
   {
     "timestamp": "2018-09-06T00:00:00",
-    "beta": 2.2149124927715538,
+    "beta": 2.2149124927715667,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.0007480230818550648,
-    "returnsMrkt": -0.0029920923274204814
+    "returnsEval": 0.0007480230818550243,
+    "returnsMrkt": -0.002992092327420502
   },
   {
     "timestamp": "2018-09-07T00:00:00",
-    "beta": 2.6617038966859186,
+    "beta": 2.6617038966859323,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.06303612742480857,
-    "returnsMrkt": -0.0019649874955339763
+    "returnsEval": -0.06303612742480862,
+    "returnsMrkt": -0.001964987495533957
   },
   {
     "timestamp": "2018-09-10T00:00:00",
-    "beta": 2.6674281550996173,
+    "beta": 2.6674281550996257,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.08456161677556606,
-    "returnsMrkt": 0.0017540719527473492
+    "returnsEval": 0.08456161677556599,
+    "returnsMrkt": 0.0017540719527472783
   },
   {
     "timestamp": "2018-09-11T00:00:00",
-    "beta": 2.6253021777197283,
+    "beta": 2.625302177719736,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.021225919439579743,
-    "returnsMrkt": 0.0032875929102345047
+    "returnsEval": -0.02122591943957969,
+    "returnsMrkt": 0.003287592910234477
   },
   {
     "timestamp": "2018-09-12T00:00:00",
-    "beta": 2.6004520851773987,
+    "beta": 2.600452085177404,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.03972230174634994,
-    "returnsMrkt": 0.00024932326542237426
+    "returnsEval": 0.03972230174634992,
+    "returnsMrkt": 0.00024932326542240055
   },
   {
     "timestamp": "2018-09-13T00:00:00",
-    "beta": 2.26754342217807,
+    "beta": 2.2675434221780804,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.0037172162180768575,
-    "returnsMrkt": 0.005911049389310419
+    "returnsEval": -0.0037172162180768254,
+    "returnsMrkt": 0.0059110493893103485
   },
   {
     "timestamp": "2018-09-14T00:00:00",
-    "beta": 2.3804607228630115,
+    "beta": 2.380460722863016,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.019830028328611915,
-    "returnsMrkt": 0.0001769974158378762
+    "returnsEval": 0.019830028328611932,
+    "returnsMrkt": 0.000176997415837769
   },
   {
     "timestamp": "2018-09-17T00:00:00",
-    "beta": 2.421109721862531,
+    "beta": 2.421109721862536,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.0012195121951219523,
-    "returnsMrkt": -0.0053089827988956895
+    "returnsEval": -0.0012195121951219974,
+    "returnsMrkt": -0.005308982798895731
   },
   {
     "timestamp": "2018-09-18T00:00:00",
-    "beta": 2.1085232047655857,
+    "beta": 2.108523204765595,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.033509700176366786,
-    "returnsMrkt": 0.005444064901793277
+    "returnsEval": -0.03350970017636683,
+    "returnsMrkt": 0.005444064901793242
   },
   {
     "timestamp": "2018-09-19T00:00:00",
-    "beta": 2.094651444953059,
+    "beta": 2.09465144495307,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.04934025828186406,
-    "returnsMrkt": 0.0010616838305552712
+    "returnsEval": 0.049340258281864134,
+    "returnsMrkt": 0.0010616838305553009
   },
   {
     "timestamp": "2018-09-20T00:00:00",
-    "beta": 2.0332564626170524,
+    "beta": 2.0332564626170675,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.002307537957327299,
-    "returnsMrkt": 0.008095591614522668
+    "returnsEval": -0.0023075379573272614,
+    "returnsMrkt": 0.008095591614522644
   },
   {
     "timestamp": "2018-09-21T00:00:00",
-    "beta": 2.2295894308492015,
+    "beta": 2.2295894308492143,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.0025810344249657113,
-    "returnsMrkt": -0.0009117688315333217
+    "returnsEval": 0.0025810344249657716,
+    "returnsMrkt": -0.0009117688315333417
   },
   {
     "timestamp": "2018-09-24T00:00:00",
-    "beta": 2.173108023247104,
+    "beta": 2.173108023247115,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.0019391507856902912,
-    "returnsMrkt": -0.003334503334503247
+    "returnsEval": 0.0019391507856903513,
+    "returnsMrkt": -0.003334503334503295
   },
   {
     "timestamp": "2018-09-25T00:00:00",
-    "beta": 2.1077786470338356,
+    "beta": 2.1077786470338467,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.004371329418045855,
-    "returnsMrkt": -0.0009156541644655958
+    "returnsEval": 0.004371329418045923,
+    "returnsMrkt": -0.000915654164465543
   },
   {
     "timestamp": "2018-09-26T00:00:00",
-    "beta": 1.8255704842094644,
+    "beta": 1.8255704842094755,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.028539154124721744,
-    "returnsMrkt": -0.0029962282773450255
+    "returnsEval": 0.028539154124721668,
+    "returnsMrkt": -0.0029962282773450693
   },
   {
     "timestamp": "2018-09-27T00:00:00",
-    "beta": 1.8001638738937382,
+    "beta": 1.8001638738937484,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.0066541766263971125,
-    "returnsMrkt": 0.002793098571630681
+    "returnsEval": -0.006654176626397062,
+    "returnsMrkt": 0.0027930985716306763
   },
   {
     "timestamp": "2018-09-28T00:00:00",
-    "beta": 1.9042820973516554,
+    "beta": 1.9042820973516628,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.13901534859521336,
-    "returnsMrkt": 0.00010577160385016882
+    "returnsEval": -0.13901534859521333,
+    "returnsMrkt": 0.0001057716038501906
   },
   {
     "timestamp": "2018-10-01T00:00:00",
-    "beta": 2.3743319265607323,
+    "beta": 2.3743319265607363,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.17347131472598853,
-    "returnsMrkt": 0.003490093774236591
+    "returnsEval": 0.17347131472598862,
+    "returnsMrkt": 0.0034900937742365938
   },
   {
     "timestamp": "2018-10-02T00:00:00",
-    "beta": 2.4631363366916563,
+    "beta": 2.4631363366916608,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.031155455423237832,
-    "returnsMrkt": -0.0005972246618652921
+    "returnsEval": -0.031155455423237874,
+    "returnsMrkt": -0.0005972246618653051
   },
   {
     "timestamp": "2018-10-03T00:00:00",
-    "beta": 2.6201847375126124,
+    "beta": 2.6201847375126226,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.020663078865191586,
-    "returnsMrkt": 0.0005624296962878361
+    "returnsEval": -0.020663078865191583,
+    "returnsMrkt": 0.0005624296962878521
   },
   {
     "timestamp": "2018-10-04T00:00:00",
-    "beta": 2.6808076125260327,
+    "beta": 2.680807612526044,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.043995929443690684,
-    "returnsMrkt": -0.00783445756042711
+    "returnsEval": -0.043995929443690726,
+    "returnsMrkt": -0.00783445756042707
   },
   {
     "timestamp": "2018-10-05T00:00:00",
-    "beta": 3.0492939402235755,
+    "beta": 3.0492939402235866,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.07053897739772197,
-    "returnsMrkt": -0.005594702737155344
+    "returnsEval": -0.07053897739772202,
+    "returnsMrkt": -0.005594702737155345
   },
   {
     "timestamp": "2018-10-08T00:00:00",
-    "beta": 3.0130221059230884,
+    "beta": 3.0130221059230973,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.043481580454285074,
+    "returnsEval": -0.043481580454285115,
     "returnsMrkt": 0
   },
   {
     "timestamp": "2018-10-09T00:00:00",
-    "beta": 2.8357958734129296,
+    "beta": 2.835795873412936,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.04885057471264376,
-    "returnsMrkt": -0.0014599579816969577
+    "returnsEval": 0.048850574712643716,
+    "returnsMrkt": -0.0014599579816969989
   },
   {
     "timestamp": "2018-10-10T00:00:00",
-    "beta": 1.5711972076510778,
+    "beta": 1.5711972076510794,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.022526636225266405,
-    "returnsMrkt": -0.03166678553598168
+    "returnsEval": -0.022526636225266423,
+    "returnsMrkt": -0.03166678553598172
   },
   {
     "timestamp": "2018-10-11T00:00:00",
-    "beta": 1.4075942881783945,
+    "beta": 1.4075942881783972,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.01810183743382121,
-    "returnsMrkt": -0.022022538115931467
+    "returnsEval": -0.018101837433821263,
+    "returnsMrkt": -0.02202253811593142
   },
   {
     "timestamp": "2018-10-12T00:00:00",
-    "beta": 1.0856300169626774,
+    "beta": 1.0856300169626758,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.02596836220909471,
-    "returnsMrkt": 0.013895164934478066
+    "returnsEval": 0.025968362209094806,
+    "returnsMrkt": 0.013895164934478075
   },
   {
     "timestamp": "2018-10-15T00:00:00",
-    "beta": 1.0652280634600084,
+    "beta": 1.0652280634600066,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.0031300718757245605,
-    "returnsMrkt": -0.005608170844939586
+    "returnsEval": 0.0031300718757245626,
+    "returnsMrkt": -0.005608170844939613
   },
   {
     "timestamp": "2018-10-16T00:00:00",
-    "beta": 1.437758717892051,
+    "beta": 1.437758717892048,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.06548788474132294,
-    "returnsMrkt": 0.021849555538955512
+    "returnsEval": 0.06548788474132286,
+    "returnsMrkt": 0.021849555538955574
   },
   {
     "timestamp": "2018-10-17T00:00:00",
-    "beta": 1.3045263613430709,
+    "beta": 1.3045263613430667,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.017390361184424608,
-    "returnsMrkt": 0.00018275521766142333
+    "returnsEval": -0.01739036118442461,
+    "returnsMrkt": 0.0001827552176615058
   },
   {
     "timestamp": "2018-10-18T00:00:00",
-    "beta": 1.3265356661368732,
+    "beta": 1.3265356661368692,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.028957244830377316,
-    "returnsMrkt": -0.01443502411928077
+    "returnsEval": -0.028957244830377322,
+    "returnsMrkt": -0.014435024119280765
   },
   {
     "timestamp": "2018-10-19T00:00:00",
-    "beta": 1.3156383698432426,
+    "beta": 1.315638369843239,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.01481565685271502,
-    "returnsMrkt": -0.0005561941488374522
+    "returnsEval": -0.014815656852715034,
+    "returnsMrkt": -0.0005561941488374699
   },
   {
     "timestamp": "2018-10-22T00:00:00",
-    "beta": 1.3417333991332903,
+    "beta": 1.3417333991332858,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.0036538461538460076,
-    "returnsMrkt": -0.00448912962825565
+    "returnsEval": 0.00365384615384611,
+    "returnsMrkt": -0.0044891296282556815
   },
   {
     "timestamp": "2018-10-23T00:00:00",
-    "beta": 1.1496454560430076,
+    "beta": 1.1496454560430025,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
     "returnsEval": 0.1271891166890209,
-    "returnsMrkt": -0.00506838594268233
+    "returnsMrkt": -0.005068385942682357
   },
   {
     "timestamp": "2018-10-24T00:00:00",
-    "beta": 1.0755400129665833,
+    "beta": 1.0755400129665798,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.019174542734752165,
-    "returnsMrkt": -0.030303030303030387
+    "returnsEval": -0.019174542734752113,
+    "returnsMrkt": -0.03030303030303042
   },
   {
     "timestamp": "2018-10-25T00:00:00",
-    "beta": 1.372716034332243,
+    "beta": 1.3727160343322387,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.09136915077989616,
-    "returnsMrkt": 0.01792336217552526
+    "returnsEval": 0.09136915077989606,
+    "returnsMrkt": 0.017923362175525287
   },
   {
     "timestamp": "2018-10-26T00:00:00",
-    "beta": 1.1430294278531192,
+    "beta": 1.143029427853116,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.05094327637680229,
-    "returnsMrkt": -0.0175698239222829
+    "returnsEval": 0.05094327637680227,
+    "returnsMrkt": -0.017569823922282922
   },
   {
     "timestamp": "2018-10-29T00:00:00",
-    "beta": 1.2357009883068595,
+    "beta": 1.2357009883068548,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.011937141130250906,
-    "returnsMrkt": -0.005562207887519821
+    "returnsEval": 0.01193714113025097,
+    "returnsMrkt": -0.005562207887519787
   },
   {
     "timestamp": "2018-10-30T00:00:00",
-    "beta": 1.1041928208200809,
+    "beta": 1.1041928208200762,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.014782738539644735,
-    "returnsMrkt": 0.014837832588852073
+    "returnsEval": -0.014782738539644753,
+    "returnsMrkt": 0.01483783258885218
   },
   {
     "timestamp": "2018-10-31T00:00:00",
-    "beta": 1.0950849856978766,
+    "beta": 1.0950849856978728,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.022491664140648737,
-    "returnsMrkt": 0.010678608336204043
+    "returnsEval": 0.02249166414064873,
+    "returnsMrkt": 0.010678608336204006
   },
   {
     "timestamp": "2018-11-01T00:00:00",
-    "beta": 1.1086220119413484,
+    "beta": 1.1086220119413441,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.020633226609747313,
-    "returnsMrkt": 0.010641520866469856
+    "returnsEval": 0.02063322660974736,
+    "returnsMrkt": 0.01064152086646975
   },
   {
     "timestamp": "2018-11-02T00:00:00",
-    "beta": 1.0983836869787544,
+    "beta": 1.098383686978751,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.006186824677588243,
-    "returnsMrkt": -0.005920485629707262
+    "returnsEval": 0.006186824677588162,
+    "returnsMrkt": -0.0059204856297072886
   },
   {
     "timestamp": "2018-11-05T00:00:00",
-    "beta": 1.06975325399314,
+    "beta": 1.0697532539931363,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.014462630986403546,
-    "returnsMrkt": 0.005503411361151844
+    "returnsEval": -0.014462630986403532,
+    "returnsMrkt": 0.005503411361151869
   },
   {
     "timestamp": "2018-11-06T00:00:00",
-    "beta": 1.0940046352257158,
+    "beta": 1.0940046352257107,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.0009958992384299092,
-    "returnsMrkt": 0.006335520149953089
+    "returnsEval": -0.000995899238429921,
+    "returnsMrkt": 0.006335520149953131
   },
   {
     "timestamp": "2018-11-07T00:00:00",
-    "beta": 1.07424751680494,
+    "beta": 1.0742475168049357,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.02081745147481384,
-    "returnsMrkt": 0.02142005662345392
+    "returnsEval": 0.020817451474813883,
+    "returnsMrkt": 0.02142005662345403
   },
   {
     "timestamp": "2018-11-08T00:00:00",
-    "beta": 1.107837492655761,
+    "beta": 1.1078374926557566,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.00930606617647034,
-    "returnsMrkt": -0.001823553010686041
+    "returnsEval": 0.009306066176470451,
+    "returnsMrkt": -0.0018235530106860208
   },
   {
     "timestamp": "2018-11-09T00:00:00",
-    "beta": 1.0980659413324454,
+    "beta": 1.0980659413324416,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.0025327262379054583,
-    "returnsMrkt": -0.009755562863093314
+    "returnsEval": -0.002532726237905482,
+    "returnsMrkt": -0.009755562863093339
   },
   {
     "timestamp": "2018-11-12T00:00:00",
-    "beta": 1.2197926488987638,
+    "beta": 1.2197926488987587,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.054862914039542465,
-    "returnsMrkt": -0.018707106486606118
+    "returnsEval": -0.05486291403954244,
+    "returnsMrkt": -0.01870710648660613
   },
   {
     "timestamp": "2018-11-13T00:00:00",
-    "beta": 1.212554782562332,
+    "beta": 1.2125547825623273,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.022488529340739083,
-    "returnsMrkt": -0.0018800526414739505
+    "returnsEval": 0.02248852934073909,
+    "returnsMrkt": -0.0018800526414739613
   },
   {
     "timestamp": "2018-11-14T00:00:00",
-    "beta": 1.1869481266162634,
+    "beta": 1.1869481266162585,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.015558114132199652,
-    "returnsMrkt": -0.0068186099077038875
+    "returnsEval": 0.015558114132199633,
+    "returnsMrkt": -0.0068186099077039075
   },
   {
     "timestamp": "2018-11-15T00:00:00",
-    "beta": 1.1743374772299398,
+    "beta": 1.174337477229935,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.01290697674418606,
-    "returnsMrkt": 0.010430890608405408
+    "returnsEval": 0.01290697674418604,
+    "returnsMrkt": 0.010430890608405402
   },
   {
     "timestamp": "2018-11-16T00:00:00",
-    "beta": 1.165723604300232,
+    "beta": 1.1657236043002268,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.01684651589943753,
-    "returnsMrkt": 0.0025901873193439062
+    "returnsEval": 0.016846515899437507,
+    "returnsMrkt": 0.002590187319343811
   },
   {
     "timestamp": "2018-11-19T00:00:00",
-    "beta": 1.106409613199995,
+    "beta": 1.1064096131999916,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.0023708052270610125,
-    "returnsMrkt": -0.01688632619439867
+    "returnsEval": -0.002370805227060978,
+    "returnsMrkt": -0.01688632619439865
   },
   {
     "timestamp": "2018-11-20T00:00:00",
-    "beta": 1.1387640521277522,
+    "beta": 1.1387640521277487,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.016917984553144638,
-    "returnsMrkt": -0.018509349887649074
+    "returnsEval": -0.01691798455314459,
+    "returnsMrkt": -0.01850934988764906
   },
   {
     "timestamp": "2018-11-21T00:00:00",
-    "beta": 1.1005266048437166,
+    "beta": 1.1005266048437132,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.026763360096693445,
-    "returnsMrkt": 0.0033758876256257953
+    "returnsEval": -0.026763360096693462,
+    "returnsMrkt": 0.003375887625625721
   },
   {
     "timestamp": "2018-11-23T00:00:00",
-    "beta": 1.1461774998952232,
+    "beta": 1.1461774998952194,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.0365475028829948,
-    "returnsMrkt": -0.006651713202877163
+    "returnsEval": -0.036547502882994805,
+    "returnsMrkt": -0.006651713202877139
   },
   {
     "timestamp": "2018-11-26T00:00:00",
-    "beta": 1.2417728727662525,
+    "beta": 1.2417728727662505,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.06190344658257385,
-    "returnsMrkt": 0.016117729502452605
+    "returnsEval": 0.06190344658257379,
+    "returnsMrkt": 0.016117729502452643
   },
   {
     "timestamp": "2018-11-27T00:00:00",
-    "beta": 1.2298691979253042,
+    "beta": 1.2298691979253014,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.0060115606936416155,
-    "returnsMrkt": 0.0033716475095786347
+    "returnsEval": -0.006011560693641572,
+    "returnsMrkt": 0.0033716475095785267
   },
   {
     "timestamp": "2018-11-28T00:00:00",
-    "beta": 1.195813476153781,
+    "beta": 1.1958134761537786,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.011485229123051832,
-    "returnsMrkt": 0.023025813349625945
+    "returnsEval": 0.011485229123051839,
+    "returnsMrkt": 0.023025813349625897
   },
   {
     "timestamp": "2018-11-29T00:00:00",
-    "beta": 1.1871536710343873,
+    "beta": 1.1871536710343842,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.019260068416362408,
-    "returnsMrkt": -0.0021649061251914903
+    "returnsEval": -0.0192600684163624,
+    "returnsMrkt": -0.002164906125191448
   },
   {
     "timestamp": "2018-11-30T00:00:00",
-    "beta": 1.2235134848729698,
+    "beta": 1.2235134848729667,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.027288448574024793,
-    "returnsMrkt": 0.006097332884450024
+    "returnsEval": 0.027288448574024685,
+    "returnsMrkt": 0.006097332884449914
   },
   {
     "timestamp": "2018-12-03T00:00:00",
-    "beta": 1.2253934086984037,
+    "beta": 1.225393408698401,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.022854371148139707,
-    "returnsMrkt": 0.01323616894705526
+    "returnsEval": 0.022854371148139666,
+    "returnsMrkt": 0.013236168947055333
   },
   {
     "timestamp": "2018-12-04T00:00:00",
-    "beta": 1.0879943875213751,
+    "beta": 1.0879943875213713,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.003375268487265881,
-    "returnsMrkt": -0.032401291648319286
+    "returnsEval": 0.0033752684872659752,
+    "returnsMrkt": -0.032401291648319334
   },
   {
     "timestamp": "2018-12-06T00:00:00",
-    "beta": 1.087984419011718,
+    "beta": 1.0879844190117147,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.009341117597998272,
-    "returnsMrkt": -0.001516932761955192
+    "returnsEval": 0.00934111759799837,
+    "returnsMrkt": -0.0015169327619552401
   },
   {
     "timestamp": "2018-12-07T00:00:00",
-    "beta": 1.0796340163411517,
+    "beta": 1.0796340163411475,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.014047264914890167,
-    "returnsMrkt": -0.023244331345664504
+    "returnsEval": -0.014047264914890164,
+    "returnsMrkt": -0.023244331345664494
   },
   {
     "timestamp": "2018-12-10T00:00:00",
-    "beta": 1.092833695683094,
+    "beta": 1.0928336956830906,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.02008604313331097,
-    "returnsMrkt": 0.0019053544348097695
+    "returnsEval": 0.020086043133310978,
+    "returnsMrkt": 0.0019053544348096943
   },
   {
     "timestamp": "2018-12-11T00:00:00",
-    "beta": 1.1239569966148315,
+    "beta": 1.1239569966148282,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.00440914692592087,
-    "returnsMrkt": 0.00023286501591246456
+    "returnsEval": 0.004409146925920892,
+    "returnsMrkt": 0.00023286501591245155
   },
   {
     "timestamp": "2018-12-12T00:00:00",
-    "beta": 1.0170772086742033,
+    "beta": 1.0170772086742008,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.0004362525902497083,
-    "returnsMrkt": 0.005005432252056297
+    "returnsEval": -0.0004362525902496678,
+    "returnsMrkt": 0.005005432252056354
   },
   {
     "timestamp": "2018-12-13T00:00:00",
-    "beta": 1.0256618177118133,
+    "beta": 1.0256618177118102,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
     "returnsEval": 0.027795962902345872,
-    "returnsMrkt": -0.00030886838346000367
+    "returnsMrkt": -0.00030886838346003663
   },
   {
     "timestamp": "2018-12-14T00:00:00",
-    "beta": 1.0649632068685797,
+    "beta": 1.0649632068685773,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.029406300591841683,
-    "returnsMrkt": -0.01846058780365345
+    "returnsEval": -0.029406300591841718,
+    "returnsMrkt": -0.018460587803653502
   },
   {
     "timestamp": "2018-12-17T00:00:00",
-    "beta": 1.1016146092391075,
+    "beta": 1.101614609239104,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.04727789778786462,
-    "returnsMrkt": -0.019634074365532217
+    "returnsEval": -0.047277897787864606,
+    "returnsMrkt": -0.019634074365532203
   },
   {
     "timestamp": "2018-12-18T00:00:00",
-    "beta": 1.0715400536626005,
+    "beta": 1.0715400536625974,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.03269043108891578,
-    "returnsMrkt": -0.0010836410338738167
+    "returnsEval": -0.0326904310889158,
+    "returnsMrkt": -0.001083641033873857
   },
   {
     "timestamp": "2018-12-19T00:00:00",
-    "beta": 1.0908878549824623,
+    "beta": 1.09088785498246,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.012046405364507407,
-    "returnsMrkt": -0.01498654023865964
+    "returnsEval": -0.01204640536450745,
+    "returnsMrkt": -0.014986540238659609
   },
   {
     "timestamp": "2018-12-20T00:00:00",
-    "beta": 1.1451709244943409,
+    "beta": 1.1451709244943389,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.052827582064450374,
-    "returnsMrkt": -0.016275085658345567
+    "returnsEval": -0.05282758206445034,
+    "returnsMrkt": -0.01627508565834561
   },
   {
     "timestamp": "2018-12-21T00:00:00",
-    "beta": 1.1071638672347528,
+    "beta": 1.1071638672347506,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.013919715898281337,
-    "returnsMrkt": -0.020483476385951827
+    "returnsEval": 0.013919715898281395,
+    "returnsMrkt": -0.02048347638595181
   },
   {
     "timestamp": "2018-12-24T00:00:00",
-    "beta": 1.241427811700349,
+    "beta": 1.241427811700347,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.0762422991525159,
-    "returnsMrkt": -0.026414934597637774
+    "returnsEval": -0.07624229915251586,
+    "returnsMrkt": -0.026414934597637815
   },
   {
     "timestamp": "2018-12-26T00:00:00",
-    "beta": 1.3887127454876378,
+    "beta": 1.3887127454876353,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.10393039710213614,
-    "returnsMrkt": 0.05052393582329673
+    "returnsEval": 0.10393039710213613,
+    "returnsMrkt": 0.05052393582329668
   },
   {
     "timestamp": "2018-12-27T00:00:00",
-    "beta": 1.3509337249844409,
+    "beta": 1.3509337249844378,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.03054371492532726,
-    "returnsMrkt": 0.007656967840734996
+    "returnsEval": -0.030543714925327304,
+    "returnsMrkt": 0.007656967840735045
   },
   {
     "timestamp": "2018-12-28T00:00:00",
-    "beta": 1.2945404627201864,
+    "beta": 1.2945404627201844,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": 0.05611615474646503,
-    "returnsMrkt": -0.0012733097839481289
+    "returnsEval": 0.05611615474646509,
+    "returnsMrkt": -0.0012733097839480912
   },
   {
     "timestamp": "2018-12-31T00:00:00",
-    "beta": 1.278922849043207,
+    "beta": 1.2789228490432052,
     "betaUp": null,
     "betaDown": null,
     "ratio": null,
     "convexity": null,
-    "returnsEval": -0.003204840207266302,
-    "returnsMrkt": 0.00876002467612591
+    "returnsEval": -0.003204840207266281,
+    "returnsMrkt": 0.008760024676125829
   }
 ]
