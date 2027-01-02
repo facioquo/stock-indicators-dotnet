@@ -30,7 +30,7 @@ public static class Numerical
 
         int n = values.Length;
 
-        if (n <= 1)
+        if (n <= 1 || AreEqual(values))
         {
             return 0;
         }
@@ -52,6 +52,29 @@ public static class Numerical
         }
 
         return Math.Sqrt(sumSq / n);
+    }
+
+    /// <summary>
+    /// Determines whether every value in a window is the same.
+    /// </summary>
+    /// <remarks>
+    /// The sum of equal values can round, so their average can miss them by a digit.
+    /// Check this before measuring deviations from an average, or dividing by them.
+    /// </remarks>
+    /// <param name="values">Window of values.</param>
+    /// <returns>True when all values are equal; false when any is NaN.</returns>
+    internal static bool AreEqual(ReadOnlySpan<double> values)
+    {
+        // IndexOfAnyExcept would count NaN values as equal
+        foreach (double value in values)
+        {
+            if (value != values[0])
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /// <summary>

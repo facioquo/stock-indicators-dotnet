@@ -110,9 +110,12 @@ public static partial class Correlation
         double avgB2 = sumB2 / length;
         double avgAb = sumAb / length;
 
-        double varA = avgA2 - (avgA * avgA);
-        double varB = avgB2 - (avgB * avgB);
-        double cov = avgAb - (avgA * avgB);
+        bool isFlatA = Numerical.AreEqual(dataA);
+        bool isFlatB = Numerical.AreEqual(dataB);
+
+        double varA = isFlatA ? 0 : avgA2 - (avgA * avgA);
+        double varB = isFlatB ? 0 : avgB2 - (avgB * avgB);
+        double cov = isFlatA || isFlatB ? 0 : avgAb - (avgA * avgB);
         double divisor = Math.Sqrt(varA * varB);
 
         double? corr = divisor == 0

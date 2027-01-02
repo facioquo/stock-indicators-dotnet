@@ -60,7 +60,8 @@ public static partial class Slope
             sumY += value;
         }
 
-        double avgY = sumY / lookbackPeriods;
+        ReadOnlySpan<double> values = window.Span;
+        double avgY = Numerical.AreEqual(values) ? values[0] : sumY / lookbackPeriods;
 
         double sumSqX = 0;
         double sumSqY = 0;

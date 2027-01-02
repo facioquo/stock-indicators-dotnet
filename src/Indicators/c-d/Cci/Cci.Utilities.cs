@@ -40,7 +40,7 @@ public static partial class Cci
         double tp = (high + low + close) / 3d;
         window.Add(tp);
 
-        if (window.Count < lookbackPeriods)
+        if (window.Count < lookbackPeriods || Numerical.AreEqual(window.Span))
         {
             return double.NaN;
         }

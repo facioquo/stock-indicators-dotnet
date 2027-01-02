@@ -25,6 +25,7 @@ public class CatalogBadBars : TestBase
         ["flat"] = [.. Bars.Select(static (b, i) => i is < 100 or (>= 200 and < 400)
             ? b with { Open = 100, High = 100, Low = 100, Close = 100 }
             : b)],
+        ["held"] = FlatBars,
         ["rise"] = [.. Bars.Select(static (b, i) => b with {
             Open = 100 + i, High = 101 + i, Low = 99 + i, Close = 100 + i
         })]

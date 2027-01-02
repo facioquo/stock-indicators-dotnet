@@ -54,6 +54,9 @@ public class StdDevHub
     }
 
     /// <inheritdoc/>
+    private protected override byte BoundaryStateVersion => 2;
+
+    /// <inheritdoc/>
     private protected override string SnapshotIdentity
         => string.Create(CultureInfo.InvariantCulture, $"STDDEV({LookbackPeriods})");
 }

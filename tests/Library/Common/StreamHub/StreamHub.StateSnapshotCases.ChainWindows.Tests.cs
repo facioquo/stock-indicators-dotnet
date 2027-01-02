@@ -105,6 +105,8 @@ public class SlopeStateSnapshot : StateSnapshotCases<IReusable, SlopeResult>
 
     // empty hub, one value, the last value before the first full window, the first full window, the first slide
     private protected override int[] WarmupSplits => [0, 1, 13, 14, 15];
+
+    private protected override byte StateVersion => 2;
 }
 
 [TestClass]
@@ -131,6 +133,8 @@ public class StdDevStateSnapshot : StateSnapshotCases<IReusable, StdDevResult>
 
     // empty hub, one value, the last value before the first full window, the first full window, the first slide
     private protected override int[] WarmupSplits => [0, 1, 13, 14, 15];
+
+    private protected override byte StateVersion => 2;
 }
 
 [TestClass]
@@ -146,6 +150,8 @@ public class BollingerBandsStateSnapshot : StateSnapshotCases<IReusable, Bolling
 
     // empty hub, one value, the last value before the first full window, the first full window, the first slide
     private protected override int[] WarmupSplits => [0, 1, 19, 20, 21];
+
+    private protected override byte StateVersion => 2;
 }
 
 [TestClass]
