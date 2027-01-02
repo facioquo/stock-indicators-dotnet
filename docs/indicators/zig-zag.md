@@ -5,7 +5,7 @@ description: Zig Zag is a financial market price chart overlay that simplifies t
 
 # Zig Zag
 
-Zig Zag, also known as a swing chart, is a price chart overlay that simplifies the up and down movements and transitions based on a percent change smoothing threshold.  See [References](#references) for the source of the formula. [[Discuss] &#128172;](https://github.com/facioquo/stock-indicators-dotnet/discussions/226 "Community discussion about this indicator")
+Zig Zag, also known as a swing chart, is a price chart overlay that simplifies the up and down movements and transitions based on a percent change smoothing threshold. [[Discuss] &#128172;](https://github.com/facioquo/stock-indicators-dotnet/discussions/226 "Community discussion about this indicator")
 
 <StyleSwitch />
 
@@ -117,12 +117,8 @@ See [Utilities and helpers](/utilities/) for more information.
 
 ## References
 
-Source: Perry J. Kaufman, _Trading Systems and Methods_, 5th edition (Wiley, 2013), pages 184 and 185, which builds a swing chart from a minimum price change, the swing filter. We have not found an original publication.
+Source: Perry J. Kaufman, _Trading Systems and Methods_, 5th edition (Wiley, 2013), pages 184 and 185, which builds a swing chart from a minimum price change, the swing filter.
 
 Where this indicator departs from that source:
 
-- **Reversals:** as in the book, the bar that confirms a reversal sets the first point of the new swing. The book tests highs and lows, as `EndType.HighLow` does; `EndType.Close` applies the same rule to closing prices.
-- **Threshold:** the book allows an amount or a percentage of the price. `percentChange` is always a percentage, measured from the extreme of the current swing.
-- **Line:** the book draws each swing as a vertical line in its own column. `ZigZag` connects the points across the bars between them.
-- **Retrace lines:** `RetraceHigh` and `RetraceLow` are additions that connect points of the same type.
-- **Last segment:** while no reversal is confirmed, the line ends at the latest bar. That end is not a confirmed point, and it moves as new bars arrive.
+- **Last segment:** the book ends the current swing at its high or low, and ignores later bars that neither extend nor reverse it. `ZigZag` runs on to the latest bar.
