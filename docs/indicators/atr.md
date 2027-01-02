@@ -215,4 +215,4 @@ Source: J. Welles Wilder, _New Concepts in Technical Trading Systems_ (Trend Res
 
 Where this indicator departs from that source:
 
-- **First average:** `Atr` leaves out the first bar, which has no prior close, so its first value is on period `N+1`. The book's table counts that day's high minus low as its true range, so its first average is on day `N`. The two then converge.
+- **First average:** True range (TR) is incalculable on the first bar, so `N+1` is the first calculable ATR period. The book's example plugs an incorrect TR on the first period, so its first ATR value on day `N` is also incorrect. The two initialization approaches converge quickly.
