@@ -216,4 +216,4 @@ Source: J. Welles Wilder, _New Concepts in Technical Trading Systems_ (Trend Res
 Where this indicator settles or departs from that source:
 
 - **ADXR lookback:** the text averages today's ADX with the ADX "14 days ago", but the worksheet pairs Day 41 with Day 28, which is 13 periods earlier. `Adxr` follows the worksheet and looks back `N-1` periods.
-- **First sums:** the worksheet has no true range or directional movement for the first day, and starts from the sum of the 13 days that follow. This indicator sums a full `N` periods, so its earliest values differ slightly from the worksheet and then converge.
+- **First sums:** the worksheet has no true range or directional movement for the first day, so it starts from the sum of the 13 days that follow. Its first DX is on Day 15 and its first ADX on Day 28. This indicator sums a full `N` periods, so its earliest values differ slightly from the worksheet and then converge.
