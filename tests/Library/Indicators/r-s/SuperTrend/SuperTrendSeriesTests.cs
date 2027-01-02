@@ -124,6 +124,30 @@ public class SuperTrendSeriesTests : StaticSeriesTestBase
     }
 
     [TestMethod]
+    [DataRow(60)]
+    [DataRow(108)]
+    [DataRow(200)]
+    [DataRow(310)]
+    public void NoPriceChange_ForManyPeriods_KeepsTrend(int start)
+    {
+        // long enough for the bands to round to the price, then a bar that moves but closes unchanged
+        const int count = 1200;
+        int end = start + count;
+
+        List<Bar> bars = [.. BoundaryBars.WithHeldPrice(LongishBars, start, count).Take(end + 1)];
+        decimal price = bars[start].Close;
+        bars[end] = bars[end] with { Open = price, High = price + 0.01m, Low = price - 0.02m, Close = price };
+
+        IReadOnlyList<SuperTrendResult> sut = bars.ToSuperTrend();
+        bool isBullish = sut[start - 1].LowerBand != null;
+
+        bars.ToSuperTrendList().IsExactly(sut);
+        bars.ToSuperTrendHub().Results.IsExactly(sut);
+
+        sut.Skip(start).Count(r => (r.LowerBand != null) != isBullish).Should().Be(0);
+    }
+
+    [TestMethod]
     public void Exceptions_InvalidParameters_ThrowsArgumentOutOfRangeException()
     {
         // bad lookback period

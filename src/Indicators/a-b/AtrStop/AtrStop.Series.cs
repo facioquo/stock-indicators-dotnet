@@ -63,14 +63,14 @@ public static partial class AtrStop
             if (endType == EndType.Close)
             {
                 upperEval = q.Close + (multiplier * atr);
-                lowerEval = q.Close - (multiplier * atr);
+                lowerEval = Atr.BandBelow(q.Close, multiplier * atr);
             }
 
             // potential bands for HIGH/LOW
             else
             {
                 upperEval = q.High + (multiplier * atr);
-                lowerEval = q.Low - (multiplier * atr);
+                lowerEval = Atr.BandBelow(q.Low, multiplier * atr);
             }
 
             // initialize direction and bands on first evaluation

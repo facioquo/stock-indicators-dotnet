@@ -56,12 +56,12 @@ public static partial class SuperTrend
             if (i >= lookbackPeriods)
             {
                 double mid = (q.High + q.Low) / 2;
-                double? atr = atrResults[i].Atr;
+                double atr = atrResults[i].Atr.Null2NaN();
                 double prevClose = bars[i - 1].Close;
 
                 // potential bands
-                double? upperEval = mid + (multiplier * atr);
-                double? lowerEval = mid - (multiplier * atr);
+                double upperEval = mid + (multiplier * atr);
+                double lowerEval = Atr.BandBelow(mid, multiplier * atr);
 
                 // initial values
                 if (upperBand is null)

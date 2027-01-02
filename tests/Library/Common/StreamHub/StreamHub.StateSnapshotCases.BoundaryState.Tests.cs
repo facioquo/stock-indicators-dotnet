@@ -10,6 +10,8 @@ public class AtrStopStateSnapshot : StateSnapshotCases<IBar, AtrStopResult>
 
     private protected override IReadOnlyList<AtrStopResult> Series(IReadOnlyList<Bar> bars) => bars.ToAtrStop(21, 3, EndType.Close);
 
+    private protected override byte StateVersion => 2;
+
     private protected override Func<BarHub, StreamHub<IBar, AtrStopResult>>[] Variants => [
         static b => b.ToAtrStopHub(22, 3, EndType.Close),
         static b => b.ToAtrStopHub(21, 3.5, EndType.Close),

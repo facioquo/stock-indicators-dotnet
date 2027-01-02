@@ -91,6 +91,21 @@ public static partial class Atr
     }
 
     /// <summary>
+    /// Calculates a band a distance below a price. Any distance above 0 puts it below the price,
+    /// also where the subtraction rounds to the price itself, so that a close at the price never
+    /// counts as reaching the band.
+    /// </summary>
+    /// <param name="price">Price the band trails.</param>
+    /// <param name="distance">ATR times its multiplier.</param>
+    /// <returns>The band, or the price when <paramref name="distance"/> is 0.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static double BandBelow(double price, double distance)
+    {
+        double band = price - distance;
+        return band == price && distance > 0 ? Math.BitDecrement(price) : band;
+    }
+
+    /// <summary>
     /// Validates the parameters for the Average True Range (ATR) calculation.
     /// </summary>
     /// <param name="lookbackPeriods">Quantity of periods in lookback window.</param>
