@@ -40,6 +40,7 @@ public static partial class Slope
             // get averages for period
             double sumX = 0;
             double sumY = 0;
+            bool isFlat = true;
 
             for (int p = i - lookbackPeriods + 1; p <= i; p++)
             {
@@ -47,10 +48,12 @@ public static partial class Slope
 
                 sumX += p + 1d;
                 sumY += ps.Value;
+                isFlat &= ps.Value == s.Value;
             }
 
             double avgX = sumX / lookbackPeriods;
-            double avgY = sumY / lookbackPeriods;
+            // the sum of equal values can round, so their average can miss them by a digit
+            double avgY = isFlat ? s.Value : sumY / lookbackPeriods;
 
             // least squares method
             double sumSqX = 0;

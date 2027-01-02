@@ -40,6 +40,11 @@ public static partial class StdDev
             return (double.NaN, double.NaN);
         }
 
+        if (Numerical.AreEqual(window.Span))
+        {
+            return (mean, 0);
+        }
+
         double sumSq = 0;
         foreach (double v in window)
         {
