@@ -81,7 +81,7 @@ If you need your machine to run only a server version you chose, such as under a
 "args": ["dnx", "--yes", "FacioQuo.Stock.Indicators.Guidance@3.2.0", "--no-handoff"]
 ```
 
-Update the pin with each library upgrade: until it matches the version your project restores, that version's documentation pages are reported missing. Otherwise, don't pin: the entry above already answers for the exact version your project restores.
+Update the pin with each library upgrade: until it matches the version your project restores, that version's documentation pages are reported missing unless their package is already in your NuGet packages folder. Otherwise, don't pin: the entry above already answers for the exact version your project restores.
 :::
 
 ## Tools

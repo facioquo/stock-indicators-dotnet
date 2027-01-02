@@ -126,19 +126,26 @@ internal sealed partial class ReleasedContent(
             return restored;
         }
 
-        return download is not null && packagesFolders.Count > 0
-            && await download(version, packagesFolders[0], stop).ConfigureAwait(false)
-                ? Read(packagesFolders[0], version)
-                : null;
+        try
+        {
+            return download is not null && packagesFolders.Count > 0
+                && await download(version, packagesFolders[0], stop).ConfigureAwait(false)
+                    ? Read(packagesFolders[0], version)
+                    : null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // Everything but the pages can still be answered.
+            return null;
+        }
     }
 
     // tools/{framework}/any/docs/source.json sits beside that release's server, whatever framework it targets.
     private static PackedContent? Read(string packagesFolder, string version)
     {
-        string tools = ResolvedVersionFinder.Child(ResolvedVersionFinder.Child(ResolvedVersionFinder.Child(packagesFolder, PackageId), version), "tools");
-
         try
         {
+            string tools = ResolvedVersionFinder.Child(ResolvedVersionFinder.Child(ResolvedVersionFinder.Child(packagesFolder, PackageId), version), "tools");
             return !Directory.Exists(tools) ? null
                 : Directory.EnumerateDirectories(tools)
                     .Select(static framework => PackedContent.Find(Path.Combine(framework, "any")))

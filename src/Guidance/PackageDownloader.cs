@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 namespace FacioQuo.Stock.Indicators.Guidance;
 
@@ -13,7 +14,13 @@ internal sealed class PackageDownloader(TextWriter log, TimeSpan limit)
     /// <inheritdoc cref="PagesDownload"/>
     public async Task<bool> DownloadAsync(string version, string packagesFolder, CancellationToken cancellationToken)
     {
-        ProcessStartInfo start = new(DotnetPath()) {
+        if (DotnetPath(Environment.ProcessPath, Environment.GetEnvironmentVariable) is not { } dotnet)
+        {
+            await log.WriteLineAsync($"Could not download {ReleasedContent.PackageId} {version}: no dotnet command was found in DOTNET_HOST_PATH, DOTNET_ROOT, or PATH.").ConfigureAwait(false);
+            return false;
+        }
+
+        ProcessStartInfo start = new(dotnet) {
             RedirectStandardInput = true,
             RedirectStandardOutput = true,
             RedirectStandardError = true,
@@ -41,6 +48,11 @@ internal sealed class PackageDownloader(TextWriter log, TimeSpan limit)
             return false;
         }
 
+        // Stopping the command ends the reads below, which may not stop on their own while the pipe is silent. Whoever cancels
+        // also waits for this, so the server doesn't exit before the command does.
+        CancellationTokenRegistration stop = timeout.Token.Register(() => Stop(process));
+        await using ConfiguredAsyncDisposable disposeStop = stop.ConfigureAwait(false);
+
         try
         {
             // A prompt would wait on an answer nobody can give.
@@ -50,6 +62,11 @@ internal sealed class PackageDownloader(TextWriter log, TimeSpan limit)
                 process.StandardError.ReadToEndAsync(timeout.Token)).ConfigureAwait(false);
             await process.WaitForExitAsync(timeout.Token).ConfigureAwait(false);
 
+            if (timeout.IsCancellationRequested)
+            {
+                return await StoppedAsync(version).ConfigureAwait(false);
+            }
+
             if (process.ExitCode != 0)
             {
                 await log.WriteLineAsync($"{ReleasedContent.PackageId} {version} could not be downloaded: {string.Concat(output).Trim()}").ConfigureAwait(false);
@@ -57,12 +74,16 @@ internal sealed class PackageDownloader(TextWriter log, TimeSpan limit)
 
             return process.ExitCode == 0;
         }
-        catch (OperationCanceledException)
+        catch (Exception ex) when (ex is OperationCanceledException || (ex is IOException && timeout.IsCancellationRequested))
         {
-            Stop(process);
-            await log.WriteLineAsync($"The download of {ReleasedContent.PackageId} {version} was stopped before it finished.").ConfigureAwait(false);
-            return false;
+            return await StoppedAsync(version).ConfigureAwait(false);
         }
+    }
+
+    private async Task<bool> StoppedAsync(string version)
+    {
+        await log.WriteLineAsync($"The download of {ReleasedContent.PackageId} {version} was stopped before it finished.").ConfigureAwait(false);
+        return false;
     }
 
     private static void Stop(Process process)
@@ -76,10 +97,27 @@ internal sealed class PackageDownloader(TextWriter log, TimeSpan limit)
         }
     }
 
-    // A tool runs on the dotnet host that started it; otherwise the one on PATH.
-    private static string DotnetPath() =>
-        Environment.ProcessPath is { } path
-            && Path.GetFileNameWithoutExtension(path).Equals("dotnet", StringComparison.OrdinalIgnoreCase)
-            ? path
-            : "dotnet";
+    /// <summary>
+    /// The full path of the dotnet host that started this tool, or the one the environment names. A bare command name would
+    /// run a dotnet file in the workspace, because a process start looks in the current folder before PATH.
+    /// </summary>
+    /// <param name="processPath">This process's own executable.</param>
+    /// <param name="variable">Reads an environment variable.</param>
+    internal static string? DotnetPath(string? processPath, Func<string, string?> variable)
+    {
+        if (processPath is not null && Path.GetFileNameWithoutExtension(processPath).Equals("dotnet", StringComparison.OrdinalIgnoreCase))
+        {
+            return processPath;
+        }
+
+        string file = OperatingSystem.IsWindows() ? "dotnet.exe" : "dotnet";
+        IEnumerable<string> folders = (variable("PATH") ?? string.Empty)
+            .Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Prepend(variable("DOTNET_ROOT") ?? string.Empty);
+
+        return folders
+            .Select(folder => Path.Combine(folder.Trim('"'), file))
+            .Prepend(variable("DOTNET_HOST_PATH") ?? string.Empty)
+            .FirstOrDefault(static path => Path.IsPathFullyQualified(path) && File.Exists(path));
+    }
 }

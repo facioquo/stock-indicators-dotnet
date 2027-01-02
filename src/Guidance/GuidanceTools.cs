@@ -66,7 +66,7 @@ internal sealed partial class GuidanceTools(
     /// Needed only when projects there resolve different library versions.
     /// </param>
     /// <param name="cancellationToken">Ends the wait for that version's pages.</param>
-    [McpServerTool(Name = "get_library_version", Title = "Get the restored library version", ReadOnly = true, Idempotent = true, Destructive = false, OpenWorld = false)]
+    [McpServerTool(Name = "get_library_version", Title = "Get the restored library version", ReadOnly = true, Idempotent = true, Destructive = false, OpenWorld = true)]
     public async partial Task<CallToolResult> GetLibraryVersion(string? project = null, CancellationToken cancellationToken = default)
     {
         (LoadedLibrary? library, LibraryVersionReport? report, string problem) = Resolve(project);
@@ -117,7 +117,7 @@ internal sealed partial class GuidanceTools(
     /// Needed only when projects there resolve different library versions.
     /// </param>
     /// <param name="cancellationToken">Cancels reading the documentation pages.</param>
-    [McpServerTool(Name = "describe_indicator", Title = "Describe an indicator", ReadOnly = true, Idempotent = true, Destructive = false, OpenWorld = false)]
+    [McpServerTool(Name = "describe_indicator", Title = "Describe an indicator", ReadOnly = true, Idempotent = true, Destructive = false, OpenWorld = true)]
     public async partial Task<CallToolResult> DescribeIndicator(
         string id,
         string? project = null,
@@ -172,7 +172,7 @@ internal sealed partial class GuidanceTools(
     /// Needed only when projects there resolve different library versions.
     /// </param>
     /// <param name="cancellationToken">Cancels reading the pages.</param>
-    [McpServerTool(Name = "read_guide", Title = "Read the guides", ReadOnly = true, Idempotent = true, Destructive = false, OpenWorld = false)]
+    [McpServerTool(Name = "read_guide", Title = "Read the guides", ReadOnly = true, Idempotent = true, Destructive = false, OpenWorld = true)]
     public async partial Task<CallToolResult> ReadGuide(
         string? page = null,
         string? project = null,

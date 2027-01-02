@@ -1,5 +1,6 @@
 using System.Reflection;
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using FacioQuo.Stock.Indicators.Guidance;
 using Microsoft.Extensions.Logging;
 using ModelContextProtocol.Protocol;
@@ -18,6 +19,15 @@ Console.CancelKeyPress += (_, e) => {
     stop.Cancel();
 };
 
+// Downloads stop with the server, or as soon as the client disconnects: a call waiting on one would hold the server open.
+using CancellationTokenSource downloads = CancellationTokenSource.CreateLinkedTokenSource(stop.Token);
+
+// A client may end the server with SIGTERM rather than by closing stdin.
+using PosixSignalRegistration terminate = PosixSignalRegistration.Create(PosixSignal.SIGTERM, context => {
+    context.Cancel = true;
+    stop.Cancel();
+});
+
 // A released server answers for any library version: it reads the pages of other versions from the packages released
 // with them. One built from source has no pages, and says so.
 IVersionedContent content = packed is null
@@ -29,7 +39,7 @@ IVersionedContent content = packed is null
             ? new PackageDownloader(Console.Error, TimeSpan.FromMinutes(2)).DownloadAsync
             : null,
         patience: TimeSpan.FromSeconds(30),
-        stop.Token);
+        downloads.Token);
 using GuidanceTools tools = new(Environment.CurrentDirectory, content);
 
 McpServerOptions options = new() {
@@ -54,11 +64,13 @@ foreach (McpServerTool tool in tools.Create())
     options.ToolCollection.Add(tool);
 }
 
-// The server stops when the client closes stdin, or on Ctrl+C.
+// The server stops when the client closes stdin, or on Ctrl+C or SIGTERM.
 StdioServerTransport transport = new(options, loggerFactory);
 await using ConfiguredAsyncDisposable disposeTransport = transport.ConfigureAwait(false);
 McpServer server = McpServer.Create(transport, options, loggerFactory);
 await using ConfiguredAsyncDisposable disposeServer = server.ConfigureAwait(false);
+
+_ = StopDownloadsOnDisconnectAsync();
 
 await Console.Error.WriteLineAsync(ServerLaunch.ReadyLine).ConfigureAwait(false);
 
@@ -71,6 +83,13 @@ catch (OperationCanceledException) when (stop.IsCancellationRequested)
 }
 finally
 {
-    // A client that disconnects during a download leaves nothing running behind it.
-    await stop.CancelAsync().ConfigureAwait(false);
+    // Canceling also waits for the download's process to be stopped.
+    await downloads.CancelAsync().ConfigureAwait(false);
+}
+
+async Task StopDownloadsOnDisconnectAsync()
+{
+    // The transport completes its messages when stdin closes. Calls already received still get their answers.
+    await transport.MessageReader.Completion.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+    await downloads.CancelAsync().ConfigureAwait(false);
 }

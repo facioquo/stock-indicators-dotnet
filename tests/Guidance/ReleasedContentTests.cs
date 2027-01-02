@@ -141,6 +141,34 @@ public sealed class ReleasedContentTests(TestContext testContext) : IDisposable
         Assert.Contains("was stopped before it finished", log.ToString(), StringComparison.Ordinal);
     }
 
+    [TestMethod]
+    public async Task Prepare_DownloadThrows_ReportsThePagesMissing()
+    {
+        ReleasedContent content = Content(static (_, _, _) => throw new IOException("disk"));
+
+        await content.PrepareAsync(Old, testContext.CancellationToken).ConfigureAwait(false);
+        await content.PrepareAsync(Old, testContext.CancellationToken).ConfigureAwait(false);
+
+        Assert.AreEqual(ContentState.Unreadable, (await Read(content, TwoVersions.OldCommit).ConfigureAwait(false)).State);
+    }
+
+    [TestMethod]
+    public void DotnetPath_RunsOnlyAFileItFoundByFullPath()
+    {
+        string file = OperatingSystem.IsWindows() ? "dotnet.exe" : "dotnet";
+        string installed = Path.Combine(_folder, "installed");
+        Directory.CreateDirectory(installed);
+        File.WriteAllText(Path.Combine(installed, file), string.Empty);
+        string expected = Path.Combine(installed, file);
+        string path = string.Join(Path.PathSeparator, ".", string.Empty, "relative", Path.Combine(_folder, "missing"), installed);
+
+        Assert.AreEqual(expected, PackageDownloader.DotnetPath("/tools/stock-indicators-guidance", name => name == "PATH" ? path : null));
+        Assert.AreEqual(expected, PackageDownloader.DotnetPath(null, name => name == "DOTNET_ROOT" ? installed : null));
+        Assert.AreEqual(expected, PackageDownloader.DotnetPath(null, name => name == "DOTNET_HOST_PATH" ? expected : null));
+        Assert.AreEqual("/usr/bin/dotnet", PackageDownloader.DotnetPath("/usr/bin/dotnet", static _ => null));
+        Assert.IsNull(PackageDownloader.DotnetPath(null, static name => name == "PATH" ? "." : "dotnet"));
+    }
+
     public void Dispose() => Directory.Delete(_folder, recursive: true);
 
     private ReleasedContent Content(PagesDownload? download, TimeSpan? patience = null)
