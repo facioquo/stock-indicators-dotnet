@@ -542,7 +542,9 @@ public class RsiStateSnapshot : StateSnapshotCases<IReusable, RsiResult>
     // empty hub, mid-warmup, the last bar before the seed, the seed
     private protected override int[] WarmupSplits => [0, 10, Lookback - 1, Lookback];
 
-    private protected override string[] BoundaryMembers => ["_boundaryGain", "_boundaryLoss"];
+    private protected override string[] BoundaryMembers => ["_boundaryGain", "_boundaryLoss", "_boundaryRsi"];
+
+    private protected override byte StateVersion => 2;
 }
 
 [TestClass]

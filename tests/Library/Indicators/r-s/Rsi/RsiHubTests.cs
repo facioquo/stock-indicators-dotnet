@@ -6,6 +6,45 @@ public class RsiHubTests : StreamHubTestBase, ITestChainObserver, ITestChainProv
     private const int lookbackPeriods = 5;
 
     [TestMethod]
+    public void NoPriceChange_WithPruningRollbackAndRestore_MatchesSeriesExactly()
+    {
+        // pruning, the late bar, the removal, and the snapshot all fall where the price holds
+        IReadOnlyList<Bar> bars = StaticSeries.RsiSeriesTests.ThenFlat(220);
+        BarHub barHub = new(60);
+        Action<IEnumerable<Bar>> assertHubs = Subscribe(barHub);
+
+        barHub.Add(bars.Take(180).Where(static (_, i) => i != 130));
+        barHub.Add(bars[130]);
+        assertHubs(bars.Take(180));
+
+        barHub.Remove(bars[135]);
+        IReadOnlyList<Bar> expected = [.. bars.Where(static (_, i) => i != 135)];
+        assertHubs(expected.Take(179));
+
+        BarHub restored = new(60);
+        Action<IEnumerable<Bar>> assertRestored = Subscribe(restored);
+#pragma warning disable FQSI0001 // experimental snapshot members, exercised on purpose
+        restored.RestoreSnapshot(barHub.CaptureSnapshot());
+#pragma warning restore FQSI0001
+        restored.Add(bars.Skip(180));
+        assertRestored(expected);
+
+        static Action<IEnumerable<Bar>> Subscribe(BarHub source)
+        {
+            RsiHub rsi = source.ToRsiHub(14);
+            StochRsiHub stochRsi = source.ToStochRsiHub(14, 14, 3, 1);
+            ConnorsRsiHub connorsRsi = source.ToConnorsRsiHub(3, 2, 20);
+
+            return bars => {
+                List<Bar> all = [.. bars];
+                rsi.Results.IsExactly(all.ToRsi(14).TakeLast(rsi.Results.Count));
+                stochRsi.Results.IsExactly(all.ToStochRsi(14, 14, 3, 1).TakeLast(stochRsi.Results.Count));
+                connorsRsi.Results.IsExactly(all.ToConnorsRsi(3, 2, 20).TakeLast(connorsRsi.Results.Count));
+            };
+        }
+    }
+
+    [TestMethod]
     public void SinglePeriod_MatchesSeries() =>
         // one period turns an unchanged close into 0/0 averages, which Series scores 100
         Bars.ToRsiHub(1).Results.IsExactly(Bars.ToRsi(1));

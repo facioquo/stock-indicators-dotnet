@@ -28,6 +28,34 @@ public static partial class Rsi
          : double.NaN;
 
     /// <summary>
+    /// Advances the average gain and loss by one period, then scores RSI from them.
+    /// </summary>
+    /// <param name="lookbackPeriods">Quantity of periods in lookback window.</param>
+    /// <param name="gain">Gain of the period.</param>
+    /// <param name="loss">Loss of the period.</param>
+    /// <param name="avgGain">Average gain, updated in place.</param>
+    /// <param name="avgLoss">Average loss, updated in place.</param>
+    /// <param name="prevRsi">RSI of the prior period.</param>
+    /// <returns>RSI, NaN when incalculable.</returns>
+    internal static double Increment(
+        int lookbackPeriods,
+        double gain,
+        double loss,
+        ref double avgGain,
+        ref double avgLoss,
+        double prevRsi)
+    {
+        avgGain = Smma.Increment(lookbackPeriods, avgGain, gain);
+        avgLoss = Smma.Increment(lookbackPeriods, avgLoss, loss);
+
+        // without a gain or loss, both averages shrink by the same factor, so RSI holds;
+        // scoring them again would move its last digits. One period has no prior average to shrink.
+        return gain == 0 && loss == 0 && lookbackPeriods > 1
+            ? prevRsi
+            : Score(avgGain, avgLoss);
+    }
+
+    /// <summary>
     /// Validates the parameters for RSI calculations.
     /// </summary>
     /// <param name="lookbackPeriods">Number of periods to look back for the RSI calculation.</param>

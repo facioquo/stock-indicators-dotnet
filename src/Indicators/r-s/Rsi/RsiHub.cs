@@ -13,13 +13,15 @@ public class RsiHub
 {
     private double _avgGain = double.NaN;
     private double _avgLoss = double.NaN;
+    private double _rsi = double.NaN;
 
-    // averages after the provider items pruned so far; a rollback replays from them
+    // state after the provider items pruned so far; a rollback replays from it
     private double _boundaryGain = double.NaN;
     private double _boundaryLoss = double.NaN;
+    private double _boundaryRsi = double.NaN;
 
     // recent state snapshots for O(1) near-tail rollback
-    private readonly RollbackRing<(double AvgGain, double AvgLoss)> _rollback = new();
+    private readonly RollbackRing<(double AvgGain, double AvgLoss, double Rsi)> _rollback = new();
 
     internal RsiHub(
         IChainProvider<IReusable> provider,
@@ -51,7 +53,6 @@ public class RsiHub
 
         int i = indexHint ?? ProviderCache.IndexOf(item, true);
 
-        double? rsi = null;
         double currentValue = item.Value;
 
         // Get previous value for gain/loss calculation
@@ -79,34 +80,22 @@ public class RsiHub
             _avgGain = sumGain / LookbackPeriods;
             _avgLoss = sumLoss / LookbackPeriods;
 
-            rsi = Rsi.Score(_avgGain, _avgLoss).NaN2Null();
+            _rsi = Rsi.Score(_avgGain, _avgLoss);
         }
         // Incremental update using Wilder's smoothing - O(1)
         else if (i + ProviderPrunedCount > LookbackPeriods)
         {
-            if (!double.IsNaN(gain) && !double.IsNaN(_avgGain) && !double.IsNaN(_avgLoss))
-            {
-                _avgGain = Smma.Increment(LookbackPeriods, _avgGain, gain);
-                _avgLoss = Smma.Increment(LookbackPeriods, _avgLoss, loss);
-
-                rsi = Rsi.Score(_avgGain, _avgLoss).NaN2Null();
-            }
-            else if (double.IsNaN(gain))
-            {
-                // NaN input contaminates state
-                _avgGain = double.NaN;
-                _avgLoss = double.NaN;
-            }
-            // else: state is NaN, will be re-initialized when valid data appears
+            // NaN input leaves the averages NaN, and the next period re-initializes
+            _rsi = Rsi.Increment(LookbackPeriods, gain, loss, ref _avgGain, ref _avgLoss, _rsi);
         }
 
         // snapshot state for O(1) near-tail rollback
-        _rollback.Add(item.Timestamp, (_avgGain, _avgLoss));
+        _rollback.Add(item.Timestamp, (_avgGain, _avgLoss, _rsi));
 
         // candidate result
         RsiResult r = new(
             Timestamp: item.Timestamp,
-            Rsi: rsi);
+            Rsi: _rsi.NaN2Null());
 
         return (r, i);
     }
@@ -115,12 +104,16 @@ public class RsiHub
     private protected override string SnapshotIdentity
         => string.Create(CultureInfo.InvariantCulture, $"RSI({LookbackPeriods})");
 
-    // the averages at the prune boundary, which the rebuild after a restore replays from
+    /// <inheritdoc/>
+    private protected override byte BoundaryStateVersion => 2;
+
+    // the state at the prune boundary, which the rebuild after a restore replays from
     /// <inheritdoc/>
     private protected override void WriteBoundaryState(BinaryWriter writer)
     {
         writer.Write(_boundaryGain);
         writer.Write(_boundaryLoss);
+        writer.Write(_boundaryRsi);
     }
 
     /// <inheritdoc/>
@@ -128,15 +121,17 @@ public class RsiHub
     {
         double boundaryGain = reader.ReadDouble();
         double boundaryLoss = reader.ReadDouble();
+        double boundaryRsi = reader.ReadDouble();
 
         return () => {
             _boundaryGain = boundaryGain;
             _boundaryLoss = boundaryLoss;
+            _boundaryRsi = boundaryRsi;
         };
     }
 
     /// <summary>
-    /// Restores the RSI state (avgGain, avgLoss) up to the specified timestamp.
+    /// Restores the RSI state up to the specified timestamp.
     /// Called during Add/Remove operations and explicit Rebuild() calls.
     /// </summary>
     /// <remarks>
@@ -150,6 +145,7 @@ public class RsiHub
     {
         _avgGain = _boundaryGain;
         _avgLoss = _boundaryLoss;
+        _rsi = _boundaryRsi;
 
         // Not enough data to initialize state
         if (restoreIndex < 0 || restoreIndex + ProviderPrunedCount < LookbackPeriods)
@@ -162,16 +158,17 @@ public class RsiHub
         // case for live corrections and forming-bar updates)
         if (_rollback.TryGet(
             ProviderCache[restoreIndex].Timestamp,
-            out (double AvgGain, double AvgLoss) snapshot))
+            out (double AvgGain, double AvgLoss, double Rsi) snapshot))
         {
             _avgGain = snapshot.AvgGain;
             _avgLoss = snapshot.AvgLoss;
+            _rsi = snapshot.Rsi;
             return;
         }
 
         for (int p = FirstCalculable(); p <= restoreIndex; p++)
         {
-            Replay(p, ref _avgGain, ref _avgLoss);
+            Replay(p, ref _avgGain, ref _avgLoss, ref _rsi);
         }
     }
 
@@ -180,7 +177,7 @@ public class RsiHub
     {
         for (int p = FirstCalculable(); p < providerCount; p++)
         {
-            Replay(p, ref _boundaryGain, ref _boundaryLoss);
+            Replay(p, ref _boundaryGain, ref _boundaryLoss, ref _boundaryRsi);
         }
     }
 
@@ -190,13 +187,14 @@ public class RsiHub
 
     // replays the same step as ToIndicator: re/initialize while state is NaN,
     // then apply Wilder's smoothing
-    private void Replay(int p, ref double avgGain, ref double avgLoss)
+    private void Replay(int p, ref double avgGain, ref double avgLoss, ref double rsi)
     {
         if (double.IsNaN(avgGain) || double.IsNaN(avgLoss))
         {
             (double sumGain, double sumLoss) = CalculateInitialSums(p);
             avgGain = sumGain / LookbackPeriods;
             avgLoss = sumLoss / LookbackPeriods;
+            rsi = Rsi.Score(avgGain, avgLoss);
             return;
         }
 
@@ -208,14 +206,14 @@ public class RsiHub
             double pGain = pCurrVal > pPrevVal ? pCurrVal - pPrevVal : 0;
             double pLoss = pCurrVal < pPrevVal ? pPrevVal - pCurrVal : 0;
 
-            avgGain = Smma.Increment(LookbackPeriods, avgGain, pGain);
-            avgLoss = Smma.Increment(LookbackPeriods, avgLoss, pLoss);
+            rsi = Rsi.Increment(LookbackPeriods, pGain, pLoss, ref avgGain, ref avgLoss, rsi);
         }
         else
         {
             // NaN contaminates state, re-initialized at a later position
             avgGain = double.NaN;
             avgLoss = double.NaN;
+            rsi = double.NaN;
         }
     }
 
