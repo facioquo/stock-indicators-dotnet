@@ -37,6 +37,8 @@
 - That a change to `.github/zizmor.yml` or `.github/actionlint.yaml` does not trigger the workflow lint: only workflow file changes trigger it, by design.
 - That linter installs are unpinned, by design: actionlint is built from `main`, not a pinned commit or `@latest`, and rebuilt on every setup.
 - That a `global.json` pins no .NET SDK version, by design: builds use the latest installed SDK, including a new major version. Do not suggest a pin as a precaution; do report a change that breaks on a specific SDK.
+- A speedup that a change note leaves out because the pull request measured no clear gain from it, or didn't measure it. Notes name only speedups a user could measure.
+- That the guidance server's tools are marked `ReadOnly` although some can download a package into NuGet's cache, by design: a cache is not the person's work, and the tools are marked `OpenWorld` for the download.
 
 ## Org review preferences
 
