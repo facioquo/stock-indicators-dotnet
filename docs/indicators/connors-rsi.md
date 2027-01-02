@@ -250,4 +250,4 @@ Source: Laurence Connors, Cesar Alvarez, and Matt Radtke, [_An Introduction to C
 
 Where this indicator departs from that source:
 
-- **First bar:** the guidebook leaves its streak blank. `Streak` reports `0` there, since it cannot be `null`, but `RsiStreak` leaves that bar out.
+- **First bar:** `Streak` reports `0`, since it cannot be `null`, but `RsiStreak` leaves that bar out. The guidebook leaves its streak blank.
