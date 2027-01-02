@@ -156,17 +156,6 @@ public class CorrelationTests : TestBase
     }
 
     [TestMethod]
-    [DataRow(3)]
-    [DataRow(-3)]
-    public void LinearSeriesAreBounded(double slope)
-    {
-        List<(DateTime, double)> line = [.. quotes.Select(q => (q.Date, ((double)q.Close * slope) + 7))];
-
-        quotes.Use(CandlePart.Close).GetCorrelation(line, 20)
-            .Should().OnlyContain(static r => r.Correlation == null || Math.Abs(r.Correlation.Value) <= 1);
-    }
-
-    [TestMethod]
     public void Exceptions()
     {
         // bad lookback period

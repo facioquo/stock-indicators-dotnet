@@ -95,7 +95,7 @@ public static partial class Indicator
         r.VarianceA = varA.NaN2Null();
         r.VarianceB = varB.NaN2Null();
         r.Covariance = cov.NaN2Null();
-        r.Correlation = (divisor == 0) ? null : Math.Max(-1, Math.Min(1, cov / divisor)).NaN2Null();
+        r.Correlation = (divisor == 0) ? null : (cov / divisor).NaN2Null();
         r.RSquared = r.Correlation * r.Correlation;
     }
 
