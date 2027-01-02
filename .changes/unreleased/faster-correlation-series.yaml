@@ -1,0 +1,4 @@
+kind: performance
+body: >-
+  Faster Correlation series, most of all with a long lookback (#2813).
+time: 2027-01-02T13:10:00Z
