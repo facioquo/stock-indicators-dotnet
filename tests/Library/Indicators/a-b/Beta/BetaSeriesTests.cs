@@ -112,6 +112,15 @@ public class BetaSeriesTests : StaticSeriesTestBase
     }
 
     [TestMethod]
+    public void Returns_WithSmallMoveAtHighPrice_AreExact()
+    {
+        DateTime start = new(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        List<TimeValue> prices = [new(start, 100_000), new(start.AddDays(1), 100_000.015625)];
+
+        prices.ToBeta(prices, 1)[1].ReturnsEval.Should().Be(0.015625 / 100_000);
+    }
+
+    [TestMethod]
     public void UseReusable_ClosePrice_ReturnsExpectedResult()
     {
         IReadOnlyList<BetaResult> sut = OtherBars
