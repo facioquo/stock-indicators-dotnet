@@ -133,6 +133,25 @@ public class StochSeriesTests : StaticSeriesTestBase
     }
 
     [TestMethod]
+    public void SmmaSmoothing_AfterFlatPrices_StartsAgainFromAverage()
+    {
+        // a flat window has no oscillator, so smoothing stops and then starts again
+        IReadOnlyList<StochResult> sut = FlatBars.ToStoch(9, 3, 3, 3, 2, MaType.SMMA);
+
+        IReadOnlyList<SmmaResult> k = FlatBars.ToStoch(9, 1, 1).ToSmma(3);
+        IReadOnlyList<SmmaResult> d = k.ToSmma(3);
+
+        int restart = k.ToList().FindLastIndex(static x => x.Smma is null) + 1;
+        restart.Should().BeGreaterThan(300);
+
+        for (int i = restart - 5; i < sut.Count; i++)
+        {
+            sut[i].K.Should().BeApproximately(k[i].Smma, Money12);
+            sut[i].D.Should().BeApproximately(d[i].Smma, Money12);
+        }
+    }
+
+    [TestMethod]
     public void ChainFromResults_ToSma_ReturnsExpectedResult()
     {
         IReadOnlyList<SmaResult> sut = Bars

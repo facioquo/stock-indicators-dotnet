@@ -218,9 +218,12 @@ See [Utilities and helpers](/utilities/) for more information.
 
 ## References
 
-Source: George C. Lane, "Lane's Stochastics", _Technical Analysis of Stocks & Commodities_ (May/June 1984), as described by Perry J. Kaufman, _Trading Systems and Methods_, 5th edition (Wiley, 2013), pages 392 to 393.
+Source: George Lane's stochastic oscillator, as two books describe it. His own account, "Lane's Stochastics" (_Technical Analysis of Stocks & Commodities_, 1984), was not available to us.
 
-Where this indicator adds to that source:
+- John J. Murphy, _Technical Analysis of the Financial Markets_ (New York Institute of Finance, 1999), pages 246 and 247.
+- Perry J. Kaufman, _Trading Systems and Methods_, 5th edition (Wiley, 2013), pages 392 and 393.
 
-- **SMMA smoothing:** Lane's %K and %D use simple averages. `MaType.SMMA` starts from the simple average of its first values and smooths from the next period, as J. Welles Wilder does for ADX in _New Concepts in Technical Trading Systems_ (Trend Research, 1978), page 44.
+Where this indicator adds to those sources:
+
+- **SMMA smoothing:** both books smooth %K and %D with simple averages. `MaType.SMMA` starts from the simple average of its first values and smooths from the next period, as J. Welles Wilder does for ADX in _New Concepts in Technical Trading Systems_ (Trend Research, 1978), page 44.
 - **%J:** the KDJ Index is a later extension, and we have not found an original publication for it. `kFactor` and `dFactor` set its weights.
