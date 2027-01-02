@@ -27,7 +27,7 @@
     "timestamp": "2017-01-06T00:00:00",
     "streak": 1,
     "rsi": 92.27272727272661,
-    "rsiStreak": null,
+    "rsiStreak": 50,
     "percentRank": null,
     "connorsRsi": null
   },
@@ -35,7 +35,7 @@
     "timestamp": "2017-01-09T00:00:00",
     "streak": -1,
     "rsi": 62.17457886676824,
-    "rsiStreak": 33.33333333333333,
+    "rsiStreak": 25,
     "percentRank": null,
     "connorsRsi": null
   },
@@ -43,7 +43,7 @@
     "timestamp": "2017-01-10T00:00:00",
     "streak": 0,
     "rsi": 62.17457886676824,
-    "rsiStreak": 56.52173913043478,
+    "rsiStreak": 50,
     "percentRank": null,
     "connorsRsi": null
   },
@@ -51,7 +51,7 @@
     "timestamp": "2017-01-11T00:00:00",
     "streak": 1,
     "rsi": 76.65406427221166,
-    "rsiStreak": 74.35897435897436,
+    "rsiStreak": 70,
     "percentRank": null,
     "connorsRsi": null
   },
@@ -59,7 +59,7 @@
     "timestamp": "2017-01-12T00:00:00",
     "streak": -1,
     "rsi": 50.858352277181424,
-    "rsiStreak": 28.155339805825236,
+    "rsiStreak": 26.92307692307692,
     "percentRank": null,
     "connorsRsi": null
   },
@@ -67,7 +67,7 @@
     "timestamp": "2017-01-13T00:00:00",
     "streak": 1,
     "rsi": 66.49474893776184,
-    "rsiStreak": 67.96536796536796,
+    "rsiStreak": 67.24137931034483,
     "percentRank": null,
     "connorsRsi": null
   },
@@ -75,7 +75,7 @@
     "timestamp": "2017-01-17T00:00:00",
     "streak": -1,
     "rsi": 38.20923483254757,
-    "rsiStreak": 32.2381930184805,
+    "rsiStreak": 31.967213114754102,
     "percentRank": null,
     "connorsRsi": null
   },
@@ -83,7 +83,7 @@
     "timestamp": "2017-01-18T00:00:00",
     "streak": 1,
     "rsi": 55.692700691751014,
-    "rsiStreak": 66.96696696696696,
+    "rsiStreak": 66.80000000000001,
     "percentRank": null,
     "connorsRsi": null
   },
@@ -91,7 +91,7 @@
     "timestamp": "2017-01-19T00:00:00",
     "streak": -1,
     "rsi": 32.50447231502456,
-    "rsiStreak": 33.069698467622345,
+    "rsiStreak": 33.003952569169954,
     "percentRank": null,
     "connorsRsi": null
   },
@@ -99,7 +99,7 @@
     "timestamp": "2017-01-20T00:00:00",
     "streak": 1,
     "rsi": 58.249367210628854,
-    "rsiStreak": 66.7403586342422,
+    "rsiStreak": 66.69941060903733,
     "percentRank": null,
     "connorsRsi": null
   },
@@ -107,7 +107,7 @@
     "timestamp": "2017-01-23T00:00:00",
     "streak": -1,
     "rsi": 41.50480355985375,
-    "rsiStreak": 33.26802987633158,
+    "rsiStreak": 33.25171400587659,
     "percentRank": null,
     "connorsRsi": null
   },
@@ -115,7 +115,7 @@
     "timestamp": "2017-01-24T00:00:00",
     "streak": 1,
     "rsi": 71.79687565514426,
-    "rsiStreak": 66.68500519591663,
+    "rsiStreak": 66.67481662591686,
     "percentRank": null,
     "connorsRsi": null
   },
@@ -123,7 +123,7 @@
     "timestamp": "2017-01-25T00:00:00",
     "streak": 2,
     "rsi": 86.27325540614386,
-    "rsiStreak": 77.80131155553745,
+    "rsiStreak": 77.7940697295536,
     "percentRank": null,
     "connorsRsi": null
   },
@@ -131,7 +131,7 @@
     "timestamp": "2017-01-26T00:00:00",
     "streak": -1,
     "rsi": 78.77346943794062,
-    "rsiStreak": 25.916177089127984,
+    "rsiStreak": 25.914468685553032,
     "percentRank": null,
     "connorsRsi": null
   },
@@ -139,7 +139,7 @@
     "timestamp": "2017-01-27T00:00:00",
     "streak": -2,
     "rsi": 66.04306394753819,
-    "rsiStreak": 17.9400963642682,
+    "rsiStreak": 17.938988654294093,
     "percentRank": null,
     "connorsRsi": null
   },
@@ -147,7 +147,7 @@
     "timestamp": "2017-01-30T00:00:00",
     "streak": -3,
     "rsi": 33.77492960610245,
-    "rsiStreak": 11.104780619393395,
+    "rsiStreak": 11.104134691409698,
     "percentRank": null,
     "connorsRsi": null
   },
@@ -155,7 +155,7 @@
     "timestamp": "2017-01-31T00:00:00",
     "streak": -4,
     "rsi": 33.409475573923814,
-    "rsiStreak": 6.302317217623127,
+    "rsiStreak": 6.301966477497686,
     "percentRank": null,
     "connorsRsi": null
   },
@@ -163,7 +163,7 @@
     "timestamp": "2017-02-01T00:00:00",
     "streak": 1,
     "rsi": 37.941997083248495,
-    "rsiStreak": 82.40313694580304,
+    "rsiStreak": 82.4030239187012,
     "percentRank": null,
     "connorsRsi": null
   },
@@ -171,7 +171,7 @@
     "timestamp": "2017-02-02T00:00:00",
     "streak": 2,
     "rsi": 46.44722918999714,
-    "rsiStreak": 86.71812699857396,
+    "rsiStreak": 86.71803966908752,
     "percentRank": null,
     "connorsRsi": null
   },
@@ -179,7 +179,7 @@
     "timestamp": "2017-02-03T00:00:00",
     "streak": 3,
     "rsi": 83.12378013673116,
-    "rsiStreak": 91.08854623159085,
+    "rsiStreak": 91.0884862665157,
     "percentRank": null,
     "connorsRsi": null
   },
@@ -187,7 +187,7 @@
     "timestamp": "2017-02-06T00:00:00",
     "streak": -1,
     "rsi": 65.41534038698767,
-    "rsiStreak": 25.076605117927684,
+    "rsiStreak": 25.07659431242739,
     "percentRank": null,
     "connorsRsi": null
   },
@@ -195,7 +195,7 @@
     "timestamp": "2017-02-07T00:00:00",
     "streak": 1,
     "rsi": 65.69641471338493,
-    "rsiStreak": 56.55861268243512,
+    "rsiStreak": 56.55860484034166,
     "percentRank": null,
     "connorsRsi": null
   },
@@ -203,7 +203,7 @@
     "timestamp": "2017-02-08T00:00:00",
     "streak": 2,
     "rsi": 74.65621616033182,
-    "rsiStreak": 69.41155109250204,
+    "rsiStreak": 69.41154511731034,
     "percentRank": null,
     "connorsRsi": null
   },
@@ -211,7 +211,7 @@
     "timestamp": "2017-02-09T00:00:00",
     "streak": 3,
     "rsi": 90.71407010868303,
-    "rsiStreak": 80.78297568233498,
+    "rsiStreak": 80.78297167648164,
     "percentRank": null,
     "connorsRsi": null
   },
@@ -219,7 +219,7 @@
     "timestamp": "2017-02-10T00:00:00",
     "streak": 4,
     "rsi": 94.33284149676714,
-    "rsiStreak": 88.97797376815542,
+    "rsiStreak": 88.97797136642639,
     "percentRank": null,
     "connorsRsi": null
   },
@@ -227,7 +227,7 @@
     "timestamp": "2017-02-13T00:00:00",
     "streak": 5,
     "rsi": 96.86700689196968,
-    "rsiStreak": 94.05143864281165,
+    "rsiStreak": 94.05143731180509,
     "percentRank": null,
     "connorsRsi": null
   },
@@ -235,7 +235,7 @@
     "timestamp": "2017-02-14T00:00:00",
     "streak": 6,
     "rsi": 97.90577707634536,
-    "rsiStreak": 96.90276651437,
+    "rsiStreak": 96.90276581117277,
     "percentRank": null,
     "connorsRsi": null
   },
@@ -243,7 +243,7 @@
     "timestamp": "2017-02-15T00:00:00",
     "streak": 7,
     "rsi": 98.7307199986465,
-    "rsiStreak": 98.41869881333461,
+    "rsiStreak": 98.41869845155126,
     "percentRank": null,
     "connorsRsi": null
   },
@@ -251,7 +251,7 @@
     "timestamp": "2017-02-16T00:00:00",
     "streak": -1,
     "rsi": 89.94964907918737,
-    "rsiStreak": 11.144487236952656,
+    "rsiStreak": 11.14448721400511,
     "percentRank": null,
     "connorsRsi": null
   },
@@ -259,7 +259,7 @@
     "timestamp": "2017-02-17T00:00:00",
     "streak": 1,
     "rsi": 91.93231600505435,
-    "rsiStreak": 38.43937617993789,
+    "rsiStreak": 38.439376160135076,
     "percentRank": null,
     "connorsRsi": null
   },
@@ -267,7 +267,7 @@
     "timestamp": "2017-02-21T00:00:00",
     "streak": 2,
     "rsi": 96.2024749416321,
-    "rsiStreak": 52.90588138137634,
+    "rsiStreak": 52.905881364644074,
     "percentRank": null,
     "connorsRsi": null
   },
@@ -275,7 +275,7 @@
     "timestamp": "2017-02-22T00:00:00",
     "streak": -1,
     "rsi": 85.94194160328216,
-    "rsiStreak": 21.952862191259797,
+    "rsiStreak": 21.95286218572234,
     "percentRank": null,
     "connorsRsi": null
   },
@@ -283,7 +283,7 @@
     "timestamp": "2017-02-23T00:00:00",
     "streak": 1,
     "rsi": 87.44802270255602,
-    "rsiStreak": 56.15520446651194,
+    "rsiStreak": 56.1552044625287,
     "percentRank": null,
     "connorsRsi": null
   },
@@ -291,7 +291,7 @@
     "timestamp": "2017-02-24T00:00:00",
     "streak": 2,
     "rsi": 90.34442656445137,
-    "rsiStreak": 69.51468464141084,
+    "rsiStreak": 69.51468463840436,
     "percentRank": null,
     "connorsRsi": null
   },
@@ -299,7 +299,7 @@
     "timestamp": "2017-02-27T00:00:00",
     "streak": 3,
     "rsi": 93.26039439122283,
-    "rsiStreak": 81.0579467895381,
+    "rsiStreak": 81.0579467875428,
     "percentRank": null,
     "connorsRsi": null
   },
@@ -307,7 +307,7 @@
     "timestamp": "2017-02-28T00:00:00",
     "streak": -1,
     "rsi": 52.49471397402175,
-    "rsiStreak": 20.117631304789683,
+    "rsiStreak": 20.117631304461142,
     "percentRank": null,
     "connorsRsi": null
   },
@@ -315,7 +315,7 @@
     "timestamp": "2017-03-01T00:00:00",
     "streak": 1,
     "rsi": 89.22663082793724,
-    "rsiStreak": 54.40014062558599,
+    "rsiStreak": 54.40014062534493,
     "percentRank": null,
     "connorsRsi": null
   },
@@ -323,7 +323,7 @@
     "timestamp": "2017-03-02T00:00:00",
     "streak": -1,
     "rsi": 58.39937512028348,
-    "rsiStreak": 29.27375259670191,
+    "rsiStreak": 29.273752596593297,
     "percentRank": null,
     "connorsRsi": null
   },
@@ -331,7 +331,7 @@
     "timestamp": "2017-03-03T00:00:00",
     "streak": 1,
     "rsi": 60.421600464545634,
-    "rsiStreak": 63.23544601914207,
+    "rsiStreak": 63.23544601907077,
     "percentRank": null,
     "connorsRsi": null
   },
@@ -339,7 +339,7 @@
     "timestamp": "2017-03-06T00:00:00",
     "streak": -1,
     "rsi": 44.7914584335104,
-    "rsiStreak": 32.256888552639666,
+    "rsiStreak": 32.25688855261021,
     "percentRank": null,
     "connorsRsi": null
   },
@@ -347,7 +347,7 @@
     "timestamp": "2017-03-07T00:00:00",
     "streak": -2,
     "rsi": 32.26987520320765,
-    "rsiStreak": 21.65048357303627,
+    "rsiStreak": 21.65048357301808,
     "percentRank": null,
     "connorsRsi": null
   },
@@ -355,7 +355,7 @@
     "timestamp": "2017-03-08T00:00:00",
     "streak": -3,
     "rsi": 25.552946071601724,
-    "rsiStreak": 13.061177735488045,
+    "rsiStreak": 13.061177735477841,
     "percentRank": null,
     "connorsRsi": null
   },
@@ -363,7 +363,7 @@
     "timestamp": "2017-03-09T00:00:00",
     "streak": 1,
     "rsi": 38.756064963385136,
-    "rsiStreak": 79.17037574641338,
+    "rsiStreak": 79.17037574640952,
     "percentRank": null,
     "connorsRsi": null
   },
@@ -371,7 +371,7 @@
     "timestamp": "2017-03-10T00:00:00",
     "streak": 2,
     "rsi": 64.29990731825114,
-    "rsiStreak": 84.90831429212473,
+    "rsiStreak": 84.90831429212183,
     "percentRank": null,
     "connorsRsi": null
   },
@@ -379,7 +379,7 @@
     "timestamp": "2017-03-13T00:00:00",
     "streak": 3,
     "rsi": 67.19432656263169,
-    "rsiStreak": 90.26933093249059,
+    "rsiStreak": 90.26933093248867,
     "percentRank": null,
     "connorsRsi": null
   },
@@ -387,7 +387,7 @@
     "timestamp": "2017-03-14T00:00:00",
     "streak": -1,
     "rsi": 34.44450003528573,
-    "rsiStreak": 23.49638889815901,
+    "rsiStreak": 23.496388898158685,
     "percentRank": null,
     "connorsRsi": null
   },
@@ -395,7 +395,7 @@
     "timestamp": "2017-03-15T00:00:00",
     "streak": 1,
     "rsi": 75.25452039654104,
-    "rsiStreak": 56.02502652555444,
+    "rsiStreak": 56.025026525554196,
     "percentRank": null,
     "connorsRsi": null
   },
@@ -403,7 +403,7 @@
     "timestamp": "2017-03-16T00:00:00",
     "streak": -1,
     "rsi": 62.102087819125394,
-    "rsiStreak": 30.27755018772207,
+    "rsiStreak": 30.27755018772197,
     "percentRank": null,
     "connorsRsi": null
   },
@@ -411,7 +411,7 @@
     "timestamp": "2017-03-17T00:00:00",
     "streak": -2,
     "rsi": 50.150017165249615,
-    "rsiStreak": 20.74414372799447,
+    "rsiStreak": 20.7441437279944,
     "percentRank": null,
     "connorsRsi": null
   },
@@ -419,7 +419,7 @@
     "timestamp": "2017-03-20T00:00:00",
     "streak": -3,
     "rsi": 42.48454069980231,
-    "rsiStreak": 12.728543105551125,
+    "rsiStreak": 12.728543105551083,
     "percentRank": null,
     "connorsRsi": null
   },
@@ -427,7 +427,7 @@
     "timestamp": "2017-03-21T00:00:00",
     "streak": -4,
     "rsi": 11.667525638224049,
-    "rsiStreak": 7.179884453136637,
+    "rsiStreak": 7.179884453136594,
     "percentRank": null,
     "connorsRsi": null
   },
@@ -443,7 +443,7 @@
     "timestamp": "2017-03-23T00:00:00",
     "streak": -1,
     "rsi": 23.500093970732706,
-    "rsiStreak": 50.08728059311162,
+    "rsiStreak": 50.087280593111615,
     "percentRank": null,
     "connorsRsi": null
   },
@@ -451,7 +451,7 @@
     "timestamp": "2017-03-24T00:00:00",
     "streak": -2,
     "rsi": 21.323557377726146,
-    "rsiStreak": 35.92532227933178,
+    "rsiStreak": 35.925322279331766,
     "percentRank": null,
     "connorsRsi": null
   },
@@ -467,7 +467,7 @@
     "timestamp": "2017-03-28T00:00:00",
     "streak": 1,
     "rsi": 70.19420481240003,
-    "rsiStreak": 80.19125277456742,
+    "rsiStreak": 80.1912527745674,
     "percentRank": null,
     "connorsRsi": null
   },
@@ -483,7 +483,7 @@
     "timestamp": "2017-03-30T00:00:00",
     "streak": 3,
     "rsi": 82.99358406569755,
-    "rsiStreak": 90.63139073322903,
+    "rsiStreak": 90.63139073322901,
     "percentRank": null,
     "connorsRsi": null
   },
@@ -804,7 +804,7 @@
     "streak": -1,
     "rsi": 84.25916092555278,
     "rsiStreak": 12.714699462540082,
-    "percentRank": 43,
+    "percentRank": null,
     "connorsRsi": null
   },
   {

@@ -266,7 +266,7 @@ public class ConnorsRsiStateSnapshot : StateSnapshotCases<IReusable, ConnorsRsiR
     private protected override string[] BoundaryMembers => [
         "_boundary._streak", "_boundary._prevValue", "_boundary._avgGain", "_boundary._avgLoss", "_boundary._rsi"];
 
-    private protected override byte StateVersion => 2;
+    private protected override byte StateVersion => 3;
 
     private protected override string CountMemberAfterState => "_boundary._streaks";
 }
