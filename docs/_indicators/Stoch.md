@@ -73,7 +73,7 @@ IEnumerable<StochResult>
 
 **`Oscillator` or `K`** _`double`_ - %K Oscillator
 
-**`Signal` or `D`** _`double`_ - %D Simple moving average of Oscillator
+**`Signal` or `D`** _`double`_ - %D moving average of Oscillator
 
 **`PercentJ` or `J`** _`double`_ - %J is the weighted divergence of %K and %D: `%J = kFactor × %K - dFactor × %D`
 

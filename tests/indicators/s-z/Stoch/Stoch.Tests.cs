@@ -65,8 +65,8 @@ public class StochTests : TestBase
 
         // proper quantities
         Assert.HasCount(502, results);
-        Assert.HasCount(494, results.Where(static x => x.K != null));
-        Assert.HasCount(494, results.Where(static x => x.D != null));
+        Assert.HasCount(492, results.Where(static x => x.K != null));
+        Assert.HasCount(490, results.Where(static x => x.D != null));
 
         // sample values
         StochResult r7 = results[7];
@@ -74,15 +74,25 @@ public class StochTests : TestBase
         Assert.IsNull(r7.D);
         Assert.IsNull(r7.J);
 
-        StochResult r8 = results[8];
-        Assert.AreEqual(81.9178, r8.K.Round(4));
-        Assert.AreEqual(81.9178, r8.D.Round(4));
-        Assert.AreEqual(81.9178, r8.J.Round(4));
+        StochResult r9 = results[9];
+        Assert.IsNull(r9.K);
+        Assert.IsNull(r9.D);
+        Assert.IsNull(r9.J);
+
+        StochResult r10 = results[10];
+        Assert.AreEqual(64.0484, r10.K.Round(4));
+        Assert.IsNull(r10.D);
+        Assert.IsNull(r10.J);
+
+        StochResult r12 = results[12];
+        Assert.AreEqual(59.7705, r12.K.Round(4));
+        Assert.AreEqual(59.2938, r12.D.Round(4));
+        Assert.AreEqual(61.6773, r12.J.Round(4));
 
         StochResult r17 = results[17];
-        Assert.AreEqual(82.5181, r17.K.Round(4));
-        Assert.AreEqual(76.2603, r17.D.Round(4));
-        Assert.AreEqual(107.5491, r17.J.Round(4));
+        Assert.AreEqual(82.2859, r17.K.Round(4));
+        Assert.AreEqual(74.9526, r17.D.Round(4));
+        Assert.AreEqual(111.6191, r17.J.Round(4));
 
         StochResult r149 = results[149];
         Assert.AreEqual(77.1571, r149.K.Round(4));
@@ -240,6 +250,27 @@ public class StochTests : TestBase
             r.Oscillator?.Should().BeInRange(0d, 100d);
             r.Signal?.Should().BeInRange(0d, 100d);
         }
+    }
+
+    [TestMethod]
+    public void SmoothedRestart()
+    {
+        // no range from index 200 to 229, so the oscillator has no value there
+        List<StochResult> sut = [.. TestData.GetFlatRange(200, 30, 231.36m)
+            .GetStoch(9, 3, 3, 3, 2, MaType.SMMA)];
+        List<StochResult> raw = [.. TestData.GetFlatRange(200, 30, 231.36m).GetStoch(9, 1, 1)];
+
+        int first = raw.FindIndex(209, static r => r.K != null);
+
+        Assert.IsNull(sut[first - 1].K);
+        Assert.IsNull(sut[first + 1].K);
+        Assert.AreEqual(
+            ((raw[first].K + raw[first + 1].K + raw[first + 2].K) / 3).Round(8),
+            sut[first + 2].K.Round(8));
+        Assert.IsNull(sut[first + 3].D);
+        Assert.AreEqual(
+            ((sut[first + 2].K + sut[first + 3].K + sut[first + 4].K) / 3).Round(8),
+            sut[first + 4].D.Round(8));
     }
 
     [TestMethod]
