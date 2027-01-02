@@ -28,7 +28,7 @@ internal static class CSharpSignature
         bool extension = method.IsDefined(typeof(ExtensionAttribute), inherit: false);
 
         string generics = method.IsGenericMethodDefinition
-            ? $"<{string.Join(", ", method.GetGenericArguments().Select(a => a.Name))}>"
+            ? $"<{string.Join(", ", method.GetGenericArguments().Select(static a => a.Name))}>"
             : string.Empty;
 
         IEnumerable<string> parameters = method.GetParameters().Select((p, i) =>
@@ -36,8 +36,8 @@ internal static class CSharpSignature
 
         string constraints = string.Concat(method.IsGenericMethodDefinition
             ? method.GetGenericArguments()
-                .Where(a => a.GetGenericParameterConstraints().Length > 0)
-                .Select(a => $" where {a.Name} : {string.Join(", ", a.GetGenericParameterConstraints().Select(c => Name(c, null)))}")
+                .Where(static a => a.GetGenericParameterConstraints().Length > 0)
+                .Select(static a => $" where {a.Name} : {string.Join(", ", a.GetGenericParameterConstraints().Select(static c => Name(c, null)))}")
             : []);
 
         return $"{Name(method.ReturnType, nullability.Create(method.ReturnParameter))} {method.Name}{generics}({string.Join(", ", parameters)}){constraints}";

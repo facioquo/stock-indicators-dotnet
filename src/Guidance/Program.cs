@@ -8,8 +8,7 @@ using ModelContextProtocol.Server;
 // stdout carries only MCP JSON-RPC messages, so every log line goes to stderr.
 using StderrLoggerFactory loggerFactory = new(Console.Error, LogLevel.Information);
 
-// A server with a docs/ folder beside it serves those pages, read at the commit they were packed from, and makes
-// no network calls. One built from source has no pages, and says so in each answer.
+// The docs/ folder a released server has beside it, read at the commit it was packed from.
 PackedContent? packed = PackedContent.Find(AppContext.BaseDirectory);
 string version = typeof(GuidanceTools).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion.Split('+')[0] ?? "0.0.0";
 
@@ -19,30 +18,18 @@ Console.CancelKeyPress += (_, e) => {
     stop.Cancel();
 };
 
-// A released server hands the session to the one released with the version the workspace resolves, so its pages
-// match; if that one can't start, it answers here and reports those pages missing.
-if (VersionHandoff.Target(Environment.CurrentDirectory, version, packed is not null, args,
-        Environment.GetEnvironmentVariable(VersionHandoff.NoHandoffVariable)) is { } handoff)
-{
-    Stream stdin = Console.OpenStandardInput();
-    await using ConfiguredAsyncDisposable disposeStdin = stdin.ConfigureAwait(false);
-    Stream stdout = Console.OpenStandardOutput();
-    await using ConfiguredAsyncDisposable disposeStdout = stdout.ConfigureAwait(false);
-
-    try
-    {
-        if (await VersionHandoff.RunAsync(handoff, TimeSpan.FromMinutes(2), stdin, stdout, Console.Error, stop.Token).ConfigureAwait(false) is { } exitCode)
-        {
-            return exitCode;
-        }
-    }
-    catch (OperationCanceledException) when (stop.IsCancellationRequested)
-    {
-        return 0;
-    }
-}
-
-IVersionedContent content = (IVersionedContent?)packed ?? new UnpackedContent();
+// A released server answers for any library version: it reads the pages of other versions from the packages released
+// with them. One built from source has no pages, and says so.
+IVersionedContent content = packed is null
+    ? new UnpackedContent()
+    : new ReleasedContent(
+        packed,
+        [.. ResolvedVersionFinder.GlobalPackagesFolders()],
+        ServerLaunch.AllowsDownloads(args, Environment.GetEnvironmentVariable(ServerLaunch.NoHandoffVariable))
+            ? new PackageDownloader(Console.Error, TimeSpan.FromMinutes(2)).DownloadAsync
+            : null,
+        patience: TimeSpan.FromSeconds(30),
+        stop.Token);
 using GuidanceTools tools = new(Environment.CurrentDirectory, content);
 
 McpServerOptions options = new() {
@@ -73,8 +60,7 @@ await using ConfiguredAsyncDisposable disposeTransport = transport.ConfigureAwai
 McpServer server = McpServer.Create(transport, options, loggerFactory);
 await using ConfiguredAsyncDisposable disposeServer = server.ConfigureAwait(false);
 
-// A server that started this one relays requests once it reads this line.
-await Console.Error.WriteLineAsync(VersionHandoff.ReadyLine).ConfigureAwait(false);
+await Console.Error.WriteLineAsync(ServerLaunch.ReadyLine).ConfigureAwait(false);
 
 try
 {
@@ -83,5 +69,8 @@ try
 catch (OperationCanceledException) when (stop.IsCancellationRequested)
 {
 }
-
-return 0;
+finally
+{
+    // A client that disconnects during a download leaves nothing running behind it.
+    await stop.CancelAsync().ConfigureAwait(false);
+}

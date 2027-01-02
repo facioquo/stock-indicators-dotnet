@@ -27,7 +27,7 @@ Visual Studio reads the same entry under a top-level `servers` key instead of `m
 
 Prefer an installed command? Run `dotnet tool install --global FacioQuo.Stock.Indicators.Guidance`, then use `"command": "stock-indicators-guidance"` with no arguments.
 
-Restart your agent's MCP server after a first restore or a library upgrade. The entry stays the same.
+The newest server answers for every library version, so the entry stays the same through library upgrades.
 
 To check the setup, ask your agent which Stock Indicators version your project uses.
 

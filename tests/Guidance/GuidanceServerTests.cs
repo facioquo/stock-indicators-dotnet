@@ -51,7 +51,7 @@ public sealed class GuidanceServerTests(TestContext testContext) : IDisposable
         Assert.Contains("resolves FacioQuo.Stock.Indicators 3.1.0", (string?)messages.Single(static m => (int?)m["id"] == 2)["result"]?["content"]?[0]?["text"] ?? string.Empty, StringComparison.Ordinal);
         string log = await stderr.ConfigureAwait(false);
         Assert.Contains("method 'initialize' request handler called", log, StringComparison.Ordinal);
-        Assert.Contains(VersionHandoff.ReadyLine, log, StringComparison.Ordinal);
+        Assert.Contains(ServerLaunch.ReadyLine, log, StringComparison.Ordinal);
     }
 
     [TestMethod]

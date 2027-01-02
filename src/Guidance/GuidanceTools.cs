@@ -65,10 +65,16 @@ internal sealed partial class GuidanceTools(
     /// A project file, a .sln or .slnx file, or a folder, relative to the workspace. Defaults to the workspace.
     /// Needed only when projects there resolve different library versions.
     /// </param>
+    /// <param name="cancellationToken">Ends the wait for that version's pages.</param>
     [McpServerTool(Name = "get_library_version", Title = "Get the restored library version", ReadOnly = true, Idempotent = true, Destructive = false, OpenWorld = false)]
-    public partial CallToolResult GetLibraryVersion(string? project = null)
+    public async partial Task<CallToolResult> GetLibraryVersion(string? project = null, CancellationToken cancellationToken = default)
     {
         (LoadedLibrary? library, LibraryVersionReport? report, string problem) = Resolve(project);
+
+        if (library is not null)
+        {
+            await content.PrepareAsync(library.Guidance.Package, cancellationToken).ConfigureAwait(false);
+        }
 
         // No single version, such as projects on different versions or none using the library, is still this tool's answer.
         return library is not null ? Text($"{library.Report.Summary}\n\n{library.Guidance.Overview}")
@@ -146,6 +152,7 @@ internal sealed partial class GuidanceTools(
                 + "Call find_indicators to list the ids, with a query such as \"rsi\" to narrow them.");
         }
 
+        await content.PrepareAsync(guidance.Package, cancellationToken).ConfigureAwait(false);
         return Text((await guidance.DescribeAsync(named[0], cancellationToken).ConfigureAwait(false)).Markdown);
     }
 
@@ -171,11 +178,16 @@ internal sealed partial class GuidanceTools(
         string? project = null,
         CancellationToken cancellationToken = default)
     {
-        (GuideSource? source, string problem) = GuideSourceFor(project);
+        (GuideSource? source, LibraryPackage? package, string problem) = GuideSourceFor(project);
 
         if (source is null)
         {
             return Error(problem);
+        }
+
+        if (package is not null)
+        {
+            await content.PrepareAsync(package, cancellationToken).ConfigureAwait(false);
         }
 
         if (string.IsNullOrWhiteSpace(page))
@@ -202,7 +214,7 @@ internal sealed partial class GuidanceTools(
     }
 
     // The commit the restored version was built from; with no project on the library yet, this server's own release.
-    private (GuideSource? Source, string Problem) GuideSourceFor(string? project)
+    private (GuideSource? Source, LibraryPackage? Package, string Problem) GuideSourceFor(string? project)
     {
         (LoadedLibrary? library, LibraryVersionReport? report, string problem) = Resolve(project);
 
@@ -210,8 +222,8 @@ internal sealed partial class GuidanceTools(
         {
             LibraryPackage package = library.Guidance.Package;
             return package is { Repository: { } repository, RepositoryCommit: { } commit }
-                ? (new GuideSource(repository, commit, $"{package.SourceName}, the commit {ResolvedVersionFinder.PackageId} {package.Version} was built from"), string.Empty)
-                : (null, $"{library.Report.Summary}\n\n{ResolvedVersionFinder.PackageId} {package.Version}'s .nuspec names no source commit, so its guide pages are missing.");
+                ? (new GuideSource(repository, commit, $"{package.SourceName}, the commit {ResolvedVersionFinder.PackageId} {package.Version} was built from"), package, string.Empty)
+                : (null, null, $"{library.Report.Summary}\n\n{ResolvedVersionFinder.PackageId} {package.Version}'s .nuspec names no source commit, so its guide pages are missing.");
         }
 
         if (report is { Versions.Count: 0 } && content.Packed is { } packed)
@@ -220,10 +232,10 @@ internal sealed partial class GuidanceTools(
             return (new GuideSource(packed.Repository, packed.Commit,
                 $"{LibraryPackage.RepositoryPath(packed.Repository)}@{packed.Commit[..Math.Min(7, packed.Commit.Length)]}, the commit {release} was built from",
                 $"No project in the workspace restores {ResolvedVersionFinder.PackageId} yet, so these pages are {release}'s, the release this server "
-                + "came with. Once a project restores the library, the pages follow its version."), string.Empty);
+                + "came with. Once a project restores the library, the pages follow its version."), null, string.Empty);
         }
 
-        return (null, problem);
+        return (null, null, problem);
     }
 
     private static string ServerVersion { get; } =

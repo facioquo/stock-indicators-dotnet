@@ -210,7 +210,7 @@ internal static partial class ResolvedVersionFinder
     // The assets file is workspace content, so it can name any packages folder, including one beside a cloned
     // repository or an extracted archive that holds a planted package whose code a tool call would then load.
     // Only NuGet's global packages folder is trusted, which the server finds itself rather than from the assets file.
-    private static IEnumerable<string> GlobalPackagesFolders()
+    internal static IEnumerable<string> GlobalPackagesFolders()
     {
         if (Environment.GetEnvironmentVariable("NUGET_PACKAGES") is { Length: > 0 } configured)
         {
@@ -267,7 +267,7 @@ internal static partial class ResolvedVersionFinder
     }
 
     // NuGet lowercases folder names, so a child is matched ignoring case.
-    private static string Child(string? parent, string name) =>
+    internal static string Child(string? parent, string name) =>
         parent is not null && Directory.Exists(parent)
             ? Directory.EnumerateDirectories(parent).FirstOrDefault(d => Path.GetFileName(d).Equals(name, StringComparison.OrdinalIgnoreCase)) ?? string.Empty
             : string.Empty;
