@@ -228,3 +228,7 @@ Warmup removal is left out. Once the cache is full the hub drops its oldest resu
 :::
 
 See [Utilities and helpers](/utilities/) for more information.
+
+## References
+
+Source: J. Welles Wilder, _New Concepts in Technical Trading Systems_ (Trend Research, 1978), page 23, which smooths Average True Range this way.

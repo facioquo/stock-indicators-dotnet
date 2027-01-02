@@ -208,3 +208,11 @@ Warmup removal is left out. Once the cache is full the hub drops its oldest resu
 :::
 
 See [Utilities and helpers](/utilities/) for more information.
+
+## References
+
+Source: J. Welles Wilder, _New Concepts in Technical Trading Systems_ (Trend Research, 1978), pages 21 to 24.
+
+Where this indicator departs from that source:
+
+- **First average:** True range (TR) is incalculable on the first bar, so `N+1` is the first calculable ATR period. The book's example plugs an incorrect TR on the first period, so its first ATR value on day `N` is also incorrect. The two initialization approaches converge quickly.
