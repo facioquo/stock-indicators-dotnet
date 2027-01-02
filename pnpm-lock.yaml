@@ -203,6 +203,9 @@ importers:
       '@typescript/native':
         specifier: npm:typescript@^7.1.2
         version: typescript@7.1.2
+      changie:
+        specifier: ^1.27.0
+        version: 1.27.0
       eslint:
         specifier: ^10.17.0
         version: 10.17.0(jiti@2.7.0)(supports-color@10.2.2)
@@ -1611,6 +1614,10 @@ packages:
   chalk@5.3.0:
     resolution: {integrity: sha512-dLitG79d+GV1Nb/VYcCDFivJeK1hiukt9QjRNVOsUtTy1rR1YJsmpGGTZ3qJos+uw7WmWF4wUwBd9jxjocFC2w==}
     engines: {node: ^12.17.0 || ^14.13 || >=16.0.0}
+
+  changie@1.27.0:
+    resolution: {integrity: sha512-lkJuugrrWGkVfcTWp3CsS+ac92hIoPr0bX0fFajq8J1U++SlJ4Pm40a6WB5uH9pVKmDiSAr0FB/DaEv3GoNA5A==}
+    hasBin: true
 
   character-entities-html4@2.1.0:
     resolution: {integrity: sha512-1v7fgQRj6hnSwFpq1Eu0ynr/CDEw0rXo2B61qXrLNdHZmPKgb7fqS1a2JwF0rISo9q77jDI8VMEHoApn8qDoZA==}
@@ -4173,6 +4180,8 @@ snapshots:
   ccount@2.0.1: {}
 
   chalk@5.3.0: {}
+
+  changie@1.27.0: {}
 
   character-entities-html4@2.1.0: {}
 

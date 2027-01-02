@@ -1,0 +1,35 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/miniscruff/changie/main/docs/schema.json
+# Change notes for a release's text. .changes/README.md says what gets a note and how to write it.
+changesDir: .changes
+unreleasedDir: unreleased
+versionExt: md
+# GitHub and nuget.org already show the version above the text.
+versionFormat: ""
+kindFormat: "### {{.Kind}}"
+changeFormat: "- {{.Body}}"
+fragmentFileFormat: '{{.Kind}}-{{.Time.Format "20060102-150405"}}'
+# Required by changie, for `changie merge`. Don't run that: GitHub Releases is the only published changelog.
+changelogPath: CHANGELOG.md
+# Each kind's `auto` is the smallest version change it needs. The guidance server leaves its own heading out when it
+# quotes a library upgrade's notes, so that label must stay `Guidance server`.
+kinds:
+  - key: feature
+    label: New features
+    auto: minor
+  - key: breaking
+    label: Breaking changes
+    auto: major
+  - key: fix
+    label: Fixes
+    auto: patch
+  - key: performance
+    label: Performance
+    auto: patch
+  - key: guidance
+    label: Guidance server
+    auto: minor
+newlines:
+  afterKind: 1
+  beforeKind: 1
+body:
+  minLength: 20

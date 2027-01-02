@@ -1,0 +1,4 @@
+kind: feature
+body: >-
+  **Release notes in the packages.** nuget.org and NuGet tools show what changed in each version, starting with this one (#2800).
+time: 2027-01-02T00:00:00Z

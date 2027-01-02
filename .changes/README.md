@@ -1,24 +1,31 @@
 # Change notes
 
-One small file for each change that users of the packages would notice, written in the pull request that makes the change. At release time the notes become the GitHub release's text, which both packages carry.
+One small file in `unreleased/` for each change that users of the packages would notice, written in the pull request that makes the change. At release time [Changie](https://changie.dev) turns them into the GitHub release's text, which both packages carry. `.changie.yaml` holds its settings.
 
 ## Add a note
 
-Name the file for the change, such as `read-only-settings.md`. A name of its own keeps pull requests from conflicting.
-
-```markdown
----
-type: breaking
-bump: major
----
-
-**Buffer list and stream hub settings are read-only.** Set them through the constructor, not an object initializer.
+```bash
+pnpm exec changie new --interactive=false --kind fix --body "RSI is \`null\` while prices haven't changed since the start of the series."
 ```
 
-| Field | Values |
-| ----- | ------ |
-| `type` | `feature`, `breaking`, `fix`, `performance`, or `guidance` for a change to the guidance server alone |
-| `bump` | `major`, `minor`, or `patch`: the smallest version change this needs |
+Leave out the options to be asked for each value. The command writes a file with a name of its own, so pull requests don't conflict. A note is plain YAML, so you can also edit it or write it by hand:
+
+```yaml
+kind: fix
+body: >-
+  RSI is `null` while prices haven't changed since the start of the series (#2696).
+time: 2027-01-02T00:00:00Z
+```
+
+| Kind | Use for | Next version, at least |
+| ---- | ------- | ---------------------- |
+| `breaking` | Code that stops compiling or must change | Major |
+| `feature` | Something new to use | Minor |
+| `guidance` | Any change to the guidance server alone | Minor |
+| `fix` | Wrong values or behavior, now right | Patch |
+| `performance` | A speedup users can measure | Patch |
+
+End the text with the pull request's number once it has one.
 
 ## Who reads it
 
@@ -43,9 +50,10 @@ Then write one to three plain sentences. Say that the sausage is now available, 
 
 ## Use the notes in a release
 
-1. Draft the GitHub release from the notes, under `### New features`, `### Breaking changes`, `### Fixes`, `### Performance`, and `### Guidance server`. Merge related notes, drop any the reader above doesn't need, and put what matters most to them first.
-2. Add the pull request number to each note that doesn't already name one. `git log --diff-filter=A --format=%s -- .changes/<file>` prints the commit that added it, whose title ends with the number.
-3. Check the version: it moves by at least the largest `bump`.
-4. Delete the notes in a pull request and merge it, then publish the release from that commit.
+1. Run `pnpm exec changie batch auto`. It works out the next version, writes its text to `.changes/<version>.md`, and deletes the notes it used.
+2. Merge that in a pull request.
+3. Draft a GitHub release for that version, at the merged commit, from the file. Merge related notes, drop any the reader above doesn't need, put what matters most to them first, and publish it.
 
-GitHub Releases is the only published changelog, so the repository keeps no `CHANGELOG.md`.
+A preview release keeps its notes waiting, so the final release's text covers everything since the last stable version.
+
+The version files tell Changie which version came last. GitHub Releases is the only published changelog, so don't run `changie merge`, which would write a `CHANGELOG.md`.
