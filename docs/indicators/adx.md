@@ -126,7 +126,7 @@ The first `2×N+100` periods will have decreasing magnitude, convergence-related
 | `Mdi`<br>_`double?`_ | Minus Directional Index (-DI) |
 | `Dx`<br>_`double?`_ | Directional Index (DX) |
 | `Adx`<br>_`double?`_ | Average Directional Index (ADX) |
-| `Adxr`<br>_`double?`_ | Average Directional Index Rating (ADXR), the average of `Adx` and its value `N-1` periods earlier |
+| `Adxr`<br>_`double?`_ | Average Directional Index Rating (ADXR), the average of the first and last `Adx` in a lookback window of `N` periods |
 
 ## Chaining
 
@@ -213,7 +213,6 @@ See [Utilities and helpers](/utilities/) for more information.
 
 Source: J. Welles Wilder, _New Concepts in Technical Trading Systems_ (Trend Research, 1978), pages 41 to 47.
 
-Where this indicator settles or departs from that source:
+Where this indicator departs from that source:
 
-- **ADXR lookback:** `Adxr` averages the current ADX with the ADX from `N-1` periods earlier. This follows the book's worksheet, which pairs Day 41 with Day 28, and not its text, which says "14 days ago".
 - **First sums:** this indicator starts from the sums of a full `N` periods, so its earliest values differ slightly from the book's worksheet and then converge. The worksheet has no true range or directional movement for the first day, so it starts from the sum of the 13 days that follow. Its first DX is on Day 15 and its first ADX on Day 28.
