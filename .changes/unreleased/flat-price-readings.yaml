@@ -1,0 +1,4 @@
+kind: fix
+body: >-
+  These readings are `null` when nothing changes during their whole window, where rounding alone used to give a value: Bollinger Bands `PercentB` and `ZScore`, Standard Deviation `ZScore`, Correlation `Correlation` and `RSquared`, Slope `RSquared`, and Stochastic RSI. RSI keeps its exact value while the price holds (#2778, #2779).
+time: 2027-01-02T01:00:00Z
