@@ -81,6 +81,7 @@ IReadOnlyList<AdxResult>
 - It always returns the same number of elements as there are in the historical price bars.
 - It does not return a single incremental indicator value.
 - The first `2×N-1` periods will have `null` values for `Adx` since there's not enough data to calculate.
+- The first `3×N-2` periods will have `null` values for `Adxr`.
 - Any later period is `null` when incalculable.
 :::
 
@@ -93,6 +94,7 @@ AdxList : IReadOnlyList<AdxResult>
 - The list itself holds the results, one for each bar or value added, in timestamp order.
 - It keeps up to 100,000 results by default and drops the oldest beyond that; set `MaxListSize` to keep fewer.
 - The first `2×N-1` periods will have `null` values for `Adx` since there's not enough data to calculate.
+- The first `3×N-2` periods will have `null` values for `Adxr`.
 - Any later period is `null` when incalculable.
 :::
 
@@ -107,6 +109,7 @@ IReadOnlyList<AdxResult> results = observer.Results;
 - The cache keeps up to 100,000 results by default; set `maxCacheSize` on the `BarHub` to keep fewer.
 - The hub has experimental support for [persisting and restoring state](/guide/styles/stream/persistence): a snapshot captured from its `BarHub` restores it after a restart, when every other hub in that chain supports snapshots too. <Badge type="warning" text="experimental" />
 - The first `2×N-1` periods will have `null` values for `Adx` since there's not enough data to calculate.
+- The first `3×N-2` periods will have `null` values for `Adxr`.
 - Any later period is `null` when incalculable.
 :::
 
@@ -123,7 +126,7 @@ The first `2×N+100` periods will have decreasing magnitude, convergence-related
 | `Mdi`<br>_`double?`_ | Minus Directional Index (-DI) |
 | `Dx`<br>_`double?`_ | Directional Index (DX) |
 | `Adx`<br>_`double?`_ | Average Directional Index (ADX) |
-| `Adxr`<br>_`double?`_ | Average Directional Index Rating (ADXR) |
+| `Adxr`<br>_`double?`_ | Average Directional Index Rating (ADXR), the average of `Adx` and its value `N-1` periods earlier |
 
 ## Chaining
 
@@ -205,3 +208,12 @@ Warmup removal is left out. Once the cache is full the hub drops its oldest resu
 :::
 
 See [Utilities and helpers](/utilities/) for more information.
+
+## References
+
+Source: J. Welles Wilder, _New Concepts in Technical Trading Systems_ (Trend Research, 1978), pages 41 to 47.
+
+Where this indicator settles or departs from that source:
+
+- **ADXR lookback:** the text averages today's ADX with the ADX "14 days ago", but the worksheet pairs Day 41 with Day 28, which is 13 periods earlier. `Adxr` follows the worksheet and looks back `N-1` periods.
+- **First sums:** the worksheet has no true range or directional movement for the first day, so it starts from the sum of the 13 days that follow. Its first DX is on Day 15 and its first ADX on Day 28. This indicator sums a full `N` periods, so its earliest values differ slightly from the worksheet and then converge.

@@ -52,7 +52,7 @@ public class AdxHub
         _rollback.Add(item.Timestamp, _state.Capture());
 
         double priorAdx = i + ProviderPrunedCount >= LookbackPeriods
-            ? ResultAt(i - LookbackPeriods).Adx.Null2NaN()
+            ? ResultAt(i - LookbackPeriods + 1).Adx.Null2NaN()
             : double.NaN;
 
         return (Adx.ToResult(item.Timestamp, step, priorAdx), i);
@@ -99,7 +99,7 @@ public class AdxHub
         => string.Create(CultureInfo.InvariantCulture, $"ADX({LookbackPeriods})");
 
     /// <inheritdoc/>
-    private protected override byte BoundaryStateVersion => 3;
+    private protected override byte BoundaryStateVersion => 4;
 
     // the state at the prune boundary, which the rebuild after a restore replays from
     /// <inheritdoc/>

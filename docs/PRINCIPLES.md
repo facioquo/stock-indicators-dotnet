@@ -32,7 +32,7 @@ Performance-sensitive calculations MUST prioritize correctness and efficiency wi
 
 **Documentation requirements:**
 
-`docs/indicators/*.md` SHOULD link to creator's original publication and reputable secondary sources.
+`docs/indicators/*.md` SHOULD end with a References section that names the creator's original publication, or a reputable secondary source, and states only the points where the indicator contradicts that source or corrects it, and why.
 
 **NaN handling**: Calculate with non-nullable `double` and IEEE 754 NaN propagation, then return `null` for an incalculable result value; only the chainable `Value` property returns NaN. See [src/AGENTS.md](../src/AGENTS.md) NaN handling policy section for implementation guidelines.
 

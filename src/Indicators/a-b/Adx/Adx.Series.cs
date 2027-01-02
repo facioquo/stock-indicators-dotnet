@@ -33,7 +33,7 @@ public static partial class Adx
             BarD q = bars[i];
 
             double priorAdx = i >= lookbackPeriods
-                ? results[i - lookbackPeriods].Adx.Null2NaN()
+                ? results[i - lookbackPeriods + 1].Adx.Null2NaN()
                 : double.NaN;
 
             results.Add(ToResult(
