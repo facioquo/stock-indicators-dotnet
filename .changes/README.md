@@ -19,7 +19,7 @@ time: 2027-01-02T00:00:00Z
 
 | Kind | Use for | Next version, at least |
 | ---- | ------- | ---------------------- |
-| `breaking` | Code that stops compiling or must change, or a formula, parameter, or default that worked as documented and now differs | Major |
+| `breaking` | Code that stops compiling or must change, or a formula, parameter, or default that worked as documented and now differs. Never for an experimental API, which can change in any version: use `feature` or `fix` | Major |
 | `feature` | Something new to use | Minor |
 | `guidance` | Any change to the guidance server alone | Minor |
 | `fix` | Values or behavior that didn't match the documentation, and now do | Patch |
