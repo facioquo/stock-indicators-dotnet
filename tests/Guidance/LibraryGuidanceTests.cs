@@ -459,6 +459,34 @@ public sealed class LibraryGuidanceTests(TestContext testContext)
     }
 
     [TestMethod]
+    public async Task DescribeAsync_ParagraphEndingInAColon_KeepsAllButAOneSentenceLeadIn()
+    {
+        FakeContent content = new();
+        content.Add(TwoVersions.NewCommit, "docs/indicators/rsi.md", """
+            # RSI
+
+            ::: stream
+            Subscribe to a `BarHub`, such as v3.1.0's:
+
+            ```csharp
+            hub.ToRsiHub();
+            ```
+
+            A late bar recalculates every later result. This streams both:
+
+            ```csharp
+            hub.Both();
+            ```
+            :::
+            """);
+        using LibraryGuidance library = LibraryGuidance.Load(Versions.New.Package, content);
+
+        IndicatorGuidance rsi = await library.DescribeAsync("RSI", cancellationToken: testContext.CancellationToken).ConfigureAwait(false);
+
+        Assert.AreEqual("### Stream\n\nA late bar recalculates every later result. This streams both:", rsi["Behavior and limits"].Text);
+    }
+
+    [TestMethod]
     public async Task DescribeAsync_CodeInANoteOrResponse_StaysAFencedExample()
     {
         FakeContent content = new();

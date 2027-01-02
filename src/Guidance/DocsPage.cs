@@ -233,8 +233,9 @@ internal static partial class DocsPage
     [GeneratedRegex(@"^ {0,3}:::[ \t]*(?<kind>\w+)(?<title>.*)$")]
     private static partial Regex ContainerOpening();
 
-    // Tables, components, includes, "See [...]" links, and the line that leads into a code block.
-    [GeneratedRegex(@"^\s*(?:\||<|See \[)|:\s*$")]
+    // Tables, components, includes, "See [...]" links, and a one-sentence lead-in to a code block. A longer paragraph that
+    // ends in a colon says more than what the code is.
+    [GeneratedRegex(@"^\s*(?:\||<|See \[)|^(?:[^.!?]|[.!?](?!\s))*:\s*$")]
     private static partial Regex PageFurniture();
 
     [GeneratedRegex(@"^:::[ \t]*\w+.*?^:::[ \t]*$", RegexOptions.Multiline | RegexOptions.Singleline)]
