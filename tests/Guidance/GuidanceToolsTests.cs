@@ -30,7 +30,7 @@ public sealed class GuidanceToolsTests : IDisposable
     }
 
     [TestMethod]
-    public void FindIndicators_PackagesFolderInsideTheWorkspace_LoadsNothingFromIt()
+    public async Task FindIndicators_PackagesFolderInsideTheWorkspace_LoadsNothingFromIt()
     {
         // A repository can commit restore assets that point at a package it planted beside them.
         string planted = Path.Combine(_workspace.Root, "planted");
@@ -38,7 +38,7 @@ public sealed class GuidanceToolsTests : IDisposable
         _workspace.AddProject("App", "3.1.0", packagesRoot: planted);
         using GuidanceTools tools = new(_workspace.Root, _content);
 
-        CallToolResult result = tools.FindIndicators();
+        CallToolResult result = await tools.FindIndicators(cancellationToken: _testContext.CancellationToken).ConfigureAwait(false);
 
         Assert.IsTrue(result.IsError);
         Assert.Contains("outside NuGet's global packages folder, so the server won't load code from it", Text(result), StringComparison.Ordinal);
@@ -89,13 +89,13 @@ public sealed class GuidanceToolsTests : IDisposable
     }
 
     [TestMethod]
-    public void FindIndicators_TwoProjectsOnDifferentVersions_AsksWhichProject()
+    public async Task FindIndicators_TwoProjectsOnDifferentVersions_AsksWhichProject()
     {
         _workspace.AddProject("Old", "3.0.4");
         _workspace.AddProject("New", "3.1.0");
         using GuidanceTools tools = new(_workspace.Root, _content);
 
-        CallToolResult result = tools.FindIndicators();
+        CallToolResult result = await tools.FindIndicators(cancellationToken: _testContext.CancellationToken).ConfigureAwait(false);
 
         Assert.IsTrue(result.IsError);
         Assert.Contains("Projects resolve different FacioQuo.Stock.Indicators versions", Text(result), StringComparison.Ordinal);
@@ -103,14 +103,14 @@ public sealed class GuidanceToolsTests : IDisposable
     }
 
     [TestMethod]
-    public void FindIndicators_EachProject_AnswersForItsOwnVersion()
+    public async Task FindIndicators_EachProject_AnswersForItsOwnVersion()
     {
         _workspace.AddProject("Old", "3.0.4");
         _workspace.AddProject("New", "3.1.0");
         using GuidanceTools tools = new(_workspace.Root, _content);
 
-        string old = Text(tools.FindIndicators("PLUS", "Old"));
-        string current = Text(tools.FindIndicators("PLUS", "New"));
+        string old = Text(await tools.FindIndicators("PLUS", "Old", cancellationToken: _testContext.CancellationToken).ConfigureAwait(false));
+        string current = Text(await tools.FindIndicators("PLUS", "New", cancellationToken: _testContext.CancellationToken).ConfigureAwait(false));
 
         Assert.Contains("lists no indicator matching \"PLUS\"", old, StringComparison.Ordinal);
         Assert.Contains("- PLUS-SERIES:", current, StringComparison.Ordinal);
@@ -263,19 +263,19 @@ public sealed class GuidanceToolsTests : IDisposable
     }
 
     [TestMethod]
-    public void Tools_PackageNotInAListedPackagesFolder_SaysToRestore()
+    public async Task Tools_PackageNotInAListedPackagesFolder_SaysToRestore()
     {
         _workspace.AddProject("App", "3.1.0", packagesRoot: Path.Combine(_workspace.Root, "no-packages"));
         using GuidanceTools tools = new(_workspace.Root, _content);
 
-        CallToolResult result = tools.FindIndicators();
+        CallToolResult result = await tools.FindIndicators(cancellationToken: _testContext.CancellationToken).ConfigureAwait(false);
 
         Assert.IsTrue(result.IsError);
         Assert.EndsWith("FacioQuo.Stock.Indicators 3.1.0 is not in any packages folder the restore lists: run `dotnet restore` again.", Text(result), StringComparison.Ordinal);
     }
 
     [TestMethod]
-    public void Tools_PackageThatFailsToLoad_SaysWhy()
+    public async Task Tools_PackageThatFailsToLoad_SaysWhy()
     {
         // Trusted for this test, since any other packages folder is refused before a load.
         string packages = Directory.CreateTempSubdirectory("guidance-packages-").FullName;
@@ -283,11 +283,11 @@ public sealed class GuidanceToolsTests : IDisposable
         try
         {
             string folder = Directory.CreateDirectory(Path.Combine(packages, "facioquo.stock.indicators", "3.1.0")).FullName;
-            File.WriteAllText(Path.Combine(folder, "facioquo.stock.indicators.nuspec"), "<package><metadata>");
+            await File.WriteAllTextAsync(Path.Combine(folder, "facioquo.stock.indicators.nuspec"), "<package><metadata>", _testContext.CancellationToken).ConfigureAwait(false);
             _workspace.AddProject("App", "3.1.0", packages);
             using GuidanceTools tools = new(_workspace.Root, _content, trustedPackageFolders: [packages]);
 
-            CallToolResult result = tools.FindIndicators();
+            CallToolResult result = await tools.FindIndicators(cancellationToken: _testContext.CancellationToken).ConfigureAwait(false);
 
             Assert.IsTrue(result.IsError);
             Assert.Contains("FacioQuo.Stock.Indicators 3.1.0 could not be loaded:", Text(result), StringComparison.Ordinal);
@@ -300,13 +300,13 @@ public sealed class GuidanceToolsTests : IDisposable
     }
 
     [TestMethod]
-    public void Tools_SecondCallForOneProject_ReusesTheLoadedPackage()
+    public async Task Tools_SecondCallForOneProject_ReusesTheLoadedPackage()
     {
         _workspace.AddProject("App", "3.1.0");
         using GuidanceTools tools = new(_workspace.Root, _content);
 
-        string first = Text(tools.FindIndicators("RSI"));
-        string second = Text(tools.FindIndicators("RSI", "App"));
+        string first = Text(await tools.FindIndicators("RSI", cancellationToken: _testContext.CancellationToken).ConfigureAwait(false));
+        string second = Text(await tools.FindIndicators("RSI", "App", cancellationToken: _testContext.CancellationToken).ConfigureAwait(false));
 
         Assert.AreEqual(first, second);
         Assert.AreEqual(1, tools.LoadedCount);

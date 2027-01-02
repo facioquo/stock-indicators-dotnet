@@ -89,8 +89,8 @@ Update the pin with each library upgrade: until it matches the version your proj
 | Tool | Answers |
 | ---- | ------- |
 | `get_library_version` | The version your project restores, the target frameworks it ships, and the source commit it was built from |
-| `find_indicators` | That version's indicators, one line each, optionally filtered by id, name, or category |
-| `describe_indicator` | One indicator for that version, by id or by its method or type name in your code: signatures, parameters, validation, results, warmup, examples, and migration notes |
+| `find_indicators` | That version's indicators, one line each, or the ones that match a name or purpose, such as "trend strength" |
+| `describe_indicator` | One indicator for that version, by id or by its method or type name in your code: what it measures, signatures, parameters, validation, results, warmup, repainting and other limits, examples by style, and migration notes, for all styles or just one |
 | `read_guide` | That version's guides: getting started, the Series, Buffer, and Stream styles, chaining, custom indicators, utilities, and migration |
 
 Each tool takes an optional `project`: a project file, solution, or folder below the workspace.

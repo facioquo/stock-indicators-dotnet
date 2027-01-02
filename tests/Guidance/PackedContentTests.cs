@@ -89,7 +89,7 @@ public sealed class PackedContentTests(TestContext testContext) : IDisposable
         PackedContent content = Pack(TwoVersions.NewCommit, ("docs/indicators/stoch.md", "```csharp\npacked.ToStoch();\n```"));
         using LibraryGuidance guidance = LibraryGuidance.Load(LibraryPackage.Open(TwoVersions.PackageFolder("3.1.0")), content);
 
-        GuidanceSection examples = (await guidance.DescribeAsync("STOCH", testContext.CancellationToken).ConfigureAwait(false))["Examples"];
+        GuidanceSection examples = (await guidance.DescribeAsync("STOCH", cancellationToken: testContext.CancellationToken).ConfigureAwait(false))["Examples"];
 
         Assert.IsNotNull(examples.Text);
         Assert.Contains("packed.ToStoch();", examples.Text, StringComparison.Ordinal);

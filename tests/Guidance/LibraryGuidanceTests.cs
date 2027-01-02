@@ -141,7 +141,15 @@ public sealed class LibraryGuidanceTests(TestContext testContext)
     private static readonly TwoVersions Versions = new();
 
     [ClassCleanup]
-    public static void UnloadVersions() => Versions.Dispose();
+    public static void UnloadVersions()
+    {
+        Versions.Dispose();
+
+        if (Described.IsValueCreated)
+        {
+            Described.Value.Dispose();
+        }
+    }
 
     [TestMethod]
     public void Overview_NamesEachVersionsOwnTargetFrameworksAndCommit()
@@ -164,7 +172,7 @@ public sealed class LibraryGuidanceTests(TestContext testContext)
         Assert.DoesNotContain(id, Versions.Old.IndicatorIds);
         Assert.Contains(id, Versions.New.IndicatorIds);
 
-        IndicatorGuidance old = await Versions.Old.DescribeAsync(id, testContext.CancellationToken).ConfigureAwait(false);
+        IndicatorGuidance old = await Versions.Old.DescribeAsync(id, cancellationToken: testContext.CancellationToken).ConfigureAwait(false);
 
         GuidanceSection missing = Assert.ContainsSingle(old.Sections);
         Assert.IsTrue(missing.IsMissing);
@@ -175,7 +183,7 @@ public sealed class LibraryGuidanceTests(TestContext testContext)
     [TestMethod]
     public async Task DescribeAsync_TwoSeriesPlus_ReadsTheSeriesOverloadOnly()
     {
-        IndicatorGuidance plus = await Versions.New.DescribeAsync("PLUS-SERIES", testContext.CancellationToken).ConfigureAwait(false);
+        IndicatorGuidance plus = await Versions.New.DescribeAsync("PLUS-SERIES", cancellationToken: testContext.CancellationToken).ConfigureAwait(false);
 
         string methods = Text(plus["Methods"]);
         Assert.Contains("Series: `IReadOnlyList<MathResult> Plus(this IReadOnlyList<IReusable> basisSource, IReadOnlyList<IReusable> otherSource)`", methods, StringComparison.Ordinal);
@@ -186,8 +194,8 @@ public sealed class LibraryGuidanceTests(TestContext testContext)
     [TestMethod]
     public async Task DescribeAsync_CatalogNameAndCategory_DifferBetweenVersions()
     {
-        IndicatorGuidance old = await Versions.Old.DescribeAsync("CORR", testContext.CancellationToken).ConfigureAwait(false);
-        IndicatorGuidance current = await Versions.New.DescribeAsync("CORR", testContext.CancellationToken).ConfigureAwait(false);
+        IndicatorGuidance old = await Versions.Old.DescribeAsync("CORR", cancellationToken: testContext.CancellationToken).ConfigureAwait(false);
+        IndicatorGuidance current = await Versions.New.DescribeAsync("CORR", cancellationToken: testContext.CancellationToken).ConfigureAwait(false);
 
         Assert.StartsWith("Correlation, category Oscillator,", old["Indicator"].Text, StringComparison.Ordinal);
         Assert.StartsWith("Correlation Coefficient, category PriceCharacteristic,", current["Indicator"].Text, StringComparison.Ordinal);
@@ -198,7 +206,7 @@ public sealed class LibraryGuidanceTests(TestContext testContext)
     [TestMethod]
     public async Task DescribeAsync_Rsi_AnswersFromThePackagesCatalogAndXmlDocs()
     {
-        IndicatorGuidance rsi = await Versions.New.DescribeAsync("rsi", testContext.CancellationToken).ConfigureAwait(false);
+        IndicatorGuidance rsi = await Versions.New.DescribeAsync("rsi", cancellationToken: testContext.CancellationToken).ConfigureAwait(false);
 
         Assert.AreEqual("RSI", rsi.Id);
         Assert.Contains("`IReadOnlyList<RsiResult> ToRsi(this IReadOnlyList<IReusable> source, int lookbackPeriods = 14)`", Text(rsi["Methods"]), StringComparison.Ordinal);
@@ -211,8 +219,8 @@ public sealed class LibraryGuidanceTests(TestContext testContext)
     [TestMethod]
     public async Task DescribeAsync_DocsPages_ComeFromEachVersionsOwnCommit()
     {
-        IndicatorGuidance old = await Versions.Old.DescribeAsync("STOCH", testContext.CancellationToken).ConfigureAwait(false);
-        IndicatorGuidance current = await Versions.New.DescribeAsync("STOCH", testContext.CancellationToken).ConfigureAwait(false);
+        IndicatorGuidance old = await Versions.Old.DescribeAsync("STOCH", cancellationToken: testContext.CancellationToken).ConfigureAwait(false);
+        IndicatorGuidance current = await Versions.New.DescribeAsync("STOCH", cancellationToken: testContext.CancellationToken).ConfigureAwait(false);
 
         Assert.AreEqual("```csharp\nold.ToStoch();\n```", old["Examples"].Text);
         Assert.AreEqual("docs/indicators/stoch.md at facioquo/stock-indicators-dotnet@80a1e98, the commit FacioQuo.Stock.Indicators 3.0.4 was built from, served by the test", old["Examples"].Source);
@@ -228,8 +236,8 @@ public sealed class LibraryGuidanceTests(TestContext testContext)
     [TestMethod]
     public async Task DescribeAsync_PageOnlyAtAnotherVersionsCommit_IsMissing()
     {
-        IndicatorGuidance old = await Versions.Old.DescribeAsync("RSI", testContext.CancellationToken).ConfigureAwait(false);
-        IndicatorGuidance current = await Versions.New.DescribeAsync("RSI", testContext.CancellationToken).ConfigureAwait(false);
+        IndicatorGuidance old = await Versions.Old.DescribeAsync("RSI", cancellationToken: testContext.CancellationToken).ConfigureAwait(false);
+        IndicatorGuidance current = await Versions.New.DescribeAsync("RSI", cancellationToken: testContext.CancellationToken).ConfigureAwait(false);
 
         Assert.Contains("bars.ToRsi(lookbackPeriods);", Text(old["Examples"]), StringComparison.Ordinal);
         Assert.Contains("You must have at least `N+100` periods", Text(old["Warmup and convergence"]), StringComparison.Ordinal);
@@ -245,7 +253,7 @@ public sealed class LibraryGuidanceTests(TestContext testContext)
     [TestMethod]
     public async Task DescribeAsync_PageNamedAfterDeclaringType_IsFound()
     {
-        IndicatorGuidance plus = await Versions.New.DescribeAsync("PLUS", testContext.CancellationToken).ConfigureAwait(false);
+        IndicatorGuidance plus = await Versions.New.DescribeAsync("PLUS", cancellationToken: testContext.CancellationToken).ConfigureAwait(false);
 
         Assert.AreEqual("```csharp\nbars.Plus(2);\n```", plus["Examples"].Text);
         Assert.StartsWith("docs/indicators/indy-math.md at ", plus["Examples"].Source, StringComparison.Ordinal);
@@ -254,7 +262,7 @@ public sealed class LibraryGuidanceTests(TestContext testContext)
     [TestMethod]
     public async Task DescribeAsync_EnumDefault_NamesTheMember()
     {
-        IndicatorGuidance renko = await Versions.New.DescribeAsync("RENKO-ATR", testContext.CancellationToken).ConfigureAwait(false);
+        IndicatorGuidance renko = await Versions.New.DescribeAsync("RENKO-ATR", cancellationToken: testContext.CancellationToken).ConfigureAwait(false);
 
         Assert.Contains("`endType` (enum), default 0 (Close), options 0 = Close, 1 = HighLow", Text(renko["Parameters"]), StringComparison.Ordinal);
     }
@@ -265,7 +273,7 @@ public sealed class LibraryGuidanceTests(TestContext testContext)
         FlakyContent content = new();
         using LibraryGuidance guidance = LibraryGuidance.Load(LibraryPackage.Open(TwoVersions.PackageFolder("3.1.0")), content);
 
-        IndicatorGuidance offline = await guidance.DescribeAsync("RSI", testContext.CancellationToken).ConfigureAwait(false);
+        IndicatorGuidance offline = await guidance.DescribeAsync("RSI", cancellationToken: testContext.CancellationToken).ConfigureAwait(false);
 
         Assert.Contains(" ToRsi(this ", Text(offline["Methods"]), StringComparison.Ordinal);
         Assert.IsFalse(offline["Parameters"].IsMissing);
@@ -275,7 +283,7 @@ public sealed class LibraryGuidanceTests(TestContext testContext)
         Assert.Contains("## Examples\n\nThe source below could not be read, so this part is unknown", offline.Markdown, StringComparison.Ordinal);
 
         content.Recovered = true;
-        IndicatorGuidance online = await guidance.DescribeAsync("RSI", testContext.CancellationToken).ConfigureAwait(false);
+        IndicatorGuidance online = await guidance.DescribeAsync("RSI", cancellationToken: testContext.CancellationToken).ConfigureAwait(false);
 
         Assert.AreEqual("```csharp\nbars.ToRsi();\n```", online["Examples"].Text);
         Assert.IsTrue(online["Migration notes"].IsMissing);
@@ -288,8 +296,8 @@ public sealed class LibraryGuidanceTests(TestContext testContext)
         using LibraryGuidance guidance = LibraryGuidance.Load(LibraryPackage.Open(TwoVersions.PackageFolder("3.1.0")), content);
         using CancellationTokenSource cancel = new();
 
-        Task<IndicatorGuidance> cancelled = guidance.DescribeAsync("RSI", cancel.Token);
-        Task<IndicatorGuidance> waiting = guidance.DescribeAsync("RSI", testContext.CancellationToken);
+        Task<IndicatorGuidance> cancelled = guidance.DescribeAsync("RSI", cancellationToken: cancel.Token);
+        Task<IndicatorGuidance> waiting = guidance.DescribeAsync("RSI", cancellationToken: testContext.CancellationToken);
         await cancel.CancelAsync().ConfigureAwait(false);
         content.Gate.SetResult();
 
@@ -307,13 +315,13 @@ public sealed class LibraryGuidanceTests(TestContext testContext)
         using LibraryGuidance guidance = LibraryGuidance.Load(LibraryPackage.Open(TwoVersions.PackageFolder("3.1.0")), content);
         using CancellationTokenSource cancel = new();
 
-        Task<IndicatorGuidance> cancelled = guidance.DescribeAsync("RSI", cancel.Token);
+        Task<IndicatorGuidance> cancelled = guidance.DescribeAsync("RSI", cancellationToken: cancel.Token);
         await cancel.CancelAsync().ConfigureAwait(false);
         await Assert.ThrowsAsync<OperationCanceledException>(() => cancelled).ConfigureAwait(false);
         content.Gate.SetResult();
         content.Recovered = true;
 
-        IndicatorGuidance next = await guidance.DescribeAsync("RSI", testContext.CancellationToken).ConfigureAwait(false);
+        IndicatorGuidance next = await guidance.DescribeAsync("RSI", cancellationToken: testContext.CancellationToken).ConfigureAwait(false);
 
         Assert.AreEqual("```csharp\nbars.ToRsi();\n```", next["Examples"].Text);
     }
@@ -327,7 +335,7 @@ public sealed class LibraryGuidanceTests(TestContext testContext)
         });
         using LibraryGuidance guidance = LibraryGuidance.Load(LibraryPackage.Open(TwoVersions.PackageFolder("3.1.0")), content);
 
-        IndicatorGuidance plus = await guidance.DescribeAsync("PLUS-SERIES", testContext.CancellationToken).ConfigureAwait(false);
+        IndicatorGuidance plus = await guidance.DescribeAsync("PLUS-SERIES", cancellationToken: testContext.CancellationToken).ConfigureAwait(false);
 
         Assert.IsTrue(plus["Examples"].Unreadable);
         Assert.IsNull(plus["Examples"].Text);
@@ -342,7 +350,7 @@ public sealed class LibraryGuidanceTests(TestContext testContext)
         });
         using LibraryGuidance guidance = LibraryGuidance.Load(LibraryPackage.Open(TwoVersions.PackageFolder("3.1.0")), content);
 
-        IndicatorGuidance plus = await guidance.DescribeAsync("PLUS-SERIES", testContext.CancellationToken).ConfigureAwait(false);
+        IndicatorGuidance plus = await guidance.DescribeAsync("PLUS-SERIES", cancellationToken: testContext.CancellationToken).ConfigureAwait(false);
 
         Assert.IsTrue(plus["Examples"].Unreadable);
         Assert.StartsWith("docs/indicators/indy-math.md at ", plus["Examples"].Source, StringComparison.Ordinal);
@@ -351,8 +359,8 @@ public sealed class LibraryGuidanceTests(TestContext testContext)
     [TestMethod]
     public async Task DescribeAsync_PageWithoutWarmupOrMigrationMention_SaysWhatWasChecked()
     {
-        IndicatorGuidance old = await Versions.Old.DescribeAsync("STOCH", testContext.CancellationToken).ConfigureAwait(false);
-        IndicatorGuidance rsi = await Versions.Old.DescribeAsync("RSI", testContext.CancellationToken).ConfigureAwait(false);
+        IndicatorGuidance old = await Versions.Old.DescribeAsync("STOCH", cancellationToken: testContext.CancellationToken).ConfigureAwait(false);
+        IndicatorGuidance rsi = await Versions.Old.DescribeAsync("RSI", cancellationToken: testContext.CancellationToken).ConfigureAwait(false);
 
         Assert.AreEqual("The page has no \"Historical price bars requirements\" section and no convergence note.", old["Warmup and convergence"].Text);
         Assert.AreEqual("No paragraph of the v3 migration guide names any of `RSI`, `ToRsi`, `Rsi`, `/indicators/rsi`.", rsi["Migration notes"].Text);
@@ -387,9 +395,9 @@ public sealed class LibraryGuidanceTests(TestContext testContext)
     }
 
     [TestMethod]
-    public void ListIndicators_Query_NarrowsToMatchingIds()
+    public async Task ListIndicatorsAsync_Query_NarrowsToMatchingIds()
     {
-        string list = Versions.New.ListIndicators("stoch");
+        string list = await Versions.New.ListIndicatorsAsync("stoch", cancellationToken: testContext.CancellationToken).ConfigureAwait(false);
 
         Assert.Contains("- STOCH: Stochastic Oscillator", list, StringComparison.Ordinal);
         Assert.Contains("- STOCH-RSI:", list, StringComparison.Ordinal);
@@ -398,13 +406,69 @@ public sealed class LibraryGuidanceTests(TestContext testContext)
     }
 
     [TestMethod]
-    public void ListIndicators_Query_MatchesCategoriesAndSaysWhatItSearched()
+    public async Task ListIndicatorsAsync_Query_MatchesCategoriesAndSaysWhatItSearched()
     {
-        string list = Versions.New.ListIndicators("trend");
+        string list = await Versions.New.ListIndicatorsAsync("trend", cancellationToken: testContext.CancellationToken).ConfigureAwait(false);
 
         Assert.Contains("- ADX: Average Directional Index (ADX) (PriceTrend;", list, StringComparison.Ordinal);
-        Assert.Contains("To choose by purpose, call find_indicators without it.", list, StringComparison.Ordinal);
-        Assert.DoesNotContain("The query matches", Versions.New.ListIndicators(), StringComparison.Ordinal);
+        Assert.Contains("Only ids, names, and categories were searched", list, StringComparison.Ordinal);
+        Assert.DoesNotContain("were searched", await Versions.New.ListIndicatorsAsync(cancellationToken: testContext.CancellationToken).ConfigureAwait(false), StringComparison.Ordinal);
+    }
+
+    [TestMethod]
+    [DataRow("trend strength", "ADX", "RSI")]
+    [DataRow("indicators that measure volatility", "ATR", "ADX")]
+    [DataRow("rsi", "RSI", "HURST")]
+    public async Task ListIndicatorsAsync_Purpose_MatchesPageDescriptionsByWord(string query, string expected, string other)
+    {
+        string list = await WithDescriptions().ListIndicatorsAsync(query, testContext.CancellationToken).ConfigureAwait(false);
+
+        Assert.Contains($"- {expected}:", list, StringComparison.Ordinal);
+        Assert.DoesNotContain($"- {other}:", list, StringComparison.Ordinal);
+        Assert.DoesNotContain("No indicator matches every word", list, StringComparison.Ordinal);
+    }
+
+    [TestMethod]
+    public async Task ListIndicatorsAsync_NoIndicatorMatchesEveryWord_GivesTheClosestAndSaysSo()
+    {
+        string list = await WithDescriptions().ListIndicatorsAsync("volatility gaps zzz", testContext.CancellationToken).ConfigureAwait(false);
+
+        Assert.StartsWith("No indicator matches every word; these match the most.\n\n- ATR:", list, StringComparison.Ordinal);
+        Assert.Contains(". A measure of volatility & gaps.\n", list, StringComparison.Ordinal);
+    }
+
+    [TestMethod]
+    public async Task DescribeAsync_StyledPage_LabelsNotesAndExamplesByStyle()
+    {
+        IndicatorGuidance rsi = await WithDescriptions().DescribeAsync("RSI", cancellationToken: testContext.CancellationToken).ConfigureAwait(false);
+
+        Assert.AreEqual("An oscillator.", rsi["What it measures"].Text);
+        Assert.AreEqual(
+            "### Series\n\n```csharp\nbars.ToRsi(14);\n```\n\n### Stream\n\n```csharp\nbarHub.ToRsiHub(14);\n```",
+            rsi["Examples"].Text);
+        Assert.AreEqual(
+            "🖌️ Repaint warning: The last value repaints.\n\n### Series\n\n- One result per bar.\n\n### Stream\n\n🚩 Fixed size only: Nested note.\n\n- Late bars are recalculated.",
+            rsi["Behavior and limits"].Text);
+    }
+
+    [TestMethod]
+    public async Task DescribeAsync_OneStyle_LeavesTheOthersOut()
+    {
+        IndicatorGuidance rsi = await WithDescriptions().DescribeAsync("RSI", IndicatorStyle.Stream, testContext.CancellationToken).ConfigureAwait(false);
+
+        Assert.StartsWith("- Stream: ", Text(rsi["Methods"]), StringComparison.Ordinal);
+        Assert.DoesNotContain("Series", Text(rsi["Methods"]), StringComparison.Ordinal);
+        Assert.DoesNotContain("### Series", rsi.Markdown, StringComparison.Ordinal);
+        Assert.Contains("Repaint warning", rsi.Markdown, StringComparison.Ordinal);
+    }
+
+    [TestMethod]
+    public async Task DescribeAsync_StyleTheIndicatorLacks_SaysSo()
+    {
+        IndicatorGuidance zigZag = await Versions.New.DescribeAsync("ZIGZAG", IndicatorStyle.Buffer, testContext.CancellationToken).ConfigureAwait(false);
+
+        Assert.AreEqual("This indicator has no Buffer style in this version.", zigZag["Methods"].Text);
+        Assert.IsNotNull(zigZag["Parameters"].Text);
     }
 
     [TestMethod]
@@ -435,6 +499,77 @@ public sealed class LibraryGuidanceTests(TestContext testContext)
 
         Assert.Contains("dotnet restore", error.Message, StringComparison.Ordinal);
     }
+
+    private static LibraryGuidance WithDescriptions() => Described.Value;
+
+    private static readonly Lazy<LibraryGuidance> Described = new(static () => {
+        FakeContent content = new();
+        content.Add(TwoVersions.NewCommit, "docs/indicators/adx.md", "---\ndescription: Measures the strength of price trends.\n---\n");
+        content.Add(TwoVersions.NewCommit, "docs/indicators/atr.md", "---\ndescription: A measure of volatility &amp; gaps.\n---\n");
+        content.Add(TwoVersions.NewCommit, "docs/indicators/hurst.md", "---\ndescription: Finds mean reversion.\n---\n");
+        content.Add(TwoVersions.NewCommit, "docs/indicators/rsi.md", """
+            ---
+            title: RSI
+            description: An oscillator.
+            ---
+
+            # RSI
+
+            <StyleSwitch />
+
+            ::: series
+
+            ```csharp
+            bars.ToRsi(14);
+            ```
+
+            :::
+
+            ::: stream
+            Subscribe to a `BarHub`:
+
+            ```csharp
+            barHub.ToRsiHub(14);
+            ```
+
+            ::: warning 🚩 Fixed size only
+            Nested note.
+            :::
+
+            See [Stream hubs](/guide/styles/stream) for the full usage guide.
+            :::
+
+            ## Response
+
+            ::: series
+
+            ```csharp
+            IReadOnlyList<RsiResult>
+            ```
+
+            - One result per bar.
+            :::
+
+            ::: stream
+            - Late bars are recalculated.
+            :::
+
+            ::: warning 🚩 ⚞ Convergence warning
+            Early values converge.
+            :::
+
+            ::: warning 🖌️ Repaint warning
+            The last value repaints.
+            :::
+
+            ### `RsiResult`
+
+            | property | description |
+            | -------- | ----------- |
+            | `Rsi`    | The value   |
+            """);
+        return LibraryGuidance.Load(LibraryPackage.Open(TwoVersions.PackageFolder("3.1.0")), content);
+    });
 
     private static string Text(GuidanceSection section)
     {

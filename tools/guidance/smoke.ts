@@ -159,7 +159,7 @@ try {
       for (const [i, { isError, text }] of answers.entries()) {
         const id = ids[i] ?? String(i);
         assert(
-          !isError && /## Examples\n\n```csharp/.test(text),
+          !isError && /## Examples\n\n### Series\n\n```csharp/.test(text),
           `${id} has no packed examples:\n${text}`
         );
         assert(

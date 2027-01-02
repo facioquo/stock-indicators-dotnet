@@ -114,28 +114,87 @@ internal sealed partial class LibraryGuidance : IDisposable
     public IReadOnlyList<string> IndicatorIds => [.. _catalog.Select(static l => l.Id).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)];
 
     /// <summary>The version's catalog, one line per indicator.</summary>
-    /// <param name="query">Keeps only ids, names, or categories that contain it; <see langword="null"/> keeps all.</param>
-    public string ListIndicators(string? query = null)
+    /// <param name="query">
+    /// Keeps only the indicators that best match its words, in their id, name, category, or page description, and adds the
+    /// description to each; <see langword="null"/> lists all without descriptions.
+    /// </param>
+    /// <param name="cancellationToken">Cancels reading the documentation pages.</param>
+    public async Task<string> ListIndicatorsAsync(string? query = null, CancellationToken cancellationToken = default)
     {
-        IEnumerable<IGrouping<string, CatalogListing>> indicators = Matching(query);
+        List<IGrouping<string, CatalogListing>> indicators = [.. _catalog
+            .GroupBy(static l => l.Id, StringComparer.Ordinal)
+            .OrderBy(static g => g.Key, StringComparer.Ordinal)];
 
-        StringBuilder text = new();
+        if (query is null)
+        {
+            return $"{string.Concat(indicators.Select(static i => Line(i, null)))}\nSource: {AssemblySource}";
+        }
+
+        HashSet<string> named = [.. FindIds(query)];
+        string[] words = [.. Word().Matches(query).Select(static m => m.Value).Where(static w => !FillerWords.Contains(w)).Distinct(StringComparer.OrdinalIgnoreCase)];
+        List<(IGrouping<string, CatalogListing> Indicator, string? Description, int Matched)> scored = [];
 
         foreach (IGrouping<string, CatalogListing> indicator in indicators)
         {
+            string? description = await DescriptionAsync([.. indicator], cancellationToken).ConfigureAwait(false);
             CatalogListing first = indicator.First();
-            text.Append(CultureInfo.InvariantCulture, $"- {indicator.Key}: {first.Name} ({first.Category}; {string.Join(", ", indicator.Select(static l => $"{l.Style} `{l.MethodName}`"))})\n");
+            string text = $"{first.Id} {first.Name} {CategoryWords(first.Category)} {description}";
+            int matched = named.Contains(first.Id) ? int.MaxValue : words.Count(w => StartsAWord(text, w));
+            scored.Add((indicator, description, matched));
         }
 
-        // A purpose such as "volatility" matches few names, so a filtered list must not read as every indicator that serves it.
-        string scope = query is null
-            ? string.Empty
-            : "The query matches ids, names, and categories only. To choose by purpose, call find_indicators without it.\n\n";
+        // Every word matching is the answer; otherwise the indicators that match the most words are the closest there are.
+        int most = Math.Min(scored.Max(static s => s.Matched), words.Length);
+        List<(IGrouping<string, CatalogListing> Indicator, string? Description, int Matched)> kept =
+            [.. scored.Where(s => s.Matched > 0 && s.Matched >= most).OrderByDescending(static s => s.Matched == int.MaxValue)];
 
-        return text.Length == 0
-            ? $"{ResolvedVersionFinder.PackageId} {Version}'s catalog lists no indicator matching \"{query}\". {scope}Source: {AssemblySource}"
-            : $"{text}\n{scope}Source: {AssemblySource}";
+        bool described = scored.Exists(static s => s.Description is not null);
+        string searched = described
+            ? "Matches follow the wording of each indicator's page, so others can serve the same purpose. To weigh them all, call find_indicators without a query.\n\n"
+            : "Only ids, names, and categories were searched, because this version's pages, which say what each indicator measures, "
+                + $"are {(Package.RepositoryCommit is { } commit ? PagesOrigin(commit) : "missing")}. To choose by purpose, call find_indicators without a query.\n\n";
+        string source = described ? $"{AssemblySource} and {PageSource("docs/indicators/")}" : AssemblySource;
+
+        return kept.Count == 0
+            ? $"{ResolvedVersionFinder.PackageId} {Version}'s catalog lists no indicator matching \"{query}\". Try one word for what it measures, such as \"momentum\", or omit the query to list all.\n\n{searched}Source: {source}"
+            : (most < words.Length && named.Count == 0 ? "No indicator matches every word; these match the most.\n\n" : string.Empty)
+                + $"{string.Concat(kept.Select(static k => Line(k.Indicator, k.Description)))}\n{searched}Source: {source}";
     }
+
+    private static string Line(IGrouping<string, CatalogListing> indicator, string? description)
+    {
+        CatalogListing first = indicator.First();
+        return $"- {indicator.Key}: {first.Name} ({first.Category}; {string.Join(", ", indicator.Select(static l => $"{l.Style} `{l.MethodName}`"))})"
+            + (description is null ? "\n" : $". {description}\n");
+    }
+
+    private async Task<string?> DescriptionAsync(IReadOnlyList<CatalogListing> listings, CancellationToken cancellationToken)
+    {
+        CatalogListing primary = Primary(listings);
+        Type? declaringType = Methods(primary).Select(static m => m.DeclaringType).FirstOrDefault();
+        (_, VersionedFile page) = await IndicatorPageAsync(primary, declaringType, cancellationToken).ConfigureAwait(false);
+        return page.Text is { } text ? DocsPage.Description(text) : null;
+    }
+
+    private static CatalogListing Primary(IReadOnlyList<CatalogListing> listings) =>
+        listings.FirstOrDefault(static l => l.Style == nameof(IndicatorStyle.Series)) ?? listings[0];
+
+    // "trend" finds "trends" and "trending", and "rsi" doesn't find "reversion".
+    private static bool StartsAWord(string text, string word) =>
+        Regex.IsMatch(text, $@"(?<![\p{{L}}\p{{N}}]){Regex.Escape(word)}", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
+
+    // PriceTrend is two words to someone searching.
+    private static string CategoryWords(string category) => WordStart().Replace(category, " ");
+
+    private static readonly HashSet<string> FillerWords = new(
+        ["a", "an", "and", "are", "for", "in", "indicator", "indicators", "is", "measure", "measures", "of", "or", "that", "the", "to", "which", "with"],
+        StringComparer.OrdinalIgnoreCase);
+
+    [GeneratedRegex(@"[\p{L}\p{N}%]+")]
+    private static partial Regex Word();
+
+    [GeneratedRegex("(?<=[a-z])(?=[A-Z])")]
+    private static partial Regex WordStart();
 
     /// <summary>The ids of the indicators that a catalog id, or a method or type name from code, names.</summary>
     /// <param name="name">Such as <c>RSI</c>, <c>ToRsi</c>, <c>RsiHub</c>, or <c>RsiResult</c>, ignoring case.</param>
@@ -161,8 +220,9 @@ internal sealed partial class LibraryGuidance : IDisposable
 
     /// <summary>Everything this version says about one indicator.</summary>
     /// <param name="id">The catalog id, such as <c>RSI</c>.</param>
+    /// <param name="style">Narrows methods, notes, and examples to one style; <see langword="null"/> covers all.</param>
     /// <param name="cancellationToken">Cancels reading the documentation pages.</param>
-    public async Task<IndicatorGuidance> DescribeAsync(string id, CancellationToken cancellationToken = default)
+    public async Task<IndicatorGuidance> DescribeAsync(string id, IndicatorStyle? style = null, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(id);
         List<CatalogListing> listings = [.. _catalog.Where(l => l.Id.Equals(id, StringComparison.OrdinalIgnoreCase))];
@@ -174,21 +234,24 @@ internal sealed partial class LibraryGuidance : IDisposable
             ]);
         }
 
-        CatalogListing primary = listings.Find(l => l.Style == "Series") ?? listings[0];
+        CatalogListing primary = Primary(listings);
         List<(CatalogListing Listing, MethodInfo Method)> methods = [.. listings.SelectMany(l => Methods(l).Select(m => (l, m)))];
         Type? declaringType = methods.Select(m => m.Method.DeclaringType).FirstOrDefault(t => t is not null);
+        List<(CatalogListing Listing, MethodInfo Method)> shown = [.. methods.Where(m => style is null || m.Listing.Style == style.ToString())];
         (string? page, VersionedFile pageFile) = await IndicatorPageAsync(primary, declaringType, cancellationToken).ConfigureAwait(false);
         string pageSource = PageSource(page ?? $"docs/indicators/{PageSlugs(primary, declaringType).First()}.md");
 
         return new IndicatorGuidance(primary.Id, Version, [
             new GuidanceSection("Indicator", $"{primary.Name}, category {primary.Category}, in the {string.Join(", ", listings.Select(l => l.Style))} styles.", AssemblySource),
-            new GuidanceSection("Methods", MethodsText(methods), $"{AssemblySource} and {DocsSource}"),
+            PageSection("What it measures", pageFile, pageSource, text => DocsPage.Description(text) ?? "The page has no description."),
+            new GuidanceSection("Methods", MethodsText(shown) ?? (style is null ? null : $"This indicator has no {style} style in this version."), $"{AssemblySource} and {DocsSource}"),
             new GuidanceSection("Parameters", ParametersText(primary, methods.Find(m => m.Listing == primary).Method), $"{AssemblySource} and {DocsSource}"),
-            new GuidanceSection("Validation", ValidationText(methods, declaringType), DocsSource),
+            new GuidanceSection("Validation", ValidationText(shown.Count > 0 ? shown : methods, declaringType), DocsSource),
             new GuidanceSection("Results", ResultsText(primary), $"{AssemblySource} and {DocsSource}"),
             PageSection("Warmup and convergence", pageFile, pageSource, text => WarmupText(text)
                 ?? "The page has no \"Historical price bars requirements\" section and no convergence note."),
-            PageSection("Examples", pageFile, pageSource, text => Join(DocsPage.CSharpBlocks(text)) ?? "The page has no C# code blocks."),
+            PageSection("Behavior and limits", pageFile, pageSource, text => BehaviorText(text, style) ?? "The page has no notes on its results or chaining."),
+            PageSection("Examples", pageFile, pageSource, text => ExamplesText(text, style) ?? (style is null ? "The page has no C# examples." : $"The page has no C# examples for the {style} style.")),
             await MigrationSectionAsync(primary, declaringType, pageFile.State == ContentState.Found ? page : null, cancellationToken).ConfigureAwait(false),
         ]);
     }
@@ -344,6 +407,25 @@ internal sealed partial class LibraryGuidance : IDisposable
 
     private static string? WarmupText(string page) =>
         Join([.. new[] { DocsPage.Section(page, "Historical price bars requirements") }.OfType<string>(), .. DocsPage.Containers(page, "convergence")]);
+
+    // What the page says about each style's results and chaining, and why a style is missing. Warmup has its own section.
+    private static string? BehaviorText(string page, IndicatorStyle? style) =>
+        ByStyle(DocsPage.StyledBlocks(page).Where(static b => !b.IsCode
+            && (b.Style is not null || b.Note is not null || b.Section is "Response" or "Chaining")
+            && b.Note?.Contains("convergence", StringComparison.OrdinalIgnoreCase) != true
+            && b.Section != "Utilities"), style);
+
+    // The Response section's code only names the result types, which the methods already do.
+    private static string? ExamplesText(string page, IndicatorStyle? style) =>
+        ByStyle(DocsPage.StyledBlocks(page).Where(static b => b.IsCode && b.Section != "Response"), style);
+
+    private static string? ByStyle(IEnumerable<PageBlock> blocks, IndicatorStyle? style) =>
+        Join([.. blocks
+            .Where(b => style is null || b.Style is null || b.Style == style)
+            .GroupBy(static b => b.Style)
+            .OrderBy(static g => g.Key is null ? -1 : (int)g.Key)
+            .Select(static g => (g.Key is null ? string.Empty : $"### {g.Key}\n\n")
+                + string.Join("\n\n", g.Select(static b => b.Note is null ? b.Text : $"{b.Note}: {b.Text}").Distinct(StringComparer.Ordinal)))]);
 
     private async Task<GuidanceSection> MigrationSectionAsync(CatalogListing listing, Type? declaringType, string? page, CancellationToken cancellationToken)
     {

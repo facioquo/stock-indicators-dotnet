@@ -2,7 +2,7 @@
   {
     "name": "describe_indicator",
     "title": "Describe an indicator",
-    "description": "Describes how to use one FacioQuo.Stock.Indicators indicator correctly. Call it for each indicator in code you write, review, improve, or debug, such as code that calls ToRsi or MacdHub, throws on a null result, or returns unexpected values. Gives method signatures, parameters with defaults and ranges, validation, result properties, warmup and convergence, C# examples, and migration notes for the version the workspace's project restores. Each part names its source; a part that version lacks is reported missing.",
+    "description": "Describes how to use one FacioQuo.Stock.Indicators indicator correctly. Call it for each indicator in code you write, review, improve, or debug, such as code that calls ToRsi or MacdHub, throws on a null result, or returns unexpected values. Gives method signatures, parameters with defaults and ranges, validation, result properties, warmup and convergence, repainting and other limits, C# examples by style, and migration notes for the version the workspace's project restores. Each part names its source; a part that version lacks is reported missing.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -15,6 +15,20 @@
           "type": [
             "string",
             "null"
+          ],
+          "default": null
+        },
+        "style": {
+          "description": "The one style to cover, when the code already uses it or you have chosen it. Omit to compare all three.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "Series",
+            "Buffer",
+            "Stream",
+            null
           ],
           "default": null
         }
@@ -34,12 +48,12 @@
   {
     "name": "find_indicators",
     "title": "Find indicators",
-    "description": "Finds stock market indicators in FacioQuo.Stock.Indicators, the .NET technical analysis library. Call it when choosing or adding an indicator, such as for trend, volatility, or momentum, or before hand-writing one. Lists the catalog of the version the workspace's project restores: id, name, category, and the method for each style (Series, Buffer, Stream). Pass the id to describe_indicator.",
+    "description": "Finds stock market indicators in FacioQuo.Stock.Indicators, the .NET technical analysis library. Call it when choosing or adding an indicator, such as for trend strength, volatility, or overbought prices, or before hand-writing one. Lists the version the workspace's project restores: id, name, category, the method for each style (Series, Buffer, Stream), and, with a query, what each match measures. Pass the id to describe_indicator.",
     "inputSchema": {
       "type": "object",
       "properties": {
         "query": {
-          "description": "Keeps only indicators whose id, name, or category contains this text, such as \"rsi\" or \"average\". Omit it to list all, such as when choosing by purpose.",
+          "description": "What to measure, or part of a name, such as \"volatility\", \"trend strength\", or \"rsi\". Keeps the indicators whose id, name, category, or description match it best. Omit it to list all.",
           "type": [
             "string",
             "null"
