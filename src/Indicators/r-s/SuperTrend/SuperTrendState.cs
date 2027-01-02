@@ -65,7 +65,7 @@ internal sealed class SuperTrendState
         }
 
         double upperEval = mid + (_multiplier * atr);
-        double lowerEval = mid - (_multiplier * atr);
+        double lowerEval = Atr.BandBelow(mid, _multiplier * atr);
 
         // upper band can only go down, or reverse
         if (upperEval < _upperBand || prevClose > _upperBand)

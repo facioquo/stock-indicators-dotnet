@@ -144,6 +144,9 @@ public class AtrStopHub
     /// <inheritdoc/>
     private protected override string SnapshotIdentity
         => string.Create(CultureInfo.InvariantCulture, $"ATR-STOP({LookbackPeriods},{Multiplier},{EndType})");
+
+    /// <inheritdoc/>
+    private protected override byte BoundaryStateVersion => 2;
 }
 
 public static partial class AtrStop

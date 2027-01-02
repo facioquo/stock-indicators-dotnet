@@ -705,6 +705,8 @@ public class SuperTrendStateSnapshot : StateSnapshotCases<IBar, SuperTrendResult
 
     private protected override IReadOnlyList<SuperTrendResult> Series(IReadOnlyList<Bar> bars) => bars.ToSuperTrend(Lookback);
 
+    private protected override byte StateVersion => 2;
+
     // the default multiplier is 3
     private protected override Func<BarHub, StreamHub<IBar, SuperTrendResult>>[] Variants => [
         static b => b.ToSuperTrendHub(Lookback + 1, 3),

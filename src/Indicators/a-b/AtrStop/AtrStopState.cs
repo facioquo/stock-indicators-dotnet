@@ -73,12 +73,12 @@ internal sealed class AtrStopState
         if (_endType == EndType.Close)
         {
             upperEval = close + (_multiplier * atr);
-            lowerEval = close - (_multiplier * atr);
+            lowerEval = Atr.BandBelow(close, _multiplier * atr);
         }
         else
         {
             upperEval = high + (_multiplier * atr);
-            lowerEval = low - (_multiplier * atr);
+            lowerEval = Atr.BandBelow(low, _multiplier * atr);
         }
 
         // upper band can only go down, or reverse
