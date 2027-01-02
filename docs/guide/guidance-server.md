@@ -27,7 +27,7 @@ The server needs the .NET 10 SDK or later, which provides the `dotnet dnx` comma
 - **Keep `--yes`.** It lets `dnx` download the tool without a prompt, which an agent's client can't answer.
 - **Run it through `dotnet`.** `dotnet` is on your `PATH` wherever the SDK is installed; a bare `dnx` command is a script on Windows that some clients can't start.
 
-Restore or build your project before you start your agent, and restart your agent's MCP server after a first restore or a library upgrade: the server reads your version from each project's `obj/project.assets.json` when it starts.
+Restore or build your project first: the server reads your version from each project's `obj/project.assets.json` each time your agent asks, so a library upgrade needs no restart.
 
 To check the setup, ask your agent to call `get_library_version`. It answers with the library version your project restores.
 
@@ -64,26 +64,24 @@ Then use `stock-indicators-guidance` as the entry's command, with no arguments:
 "args": []
 ```
 
-The installed server hands off to your version's server just as the `dnx` entry does, so it needn't match your library version. Run `dotnet tool update --global FacioQuo.Stock.Indicators.Guidance` now and then to keep it current. To install it per repository instead, as a [local tool](https://learn.microsoft.com/dotnet/core/tools/local-tools-how-to-use), use `"command": "dotnet"` with `"args": ["tool", "run", "stock-indicators-guidance"]`.
+The installed server answers for any library version, just as the `dnx` entry does, so it needn't match yours. Run `dotnet tool update --global FacioQuo.Stock.Indicators.Guidance` now and then to keep it current. To install it per repository instead, as a [local tool](https://learn.microsoft.com/dotnet/core/tools/local-tools-how-to-use), use `"command": "dotnet"` with `"args": ["tool", "run", "stock-indicators-guidance"]`.
 
 ## How it matches your version
 
-The entry names no version and stays the same through library upgrades. It starts the latest server, which starts the server released with your version, through `dotnet dnx` from your own NuGet sources, and hands the session to it.
+The entry names no version and stays the same through library upgrades. It runs the latest server, so you always have the newest tools, and each answer comes from the version your project restores: the catalog, signatures, and XML docs from your restored package, and the documentation pages from the server package released with that version.
 
-- **The first start for a version downloads its server**, and your client waits for it. If your client gives up first, raise its MCP startup timeout.
-- **When your projects restore different versions**, the latest server answers for each one itself. Pass a tool's `project` argument to pick the project.
-- **When your version's server doesn't start within two minutes**, or doesn't exist because your version predates the server, the latest server answers for your version itself. The catalog, signatures, and XML docs still come from your restored package, and documentation pages from another release are reported missing. The server's log line starting `Serving here:` says why; a restart retries.
+- **The first question about a version downloads its pages**, with `dotnet package download`, which needs the .NET SDK 10.0.200 or later, from the NuGet sources in your user or machine settings into your NuGet packages folder. A `nuget.config` in the repository isn't used, so a cloned repository can't choose where the package comes from. If your feed is set up only there, add it to your user settings. Only the pages in that package are read; nothing in it runs. If the download takes more than 30 seconds, the answer says the pages are still downloading, and the next question finds them.
+- **When your projects restore different versions**, pass a tool's `project` argument to pick the project. Each one is answered from its own version's pages.
+- **When your version's pages can't be downloaded**, or don't exist because your version is older than 3.1.1, the answer reports them missing and never fills them from another release. Nothing is downloaded when your NuGet packages folder is inside the workspace, unless the workspace also holds your home folder; pages already in the packages folder are still read. Restart the server to retry a failed download.
 
 ::: details Pinning a version
-If you need your machine to run only a server version you chose, such as under a policy that tools run only at reviewed versions, pin the version as follows. Otherwise, don't: the entry above already answers for the exact version your project restores.
-
-Name your library version and pass `--no-handoff`:
+If you need your machine to run only a server version you chose, such as under a policy that tools run only at reviewed versions, name that version and pass `--no-handoff`, which also stops the server from downloading other versions' pages:
 
 ```json
 "args": ["dnx", "--yes", "FacioQuo.Stock.Indicators.Guidance@3.2.0", "--no-handoff"]
 ```
 
-Without a pin, every start first runs the newest server on NuGet, which then hands off to your version's server. A pin runs only the version you name. Update it with each library upgrade: until it matches the version your project restores, that version's documentation pages are reported missing.
+Update the pin with each library upgrade: until it matches the version your project restores, that version's documentation pages are reported missing unless their package is already in your NuGet packages folder. Otherwise, don't pin: the entry above already answers for the exact version your project restores.
 :::
 
 ## Tools
@@ -114,7 +112,7 @@ Before you write, review, or debug code that uses FacioQuo.Stock.Indicators, cal
 
 ## What to expect
 
-- **Read-only.** The tools read only the projects below the folder the server starts in, their restore output, and the restored package, and make no network calls. Only `dnx`, starting a server, reaches your NuGet sources.
+- **Read-only.** The tools read only the projects below the folder the server starts in, their restore output, and the restored package, and change none of them. Only two things reach your NuGet sources: `dnx` starting a server, and the download of another version's pages.
 - **It runs your package's code.** It loads the restored library assembly to read its catalog, as a build of your project would, and only from NuGet's global packages folder (`.nuget/packages` in your home folder, or the folder `NUGET_PACKAGES` names), so a cloned repository can't plant a package for it to run. If your restore uses another folder, such as one a `globalPackagesFolder` setting names, set `NUGET_PACKAGES` to that folder in the server's environment, for example with an `env` entry in your client's MCP configuration.
 - **It reads restore output only from `obj/`.** A moved `BaseIntermediateOutputPath` or the artifacts output layout isn't searched, and the answer says so.
 - **It answers these MCP revisions:** `2024-11-05`, `2025-03-26`, `2025-06-18`, `2025-11-25`, and `2026-07-28`.

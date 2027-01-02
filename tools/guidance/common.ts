@@ -16,6 +16,8 @@ export const toolId = "FacioQuo.Stock.Indicators.Guidance";
 // without it, as a library version that has no server of its own.
 export const versions = ["99.0.0-local.1", "99.0.0-local.2"] as const;
 export const serverless = "99.0.0-local.3";
+// The commit the second version claims, so the two carry different pages' commits, as real releases do.
+const secondCommit = "f".repeat(40);
 export type Version = (typeof versions)[number];
 export const feed = join(here, "feed");
 
@@ -49,6 +51,7 @@ export function packLibrary(): void {
       "--output",
       feed,
       `-p:PackageVersion=${version}`,
+      ...(version === versions[1] ? [`-p:SourceRevisionId=${secondCommit}`] : []),
       ...ci
     );
   }
@@ -73,15 +76,21 @@ export function packLibrary(): void {
 export function sampleCopy(
   folder: string,
   version: string,
-  options: { packages?: string } = {}
+  options: { packages?: string; userFeed?: boolean } = {}
 ): string {
-  const { packages = packagesFolder(folder) } = options;
+  const { packages = packagesFolder(folder), userFeed = true } = options;
   cpSync(join(here, "sample"), folder, {
     recursive: true,
     filter: (s) => !/[\\/](bin|obj)$/.test(s)
   });
   writeFileSync(join(folder, "Sample.csproj"), sampleProject(version));
   useFeed(folder, packages);
+  // The server downloads pages with the person's own NuGet settings, never the project's. A nuget.config in the
+  // packages folder stands in for those.
+  if (userFeed) {
+    useFeed(packages, packages);
+  }
+
   // --packages wins over a NUGET_PACKAGES set on the machine, which would beat the copy's nuget.config.
   dotnet(folder, "restore", "--packages", packages);
   return folder;
@@ -95,7 +104,7 @@ export function packagesFolder(folder: string): string {
 // The server loads packages only from NuGet's global packages folder, so a check that starts it names the
 // copy's packages folder as that, the way a person whose restore uses another folder sets NUGET_PACKAGES.
 // Signature verification is off, as it is by default on macOS, where dnx then notes on stdout that it skips
-// it, so every runner checks that the handoff keeps its own dnx's note out of the session.
+// it, so every runner checks that a download the server makes keeps that note out of the session.
 export function trusting(
   packages: string,
   env: NodeJS.ProcessEnv = process.env

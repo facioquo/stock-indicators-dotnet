@@ -9,8 +9,9 @@ This folder holds `stock-indicators-guidance`, a local stdio MCP server that ans
 - `GuidePages` lists and reads the guide pages at the commit the resolved version was built from. With no project on the library yet, it reads the pages packed with the server, so an agent can help install it.
 - Every part of an answer names its source. A part the version lacks is reported missing, never filled from another version.
 - The server instructions and each tool's description name the library and say when to call the tool, because an agent decides from that text alone whether to use the server, and some clients drop the instructions. Keep caveats that discourage a call out of both.
-- The server answers for whichever version a project resolves. Pages packed at another commit are never shown in that version's place: they are reported missing.
-- `VersionHandoff` keeps pages matched: at start, a released server whose version differs from the one version the workspace resolves starts the server released with that version through `dotnet dnx`, waits for its ready line on stderr, and relays stdio to it. When that server can't start, it answers itself. `--no-handoff` or `STOCK_INDICATORS_GUIDANCE_NO_HANDOFF` turns the handoff off, and a server built from source never hands off.
+- The newest server answers for every version, so a project on an older release gets the current tools. A released server carries its own pages; `ReleasedContent` reads any other version's from the guidance package released with that version, in NuGet's global packages folder, downloading it with `dotnet package download` when it isn't there. Only that package's pages are read; its server never runs.
+- Pages packed at another commit are never shown in a version's place: they are reported missing, with the reason.
+- `--no-handoff` or `STOCK_INDICATORS_GUIDANCE_NO_HANDOFF` turns downloads off, and a server built from source never downloads. The names, and the ready line on stderr, are older than this behavior: the 3.1.1 and 3.2.0 servers start the server matching the project's version and depend on both, so keep them (`ServerLaunch`).
 
 ## Tools
 
@@ -27,7 +28,7 @@ The workspace is the folder the client starts the server in. Each tool takes an 
 
 - **No public API.** Every type is internal, and the server never references the library project.
 - **Framework-dependent, untrimmed.** It targets `net10.0` with `RollForward=Major`. `Catalog.ToJson` needs reflection-based JSON, so the server is never trimmed or published as NativeAOT, and it stays out of the library's `IsAotCompatible` build.
-- **Read-only and offline.** Tools only read files below the workspace and the restored package; they make no network calls. Only the handoff reaches the network, through `dotnet dnx` and the consumer's own NuGet sources. Links are resolved before that check, and a project a solution lists outside the workspace is named but not read.
+- **Read-only, and offline but for one download.** Tools read files below the workspace and the restored package, and change nothing in either. Fetching another version's pages is the one network call: `dotnet package download` runs in the global packages folder, so it uses the NuGet sources in the person's own settings and never a `nuget.config` from the workspace, and adds the package to the global packages folder, as a restore would. Tools that may start it are marked `OpenWorld`. They stay marked `ReadOnly`, because a package cache is not the person's work. Links are resolved before that check, and a project a solution lists outside the workspace is named but not read.
 - **Loading a package runs its code**, as building the project would. The package folder must hold the version restore resolved, inside NuGet's global packages folder (`NUGET_PACKAGES`, or `.nuget/packages` in the home folder). The assets file is workspace content that can name any packages folder, so every other folder is refused.
 - **stdout carries only JSON-RPC.** Logs go to stderr through `StderrLogger`, which stands in for `Microsoft.Extensions.Logging.Console` to keep the package small.
 

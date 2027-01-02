@@ -4,12 +4,13 @@
 //
 // 1. dnx starts the server exactly as the sample's .mcp.json says, and initialize plus each
 //    tool answers for the project's version from the pages packed with that version's server, guide pages included.
-// 2. A server of another version hands the session to the server released with the project's version.
-// 3. With --no-handoff, that server answers itself.
-// 4. When the project's version has no server, the server answers itself.
-//    The local versions share one commit, so their pages match; the server's tests cover pages of another commit.
-// 5. Over a workspace whose projects resolve two versions, the server answers itself and asks for a project.
-// 6. With the network blocked, a server already downloaded answers from its packed pages, and still reports
+// 2. A server of another version answers itself, from the pages in the package released with the project's version.
+// 3. With --no-handoff, that server downloads no pages and says so.
+// 4. When the project's version has no server package, the server answers and reports the pages missing.
+// 5. When only the project's nuget.config names the feed that has the pages, the server doesn't download from it.
+// 6. Over a workspace whose projects resolve two versions, the server asks for a project, then answers each
+//    one from its own version's pages.
+// 7. With the network blocked, a server already downloaded answers from its packed pages, and still reports
 //    a page that version lacks as missing.
 //
 // Packs into tools/guidance/feed/ first. Needs `dotnet` on PATH and network access to nuget.org.
@@ -22,6 +23,7 @@ import {
   sampleCopy,
   serverless,
   session,
+  toolId,
   trusting,
   useFeed,
   type Call,
@@ -43,28 +45,34 @@ try {
     everyTool(launch(copy, first), first, first)
   );
 
-  await step(`a ${second} server hands a ${first} project to the ${first} server`, () =>
-    everyTool(launch(copy, second), first, first)
+  // Copies of their own, since each step depends on which server packages are already downloaded.
+  const fresh = sampleCopy(join(scratch, "fresh"), first);
+  await step(
+    `a ${second} server with --no-handoff downloads no pages for a ${first} project`,
+    async () => {
+      let reported = "";
+      const [about] = await session(
+        launch(fresh, second, ["--no-handoff"]),
+        [["get_library_version", {}]],
+        (info) => {
+          reported = info.version;
+        }
+      );
+      assert(reported === second, `the server reported ${reported}`);
+      assert(
+        !about.isError && about.text.includes(`resolves FacioQuo.Stock.Indicators ${first}`),
+        about.text
+      );
+      assert(about.text.includes("was told not to download"), about.text);
+    }
   );
 
-  await step(`a ${second} server with --no-handoff answers a ${first} project itself`, async () => {
-    let reported = "";
-    const [about] = await session(
-      launch(copy, second, ["--no-handoff"]),
-      [["get_library_version", {}]],
-      (info) => {
-        reported = info.version;
-      }
-    );
-    assert(reported === second, `the server reported ${reported}`);
-    assert(
-      !about.isError && about.text.includes(`resolves FacioQuo.Stock.Indicators ${first}`),
-      about.text
-    );
-  });
+  await step(`a ${second} server answers a ${first} project from ${first}'s own pages`, () =>
+    everyTool(launch(fresh, second), second, first)
+  );
 
   await step(
-    `a ${serverless} project, a version without a server: the ${second} server answers itself`,
+    `a ${serverless} project, a version without a server: the ${second} server reports its pages missing`,
     async () => {
       const project = sampleCopy(join(scratch, "serverless"), serverless);
       let reported = "";
@@ -80,11 +88,21 @@ try {
         !about.isError && about.text.includes(`resolves FacioQuo.Stock.Indicators ${serverless}`),
         about.text
       );
+      assert(about.text.includes("could not be downloaded"), about.text);
     }
   );
 
   await step(
-    `a workspace on ${first} and ${second}: the server answers itself and asks for a project`,
+    "a feed only the project's nuget.config names: the server never downloads pages from it",
+    async () => {
+      const project = sampleCopy(join(scratch, "planted"), first, { userFeed: false });
+      const [about] = await session(launch(project, second), [["get_library_version", {}]]);
+      assert(!about.isError && about.text.includes("could not be downloaded"), about.text);
+    }
+  );
+
+  await step(
+    `a workspace on ${first} and ${second}: the server asks for a project, then answers from its version's pages`,
     async () => {
       const workspace = join(scratch, "mixed");
       const packages = join(scratch, "mixed-packages");
@@ -113,6 +131,7 @@ try {
         !legacy.isError && legacy.text.includes(`resolves FacioQuo.Stock.Indicators ${first}`),
         legacy.text
       );
+      assert(legacy.text.includes(`packed with ${toolId} ${first}`), legacy.text);
     }
   );
 
@@ -187,10 +206,9 @@ async function everyTool(entry: Launch, server: Version, version: Version): Prom
     !about.isError && about.text.includes(`resolves FacioQuo.Stock.Indicators ${version}`),
     about.text
   );
-  assert(
-    about.text.includes("packed with this server") && !about.text.includes("another release"),
-    about.text
-  );
+  const origin =
+    server === version ? "packed with this server" : `packed with ${toolId} ${version}`;
+  assert(about.text.includes(origin), about.text);
   assert(!found.isError && found.text.includes("- RSI:"), found.text);
   assert(
     !described.isError &&
@@ -200,7 +218,7 @@ async function everyTool(entry: Launch, server: Version, version: Version): Prom
   assert(
     !guides.isError &&
       guides.text.includes("- guide/styles/stream: ") &&
-      guides.text.includes("packed with this server"),
+      guides.text.includes(origin),
     guides.text
   );
   // The page's shared prompt arrives inlined, not as the site's include line.

@@ -27,7 +27,7 @@
       "title": "Describe an indicator",
       "destructiveHint": false,
       "idempotentHint": true,
-      "openWorldHint": false,
+      "openWorldHint": true,
       "readOnlyHint": true
     }
   },
@@ -85,7 +85,7 @@
       "title": "Get the restored library version",
       "destructiveHint": false,
       "idempotentHint": true,
-      "openWorldHint": false,
+      "openWorldHint": true,
       "readOnlyHint": true
     }
   },
@@ -118,7 +118,7 @@
       "title": "Read the guides",
       "destructiveHint": false,
       "idempotentHint": true,
-      "openWorldHint": false,
+      "openWorldHint": true,
       "readOnlyHint": true
     }
   }

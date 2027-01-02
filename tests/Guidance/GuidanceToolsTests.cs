@@ -17,12 +17,12 @@ public sealed class GuidanceToolsTests : IDisposable
     }
 
     [TestMethod]
-    public void GetLibraryVersion_OneProject_ReportsItsVersionAndSource()
+    public async Task GetLibraryVersion_OneProject_ReportsItsVersionAndSource()
     {
         _workspace.AddProject("App", "3.1.0");
         using GuidanceTools tools = new(_workspace.Root, _content);
 
-        CallToolResult result = tools.GetLibraryVersion();
+        CallToolResult result = await tools.GetLibraryVersion(cancellationToken: _testContext.CancellationToken).ConfigureAwait(false);
 
         Assert.AreNotEqual(true, result.IsError);
         Assert.Contains("App/App.csproj resolves FacioQuo.Stock.Indicators 3.1.0", Text(result).Replace('\\', '/'), StringComparison.Ordinal);
@@ -49,25 +49,25 @@ public sealed class GuidanceToolsTests : IDisposable
     }
 
     [TestMethod]
-    public void GetLibraryVersion_PagesPackedForAnotherRelease_AnswersAndSaysThePagesAreMissing()
+    public async Task GetLibraryVersion_PagesPackedForAnotherRelease_AnswersAndSaysThePagesAreMissing()
     {
         string server = Directory.CreateTempSubdirectory("guidance-server-").FullName;
 
         try
         {
             Directory.CreateDirectory(Path.Combine(server, "docs", "indicators"));
-            File.WriteAllText(Path.Combine(server, "docs", "source.json"),
-                $$"""{ "repository": "https://github.com/facioquo/stock-indicators-dotnet", "commit": "{{TwoVersions.NewCommit}}" }""");
+            await File.WriteAllTextAsync(Path.Combine(server, "docs", "source.json"),
+                $$"""{ "repository": "https://github.com/facioquo/stock-indicators-dotnet", "commit": "{{TwoVersions.NewCommit}}" }""", _testContext.CancellationToken).ConfigureAwait(false);
             _workspace.AddProject("App", "3.0.4");
             PackedContent? packed = PackedContent.Find(server);
             Assert.IsNotNull(packed);
             using GuidanceTools tools = new(_workspace.Root, packed);
 
-            CallToolResult result = tools.GetLibraryVersion();
+            CallToolResult result = await tools.GetLibraryVersion(cancellationToken: _testContext.CancellationToken).ConfigureAwait(false);
 
             Assert.AreNotEqual(true, result.IsError);
             Assert.Contains("resolves FacioQuo.Stock.Indicators 3.0.4", Text(result), StringComparison.Ordinal);
-            Assert.Contains("its documentation pages are not packed with this server, which carries another release's pages; restarting the server after a restore or upgrade loads the matching release's, where one exists.", Text(result), StringComparison.Ordinal);
+            Assert.Contains("its documentation pages are not packed with this server, which carries another release's pages.", Text(result), StringComparison.Ordinal);
         }
         finally
         {
@@ -76,13 +76,13 @@ public sealed class GuidanceToolsTests : IDisposable
     }
 
     [TestMethod]
-    public void GetLibraryVersion_TwoProjectsOnDifferentVersions_AnswersWithoutAnError()
+    public async Task GetLibraryVersion_TwoProjectsOnDifferentVersions_AnswersWithoutAnError()
     {
         _workspace.AddProject("Old", "3.0.4");
         _workspace.AddProject("New", "3.1.0");
         using GuidanceTools tools = new(_workspace.Root, _content);
 
-        CallToolResult result = tools.GetLibraryVersion();
+        CallToolResult result = await tools.GetLibraryVersion(cancellationToken: _testContext.CancellationToken).ConfigureAwait(false);
 
         Assert.AreNotEqual(true, result.IsError);
         Assert.Contains("Projects resolve different FacioQuo.Stock.Indicators versions", Text(result), StringComparison.Ordinal);
@@ -177,41 +177,41 @@ public sealed class GuidanceToolsTests : IDisposable
     [TestMethod]
     [DataRow("..")]
     [DataRow("../elsewhere")]
-    public void Tools_ProjectOutsideTheWorkspace_IsRefused(string project)
+    public async Task Tools_ProjectOutsideTheWorkspace_IsRefused(string project)
     {
         using GuidanceTools tools = new(_workspace.Root, _content);
 
-        CallToolResult result = tools.GetLibraryVersion(project);
+        CallToolResult result = await tools.GetLibraryVersion(project, _testContext.CancellationToken).ConfigureAwait(false);
 
         Assert.IsTrue(result.IsError);
         Assert.Contains("is outside the workspace", Text(result), StringComparison.Ordinal);
     }
 
     [TestMethod]
-    public void Tools_NoProject_SaysWhatToPass()
+    public async Task Tools_NoProject_SaysWhatToPass()
     {
         using GuidanceTools tools = new(_workspace.Root, _content);
 
-        CallToolResult result = tools.GetLibraryVersion();
+        CallToolResult result = await tools.GetLibraryVersion(cancellationToken: _testContext.CancellationToken).ConfigureAwait(false);
 
         Assert.AreNotEqual(true, result.IsError);
         Assert.StartsWith("No .NET project was found at", Text(result), StringComparison.Ordinal);
     }
 
     [TestMethod]
-    public void Tools_AbsoluteProjectInsideTheWorkspace_Answers()
+    public async Task Tools_AbsoluteProjectInsideTheWorkspace_Answers()
     {
         string app = _workspace.AddProject("App", "3.1.0");
         using GuidanceTools tools = new(_workspace.Root, _content);
 
-        CallToolResult result = tools.GetLibraryVersion(app);
+        CallToolResult result = await tools.GetLibraryVersion(app, _testContext.CancellationToken).ConfigureAwait(false);
 
         Assert.AreNotEqual(true, result.IsError);
         Assert.Contains("resolves FacioQuo.Stock.Indicators 3.1.0", Text(result), StringComparison.Ordinal);
     }
 
     [TestMethod]
-    public void Tools_SiblingFolderSharingTheWorkspaceNamePrefix_IsRefused()
+    public async Task Tools_SiblingFolderSharingTheWorkspaceNamePrefix_IsRefused()
     {
         string sibling = Directory.CreateDirectory(_workspace.Root + "-sibling").FullName;
 
@@ -219,7 +219,7 @@ public sealed class GuidanceToolsTests : IDisposable
         {
             using GuidanceTools tools = new(_workspace.Root, _content);
 
-            CallToolResult result = tools.GetLibraryVersion(sibling);
+            CallToolResult result = await tools.GetLibraryVersion(sibling, _testContext.CancellationToken).ConfigureAwait(false);
 
             Assert.IsTrue(result.IsError);
             Assert.Contains("is outside the workspace", Text(result), StringComparison.Ordinal);
@@ -231,7 +231,7 @@ public sealed class GuidanceToolsTests : IDisposable
     }
 
     [TestMethod]
-    public void Tools_LinkOutOfTheWorkspace_IsRefused()
+    public async Task Tools_LinkOutOfTheWorkspace_IsRefused()
     {
         string outside = Directory.CreateTempSubdirectory("guidance-outside-").FullName;
 
@@ -240,7 +240,7 @@ public sealed class GuidanceToolsTests : IDisposable
             Directory.CreateSymbolicLink(Path.Combine(_workspace.Root, "linked"), outside);
             using GuidanceTools tools = new(_workspace.Root, _content);
 
-            CallToolResult result = tools.GetLibraryVersion("linked");
+            CallToolResult result = await tools.GetLibraryVersion("linked", _testContext.CancellationToken).ConfigureAwait(false);
 
             Assert.IsTrue(result.IsError);
             Assert.Contains("is outside the workspace", Text(result), StringComparison.Ordinal);
@@ -252,11 +252,11 @@ public sealed class GuidanceToolsTests : IDisposable
     }
 
     [TestMethod]
-    public void Tools_ProjectWithAnInvalidPathCharacter_ReturnsTheReason()
+    public async Task Tools_ProjectWithAnInvalidPathCharacter_ReturnsTheReason()
     {
         using GuidanceTools tools = new(_workspace.Root, _content);
 
-        CallToolResult result = tools.GetLibraryVersion("bad\0name");
+        CallToolResult result = await tools.GetLibraryVersion("bad\0name", _testContext.CancellationToken).ConfigureAwait(false);
 
         Assert.IsTrue(result.IsError);
         Assert.IsNotEmpty(Text(result));

@@ -36,6 +36,11 @@ internal interface IVersionedContent
     /// <param name="commit">The commit they are read at.</param>
     string Origin(Uri repository, string commit);
 
+    /// <summary>Makes the pages of the commit <paramref name="package"/> was built from ready to read, where this source can.</summary>
+    /// <param name="package">The restored library package whose pages are about to be read.</param>
+    /// <param name="cancellationToken">Ends the wait for the pages.</param>
+    Task PrepareAsync(LibraryPackage package, CancellationToken cancellationToken) => Task.CompletedTask;
+
     /// <summary>Reads the file at <paramref name="path"/> in <paramref name="repository"/> at <paramref name="commit"/>.</summary>
     /// <param name="repository">The repository, such as <c>https://github.com/facioquo/stock-indicators-dotnet</c>.</param>
     /// <param name="commit">The commit to read at.</param>
@@ -127,7 +132,7 @@ internal sealed class PackedContent : IVersionedContent
     /// <inheritdoc/>
     public string Origin(Uri repository, string commit) => Covers(repository, commit)
         ? "packed with this server"
-        : "not packed with this server, which carries another release's pages; restarting the server after a restore or upgrade loads the matching release's, where one exists";
+        : "not packed with this server, which carries another release's pages";
 
     /// <summary>The packed files beside a server, or <see langword="null"/> when none are packed.</summary>
     /// <param name="folder">The server's folder, which holds <c>docs/source.json</c> when files are packed.</param>
@@ -149,7 +154,10 @@ internal sealed class PackedContent : IVersionedContent
     private static FileInfo? FindManifest(DirectoryInfo folder) =>
         folder.GetDirectories("docs").FirstOrDefault()?.GetFiles("source.json").FirstOrDefault();
 
-    private bool Covers(Uri repository, string commit) =>
+    /// <summary>Whether these pages are the ones at <paramref name="commit"/> in <paramref name="repository"/>.</summary>
+    /// <param name="repository">The repository asked about.</param>
+    /// <param name="commit">The commit asked about.</param>
+    internal bool Covers(Uri repository, string commit) =>
         LibraryPackage.RepositoryPath(repository).Equals(_repository, StringComparison.OrdinalIgnoreCase)
         && commit.Equals(_commit, StringComparison.OrdinalIgnoreCase);
 
