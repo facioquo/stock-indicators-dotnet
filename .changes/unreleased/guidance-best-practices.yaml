@@ -1,4 +1,4 @@
 kind: guidance
 body: >-
-  Agents can now check your code against a best practices page, which covers choosing a style, warmup, and values that depend on later bars (#2786).
+  Agents can now check your code against a best practices page, which covers choosing a style, warmup, and values that depend on later bars. The page comes with this library version and later (#2786).
 time: 2027-01-02T00:00:00Z

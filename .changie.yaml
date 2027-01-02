@@ -13,12 +13,12 @@ changelogPath: CHANGELOG.md
 # Each kind's `auto` is the smallest version change it needs. The guidance server leaves its own heading out when it
 # quotes a library upgrade's notes, so that label must stay `Guidance server`.
 kinds:
-  - key: feature
-    label: New features
-    auto: minor
   - key: breaking
     label: Breaking changes
     auto: major
+  - key: feature
+    label: New features
+    auto: minor
   - key: fix
     label: Fixes
     auto: patch

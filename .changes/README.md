@@ -54,6 +54,6 @@ Then write one to three plain sentences. Say that the sausage is now available, 
 2. Merge that in a pull request.
 3. Draft a GitHub release for that version, at the merged commit, from the file. Merge related notes, drop any the reader above doesn't need, put what matters most to them first, and publish it.
 
-A preview release keeps its notes waiting, so the final release's text covers everything since the last stable version.
+For a preview release, skip these steps and leave the notes where they are. The final release's text then covers everything since the last stable version.
 
 The version files tell Changie which version came last. GitHub Releases is the only published changelog, so don't run `changie merge`, which would write a `CHANGELOG.md`.

@@ -8,6 +8,7 @@
     "**/.vs/**",
     ".claude/skills/**", // symlink to .agents/skills
     "**/BenchmarkDotNet.Artifacts/**",
+    ".changes/[0-9]*.md", // written by Changie
     "tools/performance/baselines/**",
     "**/*playwright*/**",
     "**/node_modules/**"
