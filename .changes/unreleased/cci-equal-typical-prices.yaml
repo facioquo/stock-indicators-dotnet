@@ -1,4 +1,4 @@
 kind: fix
 body: >-
-  CCI is `null` when every bar in its window has the same typical price, where rounding alone used to give a value (#2779, #2798).
+  **CCI** could return a value when every bar in its window had the same typical price. Now it is `null` there (#2779, #2798).
 time: 2027-01-02T01:01:00Z

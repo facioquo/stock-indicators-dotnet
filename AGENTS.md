@@ -65,6 +65,7 @@ Read a folder's AGENTS.md before working in it:
 - [tests/AGENTS.md](tests/AGENTS.md) — test projects and commands
 - [docs/AGENTS.md](docs/AGENTS.md) — documentation site
 - [.agents/skills/AGENTS.md](.agents/skills/AGENTS.md) — skill authoring
+- [.changes/AGENTS.md](.changes/AGENTS.md) — change notes: what gets one, and the pattern and limit for each kind
 - [.github/AGENTS.md](.github/AGENTS.md) — workflows and GitHub configuration
 
 ## Tools
@@ -80,7 +81,7 @@ PR titles follow Conventional Commits: `type: Subject`, ≤ 65 characters, subje
 
 Link the Issue or spec a pull request implements in its description.
 
-Add a note in `.changes/` for a change that users of the packages would notice, written for them as [.changes/README.md](.changes/README.md) describes. Most pull requests need none.
+Add a note in `.changes/` for a change that users of the packages would notice, written for them as [.changes/AGENTS.md](.changes/AGENTS.md) describes. Most pull requests need none.
 
 Types: feat, fix, docs, style, refactor, perf, test, build, ci, chore, revert, plan.
 

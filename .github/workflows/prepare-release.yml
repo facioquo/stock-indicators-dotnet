@@ -53,6 +53,7 @@ jobs:
           if compgen -G ".changes/unreleased/*.yaml" > /dev/null; then
             set -o pipefail # so a malformed note fails the check
             pnpm exec changie batch auto --dry-run | tee -a "$GITHUB_STEP_SUMMARY"
+            pnpm run lint:notes
           else
             echo "No notes are waiting."
           fi

@@ -1,0 +1,4 @@
+kind: fix
+body: >-
+  **Stochastic RSI** could jump to 0, 50, or 100 while the price held still. Now it is `null` once its whole window is unchanged. RSI and Connors RSI can change in their last digits there (#2778).
+time: 2027-01-02T00:59:00Z

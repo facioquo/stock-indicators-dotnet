@@ -1,0 +1,42 @@
+// Checks the waiting change notes against the structure and limits in .changes/AGENTS.md, in the text Changie makes from them.
+import { spawnSync } from "node:child_process";
+import { readdirSync } from "node:fs";
+
+const limits: Record<string, number> = { "Major changes": 500, "Breaking changes": 500 };
+const defaultLimit = 250;
+
+if (!readdirSync(".changes/unreleased").some((name) => name.endsWith(".yaml"))) process.exit(0);
+
+const batch = spawnSync("changie", ["batch", "auto", "--dry-run"], {
+  encoding: "utf8",
+  shell: process.platform === "win32"
+});
+if (batch.error || batch.status !== 0) {
+  console.error(`lint:notes could not run changie: ${batch.error?.message ?? batch.stderr}`);
+  process.exit(1);
+}
+
+let kind = "";
+let failed = false;
+for (const line of batch.stdout.split(/\r?\n/)) {
+  if (line.startsWith("### ")) kind = line.slice(4);
+  if (!line.startsWith("- ")) continue;
+
+  const text = line.slice(2).replace(/ \(#\d+(, #\d+)*\)(?=\.?$)/, "");
+  const limit = limits[kind] ?? defaultLimit;
+  const problems: string[] = [];
+  if (text.length > limit)
+    problems.push(`is ${String(text.length)} characters, over the limit of ${String(limit)}`);
+  if (!text.startsWith("**")) problems.push("doesn't open with what it affects, in bold");
+  if (kind === "Fixes" && !/\bNow\b/.test(text)) problems.push('has no "Now" sentence');
+
+  for (const problem of problems) {
+    failed = true;
+    console.error(`${kind}: a note ${problem}:\n  ${text}\n`);
+  }
+}
+
+if (failed) {
+  console.error("See .changes/AGENTS.md for the structure of each kind.");
+  process.exit(1);
+}

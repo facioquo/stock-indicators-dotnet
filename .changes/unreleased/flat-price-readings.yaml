@@ -1,4 +1,4 @@
 kind: fix
 body: >-
-  These readings are `null` where rounding alone used to give a value: Bollinger Bands `PercentB` and `ZScore`, Standard Deviation `ZScore`, and Slope `RSquared` when every value in the window is the same; Correlation `Correlation` and `RSquared` when either series holds one value for the window; and Stochastic RSI when RSI does not change during its window. When every value in the window is the same, the Bollinger Bands and the Standard Deviation `Mean` equal the value exactly. RSI keeps its exact value while the price holds, so Connors RSI can differ in its last digits there (#2778, #2779).
+  **Bollinger Bands, Standard Deviation, Slope, and Correlation** could return a ratio when every value in the window was the same. Now `PercentB`, `ZScore`, `RSquared`, and `Correlation` are `null` there, and the bands and `Mean` equal that value (#2779).
 time: 2027-01-02T01:00:00Z

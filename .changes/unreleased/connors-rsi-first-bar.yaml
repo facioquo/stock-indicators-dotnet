@@ -1,4 +1,4 @@
 kind: fix
 body: >-
-  Connors RSI leaves the first bar out of its streak and rank. The first `PercentRank` is now `null`, and early `RsiStreak` values change. `ConnorsRsi` stays the same at the default settings; with others, its first values can change or start a period sooner (#2795).
+  **Connors RSI** counted the first bar as an unchanged price. Now it skips that bar, so the first `PercentRank` is `null` and early `RsiStreak` values change. `ConnorsRsi` is the same with default settings; with others, its first values can change (#2795).
 time: 2027-01-02T01:12:00Z
