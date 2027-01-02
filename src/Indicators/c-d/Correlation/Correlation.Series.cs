@@ -45,11 +45,17 @@ public static partial class Correlation
                     "Correlation requires matching dates in provided histories.");
             }
 
-            // slide the window; reading every bar again costs more than the math
-            dataA.AsSpan(1).CopyTo(dataA);
-            dataB.AsSpan(1).CopyTo(dataB);
-            dataA[^1] = a.Value;
-            dataB[^1] = b.Value;
+            // fill the window, then slide it; reading every bar again costs more than the math
+            int last = Math.Min(i, windowSize - 1);
+
+            if (i >= windowSize)
+            {
+                dataA.AsSpan(1).CopyTo(dataA);
+                dataB.AsSpan(1).CopyTo(dataB);
+            }
+
+            dataA[last] = a.Value;
+            dataB[last] = b.Value;
 
             results.Add(i >= lookbackPeriods - 1
                 ? PeriodCorrelation(a.Timestamp, dataA, dataB)
