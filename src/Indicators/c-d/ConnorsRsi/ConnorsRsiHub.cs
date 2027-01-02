@@ -12,9 +12,6 @@ public class ConnorsRsiHub
     // state after the provider items pruned so far; a rollback replays from it
     private readonly StreakState _boundary;
 
-    // RSI of streak shows from this many periods past its lookback, as in the static series
-    private const int RsiWarmupOffset = 2;
-
     internal ConnorsRsiHub(
         IChainProvider<IReusable> provider,
         int rsiPeriods,
@@ -67,8 +64,7 @@ public class ConnorsRsiHub
         // Get original bar value from the cached bar provider results
         (double currentStreak, double rsiValue, double gain) = _state.Increment(_barCache[i].Value, n);
 
-        // populate only after the static series warmup
-        double? rsiStreak = n >= StreakPeriods + RsiWarmupOffset ? rsiValue.NaN2Null() : null;
+        double? rsiStreak = rsiValue.NaN2Null();
 
         // Calculate percent rank
         double? percentRank = n >= RankPeriods
@@ -77,7 +73,7 @@ public class ConnorsRsiHub
 
         // Calculate ConnorsRsi
         double? connorsRsi = null;
-        int startPeriod = Math.Max(RsiPeriods, Math.Max(StreakPeriods, RankPeriods)) + RsiWarmupOffset;
+        int startPeriod = Math.Max(RsiPeriods, Math.Max(StreakPeriods, RankPeriods)) + 2;
 
         if (n >= startPeriod - 1 && rsi.HasValue && rsiStreak.HasValue && percentRank.HasValue)
         {
@@ -87,7 +83,7 @@ public class ConnorsRsiHub
         // Candidate result
         ConnorsRsiResult r = new(
             Timestamp: item.Timestamp,
-            Streak: currentStreak,
+            Streak: n == 0 ? 0 : currentStreak,
             Rsi: rsi,
             RsiStreak: rsiStreak,
             PercentRank: percentRank,
@@ -128,7 +124,7 @@ public class ConnorsRsiHub
         // newest streaks, enough for the RSI of streak seed window
         private readonly RollingWindow<double> _streaks;
 
-        private double _streak;
+        private double _streak = double.NaN;
         private double _prevValue = double.NaN;
         private double _avgGain = double.NaN;
         private double _avgLoss = double.NaN;
@@ -155,14 +151,8 @@ public class ConnorsRsiHub
         /// <returns>The streak, its RSI (NaN when not calculable), and the gain.</returns>
         internal (double Streak, double RsiStreak, double Gain) Increment(double value, long n)
         {
-            if (n == 0)
-            {
-                _prevValue = value;
-                _streak = 0;
-            }
-
-            // Calculate streak of up or down
-            else if (double.IsNaN(value) || double.IsNaN(_prevValue))
+            // Calculate streak of up or down; the first value has no prior, so its streak is NaN
+            if (double.IsNaN(value) || double.IsNaN(_prevValue))
             {
                 _streak = double.NaN;
             }
@@ -304,7 +294,7 @@ public class ConnorsRsiHub
     }
 
     /// <inheritdoc/>
-    private protected override byte BoundaryStateVersion => 2;
+    private protected override byte BoundaryStateVersion => 3;
 
     // the streak state at the prune boundary, which the rebuild after a restore replays from
     /// <inheritdoc/>

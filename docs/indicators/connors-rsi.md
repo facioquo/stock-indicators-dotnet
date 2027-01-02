@@ -5,7 +5,7 @@ description: Created by Laurence Connors, the ConnorsRSI is a composite oscillat
 
 # ConnorsRSI {#connorsrsi-indicator}
 
-Created by Laurence Connors, the [ConnorsRSI](https://alvarezquanttrading.com/wp-content/uploads/2016/05/ConnorsRSIGuidebook.pdf) is a composite oscillator that incorporates RSI, winning/losing streaks, and percentile gain metrics on scale of 0 to 100.  See [analysis](https://alvarezquanttrading.com/blog/connorsrsi-analysis).
+Created by Laurence Connors, the [ConnorsRSI](https://alvarezquanttrading.com/wp-content/uploads/2016/05/ConnorsRSIGuidebook.pdf) is a composite oscillator that incorporates RSI, winning/losing streaks, and percentile gain metrics on scale of 0 to 100.  See [References](#references) for the source of the formula, and this [analysis](https://alvarezquanttrading.com/blog/connorsrsi-analysis).
 [[Discuss] &#128172;](https://github.com/facioquo/stock-indicators-dotnet/discussions/260 "Community discussion about this indicator")
 
 <StyleSwitch />
@@ -83,6 +83,7 @@ IReadOnlyList<ConnorsRsiResult>
 - It always returns the same number of elements as there are in the historical price bars.
 - It does not return a single incremental indicator value.
 - The first `MAX(R,S,P)+1` periods will have `null` `ConnorsRsi` values since there's not enough data to calculate all three component scores (RSI of close, RSI of streak, percent rank) and combine them.
+- The first `P+1` periods will have `null` `PercentRank` values.
 - Any later period is `null` when incalculable.
 :::
 
@@ -95,6 +96,7 @@ ConnorsRsiList : IReadOnlyList<ConnorsRsiResult>
 - The list itself holds the results, one for each bar or value added, in timestamp order.
 - It keeps up to 100,000 results by default and drops the oldest beyond that; set `MaxListSize` to keep fewer.
 - The first `MAX(R,S,P)+1` periods will have `null` `ConnorsRsi` values since there's not enough data to calculate all three component scores (RSI of close, RSI of streak, percent rank) and combine them.
+- The first `P+1` periods will have `null` `PercentRank` values.
 - Any later period is `null` when incalculable.
 :::
 
@@ -109,6 +111,7 @@ IReadOnlyList<ConnorsRsiResult> results = observer.Results;
 - The cache keeps up to 100,000 results by default; set `maxCacheSize` on the `BarHub` to keep fewer.
 - The hub has experimental support for [persisting and restoring state](/guide/styles/stream/persistence): a snapshot captured from its `BarHub` restores it after a restart, when every other hub in that chain supports snapshots too. <Badge type="warning" text="experimental" />
 - The first `MAX(R,S,P)+1` periods will have `null` `ConnorsRsi` values since there's not enough data to calculate all three component scores (RSI of close, RSI of streak, percent rank) and combine them.
+- The first `P+1` periods will have `null` `PercentRank` values.
 - Any later period is `null` when incalculable.
 :::
 
@@ -237,3 +240,12 @@ Warmup removal is left out. Once the cache is full the hub drops its oldest resu
 :::
 
 See [Utilities and helpers](/utilities/) for more information.
+
+## References
+
+Source: Laurence Connors, Cesar Alvarez, and Matt Radtke, [_An Introduction to ConnorsRSI_](https://alvarezquanttrading.com/wp-content/uploads/2016/05/ConnorsRSIGuidebook.pdf) (Connors Research, 2012), pages 7 and 8.
+
+Where this indicator fills a gap in that source:
+
+- **First bar:** the guidebook leaves its streak blank. `Streak` reports `0` there, since it cannot be `null`, but `RsiStreak` leaves that bar out.
+- **First percent rank:** the guidebook compares a return with the previous `P` returns. The first bar has no return, so `PercentRank` starts after `P+1` periods.

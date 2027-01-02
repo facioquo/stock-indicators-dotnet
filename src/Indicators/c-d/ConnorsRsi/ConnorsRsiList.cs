@@ -9,7 +9,7 @@ public class ConnorsRsiList : BufferList<ConnorsRsiResult>, IIncrementFromChain
     private readonly RsiList _rsiStreak;
     private readonly RollingWindow<double> _gainBuffer;
     private double _prevValue = double.NaN;
-    private double _streak;
+    private double _streak = double.NaN;
     private int _processedCount;
 
     /// <summary>
@@ -72,7 +72,7 @@ public class ConnorsRsiList : BufferList<ConnorsRsiResult>, IIncrementFromChain
         double? rsi = _rsiClose[^1].Rsi;
 
         _rsiStreak.Add(timestamp, _streak);
-        double? rsiStreak = GetRsiStreakValue();
+        double? rsiStreak = _rsiStreak[^1].Rsi;
 
         // Calculate gain and percent rank
         double gain = CalculateGain(value);
@@ -86,7 +86,7 @@ public class ConnorsRsiList : BufferList<ConnorsRsiResult>, IIncrementFromChain
 
         AddInternal(new ConnorsRsiResult(
             Timestamp: timestamp,
-            Streak: _streak,
+            Streak: _processedCount == 0 ? 0 : _streak,
             Rsi: rsi,
             RsiStreak: rsiStreak,
             PercentRank: percentRank,
@@ -96,27 +96,15 @@ public class ConnorsRsiList : BufferList<ConnorsRsiResult>, IIncrementFromChain
         _processedCount++;
     }
 
+    // the first value has no prior, so its streak is NaN
     private void UpdateStreak(double value)
-    {
-        if (_processedCount == 0)
-        {
-            _streak = 0;
-            _prevValue = value;
-        }
-        else
-        {
-            _streak = double.IsNaN(value) || double.IsNaN(_prevValue)
-                ? double.NaN
-                : value > _prevValue
-                    ? _streak >= 0 ? _streak + 1 : 1
-                    : value < _prevValue
-                        ? _streak <= 0 ? _streak - 1 : -1
-                        : 0;
-        }
-    }
-
-    private double? GetRsiStreakValue()
-        => _processedCount >= StreakPeriods + 2 ? _rsiStreak[^1].Rsi : null;
+        => _streak = double.IsNaN(value) || double.IsNaN(_prevValue)
+            ? double.NaN
+            : value > _prevValue
+                ? _streak >= 0 ? _streak + 1 : 1
+                : value < _prevValue
+                    ? _streak <= 0 ? _streak - 1 : -1
+                    : 0;
 
     private double CalculateGain(double value)
         => double.IsNaN(value) || double.IsNaN(_prevValue) || _prevValue <= 0
@@ -158,7 +146,7 @@ public class ConnorsRsiList : BufferList<ConnorsRsiResult>, IIncrementFromChain
         _rsiStreak.Clear();
         _gainBuffer.Clear();
         _prevValue = double.NaN;
-        _streak = 0;
+        _streak = double.NaN;
         _processedCount = 0;
     }
 
