@@ -124,6 +124,50 @@ public class SuperTrendSeriesTests : StaticSeriesTestBase
     }
 
     [TestMethod]
+    [DataRow(60)]
+    [DataRow(108)]
+    [DataRow(200)]
+    [DataRow(310)]
+    public void NoPriceChange_ForManyPeriods_KeepsTrend(int start)
+    {
+        // long enough for the bands to round to the price, then a bar that moves but closes unchanged
+        const int count = 1200;
+        int end = start + count;
+
+        List<Bar> bars = [.. BoundaryBars.WithHeldPrice(LongishBars, start, count).Take(end + 1)];
+        decimal price = bars[start].Close;
+        bars[end] = bars[end] with { Open = price, High = price + 0.01m, Low = price - 0.02m, Close = price };
+
+        IReadOnlyList<SuperTrendResult> sut = bars.ToSuperTrend();
+        bool isBullish = sut[start - 1].LowerBand != null;
+
+        bars.ToSuperTrendList().IsExactly(sut);
+        bars.ToSuperTrendHub().Results.IsExactly(sut);
+
+        sut.Skip(start).Count(r => (r.LowerBand != null) != isBullish).Should().Be(0);
+    }
+
+    [TestMethod]
+    public void NoPriceChange_WhenAtrReachesZero_KeepsTrend()
+    {
+        // two periods halve ATR each bar, until it is too small for a double
+        IReadOnlyList<Bar> held = BoundaryBars.WithHeldPrice(LongishBars, 60, 1500);
+        IReadOnlyList<Bar> never = [.. Bars.Select(static b => b with { Open = 100, High = 100, Low = 100, Close = 100 })];
+
+        held.ToAtr(2)[1559].Atr.Should().Be(0);
+
+        foreach ((IReadOnlyList<Bar> bars, int start, int end) in new[] { (held, 59, 1560), (never, 2, never.Count) })
+        {
+            IReadOnlyList<SuperTrendResult> sut = bars.ToSuperTrend(2);
+
+            bars.ToSuperTrendList(2).IsExactly(sut);
+            bars.ToSuperTrendHub(2).Results.IsExactly(sut);
+
+            sut.Skip(start).Take(end - start).Should().OnlyContain(static r => r.LowerBand != null);
+        }
+    }
+
+    [TestMethod]
     public void Exceptions_InvalidParameters_ThrowsArgumentOutOfRangeException()
     {
         // bad lookback period

@@ -124,6 +124,9 @@ public class SuperTrendHub
     private protected override string SnapshotIdentity
         => string.Create(CultureInfo.InvariantCulture, $"SUPERTREND({LookbackPeriods},{Multiplier})");
 
+    /// <inheritdoc/>
+    private protected override byte BoundaryStateVersion => 2;
+
     // the state at the prune boundary, which the rebuild after a restore replays from
     /// <inheritdoc/>
     private protected override void WriteBoundaryState(BinaryWriter writer)
