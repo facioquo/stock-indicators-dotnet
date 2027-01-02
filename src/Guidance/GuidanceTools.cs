@@ -32,6 +32,7 @@ internal sealed partial class GuidanceTools(
         + "or two, and say why.\n"
         + "- To add an indicator: settle the style from how bars arrive, then describe_indicator with that style.\n"
         + "- To install the library, or move from Skender.Stock.Indicators v2: read_guide with page guide/getting-started or migration/v3.\n"
+        + "- To upgrade, or fix code an upgrade broke: compare_versions.\n"
         + "- To check which version and projects the answers cover: get_library_version.\n\n"
         + "Each answer names its source, and a part that version lacks is reported missing rather than filled from another version. "
         + "When a result misleads, a needed tool is missing, or a job takes several calls, report it at "
@@ -221,6 +222,76 @@ internal sealed partial class GuidanceTools(
 
         (string text, bool isError) = await GuidePages.ReadAsync(content, source, page, cancellationToken).ConfigureAwait(false);
         return isError ? Error(text) : Text(text);
+    }
+
+    /// <summary>
+    /// Compares two versions of FacioQuo.Stock.Indicators. Call it when the person upgrades the library, asks what changed, or has code
+    /// that stopped compiling after an upgrade, or wants to know what an upgrade would change. Lists removed and changed members, newly obsolete members with their replacements, changed
+    /// parameter ranges, and new indicators and members, from the packages on this machine. For Skender.Stock.Indicators v2, call
+    /// read_guide with page migration/v3 instead.
+    /// </summary>
+    /// <param name="from">
+    /// The version to compare the restored one with, such as "3.1.0". An older one shows what the upgrade from it changed, and a newer
+    /// one what upgrading to it would change. Defaults to the newest older version in the NuGet packages folder.
+    /// </param>
+    /// <param name="query">Keeps only indicators, types, and members whose name contains this text, such as "Macd". Omit it for all.</param>
+    /// <param name="project">
+    /// A project file, a .sln or .slnx file, or a folder, relative to the workspace, whose restored version is compared. Defaults to the
+    /// workspace. Needed only when projects there resolve different library versions.
+    /// </param>
+    [McpServerTool(Name = "compare_versions", Title = "Compare library versions", ReadOnly = true, Idempotent = true, Destructive = false, OpenWorld = false)]
+    public partial CallToolResult CompareVersions(string? from = null, string? query = null, string? project = null)
+    {
+        (LoadedLibrary? library, _, string problem) = Resolve(project);
+
+        if (library is null)
+        {
+            return Error(problem);
+        }
+
+        LibraryPackage current = library.Guidance.Package;
+
+        // The restored package's siblings, in the same trusted packages folder.
+        string[] versions = Path.GetDirectoryName(current.Folder) is { } packages
+            ? [.. Directory.EnumerateDirectories(packages).Select(Path.GetFileName).OfType<string>()
+                .Where(v => !LibraryPackage.SameVersion(v, current.Version))
+                .Order(NuGetVersionComparer.Instance)]
+            : [];
+
+        if (from is not null && LibraryPackage.SameVersion(from.Trim(), current.Version))
+        {
+            return Error($"The project already restores {ResolvedVersionFinder.PackageId} {current.Version}, so there is nothing to compare. Name another version in `from`, or omit it for the newest older one"
+                + (versions.Length > 0 ? $". On this machine: {string.Join(", ", versions)}." : "."));
+        }
+
+        // A project upgrades from a release more often than from a prerelease, which may only be in the cache by chance.
+        string[] older = [.. versions.Where(v => NuGetVersionComparer.Instance.Compare(v, current.Version) < 0)];
+        string? wanted = string.IsNullOrWhiteSpace(from)
+            ? Array.FindLast(older, static v => !v.Contains('-', StringComparison.Ordinal)) ?? older.LastOrDefault()
+            : Array.Find(versions, v => LibraryPackage.SameVersion(v, from.Trim()));
+
+        if (wanted is null)
+        {
+            return Error($"{(string.IsNullOrWhiteSpace(from) ? "No version older than" : $"{ResolvedVersionFinder.PackageId} {from.Trim()} is not on this machine to compare with")} "
+                + $"{ResolvedVersionFinder.PackageId} {current.Version}{(string.IsNullOrWhiteSpace(from) ? " is on this machine" : string.Empty)}. "
+                + (versions.Length > 0 ? $"Versions that are: {string.Join(", ", versions)}. " : string.Empty)
+                + $"To add one, run `dotnet package download {ResolvedVersionFinder.PackageId}@<version> --output \"{Path.GetFullPath(Path.Combine(current.Folder, "..", ".."))}\"`, then call this tool again.");
+        }
+
+        try
+        {
+            // The same target framework on both sides, so a difference comes from the version.
+            using LibraryGuidance other = LibraryGuidance.Load(
+                LibraryPackage.Open(Path.GetFullPath(Path.Combine(current.Folder, "..", wanted))), content, library.Guidance.Framework);
+            (LibraryGuidance before, LibraryGuidance after) = NuGetVersionComparer.Instance.Compare(wanted, current.Version) < 0
+                ? (other, library.Guidance)
+                : (library.Guidance, other);
+            return Text(VersionComparison.Write(before, after, string.IsNullOrWhiteSpace(query) ? null : query.Trim()));
+        }
+        catch (Exception ex) when (IsLoadFailure(ex))
+        {
+            return Error($"{ResolvedVersionFinder.PackageId} {wanted} could not be loaded: {LoadFailureReason(ex)}");
+        }
     }
 
     /// <inheritdoc/>

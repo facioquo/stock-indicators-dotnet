@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using System.Runtime.Loader;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -112,6 +113,104 @@ internal sealed partial class LibraryGuidance : IDisposable
 
     /// <summary>The indicator ids this version's catalog lists.</summary>
     public IReadOnlyList<string> IndicatorIds => [.. _catalog.Select(static l => l.Id).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)];
+
+    /// <summary>Each catalog indicator's id and name.</summary>
+    internal IReadOnlyDictionary<string, string> IndicatorNames => _catalog
+        .GroupBy(static l => l.Id, StringComparer.Ordinal)
+        .OrderBy(static g => g.Key, StringComparer.Ordinal)
+        .ToDictionary(static g => g.Key, static g => g.First().Name, StringComparer.Ordinal);
+
+    /// <summary>Whether <paramref name="text"/> is part of an indicator's id, name, or the methods and types its code uses.</summary>
+    /// <param name="id">The indicator's catalog id.</param>
+    /// <param name="text">What to look for, in any case.</param>
+    internal bool IndicatorMatches(string id, string text) => _catalog
+        .Any(l => l.Id == id && new[] { l.Id, l.Name, l.MethodName, l.ResultType ?? string.Empty }
+            .Concat(Methods(l).SelectMany(static m => new[] { m.DeclaringType?.Name ?? string.Empty, m.ReturnType.Name }))
+            .Any(name => name.Contains(text, StringComparison.OrdinalIgnoreCase)));
+
+    /// <summary>The default and range the catalog lists for each indicator's parameters.</summary>
+    internal Dictionary<(string Id, string Parameter), string> CatalogRanges => _catalog
+        .GroupBy(static l => l.Id, StringComparer.Ordinal)
+        .SelectMany(static g => Primary([.. g]).Parameters.Select(p => (Key: (g.Key, p.Name), Parameter: p)))
+        .ToDictionary(
+            static p => p.Key,
+            static p => $"default {p.Parameter.Default ?? "none"}, range {p.Parameter.Minimum ?? "any"} to {p.Parameter.Maximum ?? "any"}");
+
+    /// <summary>
+    /// What a consumer's code can use: the public types, what they declare, and the protected members a class derived from
+    /// them can use. What the compiler adds is left out.
+    /// </summary>
+    internal PublicCode PublicCode => new(
+        [.. ExportedTypes.SelectMany(static t => Accessible(t)
+            .Select(m => Member(t, m.Member, m.Signature))
+            .OrderBy(static m => m.Signature, StringComparer.Ordinal))],
+        // Types that differ only in their type parameters count as one.
+        ExportedTypes.GroupBy(Name, StringComparer.Ordinal).ToDictionary(static g => g.Key, static g => Describe([.. g]), StringComparer.Ordinal));
+
+    /// <summary>Describes the types that share a name.</summary>
+    /// <param name="types">The types, the one with the fewest type parameters first.</param>
+    internal static PublicType Describe(Type[] types) => new(
+        CSharpSignature.Kind(types[0]),
+        ObsoleteOn(types[0])?.Message,
+        [.. types.SelectMany(static t => BaseTypes(t).Concat(t.GetInterfaces())).Where(static t => t.IsVisible).Select(CSharpSignature.TypeName)],
+        // A class doesn't inherit an interface's members, but an interface does.
+        [.. types.SelectMany(static t => t.IsInterface ? t.GetInterfaces() : BaseTypes(t)).SelectMany(Accessible).Select(static m => m.Signature)],
+        // An override hides the abstract member it supplies.
+        [.. types.SelectMany(static t => t.IsInterface
+                ? t.GetInterfaces().SelectMany(static i => i.GetMembers())
+                : t.GetMembers(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance).Where(m => m.DeclaringType != t))
+            .Where(static m => CSharpSignature.Modifiers(m) is var modifiers
+                && (modifiers.Contains("abstract", StringComparison.Ordinal) || modifiers.Contains("required", StringComparison.Ordinal)))
+            .Select(static m => (Base: m.DeclaringType is { } declaring ? CSharpSignature.TypeName(declaring) : string.Empty, Signature: CSharpSignature.WriteAccessible(m) ?? string.Empty))
+            .Where(static m => m.Signature.Length > 0)]);
+
+    // A JSON serializer context declares one generated property per type.
+    private IEnumerable<Type> ExportedTypes => _assembly.GetExportedTypes()
+        .Where(static t => t.Namespace == Namespace && t.BaseType?.Name != "JsonSerializerContext")
+        .OrderBy(static t => t.FullName, StringComparer.Ordinal);
+
+    private static string Name(Type type) => type.Name.Split('`')[0];
+
+    private static IEnumerable<Type> BaseTypes(Type type)
+    {
+        for (Type? current = type.BaseType; current is not null && current != typeof(object) && current != typeof(ValueType); current = current.BaseType)
+        {
+            yield return current;
+        }
+    }
+
+    // What a type declares that a consumer's code can name. EqualityContract is the one member a record adds without
+    // marking it generated.
+    private static IEnumerable<(MemberInfo Member, string Signature)> Accessible(Type type) => type
+        .GetMembers(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.Instance | BindingFlags.DeclaredOnly)
+        .Where(static m => !m.IsDefined(typeof(CompilerGeneratedAttribute), inherit: false) && m.Name != "EqualityContract")
+        .Select(static m => (Member: m, Signature: CSharpSignature.WriteAccessible(m) ?? string.Empty))
+        .Where(static m => m.Signature.Length > 0);
+
+    private static PublicMember Member(Type type, MemberInfo member, string signature)
+    {
+        ObsoleteAttribute? obsolete = ObsoleteOn(member) ?? ObsoleteOn(type);
+
+        return new PublicMember(
+            Name(type),
+            member is ConstructorInfo ? "new" : member.Name,
+            signature,
+            CSharpSignature.Modifiers(member),
+            obsolete is null ? null : obsolete.Message ?? string.Empty,
+            obsolete is { IsError: true });
+    }
+
+    /// <summary>
+    /// The library's own <c>[Obsolete]</c>. The compiler adds one for older compilers, such as to the constructors of a type
+    /// with required members, which only its message tells apart.
+    /// </summary>
+    /// <param name="member">The type or member.</param>
+    internal static ObsoleteAttribute? ObsoleteOn(MemberInfo member) =>
+        member.GetCustomAttribute<ObsoleteAttribute>(inherit: false) is { } obsolete
+        && !(member.IsDefined(typeof(CompilerFeatureRequiredAttribute), inherit: false)
+            && obsolete.Message?.EndsWith("not supported in this version of your compiler.", StringComparison.Ordinal) == true)
+            ? obsolete
+            : null;
 
     /// <summary>The version's catalog, one line per indicator.</summary>
     /// <param name="query">

@@ -1,5 +1,46 @@
 [
   {
+    "name": "compare_versions",
+    "title": "Compare library versions",
+    "description": "Compares two versions of FacioQuo.Stock.Indicators. Call it when the person upgrades the library, asks what changed, or has code that stopped compiling after an upgrade, or wants to know what an upgrade would change. Lists removed and changed members, newly obsolete members with their replacements, changed parameter ranges, and new indicators and members, from the packages on this machine. For Skender.Stock.Indicators v2, call read_guide with page migration/v3 instead.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "from": {
+          "description": "The version to compare the restored one with, such as \"3.1.0\". An older one shows what the upgrade from it changed, and a newer one what upgrading to it would change. Defaults to the newest older version in the NuGet packages folder.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        },
+        "query": {
+          "description": "Keeps only indicators, types, and members whose name contains this text, such as \"Macd\". Omit it for all.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        },
+        "project": {
+          "description": "A project file, a .sln or .slnx file, or a folder, relative to the workspace, whose restored version is compared. Defaults to the workspace. Needed only when projects there resolve different library versions.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        }
+      }
+    },
+    "annotations": {
+      "title": "Compare library versions",
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true
+    }
+  },
+  {
     "name": "describe_indicator",
     "title": "Describe an indicator",
     "description": "Describes how to use one FacioQuo.Stock.Indicators indicator correctly. Call it for each indicator in code you write, review, improve, or debug, such as code that calls ToRsi or MacdHub, throws on a null result, or returns unexpected values. Gives method signatures, parameters with defaults and ranges, validation, result properties, warmup and convergence, repainting and other limits, C# examples by style, and migration notes for the version the workspace's project restores. Each part names its source; a part that version lacks is reported missing.",
