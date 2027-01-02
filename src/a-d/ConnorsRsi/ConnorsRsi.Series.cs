@@ -74,6 +74,7 @@ public static partial class Indicator
             if (i == 0)
             {
                 lastClose = value;
+                gain[i] = double.NaN;
                 continue;
             }
 

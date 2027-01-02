@@ -138,8 +138,8 @@ public static partial class Indicator
             {
                 adx = ((prevAdx * (lookbackPeriods - 1)) + dx) / lookbackPeriods;
 
-                // Calculate ADXR only if we have a valid prior ADX value
-                int priorAdxIndex = i - lookbackPeriods;
+                // ADXR averages the first and last ADX of the lookback window
+                int priorAdxIndex = i - lookbackPeriods + 1;
                 if (priorAdxIndex >= (2 * lookbackPeriods) - 1)
                 {
                     double priorAdx = results[priorAdxIndex].Adx.Null2NaN();
