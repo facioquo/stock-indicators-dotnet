@@ -137,23 +137,22 @@ internal sealed partial class LibraryGuidance : IDisposable
             : $"{text}\n{scope}Source: {AssemblySource}";
     }
 
-    /// <summary>The id of the one indicator that a catalog id, or a method or type name from code, names.</summary>
+    /// <summary>The ids of the indicators that a catalog id, or a method or type name from code, names.</summary>
     /// <param name="name">Such as <c>RSI</c>, <c>ToRsi</c>, <c>RsiHub</c>, or <c>RsiResult</c>, ignoring case.</param>
-    /// <returns>The id, or <see langword="null"/> when the name fits none or several.</returns>
-    public string? IdFor(string name)
+    /// <returns>One id, none, or several when indicators share the method, as PLUS and PLUS-SERIES do.</returns>
+    public IReadOnlyList<string> IdsFor(string name)
     {
         if (IndicatorIds.FirstOrDefault(id => id.Equals(name, StringComparison.OrdinalIgnoreCase)) is { } exact)
         {
-            return exact;
+            return [exact];
         }
 
-        string[] ids = [.. _catalog
+        return [.. _catalog
             .Where(l => BareName(l.MethodName).Equals(BareName(name), StringComparison.OrdinalIgnoreCase)
                 || name.Equals(l.ResultType, StringComparison.OrdinalIgnoreCase))
             .Select(static l => l.Id)
-            .Distinct(StringComparer.Ordinal)];
-
-        return ids.Length == 1 ? ids[0] : null;
+            .Distinct(StringComparer.Ordinal)
+            .Order(StringComparer.Ordinal)];
     }
 
     /// <summary>The ids of indicators whose id, name, or category contains <paramref name="query"/>.</summary>
@@ -209,7 +208,7 @@ internal sealed partial class LibraryGuidance : IDisposable
     // ToRsi, v2's GetRsi, ToRsiHub, RsiHub, and RsiList all name Rsi.
     private static string BareName(string name) => Affixes().Replace(name, string.Empty);
 
-    [GeneratedRegex("^(?:To|Get)(?=[A-Z])|(?:Hub|List)$")]
+    [GeneratedRegex("^(?:To|Get)(?=[A-Z])|(?:Hub|List)$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex Affixes();
 
     // The library serializes its own catalog, so the shape read here is the shape that version ships.

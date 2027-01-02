@@ -135,6 +135,8 @@ public sealed class GuidanceToolsTests : IDisposable
     [DataRow("RsiHub")]
     [DataRow("ToRsiList")]
     [DataRow("RsiResult")]
+    [DataRow("torsi")]
+    [DataRow("rsihub")]
     public async Task DescribeIndicator_NameFromCode_DescribesItsIndicator(string name)
     {
         _workspace.AddProject("App", "3.1.0");
@@ -143,6 +145,18 @@ public sealed class GuidanceToolsTests : IDisposable
         CallToolResult result = await tools.DescribeIndicator(name, cancellationToken: _testContext.CancellationToken).ConfigureAwait(false);
 
         Assert.StartsWith("# RSI in FacioQuo.Stock.Indicators 3.1.0", Text(result), StringComparison.Ordinal);
+    }
+
+    [TestMethod]
+    public async Task DescribeIndicator_MethodSharedByIndicators_ListsTheirIds()
+    {
+        _workspace.AddProject("App", "3.1.0");
+        using GuidanceTools tools = new(_workspace.Root, _content);
+
+        CallToolResult result = await tools.DescribeIndicator("ToDividedBy", cancellationToken: _testContext.CancellationToken).ConfigureAwait(false);
+
+        Assert.IsTrue(result.IsError);
+        Assert.Contains("names several indicators in FacioQuo.Stock.Indicators 3.1.0: DIVIDED-BY, DIVIDED-BY-SERIES.", Text(result), StringComparison.Ordinal);
     }
 
     [TestMethod]

@@ -408,10 +408,6 @@ public sealed class LibraryGuidanceTests(TestContext testContext)
     }
 
     [TestMethod]
-    public void IdFor_MethodSharedByIndicators_NamesNone() =>
-        Assert.IsNull(Versions.New.IdFor("DividedBy"));
-
-    [TestMethod]
     public void Load_TargetFrameworkThisRuntimeCanLoad_ReadsThatFramework()
     {
         using LibraryGuidance net8 = LibraryGuidance.Load(LibraryPackage.Open(TwoVersions.PackageFolder("3.0.4")), Versions.Content, "net8.0");

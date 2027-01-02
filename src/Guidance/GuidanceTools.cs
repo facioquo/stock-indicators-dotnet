@@ -129,8 +129,16 @@ internal sealed partial class GuidanceTools(
 
         string wanted = id.Trim();
 
+        IReadOnlyList<string> named = guidance.IdsFor(wanted);
+
+        if (named.Count > 1)
+        {
+            return Error($"\"{wanted}\" names several indicators in {ResolvedVersionFinder.PackageId} {report.Version}: {string.Join(", ", named)}. "
+                + "Call describe_indicator with one of these ids.");
+        }
+
         // A name or a guessed id is the likeliest mistake, and find_indicators lists the ids.
-        if (guidance.IdFor(wanted) is not { } indicatorId)
+        if (named.Count == 0)
         {
             string[] close = [.. guidance.FindIds(wanted).Take(5)];
             return Error($"\"{wanted}\" is not an indicator id in {ResolvedVersionFinder.PackageId} {report.Version}'s catalog. "
@@ -138,7 +146,7 @@ internal sealed partial class GuidanceTools(
                 + "Call find_indicators to list the ids, with a query such as \"rsi\" to narrow them.");
         }
 
-        return Text((await guidance.DescribeAsync(indicatorId, cancellationToken).ConfigureAwait(false)).Markdown);
+        return Text((await guidance.DescribeAsync(named[0], cancellationToken).ConfigureAwait(false)).Markdown);
     }
 
     /// <summary>
