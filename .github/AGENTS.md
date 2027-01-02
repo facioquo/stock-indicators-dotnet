@@ -13,6 +13,7 @@ This folder holds GitHub Actions workflows, issue templates, and Copilot instruc
 ## Workflows
 
 - `ci.yml` is the primary pipeline; its `gate` job is the required status check and skips draft pull requests.
+- `prepare-release.yml` turns the change notes in `.changes/` into a draft release, and `deploy-package-nuget.yml` deploys it once a person publishes it.
 - `lint-workflows.yml` runs actionlint and zizmor (`--min-severity=medium`) on every workflow change. Run `pipx run zizmor .github/workflows` locally before pushing one.
 
 ## Boundaries

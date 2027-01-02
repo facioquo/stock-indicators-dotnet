@@ -2,6 +2,10 @@
 # client-id is the action's input and app-id is deprecated. Remove these entries
 # when https://github.com/rhysd/actionlint/issues/669 is fixed.
 paths:
+  .github/workflows/prepare-release.yml:
+    ignore:
+      - 'missing input "app-id" which is required by action "actions/create-github-app-token@v3"'
+      - 'input "client-id" is not defined in action "actions/create-github-app-token@v3"'
   .github/workflows/regenerate-chart-snapshots.yml:
     ignore:
       - 'missing input "app-id" which is required by action "actions/create-github-app-token@v3"'

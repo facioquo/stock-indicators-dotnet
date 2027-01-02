@@ -218,13 +218,13 @@ If you want to contribute administratively, do code reviews, or provide general 
 
 ## Versioning & deployment
 
-We use [GitVersion](https://gitversion.net) for automated [semantic versioning](https://semver.org). Version numbers are automatically generated based on branch names, commit messages, and Git history.
+Packages use [semantic versioning](https://semver.org). A release's version is its Git tag. For a stable release prepared from [change notes](https://github.com/facioquo/stock-indicators-dotnet/tree/main/.changes#add-a-note), their kinds decide it. [GitVersion](https://gitversion.net) numbers the CI packages between releases from branch names, commit messages, and Git history.
 
 | Component | Format | Description |
 | --------- | --------- | ----------- |
-| Major | `x.-.-` | Breaking changes. Use `+semver: major` in commit message. |
-| Minor | `-.x.-` | New features, backward compatible. Use `+semver: minor` in commit message. |
-| Patch | `-.-.x` | Bug fixes, documentation. Use `+semver: patch` (or default auto-increment). |
+| Major | `x.-.-` | Removed public members that weren't obsolete, and changes to intended calculations or defaults. |
+| Minor | `-.x.-` | New features, and smaller breaking changes. |
+| Patch | `-.-.x` | Bug fixes and speedups. |
 | Suffix | `-label.N` | Pre-release identifier. Automatically set based on branch and build type. |
 
 ### Branch-based versioning
@@ -238,30 +238,20 @@ GitVersion automatically determines version suffixes based on the branch:
 - **Release branches** (`v4`, `v5`, … matching the next major): Produce `x.x.x-preview.N` versions while the next major version is under development
 - **Feature branches**: `x.x.x-{branch-name}.N` (branch name becomes suffix)
 
-### Controlling version increments
+### Controlling CI package versions
 
-Add semver tags to PR merge commit messages to control version bumps:
+A tag in a PR's merge commit message sets the version of the CI packages that follow. It doesn't affect a release's version:
 
-- `+semver: major` → increments major version (breaking changes)
-- `+semver: minor` → increments minor version (new features)
-- `+semver: patch` → increments patch version (bug fixes, default behavior)
+- `+semver: major` → increments major version
+- `+semver: minor` → increments minor version
+- `+semver: patch` → increments patch version (default behavior)
 - `+semver: none` → no version increment
 
 Example merge commit: `feat: Add new indicator (+semver: minor)`
 
-### Creating preview releases from stable branches
+### Creating preview releases
 
-To publish a preview/pre-release version from `main` or `v2` (normally stable branches), create a Git tag with the desired suffix before triggering deployment:
-
-```bash
-# Create preview tag
-git tag 3.1.0-preview.1
-git push origin 3.1.0-preview.1
-
-# Then trigger manual workflow deployment with preview=true
-```
-
-GitVersion will honor the tag's pre-release suffix. This approach works for any pre-release label (preview, rc, beta, alpha).
+Publish a GitHub release by hand from any branch, marked as a pre-release, with a suffix in its tag such as `3.3.0-preview.1`. Any label works (preview, rc, beta, alpha). Change notes stay where they are for the final release.
 
 ### Package deployment and tagging
 
@@ -294,8 +284,9 @@ Packages are deployed via two separate GitHub Actions workflows:
 - Saving a draft release does **not** trigger the workflow
 - Git tag already exists (from release creation)
 - Both packages, the library and the guidance server, carry the release's text as their release notes:
-  - Write the notes for users before you publish, starting from the version file that [batching the change notes](https://github.com/facioquo/stock-indicators-dotnet/tree/main/.changes#use-the-notes-in-a-release) writes. Rewrite a list that GitHub's "Generate release notes" button made; the text is copied as it is, and later edits don't reach the packages.
-  - Put the server's changes under a `### Guidance server` heading, which the server leaves out when it quotes the notes for a library upgrade.
+  - Merge the open "Prepare release" pull request, which saves a draft release from the [change notes](https://github.com/facioquo/stock-indicators-dotnet/tree/main/.changes#use-the-notes-in-a-release), then edit and publish that draft. A stable release that wasn't prepared this way doesn't deploy. The `v2` branch has no change notes, so write its releases by hand.
+  - Finish editing the text for users before you publish. It is copied as it is, and later edits don't reach the packages.
+  - Keep the `### Guidance server` heading as it is: the server leaves that section out when it quotes the notes for a library upgrade.
 
 **Workflow:** `.github/workflows/deploy-package-nuget.yml`
 

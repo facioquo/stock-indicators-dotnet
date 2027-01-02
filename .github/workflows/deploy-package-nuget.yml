@@ -17,7 +17,7 @@ name: Deploy package (NuGet.org)
 #   - Tag v3.0.0-preview.2 → deploys 3.0.0-preview.2 (preview)
 #   - Tag v2.8.0-alpha.1 → deploys 2.8.0-alpha.1 (pre-release)
 #
-# For CI builds to GitHub Packages, see the separate "CI Package Deploy" workflow.
+# For CI builds to GitHub Packages, see "Deploy package (GitHub Packages)".
 
 on:
   release:
@@ -94,6 +94,31 @@ jobs:
             echo "dry_run=true" >> "$GITHUB_OUTPUT"
             echo "🔍 DRY RUN mode (default; not a published release)"
           fi
+
+      # A stable release made by hand would ship without its notes, or under a version Changie doesn't know and would
+      # use again. Previews keep their notes waiting for the final release, and the v2 branch has no change notes.
+      - name: Check that the release was prepared
+        env:
+          DRY_RUN: ${{ steps.settings.outputs.dry_run }}
+          VERSION: ${{ steps.version_info.outputs.version }}
+        run: |
+          if [[ "$VERSION" == *-* || ! -d .changes ]]; then
+            exit 0
+          elif compgen -G ".changes/unreleased/*.yaml" > /dev/null; then
+            PROBLEM="change notes are waiting in .changes/unreleased"
+          elif [[ ! -f ".changes/$VERSION.md" ]]; then
+            PROBLEM="version $VERSION was not prepared, so .changes/$VERSION.md is missing"
+          else
+            exit 0
+          fi
+
+          if [[ "$DRY_RUN" == "true" ]]; then
+            echo "::warning::A published release would stop here: $PROBLEM."
+            exit 0
+          fi
+
+          echo "::error::Nothing was deployed: $PROBLEM. Delete this release and its tag, then recover as .changes/README.md describes under 'Use the notes in a release'."
+          exit 1
 
       - name: Install dependencies
         run: sudo apt-get update && sudo apt-get install -y libxml2-utils
