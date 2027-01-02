@@ -90,7 +90,7 @@ public static partial class Correlation
 
         double? corr = divisor == 0
             ? null
-            : Math.Clamp(cov / divisor, -1, 1).NaN2Null();
+            : (cov / divisor).NaN2Null();
 
         return new(
             Timestamp: timestamp,

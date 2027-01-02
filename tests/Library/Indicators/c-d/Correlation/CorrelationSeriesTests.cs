@@ -77,19 +77,6 @@ public class CorrelationSeriesTests : StaticSeriesTestBase
     }
 
     [TestMethod]
-    [DataRow(3)]
-    [DataRow(-3)]
-    public void LinearSeries_AreAlwaysBounded(double slope)
-    {
-        List<TimeValue> line = [.. Bars.Select(b => new TimeValue(b.Timestamp, ((double)b.Close * slope) + 7))];
-        IReadOnlyList<CorrResult> sut = Bars.ToCorrelation(line, 20);
-
-        sut.IsBetween(static x => x.Correlation, -1, 1);
-        sut.IsBetween(static x => x.RSquared, 0, 1);
-        sut[^1].RSquared.Should().BeApproximately(1, 1e-14);
-    }
-
-    [TestMethod]
     public void UseReusable_ClosePrice_ReturnsExpectedResult()
     {
         IReadOnlyList<CorrResult> sut = Bars

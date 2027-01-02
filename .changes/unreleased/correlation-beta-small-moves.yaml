@@ -1,4 +1,4 @@
 kind: fix
 body: >-
-  Correlation and Beta are accurate when a series barely moves compared with the size of its values, and Correlation never passes ±1. Other values change only in their last digits (#2783).
+  Correlation and Beta are accurate when a series barely moves compared with the size of its values. Other values change only in their last digits (#2783).
 time: 2027-01-02T01:04:00Z
