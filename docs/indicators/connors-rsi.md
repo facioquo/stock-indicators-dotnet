@@ -5,7 +5,7 @@ description: Created by Laurence Connors, the ConnorsRSI is a composite oscillat
 
 # ConnorsRSI {#connorsrsi-indicator}
 
-Created by Laurence Connors, the [ConnorsRSI](https://alvarezquanttrading.com/wp-content/uploads/2016/05/ConnorsRSIGuidebook.pdf) is a composite oscillator that incorporates RSI, winning/losing streaks, and percentile gain metrics on scale of 0 to 100.  See [References](#references) for the source of the formula, and this [analysis](https://alvarezquanttrading.com/blog/connorsrsi-analysis).
+Created by Laurence Connors, the [ConnorsRSI](https://alvarezquanttrading.com/wp-content/uploads/2016/05/ConnorsRSIGuidebook.pdf) is a composite oscillator that incorporates RSI, winning/losing streaks, and percentile gain metrics on scale of 0 to 100.  See [analysis](https://alvarezquanttrading.com/blog/connorsrsi-analysis).
 [[Discuss] &#128172;](https://github.com/facioquo/stock-indicators-dotnet/discussions/260 "Community discussion about this indicator")
 
 <StyleSwitch />
@@ -248,7 +248,6 @@ See [Utilities and helpers](/utilities/) for more information.
 
 Source: Laurence Connors, Cesar Alvarez, and Matt Radtke, [_An Introduction to ConnorsRSI_](https://alvarezquanttrading.com/wp-content/uploads/2016/05/ConnorsRSIGuidebook.pdf) (Connors Research, 2012), pages 7 and 8.
 
-Where this indicator fills a gap in that source:
+Where this indicator departs from that source:
 
 - **First bar:** the guidebook leaves its streak blank. `Streak` reports `0` there, since it cannot be `null`, but `RsiStreak` leaves that bar out.
-- **First percent rank:** the guidebook compares a return with the previous `P` returns. The first bar has no return, so `PercentRank` starts after `P+1` periods.
