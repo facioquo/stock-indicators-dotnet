@@ -24,6 +24,11 @@ public class CatalogPriceScale : TestBase
     {
         IReadOnlyList<object> expected = Execute(uiid, FlatBars);
         List<string> failures = [];
+        PropertyInfo[] properties = [.. expected[0].GetType().GetProperties().Where(static p
+            => (Nullable.GetUnderlyingType(p.PropertyType) ?? p.PropertyType) is Type type
+            && (type == typeof(double) || type == typeof(decimal)))];
+
+        properties.Should().NotBeEmpty();
 
         foreach (decimal scale in (decimal[])[0.7m, 3m])
         {
@@ -33,12 +38,9 @@ public class CatalogPriceScale : TestBase
 
             actual.Should().HaveSameCount(expected);
 
-            foreach (PropertyInfo p in expected[0].GetType().GetProperties())
+            foreach (PropertyInfo p in properties)
             {
-                if (p.PropertyType == typeof(double?) || p.PropertyType == typeof(decimal?))
-                {
-                    failures.AddRange(Check(p, (double)scale, expected, actual));
-                }
+                failures.AddRange(Check(p, (double)scale, expected, actual));
             }
         }
 
