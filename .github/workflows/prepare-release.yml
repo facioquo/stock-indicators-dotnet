@@ -5,7 +5,7 @@ name: Prepare release
 #      .changes/<version>.md.
 #   2. Merging it saves a draft GitHub release with that text, at the merged commit.
 #   3. A person edits and publishes the draft, which starts "Deploy package (NuGet.org)". That workflow refuses a
-#      stable release whose commit still has notes waiting, so a release made by hand can't skip these steps.
+#      stable release that wasn't prepared this way, so a release made by hand can't skip these steps.
 # A pull request only has its notes checked.
 on:
   push:
