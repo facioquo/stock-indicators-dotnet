@@ -93,6 +93,34 @@ public class BetaSeriesTests : StaticSeriesTestBase
     }
 
     [TestMethod]
+    public void NearlyConstantReturns_AtTwiceTheMarket_ReturnsTwo()
+    {
+        DateTime start = new(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        List<TimeValue> market = [new(start, 100)];
+        List<TimeValue> eval = [new(start, 100)];
+
+        for (int i = 1; i <= 20; i++)
+        {
+            double rate = i % 3 == 0 ? 0.010000001 : 0.01;
+            DateTime timestamp = start.AddDays(i);
+
+            market.Add(new(timestamp, market[^1].Value * (1 + rate)));
+            eval.Add(new(timestamp, eval[^1].Value * (1 + (2 * rate))));
+        }
+
+        eval.ToBeta(market, 20)[^1].Beta.Should().BeApproximately(2, 1e-5);
+    }
+
+    [TestMethod]
+    public void Returns_WithSmallMoveAtHighPrice_AreExact()
+    {
+        DateTime start = new(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        List<TimeValue> prices = [new(start, 100_000), new(start.AddDays(1), 100_000.015625)];
+
+        prices.ToBeta(prices, 1)[1].ReturnsEval.Should().Be(0.015625 / 100_000);
+    }
+
+    [TestMethod]
     public void UseReusable_ClosePrice_ReturnsExpectedResult()
     {
         IReadOnlyList<BetaResult> sut = OtherBars
