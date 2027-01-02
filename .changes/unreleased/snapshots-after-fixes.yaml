@@ -1,4 +1,4 @@
 kind: breaking
 body: >-
-  Stream hub snapshots saved by an earlier version are rejected when they hold an indicator that these fixes change, or one built on it, such as Stochastic RSI. Add the bars to those hubs again (#2778, #2779, #2780, #2782, #2783, #2790, #2798, #2793, #2794).
+  Stream hub snapshots saved by an earlier version are rejected when they hold an indicator that these fixes change, or one built on it, such as Stochastic RSI. Add the bars to those hubs again (#2778, #2779, #2780, #2782, #2783, #2790, #2798, #2793, #2794, #2795).
 time: 2027-01-02T02:00:00Z
