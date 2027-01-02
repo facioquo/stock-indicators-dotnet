@@ -5,7 +5,7 @@ description: Created by George Lane, the Stochastic Oscillator, also known as KD
 
 # Stochastic Oscillator
 
-Created by George Lane, the [Stochastic Oscillator](https://en.wikipedia.org/wiki/Stochastic_oscillator), also known as KDJ Index, is a momentum oscillator that compares current price with recent highs and lows and is presented on a scale of 0 to 100.  See [References](#references) for the source of the formula.
+Created by George Lane, the [Stochastic Oscillator](https://en.wikipedia.org/wiki/Stochastic_oscillator), also known as KDJ Index, is a momentum oscillator that compares current price with recent highs and lows and is presented on a scale of 0 to 100.
 [[Discuss] &#128172;](https://github.com/facioquo/stock-indicators-dotnet/discussions/237 "Community discussion about this indicator")
 
 <StyleSwitch />
@@ -218,12 +218,8 @@ See [Utilities and helpers](/utilities/) for more information.
 
 ## References
 
-Source: George Lane's stochastic oscillator, as two books describe it. His own account, "Lane's Stochastics" (_Technical Analysis of Stocks & Commodities_, 1984), was not available to us.
+Sources:
 
-- John J. Murphy, _Technical Analysis of the Financial Markets_ (New York Institute of Finance, 1999), pages 246 and 247.
-- Perry J. Kaufman, _Trading Systems and Methods_, 5th edition (Wiley, 2013), pages 392 and 393.
-
-Where this indicator adds to those sources:
-
-- **SMMA smoothing:** both books smooth %K and %D with simple averages. `MaType.SMMA` starts from the simple average of its first values and smooths from the next period, as J. Welles Wilder does for ADX in _New Concepts in Technical Trading Systems_ (Trend Research, 1978), page 44.
-- **%J:** the KDJ Index is a later extension, and we have not found an original publication for it. `kFactor` and `dFactor` set its weights.
+- John J. Murphy, _Technical Analysis of the Financial Markets_ (New York Institute of Finance, 1999), pages 246 and 247, for George Lane's %K and %D.
+- Perry J. Kaufman, _Trading Systems and Methods_, 5th edition (Wiley, 2013), pages 392 and 393, for the same formula.
+- J. Welles Wilder, _New Concepts in Technical Trading Systems_ (Trend Research, 1978), page 44, for the smoothing of `MaType.SMMA`.
