@@ -19,14 +19,15 @@ time: 2027-01-02T00:00:00Z
 
 | Kind | Use for | Next version, at least |
 | ---- | ------- | ---------------------- |
-| `breaking` | Something users must change or check in their code to upgrade, including a removed `[Obsolete]` member or a break in an experimental API | Minor |
+| `breaking` | Something users must change or check in their code to upgrade, including a removed `[Obsolete]` member | Minor |
+| `experimental` | The same, in an API marked `[Experimental]`, where breaks are expected | Patch |
 | `major` | A break that [the project's rules](../docs/PRINCIPLES.md) keep for a major version: outside experimental APIs, a removed public member that no released version marks `[Obsolete]`, or a formula, parameter, or default that worked as documented and now differs | Major |
 | `feature` | Something new to use | Minor |
 | `guidance` | Any change to the guidance server alone | Minor |
 | `fix` | Values or behavior that didn't match the documentation, and now do | Patch |
 | `performance` | A speedup users can measure | Patch |
 
-End the text with the pull request's number once it has one. [AGENTS.md](AGENTS.md) says what deserves a note and how to write each kind. `pnpm run lint:notes` checks the pattern and the length.
+End the text with the pull request's number once it has one. [AGENTS.md](AGENTS.md) says what deserves a note and how to write each kind. `pnpm run lint:notes` checks the length, the bold opening, and the "Now" in a fix.
 
 ## Use the notes in a release
 

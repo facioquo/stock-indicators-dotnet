@@ -1,4 +1,4 @@
 kind: fix
 body: >-
-  **MFI, ADX, and KVO** could count a bar as up or down when it was neither, such as when its typical price hadn't changed. Now that bar counts as neither, which changes the values from there on until they converge (#2790).
+  **MFI, ADX, and KVO** could count a bar as up or down when it was neither: its typical price hadn't changed or, for ADX, its high rose as much as its low fell. Now it counts as neither, which changes the values from there on until they converge (#2790).
 time: 2027-01-02T01:03:00Z

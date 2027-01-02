@@ -1,5 +1,5 @@
 # yaml-language-server: $schema=https://raw.githubusercontent.com/miniscruff/changie/main/docs/schema.json
-# Change notes for a release's text. .changes/README.md says what gets a note and how to write it.
+# Change notes for a release's text. .changes/AGENTS.md says what gets a note and how to write it.
 changesDir: .changes
 unreleasedDir: unreleased
 versionExt: md
@@ -19,6 +19,9 @@ kinds:
   - key: breaking
     label: Breaking changes
     auto: minor
+  - key: experimental
+    label: Breaking changes in experimental features
+    auto: patch
   - key: feature
     label: New features
     auto: minor

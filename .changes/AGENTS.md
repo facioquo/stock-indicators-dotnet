@@ -25,7 +25,7 @@ Fill in the pattern. Parts in parentheses are optional.
 | Kind | Pattern | Limit |
 | ---- | ------- | ----- |
 | `fix` | `**{Indicator or API}** {what it did wrong} when {case}. Now {what it does}. ({What else changes, or stays the same}.)` | 250 |
-| `breaking`, `major` | `**{API or feature}** {what no longer works, or works differently}. {The error or result they will see}. {What to do instead}.` | 500 |
+| `breaking`, `experimental`, `major` | `**{API or feature}** {what no longer works, or works differently}. {The error or result they will see}. {What to do instead}.` | 500 |
 | `feature`, `guidance` | `**{What they can now do, starting with a verb}** ({where, or with which API or tool}). ({What it needs}.)` | 250 |
 | `performance` | `**{Indicator or API}** {style} is faster(, {when it matters most}).` | 250 |
 

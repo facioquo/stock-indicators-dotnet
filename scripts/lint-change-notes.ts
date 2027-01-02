@@ -2,7 +2,11 @@
 import { spawnSync } from "node:child_process";
 import { readdirSync } from "node:fs";
 
-const limits: Record<string, number> = { "Major changes": 500, "Breaking changes": 500 };
+const limits: Record<string, number> = {
+  "Major changes": 500,
+  "Breaking changes": 500,
+  "Breaking changes in experimental features": 500
+};
 const defaultLimit = 250;
 
 if (!readdirSync(".changes/unreleased").some((name) => name.endsWith(".yaml"))) process.exit(0);
@@ -17,12 +21,17 @@ if (batch.error || batch.status !== 0) {
 }
 
 let kind = "";
-let failed = false;
+const notes: { kind: string; body: string }[] = [];
 for (const line of batch.stdout.split(/\r?\n/)) {
+  const last = notes.at(-1);
   if (line.startsWith("### ")) kind = line.slice(4);
-  if (!line.startsWith("- ")) continue;
+  else if (line.startsWith("- ")) notes.push({ kind, body: line.slice(2) });
+  else if (last && line.trim()) last.body += `\n${line}`; // a body can have several lines
+}
 
-  const text = line.slice(2).replace(/ \(#\d+(, #\d+)*\)(?=\.?$)/, "");
+let failed = false;
+for (const { kind, body } of notes) {
+  const text = body.replace(/ \(#\d+(, #\d+)*\)(?=\.?$)/, "");
   const limit = limits[kind] ?? defaultLimit;
   const problems: string[] = [];
   if (text.length > limit)

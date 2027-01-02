@@ -1,4 +1,4 @@
-kind: breaking
+kind: experimental
 body: >-
-  **Saved stream hubs** (experimental) from version 3.2.0 no longer restore if they include ADX, ATR Trailing Stop, Beta, Bollinger Bands, CCI, Connors RSI, Correlation, EPMA, HT Trendline, KVO, MAMA, MFI, Moving Average Envelopes with `MaType.EPMA`, RSI, Slope, Standard Deviation, Stochastic, Stochastic RSI, or SuperTrend. `RestoreSnapshot()` throws an exception, and `PersistAsync()` opens an empty hub with `Restored` set to `false`. Add your full price history to the hub again, then save it (#2814).
+  **Saved stream hubs** from version 3.2.0 no longer restore if they include ADX, ATR Trailing Stop, Beta, Bollinger Bands, CCI, Connors RSI, Correlation, EPMA, HT Trendline, KVO, MAMA, MFI, Moving Average Envelopes with `MaType.EPMA`, RSI, Slope, Standard Deviation, Stochastic, Stochastic RSI, or SuperTrend. `RestoreSnapshot()` throws an exception, and `PersistAsync()` opens an empty hub with `Restored` set to `false`. Add your full price history to the hub again, then save it (#2814).
 time: 2027-01-02T02:00:00Z

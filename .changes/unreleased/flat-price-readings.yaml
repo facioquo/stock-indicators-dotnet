@@ -1,4 +1,4 @@
 kind: fix
 body: >-
-  **Bollinger Bands, Standard Deviation, Slope, and Correlation** could return a ratio when every value in the window was the same. Now `PercentB`, `ZScore`, `RSquared`, and `Correlation` are `null` there, and the bands and `Mean` equal that value (#2779).
+  **Bollinger Bands, Standard Deviation, and Slope** could return a ratio when every value in the window was the same. Now `PercentB`, `ZScore`, and `RSquared` are `null` there, and the bands and `Mean` equal that value (#2779).
 time: 2027-01-02T01:00:00Z
