@@ -1,3 +1,6 @@
+using System.Globalization;
+using System.Runtime.CompilerServices;
+
 namespace Skender.Stock.Indicators;
 
 public static class Numerix
@@ -13,7 +16,7 @@ public static class Numerix
 
         double sd = 0;
         int n = values.Length;
-        if (n > 1)
+        if (n > 1 && !AreEqual(values))
         {
             double sum = 0;
             for (int i = 0; i < n; i++)
@@ -35,6 +38,57 @@ public static class Numerix
 
         return sd;
     }
+
+    // EQUAL VALUES, false when any is NaN or infinite
+    // The sum of equal values can round, so their average can miss them by a digit.
+    // Check this before measuring deviations from an average, or dividing by them.
+    internal static bool AreEqual(double[] values)
+    {
+        for (int i = 0; i < values.Length; i++)
+        {
+            double v = values[i];
+
+            if (v != values[0] || double.IsInfinity(v))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    // COMPARE PRICE SUMS at 15 significant digits: 1, -1, or 0 when they tie or either is NaN
+    // Sums with equal source prices tie, even when rounding separates them.
+    // Not a tolerance: one unit in the 15th digit is at most 1e-14 of the value,
+    // so rounding can't change the order of sums further apart than that.
+    internal static int ComparePriceSums(double left, double right)
+        => left != right && Math.Abs(left - right) <= 1e-14 * Math.Abs(left)
+            ? RoundTo15Digits(left).CompareTo(RoundTo15Digits(right))
+            : left > right ? 1
+            : left < right ? -1
+            : 0;
+
+    // kept out of its callers, whose per-period loops almost never need it
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static double RoundTo15Digits(double value)
+        => double.Parse(
+            value.ToString("G15", CultureInfo.InvariantCulture),
+            NumberStyles.Float,
+            CultureInfo.InvariantCulture);
+
+    // BAND BELOW a price, which stays below it where the subtraction rounds to the price itself,
+    // so a close that holds there never counts as reaching the band
+    internal static double? BandBelow(double price, double? distance)
+    {
+        double? band = price - distance;
+        return band == price ? NextBelow(price) : band;
+    }
+
+    // Math.BitDecrement is not available in .NET Standard
+    private static double NextBelow(double value)
+        => value == 0 ? -double.Epsilon
+            : BitConverter.Int64BitsToDouble(
+                BitConverter.DoubleToInt64Bits(value) + (value > 0 ? -1 : 1));
 
     // WINDOW AVERAGE of values ending at index, NaN when any value is NaN
     internal static double WindowAverage(

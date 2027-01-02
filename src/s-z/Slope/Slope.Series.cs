@@ -15,10 +15,16 @@ public static partial class Indicator
         int length = tpList.Count;
         List<SlopeResult> results = new(length);
 
+        double prevValue = double.NaN;
+        int equalValues = 0; // up to and including the current one
+
         // roll through quotes
         for (int i = 0; i < length; i++)
         {
-            (DateTime date, double _) = tpList[i];
+            (DateTime date, double value) = tpList[i];
+
+            equalValues = value == prevValue ? equalValues + 1 : 1;
+            prevValue = value;
 
             SlopeResult r = new(date);
             results.Add(r);
@@ -42,7 +48,9 @@ public static partial class Indicator
             }
 
             double avgX = sumX / lookbackPeriods;
-            double avgY = sumY / lookbackPeriods;
+
+            // the sum of equal values can round, so their average can miss them by a digit
+            double avgY = equalValues >= lookbackPeriods ? value : sumY / lookbackPeriods;
 
             // least squares method
             double sumSqX = 0;

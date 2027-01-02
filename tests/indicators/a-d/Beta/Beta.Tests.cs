@@ -282,6 +282,24 @@ public class BetaTests : TestBase
     }
 
     [TestMethod]
+    public void NearlyConstantReturns()
+    {
+        DateTime start = new(2026, 1, 1);
+        List<(DateTime Date, double Value)> market = [(start, 100)];
+        List<(DateTime Date, double Value)> eval = [(start, 100)];
+
+        // always twice the return of the market
+        for (int i = 1; i <= 20; i++)
+        {
+            double rate = i % 3 == 0 ? 0.010000001 : 0.01;
+            market.Add((start.AddDays(i), market[^1].Value * (1 + rate)));
+            eval.Add((start.AddDays(i), eval[^1].Value * (1 + (2 * rate))));
+        }
+
+        eval.GetBeta(market, 20).Last().Beta.Should().BeApproximately(2, 1e-5);
+    }
+
+    [TestMethod]
     public void Exceptions()
     {
         // bad lookback period

@@ -19,6 +19,14 @@ public class Numerixs : TestBase
     }
 
     [TestMethod]
+    public void StdDevOfEqualValues()
+    {
+        // ten times 0.1 sums to less than 1
+        Assert.AreEqual(0, Enumerable.Repeat(0.1, 10).ToArray().StdDev());
+        Assert.AreEqual(double.NaN, Enumerable.Repeat(double.NaN, 3).ToArray().StdDev());
+    }
+
+    [TestMethod]
     public void StdDevNull() => Assert.ThrowsExactly<ArgumentNullException>(static () => Numerix.StdDev(null));
 
     [TestMethod]

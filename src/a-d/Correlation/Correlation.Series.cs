@@ -61,37 +61,41 @@ public static partial class Indicator
         int length = dataA.Length;
         double sumA = 0;
         double sumB = 0;
-        double sumA2 = 0;
-        double sumB2 = 0;
+
+        for (int i = 0; i < length; i++)
+        {
+            sumA += dataA[i];
+            sumB += dataB[i];
+        }
+
+        double avgA = Numerix.AreEqual(dataA) ? dataA[0] : sumA / length;
+        double avgB = Numerix.AreEqual(dataB) ? dataB[0] : sumB / length;
+
+        // sum deviations in a second pass: the average of the squares minus the square
+        // of the average loses most of its digits when a series barely moves
+        double sumSqA = 0;
+        double sumSqB = 0;
         double sumAB = 0;
 
         for (int i = 0; i < length; i++)
         {
-            double a = dataA[i];
-            double b = dataB[i];
+            double devA = dataA[i] - avgA;
+            double devB = dataB[i] - avgB;
 
-            sumA += a;
-            sumB += b;
-            sumA2 += a * a;
-            sumB2 += b * b;
-            sumAB += a * b;
+            sumSqA += devA * devA;
+            sumSqB += devB * devB;
+            sumAB += devA * devB;
         }
 
-        double avgA = sumA / length;
-        double avgB = sumB / length;
-        double avgA2 = sumA2 / length;
-        double avgB2 = sumB2 / length;
-        double avgAB = sumAB / length;
-
-        double varA = avgA2 - (avgA * avgA);
-        double varB = avgB2 - (avgB * avgB);
-        double cov = avgAB - (avgA * avgB);
+        double varA = sumSqA / length;
+        double varB = sumSqB / length;
+        double cov = sumAB / length;
         double divisor = Math.Sqrt(varA * varB);
 
         r.VarianceA = varA.NaN2Null();
         r.VarianceB = varB.NaN2Null();
         r.Covariance = cov.NaN2Null();
-        r.Correlation = (divisor == 0) ? null : (cov / divisor).NaN2Null();
+        r.Correlation = (divisor == 0) ? null : Math.Max(-1, Math.Min(1, cov / divisor)).NaN2Null();
         r.RSquared = r.Correlation * r.Correlation;
     }
 

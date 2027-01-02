@@ -40,14 +40,14 @@ public static partial class Indicator
                 if (endType == EndType.Close)
                 {
                     upperEval = q.Close + (multiplier * atr);
-                    lowerEval = q.Close - (multiplier * atr);
+                    lowerEval = Numerix.BandBelow(q.Close, multiplier * atr);
                 }
 
                 // potential bands for HIGH/LOW
                 else
                 {
                     upperEval = q.High + (multiplier * atr);
-                    lowerEval = q.Low - (multiplier * atr);
+                    lowerEval = Numerix.BandBelow(q.Low, multiplier * atr);
                 }
 
                 // initial values

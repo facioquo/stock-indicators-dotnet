@@ -38,8 +38,8 @@ public static partial class Indicator
                     "Date sequence does not match.  Beta requires matching dates in provided quotes.");
             }
 
-            evalReturns[i] = prevE != 0 ? (eValue / prevE) - 1d : double.NaN;
-            mrktReturns[i] = prevM != 0 ? (mValue / prevM) - 1d : double.NaN;
+            evalReturns[i] = prevE != 0 ? (eValue - prevE) / prevE : double.NaN;
+            mrktReturns[i] = prevM != 0 ? (mValue - prevM) / prevM : double.NaN;
 
             prevE = eValue;
             prevM = mValue;

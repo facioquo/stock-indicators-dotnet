@@ -13,11 +13,10 @@ public static partial class Indicator
         // initialize
         int length = qdList.Count;
         List<MfiResult> results = new(length);
-        double[] tp = new double[length];  // true price
         double[] mf = new double[length];  // raw MF value
         int[] direction = new int[length]; // direction
 
-        double? prevTP = null;
+        double prevPriceSum = double.NaN;
 
         // roll through quotes, to get preliminary data
         for (int i = 0; i < qdList.Count; i++)
@@ -27,27 +26,14 @@ public static partial class Indicator
             MfiResult r = new(q.Date);
             results.Add(r);
 
-            // true price
-            tp[i] = (q.High + q.Low + q.Close) / 3;
-
             // raw money flow
-            mf[i] = tp[i] * q.Volume;
+            double priceSum = q.High + q.Low + q.Close;
+            mf[i] = priceSum / 3 * q.Volume;
 
-            // direction
-            if (prevTP == null || tp[i] == prevTP)
-            {
-                direction[i] = 0;
-            }
-            else if (tp[i] > prevTP)
-            {
-                direction[i] = 1;
-            }
-            else if (tp[i] < prevTP)
-            {
-                direction[i] = -1;
-            }
+            // direction, 0 for the first period
+            direction[i] = Numerix.ComparePriceSums(priceSum, prevPriceSum);
 
-            prevTP = tp[i];
+            prevPriceSum = priceSum;
         }
 
         // add money flow index
