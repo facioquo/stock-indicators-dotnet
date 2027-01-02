@@ -120,7 +120,13 @@ jobs:
           for COMMIT in "$PREPARED" "$(git rev-parse HEAD)"; do
             WAITING=$(git ls-tree --name-only "$COMMIT" .changes/unreleased/)
             if [[ "$WAITING" != *.yaml* ]]; then
-              gh release create "$VERSION" --draft --target "$COMMIT" --title "$VERSION" --notes-file "$FILE"
+              # GitHub adds the new contributors and the link to all commits. Without them the draft is still saved.
+              PREVIOUS=$(git describe --tags --abbrev=0 --match "[0-9]*" --exclude "*-*" "$COMMIT")
+              CREDITS=$(gh api "repos/$GITHUB_REPOSITORY/releases/generate-notes" -f tag_name="$VERSION" \
+                -f previous_tag_name="$PREVIOUS" -f target_commitish="$COMMIT" --jq .body |
+                sed -n -E '/^(## New Contributors|\*\*Full Changelog)/,$p')
+              printf '%s\n\n%s\n' "$(cat "$FILE")" "$CREDITS" > "$RUNNER_TEMP/draft.md"
+              gh release create "$VERSION" --draft --target "$COMMIT" --title "$VERSION" --notes-file "$RUNNER_TEMP/draft.md"
               echo "Draft release $VERSION is ready to edit and publish: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases" | tee -a "$GITHUB_STEP_SUMMARY"
               exit 0
             fi
