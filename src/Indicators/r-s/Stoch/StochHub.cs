@@ -8,9 +8,9 @@ public class StochHub
 {
     private readonly StochState _state;
 
-    // each period's count and raw %K, which a rollback cannot recompute once
+    // each period's raw %K, which a rollback cannot recompute once
     // the bars behind its lookback window are pruned
-    private readonly RollbackRing<(int Periods, double RawK)> _rollback;
+    private readonly RollbackRing<double> _rollback;
 
     // periods a rollback restores from kept bars, results, and the ring
     private readonly int _restoreSpan;
@@ -83,7 +83,7 @@ public class StochHub
         (double oscillator, double signal) = _state.Increment(
             (double)item.High, (double)item.Low, (double)item.Close);
 
-        _rollback.Add(item.Timestamp, (_state.Periods, _state.RawK));
+        _rollback.Add(item.Timestamp, _state.RawK);
 
         StochResult result = new(
             Timestamp: item.Timestamp,
@@ -107,7 +107,6 @@ public class StochHub
         // deeper than the ring: replay the windows that feed the signal; SMMA
         // carries only the prior oscillator and signal, which the kept results hold
         int start = FirstProviderAt(restoreIndex + 1 - (LookbackPeriods + SmoothPeriods + SignalPeriods));
-        _state.Reset((int)(start + ProviderPrunedCount));
 
         for (int p = start; p <= restoreIndex; p++)
         {
@@ -135,9 +134,9 @@ public class StochHub
         }
 
         // look the periods up first, so a miss leaves the state untouched
-        Span<(int Periods, double RawK)> recorded = _restoreSpan <= 64
-            ? stackalloc (int, double)[_restoreSpan]
-            : new (int, double)[_restoreSpan];
+        Span<double> recorded = _restoreSpan <= 64
+            ? stackalloc double[_restoreSpan]
+            : new double[_restoreSpan];
 
         for (int p = start; p <= restoreIndex; p++)
         {
@@ -150,9 +149,8 @@ public class StochHub
         for (int p = start; p <= restoreIndex; p++)
         {
             IBar bar = ProviderCache[p];
-            (int periods, double rawK) = recorded[p - start];
-            _state.Restore(periods, (double)bar.High, (double)bar.Low, (double)bar.Close,
-                rawK, Cache[p].Oscillator.Null2NaN());
+            _state.Restore((double)bar.High, (double)bar.Low, (double)bar.Close,
+                recorded[p - start], Cache[p].Oscillator.Null2NaN());
         }
 
         SetPrior(restoreIndex);
@@ -169,7 +167,7 @@ public class StochHub
     }
 
     /// <inheritdoc/>
-    private protected override byte BoundaryStateVersion => 2;
+    private protected override byte BoundaryStateVersion => 3;
 
     /// <inheritdoc/>
     private protected override string SnapshotIdentity
