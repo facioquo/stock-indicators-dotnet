@@ -66,15 +66,15 @@ internal sealed class MamaState
 
         // smooth and detrender
         c.Sm = ((4 * c.Pr) + (3 * s[i - 1].Pr) + (2 * s[i - 2].Pr) + s[i - 3].Pr) / 10;
-        c.Dt = ((0.0962 * c.Sm) + (0.5769 * s2.Sm) - (0.5769 * s4.Sm) - (0.0962 * s6.Sm)) * adj;
+        c.Dt = ((0.0962 * (c.Sm - s6.Sm)) + (0.5769 * (s2.Sm - s4.Sm))) * adj;
 
         // in-phase and quadrature
-        c.Q1 = ((0.0962 * c.Dt) + (0.5769 * s2.Dt) - (0.5769 * s4.Dt) - (0.0962 * s6.Dt)) * adj;
+        c.Q1 = ((0.0962 * (c.Dt - s6.Dt)) + (0.5769 * (s2.Dt - s4.Dt))) * adj;
         c.I1 = s3.Dt;
 
         // advance the phases by 90 degrees
-        double jI = ((0.0962 * c.I1) + (0.5769 * s2.I1) - (0.5769 * s4.I1) - (0.0962 * s6.I1)) * adj;
-        double jQ = ((0.0962 * c.Q1) + (0.5769 * s2.Q1) - (0.5769 * s4.Q1) - (0.0962 * s6.Q1)) * adj;
+        double jI = ((0.0962 * (c.I1 - s6.I1)) + (0.5769 * (s2.I1 - s4.I1))) * adj;
+        double jQ = ((0.0962 * (c.Q1 - s6.Q1)) + (0.5769 * (s2.Q1 - s4.Q1))) * adj;
 
         // phasor addition for 3-bar averaging, then smoothing
         c.I2 = c.I1 - jQ;

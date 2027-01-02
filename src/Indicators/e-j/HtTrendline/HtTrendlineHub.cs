@@ -59,7 +59,7 @@ public class HtTrendlineHub
         => _state.ReadFirst(reader, PrunedStepsKept);
 
     /// <inheritdoc/>
-    private protected override byte BoundaryStateVersion => 2;
+    private protected override byte BoundaryStateVersion => 3;
 
     /// <inheritdoc/>
     private protected override string SnapshotIdentity

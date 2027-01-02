@@ -79,7 +79,7 @@ public class HtTrendlineStateSnapshot : StateSnapshotCases<IReusable, HtlResult>
     // the age of the oldest kept step, then the count of kept steps, which an unpruned hub writes as zeros
     private protected override int BytesAfterMembers => 2 * sizeof(int);
 
-    private protected override byte StateVersion => 2;
+    private protected override byte StateVersion => 3;
 
     [TestMethod]
     public void Restore_AgeThatKeptStepsDoNotAllow_Throws()
