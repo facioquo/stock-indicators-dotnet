@@ -208,3 +208,11 @@ Warmup removal is left out. Once the cache is full the hub drops its oldest resu
 :::
 
 See [Utilities and helpers](/utilities/) for more information.
+
+## References
+
+Source: J. Welles Wilder, _New Concepts in Technical Trading Systems_ (Trend Research, 1978), pages 21 to 24.
+
+Where this indicator departs from that source:
+
+- **First average:** `Atr` leaves out the first bar, which has no prior close, so its first value is on period `N+1`. The book's table counts that day's high minus low as its true range, so its first average is on day `N`. The two then converge.

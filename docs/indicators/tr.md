@@ -187,3 +187,11 @@ Warmup removal is left out. Once the cache is full the hub drops its oldest resu
 :::
 
 See [Utilities and helpers](/utilities/) for more information.
+
+## References
+
+Source: J. Welles Wilder, _New Concepts in Technical Trading Systems_ (Trend Research, 1978), page 21.
+
+Where this indicator departs from that source:
+
+- **First bar:** `Tr` is `null`, since there is no prior close. The book's table on page 23 uses the high minus the low for that day.
