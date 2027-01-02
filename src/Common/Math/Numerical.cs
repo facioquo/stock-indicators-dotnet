@@ -143,15 +143,13 @@ public static class Numerical
     /// <param name="right">Second price sum.</param>
     /// <returns>1 when <paramref name="left"/> is greater, -1 when it is less, or 0 when they tie or either is NaN.</returns>
     internal static int ComparePriceSums(double left, double right)
-    {
         // Not a tolerance: one unit in the 15th digit is at most 1e-14 of the value,
         // so rounding can't change the order of sums further apart than that.
-        return left != right && Math.Abs(left - right) <= 1e-14 * Math.Abs(left)
+        => left != right && Math.Abs(left - right) <= 1e-14 * Math.Abs(left)
             ? RoundTo15Digits(left).CompareTo(RoundTo15Digits(right))
             : left > right ? 1
             : left < right ? -1
             : 0;
-    }
 
     // kept out of its callers, whose per-period loops almost never need it
     [MethodImpl(MethodImplOptions.NoInlining)]
