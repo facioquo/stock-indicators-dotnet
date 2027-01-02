@@ -45,7 +45,7 @@ public class RsiHubTests : StreamHubTestBase, ITestChainObserver, ITestChainProv
 
     [TestMethod]
     public void SinglePeriod_MatchesSeries() =>
-        // one period turns an unchanged close into 0/0 averages, which Series scores 100
+        // one period turns an unchanged close into 0/0 averages, which Series leaves null
         Bars.ToRsiHub(1).Results.IsExactly(Bars.ToRsi(1));
 
     [TestMethod]

@@ -26,6 +26,10 @@ public class ConnorsRsiBufferListTests : BufferListTestBase, ITestChainBufferLis
     }
 
     [TestMethod]
+    public void NoPriceChange_MatchesSeriesExactly()
+        => FlatBars.ToConnorsRsiList(3, 2, 100).IsExactly(FlatBars.ToConnorsRsi(3, 2, 100));
+
+    [TestMethod]
     public void AddBar_IncrementsResults()
     {
         ConnorsRsiList sut = new(rsiPeriods, streakPeriods, rankPeriods);

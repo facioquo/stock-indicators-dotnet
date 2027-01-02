@@ -90,6 +90,8 @@ public class RsiSeriesTests : StaticSeriesTestBase
             sut[59].Rsi.Should().NotBeNull();
             sut.Skip(60).Take(1440).Should().OnlyContain(x => x.Rsi == sut[59].Rsi);
             sut[1500].Rsi.Should().NotBe(sut[59].Rsi);
+
+            bars.ToRsiList(lookbackPeriods).IsExactly(sut);
         }
     }
 
