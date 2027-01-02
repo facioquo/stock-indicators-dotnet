@@ -121,4 +121,4 @@ Source: Perry J. Kaufman, _Trading Systems and Methods_, 5th edition (Wiley, 201
 
 Where this indicator departs from that source:
 
-- **Last segment:** the book ends the current swing at its high or low. `ZigZag` runs on to the latest bar, as [StockCharts](https://chartschool.stockcharts.com/table-of-contents/technical-indicators-and-overlays/technical-overlays/zigzag) does, but starts that line at the last confirmed point instead of the swing's latest high or low.
+- **Last segment:** the book ends the current swing at its latest _provisional (unconfirmed)_ high or low. `ZigZag` runs on to the latest bar, as [StockCharts](https://chartschool.stockcharts.com/table-of-contents/technical-indicators-and-overlays/technical-overlays/zigzag) does, but starts that line at the last confirmed point instead of the swing's latest _provisional (unconfirmed)_ high or low.
