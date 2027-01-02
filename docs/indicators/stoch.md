@@ -5,7 +5,7 @@ description: Created by George Lane, the Stochastic Oscillator, also known as KD
 
 # Stochastic Oscillator
 
-Created by George Lane, the [Stochastic Oscillator](https://en.wikipedia.org/wiki/Stochastic_oscillator), also known as KDJ Index, is a momentum oscillator that compares current price with recent highs and lows and is presented on a scale of 0 to 100.
+Created by George Lane, the [Stochastic Oscillator](https://en.wikipedia.org/wiki/Stochastic_oscillator), also known as KDJ Index, is a momentum oscillator that compares current price with recent highs and lows and is presented on a scale of 0 to 100.  See [References](#references) for the source of the formula.
 [[Discuss] &#128172;](https://github.com/facioquo/stock-indicators-dotnet/discussions/237 "Community discussion about this indicator")
 
 <StyleSwitch />
@@ -215,3 +215,12 @@ Warmup removal is left out. Once the cache is full the hub drops its oldest resu
 :::
 
 See [Utilities and helpers](/utilities/) for more information.
+
+## References
+
+Source: George C. Lane, "Lane's Stochastics", _Technical Analysis of Stocks & Commodities_ (May/June 1984), as described by Perry J. Kaufman, _Trading Systems and Methods_, 5th edition (Wiley, 2013), pages 392 to 393.
+
+Where this indicator adds to that source:
+
+- **SMMA smoothing:** Lane's %K and %D use simple averages. `MaType.SMMA` starts from the simple average of its first values and smooths from the next period, as J. Welles Wilder does for ADX in _New Concepts in Technical Trading Systems_ (Trend Research, 1978), page 44.
+- **%J:** the KDJ Index is a later extension, and we have not found an original publication for it. `kFactor` and `dFactor` set its weights.

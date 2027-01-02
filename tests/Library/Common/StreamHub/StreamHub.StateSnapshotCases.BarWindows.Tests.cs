@@ -302,4 +302,6 @@ public class StochStateSnapshot : StateSnapshotCases<IBar, StochResult>
 
     // empty hub, one bar, the first raw K, the first smoothed K, the first signal, its first slide
     private protected override int[] WarmupSplits => [0, 1, 13, 15, 17, 18];
+
+    private protected override byte StateVersion => 2;
 }

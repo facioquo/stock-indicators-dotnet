@@ -211,6 +211,7 @@ internal sealed class StochState
         if (double.IsNaN(prev) && window.Count == periods)
         {
             prev = Sum(window) / periods;
+            return prev;
         }
 
         if (double.IsNaN(prev))
