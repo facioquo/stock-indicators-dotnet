@@ -1,7 +1,7 @@
 name: Prepare release
 
 # Turns the change notes in .changes/unreleased into a release:
-#   1. While notes wait on main, a "Prepare release" pull request stays open. It deletes them and writes their text to
+#   1. While notes wait on main or a version branch, a "Prepare release" pull request stays open. It deletes them and writes their text to
 #      .changes/<version>.md.
 #   2. Merging it saves a draft GitHub release with that text, at the merged commit.
 #   3. A person edits and publishes the draft, which starts "Deploy package (NuGet.org)". That workflow refuses a
@@ -9,11 +9,9 @@ name: Prepare release
 # A pull request only has its notes checked.
 on:
   push:
-    branches: [main]
-    paths:
-      - ".changes/**"
-      - ".changie.yaml"
-      - ".github/workflows/prepare-release.yml"
+    branches:
+      - main
+      - "v[0-9]*"
   pull_request:
     paths:
       - ".changes/**"
@@ -60,7 +58,7 @@ jobs:
 
   prepare:
     name: prepare release
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/v'))
     runs-on: ubuntu-latest
     timeout-minutes: 10
 
@@ -86,22 +84,42 @@ jobs:
       - name: Install Changie
         run: pnpm install --frozen-lockfile --filter stock-indicators-dotnet
 
-      # Runs on every push, so a draft that failed to save is saved by the next one. A release that exists, draft or
-      # published, is never changed: a person may have edited it.
+      # Runs on every push, so the next one retries a draft that failed to save, and brings back one that was deleted.
+      # A release that exists, draft or published, is never changed: a person may have edited it.
       - name: Save a draft release for the newest prepared version
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           VERSION=$(pnpm exec changie latest)
+          FILE=".changes/$VERSION.md"
           RELEASES=$(gh release list --limit 1000 --json tagName --jq '.[].tagName')
 
           if grep -Fxq "$VERSION" <<< "$RELEASES"; then
             echo "Release $VERSION already exists."
-          else
-            COMMIT=$(git log -1 --diff-filter=A --format=%H -- ".changes/$VERSION.md")
-            gh release create "$VERSION" --draft --target "$COMMIT" --title "$VERSION" --notes-file ".changes/$VERSION.md"
-            echo "Draft release $VERSION is ready to edit and publish: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases" | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
           fi
+
+          # Newest first: the merged commits that wrote this version's text.
+          mapfile -t PREPARED < <(git log --first-parent --format=%H -- "$FILE")
+
+          # The deploy refuses a commit with notes waiting, so the draft needs one without.
+          for COMMIT in "${PREPARED[0]}" "$(git rev-parse HEAD)"; do
+            WAITING=$(git ls-tree --name-only "$COMMIT" .changes/unreleased/)
+            if [[ "$WAITING" != *.yaml* ]]; then
+              gh release create "$VERSION" --draft --target "$COMMIT" --title "$VERSION" --notes-file "$FILE"
+              echo "Draft release $VERSION is ready to edit and publish: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases" | tee -a "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+          done
+
+          # A note reached this branch just before the pull request merged. Put the used notes back, so the next step
+          # prepares this version again with all of them.
+          for COMMIT in "${PREPARED[@]}"; do
+            git diff --name-only --diff-filter=D "$COMMIT^" "$COMMIT" -- .changes/unreleased |
+              xargs -r git restore --source="$COMMIT^" --
+          done
+          rm "$FILE"
+          echo "::warning::Release $VERSION was not saved, because a note arrived while its pull request was merging. Merge the new 'Prepare release' pull request."
 
       - name: Use the waiting notes
         id: notes
@@ -147,5 +165,5 @@ jobs:
           commit-message: "chore: Prepare release ${{ steps.notes.outputs.version }}"
           title: "chore: Prepare release ${{ steps.notes.outputs.version }}"
           body-path: ${{ steps.notes.outputs.description }}
-          branch: prepare-release-notes
+          branch: prepare-release-notes-${{ github.ref_name }}
           delete-branch: true
