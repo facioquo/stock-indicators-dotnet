@@ -26,6 +26,10 @@
     <!-- Diagnostic severities live in src/.editorconfig, not here: one source of
          truth that the build, IDE, Roslynator, and dotnet format all read. -->
 
+    <!-- The release workflow passes the GitHub release's text as a file, by full path, and one pack gives it to the
+         library and to the guidance server. Any other pack has no release notes. -->
+    <PackageReleaseNotes Condition="'$(ReleaseNotesFile)' != ''">$([System.IO.File]::ReadAllText('$(ReleaseNotesFile)'))</PackageReleaseNotes>
+
   </PropertyGroup>
 
   <!-- Analyzers for every centrally versioned project in this folder. Not GlobalPackageReference in

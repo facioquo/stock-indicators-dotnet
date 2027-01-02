@@ -291,6 +291,9 @@ Packages are deployed via two separate GitHub Actions workflows:
 - Manual dry-run: Run the workflow from the Actions tab ("Run workflow") and supply the release tag — build only, no deploy
 - Saving a draft release does **not** trigger the workflow
 - Git tag already exists (from release creation)
+- Both packages, the library and the guidance server, carry the release's text as their release notes:
+  - Write the notes for users before you publish. Rewrite a list that GitHub's "Generate release notes" button made; the text is copied as it is, and later edits don't reach the packages.
+  - Put the server's changes under a `### Guidance server` heading, which the server leaves out when it quotes the notes for a library upgrade.
 
 **Workflow:** `.github/workflows/deploy-package-nuget.yml`
 

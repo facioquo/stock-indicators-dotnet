@@ -122,6 +122,14 @@ internal static partial class DocsPage
     internal static string? Section(string page, string heading)
     {
         string[] lines = Normalize(page).Split('\n');
+        return SectionLines(lines, heading) is { } section && string.Join('\n', lines[(section.Start + 1)..section.End]).Trim() is { Length: > 0 } text
+            ? text
+            : null;
+    }
+
+    // The first line of a section, its heading, and the line after its last.
+    private static (int Start, int End)? SectionLines(string[] lines, string heading)
+    {
         int[] levels = HeadingLevels(lines);
         int start = Enumerable.Range(0, lines.Length)
             .FirstOrDefault(i => levels[i] > 0 && lines[i].TrimStart('#').Trim().Equals(heading, StringComparison.OrdinalIgnoreCase), -1);
@@ -132,8 +140,16 @@ internal static partial class DocsPage
         }
 
         int end = Array.FindIndex(levels, start + 1, l => l > 0 && l <= levels[start]);
-        string text = string.Join('\n', lines[(start + 1)..(end < 0 ? lines.Length : end)]).Trim();
-        return text.Length > 0 ? text : null;
+        return (start, end < 0 ? lines.Length : end);
+    }
+
+    // The page without the heading titled heading and its body.
+    internal static string WithoutSection(string page, string heading)
+    {
+        string[] lines = Normalize(page).Split('\n');
+        return SectionLines(lines, heading) is { } section
+            ? string.Join('\n', [.. lines[..section.Start], .. lines[section.End..]]).Trim()
+            : string.Join('\n', lines).Trim();
     }
 
     // Every VitePress ::: container whose text mentions word.

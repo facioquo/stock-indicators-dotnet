@@ -8,12 +8,14 @@ namespace FacioQuo.Stock.Indicators.Guidance;
 /// <param name="TargetFrameworks">The target frameworks the package ships a library for, oldest first.</param>
 /// <param name="Repository">The source repository the <c>.nuspec</c> names, or <see langword="null"/>.</param>
 /// <param name="RepositoryCommit">The source commit the package was built from, or <see langword="null"/>.</param>
+/// <param name="ReleaseNotes">The release notes the <c>.nuspec</c> carries, or <see langword="null"/>, as in 3.2.0 and earlier.</param>
 internal sealed record LibraryPackage(
     string Folder,
     string Version,
     IReadOnlyList<string> TargetFrameworks,
     Uri? Repository,
-    string? RepositoryCommit)
+    string? RepositoryCommit,
+    string? ReleaseNotes = null)
 {
     internal const string AssemblyName = "FacioQuo.Stock.Indicators";
 
@@ -55,7 +57,8 @@ internal sealed record LibraryPackage(
             version,
             frameworks,
             Uri.TryCreate((string?)repository?.Attribute("url"), UriKind.Absolute, out Uri? url) ? url : null,
-            (string?)repository?.Attribute("commit"));
+            (string?)repository?.Attribute("commit"),
+            metadata.Elements().FirstOrDefault(static e => e.Name.LocalName == "releaseNotes")?.Value.Trim() is { Length: > 0 } notes ? notes : null);
     }
 
     private static XDocument ReadNuspec(string nuspec)

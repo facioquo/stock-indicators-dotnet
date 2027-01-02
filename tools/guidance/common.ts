@@ -20,6 +20,9 @@ export const serverless = "99.0.0-local.3";
 const secondCommit = "f".repeat(40);
 export type Version = (typeof versions)[number];
 export const feed = join(here, "feed");
+// Packed as a release's notes are, with characters MSBuild and XML treat specially.
+export const releaseNotes =
+  "### Fixes\n\n- `RSI`; 100% of $(Version), @(Compile) & <T>\n\n### Guidance server\n\n- None";
 
 // Builds the library once and packs it the way the release workflow does, which packs the server beside it,
 // into feed/, unless the command line says --no-pack because pack.ts already ran.
@@ -40,6 +43,9 @@ export function packLibrary(): void {
     `-p:Version=${versions[0]}`,
     ...ci
   );
+  const notes = join(feed, "release-notes.md");
+  mkdirSync(feed, { recursive: true });
+  writeFileSync(notes, releaseNotes);
   for (const version of versions) {
     dotnet(
       repository,
@@ -51,6 +57,7 @@ export function packLibrary(): void {
       "--output",
       feed,
       `-p:PackageVersion=${version}`,
+      `-p:ReleaseNotesFile=${notes}`,
       ...(version === versions[1] ? [`-p:SourceRevisionId=${secondCommit}`] : []),
       ...ci
     );
