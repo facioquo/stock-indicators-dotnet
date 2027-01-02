@@ -1,0 +1,24 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.facioquo/stock-indicators-guidance",
+  "title": "Stock Indicators guidance",
+  "description": "Helps coding agents choose and use FacioQuo.Stock.Indicators for the version a project restores.",
+  "repository": {
+    "url": "https://github.com/facioquo/stock-indicators-dotnet",
+    "source": "github"
+  },
+  "websiteUrl": "https://dotnet.stockindicators.dev/guide/guidance-server",
+  "version": "0.0.0-packed",
+  "packages": [
+    {
+      "registryType": "nuget",
+      "registryBaseUrl": "https://api.nuget.org/v3/index.json",
+      "identifier": "FacioQuo.Stock.Indicators.Guidance",
+      "version": "0.0.0-packed",
+      "runtimeHint": "dnx",
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ]
+}

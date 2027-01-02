@@ -33,6 +33,10 @@ The workspace is the folder the client starts the server in. Each tool takes an 
 - **Loading a package runs its code**, as building the project would. The package folder must hold the version restore resolved, or for `compare_versions` a version beside it, inside NuGet's global packages folder (`NUGET_PACKAGES`, or `.nuget/packages` in the home folder). The assets file is workspace content that can name any packages folder, so every other folder is refused.
 - **stdout carries only JSON-RPC.** Logs go to stderr through `StderrLogger`, which stands in for `Microsoft.Extensions.Logging.Console` to keep the package small.
 
+## MCP Registry
+
+`.mcp/server.json` is the server's entry for the official MCP Registry, packed with the package's version. Its name must match the `mcp-name` line in `README.md`. Packing it publishes nothing: after a release is on nuget.org, an owner of the facioquo organization extracts `.mcp/server.json` from the released package and runs `mcp-publisher publish` on that copy (#2540). The file in this folder holds a placeholder version and must not be published.
+
 ## Commands
 
 ```bash
