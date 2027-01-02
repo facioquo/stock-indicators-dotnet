@@ -9,7 +9,7 @@ Name the file for the change, such as `read-only-settings.md`. A name of its own
 ```markdown
 ---
 type: breaking
-bump: minor
+bump: major
 ---
 
 **Buffer list and stream hub settings are read-only.** Set them through the constructor, not an object initializer.
@@ -44,7 +44,7 @@ Then write one to three plain sentences. Say that the sausage is now available, 
 ## Use the notes in a release
 
 1. Draft the GitHub release from the notes, under `### New features`, `### Breaking changes`, `### Fixes`, `### Performance`, and `### Guidance server`. Merge related notes, drop any the reader above doesn't need, and put what matters most to them first.
-2. Add each note's pull request number. `git log --diff-filter=A --format=%s -- .changes/<file>` prints the commit that added it, whose title ends with the number.
+2. Add the pull request number to each note that doesn't already name one. `git log --diff-filter=A --format=%s -- .changes/<file>` prints the commit that added it, whose title ends with the number.
 3. Check the version: it moves by at least the largest `bump`.
 4. Delete the notes in a pull request and merge it, then publish the release from that commit.
 
