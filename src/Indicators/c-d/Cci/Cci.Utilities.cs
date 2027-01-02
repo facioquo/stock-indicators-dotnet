@@ -40,7 +40,13 @@ public static partial class Cci
         double tp = (high + low + close) / 3d;
         window.Add(tp);
 
-        if (window.Count < lookbackPeriods || Numerical.AreEqual(window.Span))
+        if (window.Count < lookbackPeriods)
+        {
+            return double.NaN;
+        }
+
+        // not a tolerance: this only skips the scan, which decides, when the newest and oldest clearly differ
+        if (Math.Abs(tp - window.Span[0]) <= 1e-9 * Math.Abs(tp) && HasOnePrice(window.Span))
         {
             return double.NaN;
         }
@@ -63,5 +69,30 @@ public static partial class Cci
 
         return avgDv == 0 ? double.NaN
             : (tp - avgTp) / (0.015 * avgDv);
+    }
+
+    /// <summary>
+    /// Checks whether every typical price is the same in the source prices.
+    /// </summary>
+    /// <remarks>
+    /// Rounding can separate them by a digit, and dividing by that gives a full-scale reading.
+    /// </remarks>
+    /// <param name="typicalPrices">Typical prices of the lookback window.</param>
+    /// <returns>True when all typical prices tie.</returns>
+    // kept out of its caller, whose loops slow when this is inlined
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static bool HasOnePrice(ReadOnlySpan<double> typicalPrices)
+    {
+        double first = typicalPrices[0];
+
+        for (int i = 1; i < typicalPrices.Length; i++)
+        {
+            if (Numerical.ComparePriceSums(typicalPrices[i], first) != 0)
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 }
