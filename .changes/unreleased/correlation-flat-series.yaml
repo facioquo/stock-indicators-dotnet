@@ -1,0 +1,4 @@
+kind: fix
+body: >-
+  **Correlation** could return a value when either of its two series held still for the whole window. Now `Correlation` and `RSquared` are `null` there (#2779).
+time: 2027-01-02T01:00:30Z

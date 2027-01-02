@@ -1,4 +1,4 @@
 kind: fix
 body: >-
-  **ADXR uses a lookback window of `N` periods**, counting the current one, as in Wilder's worksheet, instead of `N+1`. Every `Adxr` value changes, and the first one comes a period sooner. ADX itself is unchanged (#2793).
+  **ADXR** looked back one period too many. Now it matches Wilder's book: every `Adxr` value changes, and the first comes one period sooner. `Adx` is unchanged (#2793).
 time: 2027-01-02T01:10:00Z

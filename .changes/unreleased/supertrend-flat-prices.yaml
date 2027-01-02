@@ -1,4 +1,4 @@
 kind: fix
 body: >-
-  A price that holds still no longer turns SuperTrend and ATR Stop bearish. The trend stays as it was, or as it started, until the price moves (#2782).
+  **SuperTrend and ATR Trailing Stop** could turn bearish although the price hadn't moved. Now the trend holds until it does (#2782).
 time: 2027-01-02T01:02:00Z

@@ -1,4 +1,4 @@
 kind: guidance
 body: >-
-  **Find an indicator by purpose**, such as "trend strength", or by a method or type name from your code. `describe_indicator` adds behavior and limits, and can show one style (#2773, #2785).
+  **Find an indicator by purpose**, such as "trend strength", with `find_indicators`. `describe_indicator` now also takes a method or type name from your code, covers behavior and limits, and can show one style (#2773, #2785).
 time: 2027-01-02T00:00:00Z
