@@ -24,11 +24,11 @@ bump: minor
 
 The reader is a developer who uses the packages and is deciding whether to upgrade. They don't know this repository, its internals, or its pull requests.
 
-Write a note only when that reader would do something differently or see something different: code that stops compiling, values that change, a problem they could have hit, something new they can use, or a speedup they could measure. When in doubt, leave it out. These never get a note:
+Write a note only when that reader would do something differently or see something different: code that stops compiling, values that change, a problem they could have hit, something new they can use, or a speedup they could measure. When in doubt, leave it out, with one exception: code that stops compiling and calculated values that change always get a note, however rare. These never do:
 
 - Tests, refactoring, builds, CI, tooling, and repository or contributor documentation
 - Fixes to something not yet released; edit that change's note instead
-- Changes too small or rare for anyone to notice or act on
+- Other changes too small or rare for anyone to notice or act on
 
 Then write one to three plain sentences:
 
@@ -39,7 +39,7 @@ Then write one to three plain sentences:
 | Instead of | Write |
 | ---------- | ----- |
 | Moved `SmaList` from `Queue<double>` to `RollingWindow<double>` | Faster buffer lists: SMA and WMA |
-| Fixed a null guard in `CandleResult` handling | Marubozu no longer matches a bar with no range |
+| Guarded the zero average gain and loss in the RSI kernel | RSI is `null` while prices haven't changed since the start of the series |
 
 ## Use the notes in a release
 
