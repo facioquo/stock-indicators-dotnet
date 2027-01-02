@@ -201,3 +201,7 @@ See [Utilities and helpers](/utilities/) for more information.
 ## References
 
 Source: J. Welles Wilder, _New Concepts in Technical Trading Systems_ (Trend Research, 1978), pages 23 to 26.
+
+Where this indicator departs from that source:
+
+- **First average:** The underlying [ATR](/indicators/atr#references) leaves out the first bar, which has no prior close, so early stops can differ. The book's table counts that day's high minus low as its true range. The two then converge.
