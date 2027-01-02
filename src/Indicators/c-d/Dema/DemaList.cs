@@ -5,7 +5,7 @@ namespace FacioQuo.Stock.Indicators;
 /// </summary>
 public class DemaList : BufferList<DemaResult>, IIncrementFromChain, IDema
 {
-    private readonly Queue<double> _buffer;
+    private readonly RollingWindow<double> _buffer;
     private double _lastEma1 = double.NaN;
     private double _lastEma2 = double.NaN;
 
@@ -22,7 +22,7 @@ public class DemaList : BufferList<DemaResult>, IIncrementFromChain, IDema
         LookbackPeriods = lookbackPeriods;
         K = 2d / (lookbackPeriods + 1);
 
-        _buffer = new Queue<double>(lookbackPeriods);
+        _buffer = new RollingWindow<double>(lookbackPeriods);
 
         Name = $"DEMA({lookbackPeriods})";
     }
@@ -47,7 +47,7 @@ public class DemaList : BufferList<DemaResult>, IIncrementFromChain, IDema
     /// <inheritdoc />
     public void Add(DateTime timestamp, double value)
     {
-        _buffer.Update(LookbackPeriods, value);
+        _buffer.Add(value);
 
         // add nulls for incalculable periods
         if (TotalCount < LookbackPeriods - 1)

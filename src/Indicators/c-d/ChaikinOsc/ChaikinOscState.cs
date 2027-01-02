@@ -11,8 +11,8 @@ internal sealed class ChaikinOscState
     private readonly double _fastK;
     private readonly double _slowK;
 
-    private readonly Queue<double> _fastAdls;
-    private readonly Queue<double> _slowAdls;
+    private readonly RollingWindow<double> _fastAdls;
+    private readonly RollingWindow<double> _slowAdls;
 
     private double _adl;
     private double _fastEma;
@@ -43,8 +43,8 @@ internal sealed class ChaikinOscState
         double mfv = mfm * (double)bar.Volume;
         _adl = mfv + _adl;
 
-        _fastAdls.Update(_fastPeriods, _adl);
-        _slowAdls.Update(_slowPeriods, _adl);
+        _fastAdls.Add(_adl);
+        _slowAdls.Add(_adl);
 
         _fastEma = double.IsNaN(_fastEma)
             ? _fastAdls.Average(_fastPeriods)
@@ -75,8 +75,8 @@ internal sealed class ChaikinOscState
         _fastEma = prior.FastEma.Null2NaN();
         _slowEma = prior.SlowEma.Null2NaN();
 
-        _fastAdls.Update(_fastPeriods, _adl);
-        _slowAdls.Update(_slowPeriods, _adl);
+        _fastAdls.Add(_adl);
+        _slowAdls.Add(_adl);
     }
 
     /// <summary>

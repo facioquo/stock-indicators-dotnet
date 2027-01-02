@@ -5,7 +5,7 @@ namespace FacioQuo.Stock.Indicators;
 /// </summary>
 public class TemaList : BufferList<TemaResult>, IIncrementFromChain, ITema
 {
-    private readonly Queue<double> _buffer;
+    private readonly RollingWindow<double> _buffer;
     private double _lastEma1 = double.NaN;
     private double _lastEma2 = double.NaN;
     private double _lastEma3 = double.NaN;
@@ -23,7 +23,7 @@ public class TemaList : BufferList<TemaResult>, IIncrementFromChain, ITema
         LookbackPeriods = lookbackPeriods;
         K = 2d / (lookbackPeriods + 1);
 
-        _buffer = new Queue<double>(lookbackPeriods);
+        _buffer = new RollingWindow<double>(lookbackPeriods);
 
         Name = $"TEMA({lookbackPeriods})";
     }
@@ -48,7 +48,7 @@ public class TemaList : BufferList<TemaResult>, IIncrementFromChain, ITema
     /// <inheritdoc />
     public void Add(DateTime timestamp, double value)
     {
-        _buffer.Update(LookbackPeriods, value);
+        _buffer.Add(value);
 
         // add nulls for incalculable periods
         if (TotalCount < LookbackPeriods - 1)

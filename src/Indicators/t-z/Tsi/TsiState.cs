@@ -16,11 +16,11 @@ internal sealed class TsiState
     private readonly double _multS;
 
     // windows each seed averages: price changes, first smoothing, and prior TSI values
-    private readonly Queue<double> _changes;
-    private readonly Queue<double> _absChanges;
-    private readonly Queue<double> _cs1s;
-    private readonly Queue<double> _as1s;
-    private readonly Queue<double> _priorTsis;
+    private readonly RollingWindow<double> _changes;
+    private readonly RollingWindow<double> _absChanges;
+    private readonly RollingWindow<double> _cs1s;
+    private readonly RollingWindow<double> _as1s;
+    private readonly RollingWindow<double> _priorTsis;
 
     private double _prevValue;
     private double _cs1;
@@ -61,8 +61,8 @@ internal sealed class TsiState
         double absChange = Math.Abs(change);
         _prevValue = value;
 
-        _changes.Update(_lookbackPeriods, change);
-        _absChanges.Update(_lookbackPeriods, absChange);
+        _changes.Add(change);
+        _absChanges.Add(absChange);
 
         if (double.IsNaN(_cs1) && i >= _lookbackPeriods)
         {
@@ -75,8 +75,8 @@ internal sealed class TsiState
             _as1 = ((absChange - _as1) * _mult1) + _as1;
         }
 
-        _cs1s.Update(_smoothPeriods, _cs1);
-        _as1s.Update(_smoothPeriods, _as1);
+        _cs1s.Add(_cs1);
+        _as1s.Add(_as1);
 
         if (double.IsNaN(_cs2) && i >= _smoothPeriods)
         {
@@ -115,7 +115,7 @@ internal sealed class TsiState
                 _signal = ((tsi - _signal) * _multS) + _signal;
             }
 
-            _priorTsis.Update(_signalPeriods - 1, tsi);
+            _priorTsis.Add(tsi);
         }
 
         return (tsi, _signal);

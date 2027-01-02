@@ -5,7 +5,7 @@ namespace FacioQuo.Stock.Indicators;
 /// </summary>
 public class TrixList : BufferList<TrixResult>, IIncrementFromChain, ITrix
 {
-    private readonly Queue<double> _buffer;
+    private readonly RollingWindow<double> _buffer;
 
     /// <summary>
     /// State for triple EMA calculations
@@ -27,7 +27,7 @@ public class TrixList : BufferList<TrixResult>, IIncrementFromChain, ITrix
         LookbackPeriods = lookbackPeriods;
         K = 2d / (lookbackPeriods + 1);
 
-        _buffer = new Queue<double>(lookbackPeriods);
+        _buffer = new RollingWindow<double>(lookbackPeriods);
 
         Name = $"TRIX({lookbackPeriods})";
     }
@@ -52,7 +52,7 @@ public class TrixList : BufferList<TrixResult>, IIncrementFromChain, ITrix
     /// <inheritdoc />
     public void Add(DateTime timestamp, double value)
     {
-        _buffer.Update(LookbackPeriods, value);
+        _buffer.Add(value);
 
         // add nulls for incalculable periods
         if (TotalCount < LookbackPeriods - 1)

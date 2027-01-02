@@ -5,9 +5,9 @@ namespace FacioQuo.Stock.Indicators;
 /// </summary>
 public class MacdList : BufferList<MacdResult>, IIncrementFromChain, IMacd
 {
-    private readonly Queue<double> _fastBuffer;
-    private readonly Queue<double> _slowBuffer;
-    private readonly Queue<double> _macdBuffer;
+    private readonly RollingWindow<double> _fastBuffer;
+    private readonly RollingWindow<double> _slowBuffer;
+    private readonly RollingWindow<double> _macdBuffer;
 
     private double _lastFastEma = double.NaN;
     private double _lastSlowEma = double.NaN;
@@ -34,9 +34,9 @@ public class MacdList : BufferList<MacdResult>, IIncrementFromChain, IMacd
         SlowK = 2d / (slowPeriods + 1);
         SignalK = 2d / (signalPeriods + 1);
 
-        _fastBuffer = new Queue<double>(fastPeriods);
-        _slowBuffer = new Queue<double>(slowPeriods);
-        _macdBuffer = new Queue<double>(signalPeriods);
+        _fastBuffer = new RollingWindow<double>(fastPeriods);
+        _slowBuffer = new RollingWindow<double>(slowPeriods);
+        _macdBuffer = new RollingWindow<double>(signalPeriods);
 
         Name = $"MACD({fastPeriods}, {slowPeriods}, {signalPeriods})";
     }
@@ -78,8 +78,8 @@ public class MacdList : BufferList<MacdResult>, IIncrementFromChain, IMacd
     {
         int i = TotalCount;
 
-        _fastBuffer.Update(FastPeriods, value);
-        _slowBuffer.Update(SlowPeriods, value);
+        _fastBuffer.Add(value);
+        _slowBuffer.Add(value);
 
         // fast and slow EMA, each re/initialized as SMA after warmup or a NaN gap
         double fastEma = i >= FastPeriods - 1 && double.IsNaN(_lastFastEma)
@@ -115,7 +115,7 @@ public class MacdList : BufferList<MacdResult>, IIncrementFromChain, IMacd
             signal = Ema.Increment(SignalK, _lastSignalEma, macd);
         }
 
-        _macdBuffer.Update(SignalPeriods, macd);
+        _macdBuffer.Add(macd);
 
         _lastFastEma = fastEma;
         _lastSlowEma = slowEma;
