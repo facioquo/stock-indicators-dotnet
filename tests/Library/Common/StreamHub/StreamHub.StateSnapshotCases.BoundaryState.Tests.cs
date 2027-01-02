@@ -304,6 +304,8 @@ public class MamaStateSnapshot : StateSnapshotCases<IReusable, MamaResult>
     private protected override int[] WarmupSplits => [0, 1, 5, 6, 7, 12];
 
     private protected override int BytesAfterMembers => sizeof(int);
+
+    private protected override byte StateVersion => 2;
 }
 
 [TestClass]
