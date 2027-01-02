@@ -115,7 +115,7 @@ public static partial class Correlation
 
         double varA = isFlatA ? 0 : avgA2 - (avgA * avgA);
         double varB = isFlatB ? 0 : avgB2 - (avgB * avgB);
-        double cov = isFlatA || isFlatB ? 0 : avgAb - (avgA * avgB);
+        double cov = (isFlatA || isFlatB) && double.IsFinite(avgAb) ? 0 : avgAb - (avgA * avgB);
         double divisor = Math.Sqrt(varA * varB);
 
         double? corr = divisor == 0
