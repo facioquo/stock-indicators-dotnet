@@ -117,7 +117,7 @@ jobs:
             exit 0
           fi
 
-          echo "::error::Nothing was deployed: $PROBLEM. Delete this release and its tag, merge the 'Prepare release' pull request, which opens once a change note is on the branch, then edit and publish the draft release it saves."
+          echo "::error::Nothing was deployed: $PROBLEM. Delete this release and its tag, then recover as .changes/README.md describes under 'Use the notes in a release'."
           exit 1
 
       - name: Install dependencies
