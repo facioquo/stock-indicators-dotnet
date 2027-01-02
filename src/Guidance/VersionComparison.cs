@@ -33,6 +33,7 @@ internal static partial class VersionComparison
     private const string ReleasesUrl = "https://github.com/facioquo/stock-indicators-dotnet/releases/tag/";
     private const string SiteUrl = "https://dotnet.stockindicators.dev/";
     private const int MaxListedMembers = 10;
+    private const int MaxQuotedNotes = 8_000;
 
     /// <summary>The differences as Markdown, each section naming what it compared.</summary>
     /// <param name="old">The version upgraded from.</param>
@@ -52,8 +53,8 @@ internal static partial class VersionComparison
             .Append(Section("Removed indicators", Missing(old, current)))
             .Append(Section("New indicators", Missing(current, old)))
             .Append(CultureInfo.InvariantCulture, $"\nSignatures don't show changes in calculated values. Read the release notes for those, for {to} and each version between: {ReleasesUrl}{to}")
-            .Append(ReleaseNotes(current.Package, query))
             .Append(from.Split('.')[0] == major ? string.Empty : $"\nThe major version changed. Read its migration guide: page migration/v{major} in read_guide once a project restores {to}, or {SiteUrl}migration/v{major}")
+            .Append(ReleaseNotes(current.Package, query))
             .Append(CultureInfo.InvariantCulture, $"\n\nSource: the catalogs and the public and protected members of {old.Package.Folder} (lib/{old.Framework}) and {current.Package.Folder} (lib/{current.Framework})")
             .ToString();
 
@@ -67,15 +68,27 @@ internal static partial class VersionComparison
     /// <param name="query">When set, the notes are only pointed to, because they can't be narrowed to a name.</param>
     internal static string ReleaseNotes(LibraryPackage package, string? query)
     {
-        if (package.ReleaseNotes is not { } notes)
+        // The release workflow puts the page's link first, and alone when it has no text to carry.
+        string notes = DocsPage.WithoutSection(ReleasePageLine().Replace(package.ReleaseNotes ?? string.Empty, string.Empty), "Guidance server");
+
+        if (notes.Length == 0)
         {
             return string.Empty;
         }
 
-        return query is null
-            ? $"\n\n## Release notes of {package.Version}, quoted from its package\n\n> {DocsPage.WithoutSection(notes, "Guidance server").Replace("\n", "\n> ", StringComparison.Ordinal)}\n"
-            : $"\nThe package carries the release notes of {package.Version}: omit query to read them here.";
+        if (query is not null)
+        {
+            return $"\nThe package carries the release notes of {package.Version}: omit query to read them here.";
+        }
+
+        bool isCut = notes.Length > MaxQuotedNotes;
+        string quoted = isCut ? notes[..Math.Max(notes.LastIndexOf('\n', MaxQuotedNotes), 0)].TrimEnd() : notes;
+        return $"\n\n## Release notes of {package.Version}, quoted from its package\n\n> {quoted.Replace("\n", "\n> ", StringComparison.Ordinal)}\n"
+            + (isCut ? $"\nThe notes go on: read the rest at {ReleasesUrl}{package.Version}\n" : string.Empty);
     }
+
+    [GeneratedRegex(@"\ARelease page: \S+\s*")]
+    private static partial Regex ReleasePageLine();
 
     /// <summary>What changed in the types and members a consumer's code can use, as Markdown sections.</summary>
     /// <param name="old">What the version upgraded from offers.</param>

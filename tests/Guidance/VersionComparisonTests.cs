@@ -100,12 +100,34 @@ public sealed class VersionComparisonTests
     [TestMethod]
     public void ReleaseNotes_QuotesAllButTheGuidanceServersPart()
     {
-        const string notes = "## What's Changed\n\n### Guidance server\n\n- Faster\n\n```bash\n# not a heading\n```\n\n### Fixes\n\n- RSI";
+        const string notes = "Release page: https://example.com/3.3.0\n\n## What's Changed\n\n### Guidance server\n\n- Faster\n\n```bash\n# not a heading\n```\n\n### Fixes\n\n- RSI";
         LibraryPackage package = new("folder", "3.3.0", [], null, null, notes);
 
         Assert.EndsWith("\n\n> ## What's Changed\n> \n> ### Fixes\n> \n> - RSI\n", VersionComparison.ReleaseNotes(package, query: null), StringComparison.Ordinal);
         Assert.Contains("omit query", VersionComparison.ReleaseNotes(package, "Rsi"), StringComparison.Ordinal);
-        Assert.AreEqual(string.Empty, VersionComparison.ReleaseNotes(package with { ReleaseNotes = null }, query: null));
+    }
+
+    [TestMethod]
+    [DataRow(null)]
+    [DataRow("Release page: https://example.com/3.3.0")]
+    [DataRow("Release page: https://example.com/3.3.0\n\n### Guidance server\n\n- Faster")]
+    public void ReleaseNotes_NothingAboutTheLibrary_SaysNothing(string? notes)
+    {
+        LibraryPackage package = new("folder", "3.3.0", [], null, null, notes);
+
+        Assert.AreEqual(string.Empty, VersionComparison.ReleaseNotes(package, query: null));
+        Assert.AreEqual(string.Empty, VersionComparison.ReleaseNotes(package, "Rsi"));
+    }
+
+    [TestMethod]
+    public void ReleaseNotes_TooLong_AreCutAtALineAndLinked()
+    {
+        LibraryPackage package = new("folder", "3.3.0", [], null, null, string.Join('\n', Enumerable.Repeat("- A fix", 3_000)));
+
+        string text = VersionComparison.ReleaseNotes(package, query: null);
+
+        Assert.IsLessThan(12_000, text.Length);
+        Assert.EndsWith("\n> - A fix\n\nThe notes go on: read the rest at https://github.com/facioquo/stock-indicators-dotnet/releases/tag/3.3.0\n", text, StringComparison.Ordinal);
     }
 
     [TestMethod]
