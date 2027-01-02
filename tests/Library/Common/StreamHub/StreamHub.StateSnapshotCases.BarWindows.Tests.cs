@@ -106,7 +106,7 @@ public class CciStateSnapshot : StateSnapshotCases<IBar, CciResult>
     // empty hub, one bar, the last bar before the first full window, the first full window, the first slide
     private protected override int[] WarmupSplits => [0, 1, 19, 20, 21];
 
-    private protected override byte StateVersion => 2;
+    private protected override byte StateVersion => 3;
 }
 
 [TestClass]
