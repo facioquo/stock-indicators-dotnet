@@ -168,17 +168,8 @@ public static partial class Beta
         ReadOnlySpan<double> mrktReturns,
         ReadOnlySpan<double> evalReturns)
     {
-        double? beta = null;
+        (double varMrkt, _, double cov) = Correlation.PeriodCovariance(mrktReturns, evalReturns);
 
-        // calculate correlation, covariance, and variance
-        CorrResult c = Correlation.PeriodCorrelation(default, mrktReturns, evalReturns);
-
-        // calculate beta
-        if (c.VarianceA != 0)
-        {
-            beta = (c.Covariance / c.VarianceA).NaN2Null();
-        }
-
-        return beta;
+        return varMrkt == 0 ? null : (cov / varMrkt).NaN2Null();
     }
 }
