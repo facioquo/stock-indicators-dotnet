@@ -20,7 +20,7 @@ Provide financial market developers with mathematically exact, high-performance 
 Agents are the primary contributors; humans set direction, make architectural decisions, and review outcomes.
 
 - Infer and proceed autonomously; state the assumptions you made.
-- Deliver code, tests, and docs together in one pass, and run the quality gates before yielding.
+- Deliver code, tests, docs, and any change note together in one pass, and run the quality gates before yielding.
 
 [PRINCIPLES.md](docs/PRINCIPLES.md) holds the six project principles and their rationale, [REVIEW.md](REVIEW.md) holds what a pull request review checks, and this file holds the operating rules.
 
@@ -80,6 +80,8 @@ PR titles follow Conventional Commits: `type: Subject`, ≤ 65 characters, subje
 
 Link the Issue or spec a pull request implements in its description.
 
+Add a note in `.changes/` for a change that users of the packages would notice, written for them as [.changes/README.md](.changes/README.md) describes. Most pull requests need none.
+
 Types: feat, fix, docs, style, refactor, perf, test, build, ci, chore, revert, plan.
 
 Do not add `Co-authored-by` trailers to commit messages.
@@ -90,7 +92,9 @@ Do not add `Co-authored-by` trailers to commit messages.
 
 ✅ Always keep Series results as canonical truth — fix Stream or Buffer to match, never the reverse
 
-⚠️ Ask before renaming or removing any public API member — removal is a MAJOR-version change, and a rename keeps an `[Obsolete]` shim
+⚠️ Ask before renaming or removing any public API member — removal is a MAJOR-version change, unless a released version already marks the member `[Obsolete]`, and a rename keeps an `[Obsolete]` shim
+
+⚠️ Ask before adding a `major` change note — it makes the next release a major version
 
 ⚠️ Ask before suppressing any compiler or linter warning — treat every warning as an error
 

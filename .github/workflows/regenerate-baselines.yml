@@ -60,7 +60,7 @@ jobs:
             - [ ] Review baseline changes for expected numeric differences
             - [ ] Confirm no unexpected indicators were affected
             - [ ] Validate regression tests pass with new baselines
-            - [ ] Document any breaking changes in release notes
+            - [ ] Add a change note in `.changes/` for values that users will see change
 
             ### When to Regenerate Baselines
 

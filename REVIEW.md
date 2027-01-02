@@ -14,6 +14,7 @@
 - Does a change to an indicator's calculation keep its Series, BufferList, and StreamHub results identical, with tests that show it?
 - Does a changed file under `tests/Library/TestData/results` come with a reason in the pull request description for every value that moved, and leave every indicator the change does not name unchanged?
 - Does a change to an indicator's parameters, defaults, results, or warmup also update its catalog listing and its documentation page, including warmup guidance, parameter constraints, and an example?
+- Does a change that users of the packages would notice add or update an accurate note in `.changes/`? Does every note meet [.changes/README.md](.changes/README.md): written for someone who uses the packages, with no internals, and nothing they wouldn't notice or need to know? Recommend deleting a note that fails the second test.
 - Does a change to an indicator's calculation or hot path, or to shared streaming, buffer, or math code, report a performance spot check (`bash tools/performance/perf.sh spot <Indicator>`) for each indicator it touches, or `perf.sh evaluate` for shared code? The spot check times the change against its base commit in one session. When the pull request reports none, recommend the check and name the indicators to run; a time ratio over 1.10 from a valid session, beyond that session's worst control difference, is a finding.
 
 ## Must, should, never
@@ -36,6 +37,8 @@
 - That a change to `.github/zizmor.yml` or `.github/actionlint.yaml` does not trigger the workflow lint: only workflow file changes trigger it, by design.
 - That linter installs are unpinned, by design: actionlint is built from `main`, not a pinned commit or `@latest`, and rebuilt on every setup.
 - That a `global.json` pins no .NET SDK version, by design: builds use the latest installed SDK, including a new major version. Do not suggest a pin as a precaution; do report a change that breaks on a specific SDK.
+- A speedup that a change note leaves out because the pull request measured no clear gain from it, or didn't measure it. Notes name only speedups a user could measure.
+- That the guidance server's tools are marked `ReadOnly` although some can download a package into NuGet's cache, by design: a cache is not the person's work, and the tools are marked `OpenWorld` for the download.
 
 ## Org review preferences
 

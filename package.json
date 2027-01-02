@@ -36,6 +36,7 @@
     "@eslint/markdown": "^9.1.0",
     "@types/node": "^26",
     "@typescript/native": "npm:typescript@^7.1.2",
+    "changie": "^1.27.0",
     "eslint": "^10.17.0",
     "eslint-config-prettier": "^10.3.0",
     "eslint-plugin-vue": "^10.14.0",
