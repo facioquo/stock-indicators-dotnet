@@ -74,7 +74,7 @@ public static partial class Indicator
 
         // signal (%D) and %J
         int signalIndex = lookbackPeriods + smoothPeriods + signalPeriods - 2;
-        double? s = null;
+        double? s = null; // SMMA signal
 
         for (int i = lookbackPeriods - 1; i < length; i++)
         {
@@ -101,11 +101,9 @@ public static partial class Indicator
             }
 
             // SMMA case
-            else if (i >= lookbackPeriods - 1 && movingAverageType is MaType.SMMA)
+            else if (movingAverageType is MaType.SMMA)
             {
-                s ??= results[i].Oscillator; // set initial or reset if null
-
-                s = ((s * (signalPeriods - 1)) + results[i].Oscillator) / signalPeriods;
+                s = SmoothSmma(results, i, signalPeriods, s);
                 r.Signal = s;
             }
 
@@ -144,14 +142,11 @@ public static partial class Indicator
         }
         else if (movingAverageType is MaType.SMMA)
         {
-            // initialize with unsmoothed value
-            double? k = results[lookbackPeriods - 1].Oscillator;
+            double? k = null;
 
             for (int i = lookbackPeriods - 1; i < length; i++)
             {
-                k ??= results[i].Oscillator; // reset if null
-
-                k = ((k * (smoothPeriods - 1)) + results[i].Oscillator) / smoothPeriods;
+                k = SmoothSmma(results, i, smoothPeriods, k);
                 smooth[i] = k;
             }
         }
@@ -163,6 +158,33 @@ public static partial class Indicator
         }
 
         return results;
+    }
+
+    // SMMA of the oscillator, which starts from the simple average of a full window,
+    // and starts again that way after a null
+    private static double? SmoothSmma(
+        List<StochResult> results,
+        int index,
+        int periods,
+        double? previous)
+    {
+        if (previous != null)
+        {
+            return ((previous * (periods - 1)) + results[index].Oscillator) / periods;
+        }
+
+        if (index + 1 < periods)
+        {
+            return null;
+        }
+
+        double? sum = 0;
+        for (int p = index + 1 - periods; p <= index; p++)
+        {
+            sum += results[p].Oscillator;
+        }
+
+        return sum / periods;
     }
 
     // parameter validation

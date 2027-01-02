@@ -49,7 +49,7 @@ public static partial class Indicator
             }
 
             // trend direction
-            t[i] = (hlc[i] > hlc[i - 1]) ? 1 : -1;
+            t[i] = Numerix.ComparePriceSums(hlc[i], hlc[i - 1]) > 0 ? 1 : -1;
 
             if (i <= 1)
             {

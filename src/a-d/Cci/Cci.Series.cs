@@ -24,7 +24,7 @@ public static partial class Indicator
             CciResult r = new(q.Date);
             results.Add(r);
 
-            if (i + 1 >= lookbackPeriods)
+            if (i + 1 >= lookbackPeriods && !HasOnePrice(tp, i, lookbackPeriods))
             {
                 // average TP over lookback
                 double avgTp = 0;
@@ -50,6 +50,21 @@ public static partial class Indicator
         }
 
         return results;
+    }
+
+    // typical prices can tie in the source prices, yet differ by a digit from rounding,
+    // and dividing by that gives a full-scale reading
+    private static bool HasOnePrice(double[] tp, int index, int lookbackPeriods)
+    {
+        for (int p = index + 1 - lookbackPeriods; p < index; p++)
+        {
+            if (Numerix.ComparePriceSums(tp[p], tp[index]) != 0)
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     // parameter validation

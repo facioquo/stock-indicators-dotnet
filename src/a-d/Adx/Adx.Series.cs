@@ -53,8 +53,10 @@ public static partial class Indicator
 
             double tr = Math.Max(q.High - q.Low, Math.Max(hmpc, lmpc));
 
-            double pdm1 = hmph > plml ? Math.Max(hmph, 0) : 0;
-            double mdm1 = plml > hmph ? Math.Max(plml, 0) : 0;
+            // the up move exceeds the down move when High + Low rises
+            int direction = Numerix.ComparePriceSums(q.High + q.Low, prevHigh + prevLow);
+            double pdm1 = direction > 0 ? Math.Max(hmph, 0) : 0;
+            double mdm1 = direction < 0 ? Math.Max(plml, 0) : 0;
 
             prevHigh = q.High;
             prevLow = q.Low;

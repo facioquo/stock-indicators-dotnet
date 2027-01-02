@@ -54,15 +54,15 @@ public static partial class Indicator
 
                 // smooth and detrender
                 sp[i] = ((4 * pr[i]) + (3 * pr[i - 1]) + (2 * pr[i - 2]) + pr[i - 3]) / 10;
-                dt[i] = ((0.0962 * sp[i]) + (0.5769 * sp[i - 2]) - (0.5769 * sp[i - 4]) - (0.0962 * sp[i - 6])) * adj;
+                dt[i] = ((0.0962 * (sp[i] - sp[i - 6])) + (0.5769 * (sp[i - 2] - sp[i - 4]))) * adj;
 
                 // in-phase and quadrature
-                q1[i] = ((0.0962 * dt[i]) + (0.5769 * dt[i - 2]) - (0.5769 * dt[i - 4]) - (0.0962 * dt[i - 6])) * adj;
+                q1[i] = ((0.0962 * (dt[i] - dt[i - 6])) + (0.5769 * (dt[i - 2] - dt[i - 4]))) * adj;
                 i1[i] = dt[i - 3];
 
                 // advance the phases by 90 degrees
-                jI = ((0.0962 * i1[i]) + (0.5769 * i1[i - 2]) - (0.5769 * i1[i - 4]) - (0.0962 * i1[i - 6])) * adj;
-                jQ = ((0.0962 * q1[i]) + (0.5769 * q1[i - 2]) - (0.5769 * q1[i - 4]) - (0.0962 * q1[i - 6])) * adj;
+                jI = ((0.0962 * (i1[i] - i1[i - 6])) + (0.5769 * (i1[i - 2] - i1[i - 4]))) * adj;
+                jQ = ((0.0962 * (q1[i] - q1[i - 6])) + (0.5769 * (q1[i - 2] - q1[i - 4]))) * adj;
 
                 // phasor addition for 3-bar averaging
                 i2[i] = i1[i] - jQ;

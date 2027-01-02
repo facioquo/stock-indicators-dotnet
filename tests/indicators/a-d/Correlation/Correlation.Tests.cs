@@ -135,6 +135,27 @@ public class CorrelationTests : TestBase
     }
 
     [TestMethod]
+    [DataRow(231.375)]
+    [DataRow(2_000d)]
+    [DataRow(100_000d)]
+    [DataRow(10_000_000d)]
+    public void SmallMoveAtHighPrice(double price)
+    {
+        DateTime start = new(2026, 1, 1);
+        List<(DateTime, double)> rising = [.. Enumerable.Range(0, 20).Select(i => (start.AddDays(i), 100d + i))];
+
+        // 1/64 is exact in binary, so both levels hold the same move
+        List<(DateTime, double)> AtPrice(double level) => [.. Enumerable.Range(0, 20)
+            .Select(i => (start.AddDays(i), i == 7 ? level + 0.015625 : level))];
+
+        CorrResult expected = AtPrice(0).GetCorrelation(rising, 20).Last();
+        CorrResult sut = AtPrice(price).GetCorrelation(rising, 20).Last();
+
+        sut.VarianceA.Should().BeApproximately(0.0475 * 0.015625 * 0.015625, 1e-17);
+        sut.Correlation.Should().BeApproximately(expected.Correlation, 1e-12);
+    }
+
+    [TestMethod]
     public void Exceptions()
     {
         // bad lookback period

@@ -166,6 +166,21 @@ public class ConnorsRsiTests : TestBase
     }
 
     [TestMethod]
+    public void FirstStreakRsi()
+    {
+        // the first bar has no streak, so its RSI needs one more bar than the lookback
+        List<ConnorsRsiResult> sut = [.. quotes.GetConnorsRsi(3, 2, 100)];
+
+        Assert.IsNull(sut[2].RsiStreak);
+        Assert.IsNotNull(sut[3].RsiStreak);
+
+        List<ConnorsRsiResult> longStreak = [.. quotes.GetConnorsRsi(3, 20, 10)];
+
+        Assert.IsNull(longStreak[20].ConnorsRsi);
+        Assert.IsNotNull(longStreak[21].ConnorsRsi);
+    }
+
+    [TestMethod]
     public void Exceptions()
     {
         // bad RSI period

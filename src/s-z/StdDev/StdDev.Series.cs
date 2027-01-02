@@ -37,7 +37,7 @@ public static partial class Indicator
                     n++;
                 }
 
-                double avg = sum / lookbackPeriods;
+                double avg = Numerix.AreEqual(values) ? value : sum / lookbackPeriods;
 
                 r.StdDev = values.StdDev().NaN2Null();
                 r.Mean = avg.NaN2Null();

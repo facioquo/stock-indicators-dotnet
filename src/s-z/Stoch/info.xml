@@ -61,7 +61,7 @@
         </item>
         <item>
           <term>Signal</term>
-          <description>%D Simple moving average of %K Oscillator.</description>
+          <description>%D Moving average of %K Oscillator.</description>
         </item>
         <item>
           <term>PercentJ</term>

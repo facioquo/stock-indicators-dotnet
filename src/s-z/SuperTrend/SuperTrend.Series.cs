@@ -29,13 +29,13 @@ public static partial class Indicator
 
             if (i >= lookbackPeriods)
             {
-                double? mid = (q.High + q.Low) / 2;
+                double mid = (q.High + q.Low) / 2;
                 double? atr = atrResults[i].Atr;
                 double? prevClose = qdList[i - 1].Close;
 
                 // potential bands
                 double? upperEval = mid + (multiplier * atr);
-                double? lowerEval = mid - (multiplier * atr);
+                double? lowerEval = Numerix.BandBelow(mid, multiplier * atr);
 
                 // initial values
                 if (i == lookbackPeriods)

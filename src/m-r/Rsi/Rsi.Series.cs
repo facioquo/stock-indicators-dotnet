@@ -73,6 +73,14 @@ public static partial class Indicator
             {
                 avgGain = ((avgGain * (lookbackPeriods - 1)) + gain[i]) / lookbackPeriods;
                 avgLoss = ((avgLoss * (lookbackPeriods - 1)) + loss[i]) / lookbackPeriods;
+
+                // without a gain or loss, both averages shrink by the same factor, so RSI holds;
+                // calculating it again would move its last digits
+                if (gain[i] == 0 && loss[i] == 0 && lookbackPeriods > 1)
+                {
+                    r.Rsi = results[i - 1].Rsi;
+                    continue;
+                }
             }
 
             // calculate RSI, null when there are neither gains nor losses
