@@ -5,8 +5,8 @@ namespace FacioQuo.Stock.Indicators;
 /// </summary>
 /// <param name="Timestamp">Timestamp of the data point.</param>
 /// <param name="SuperTrend">Value of the SuperTrend at this point.</param>
-/// <param name="UpperBand">Upper band value at this point.</param>
-/// <param name="LowerBand">Lower band value at this point.</param>
+/// <param name="UpperBand">Upper band while the trend is bearish, otherwise null.</param>
+/// <param name="LowerBand">Lower band while the trend is bullish, otherwise null. It can equal an unchanged close, because it is rounded to 15 digits.</param>
 [Serializable]
 public record SuperTrendResult
 (
