@@ -92,7 +92,7 @@ public class BetaHub
     }
 
     /// <inheritdoc/>
-    private protected override byte BoundaryStateVersion => 2;
+    private protected override byte BoundaryStateVersion => 3;
 
     /// <inheritdoc/>
     private protected override string SnapshotIdentity

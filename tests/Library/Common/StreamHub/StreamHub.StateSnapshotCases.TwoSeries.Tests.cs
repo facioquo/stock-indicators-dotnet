@@ -19,7 +19,7 @@ public class BetaStateSnapshot : StateSnapshotCases<PairedValue, BetaResult>
     // empty hub, one pair, the last pair before the first window, the first, the first slide
     private protected override int[] WarmupSplits => [0, 1, 19, 20, 21];
 
-    private protected override byte StateVersion => 2;
+    private protected override byte StateVersion => 3;
 }
 
 [TestClass]
@@ -37,7 +37,7 @@ public class CorrelationStateSnapshot : StateSnapshotCases<PairedValue, CorrResu
     // empty hub, one pair, the last pair before the first window, the first, the first slide
     private protected override int[] WarmupSplits => [0, 1, 18, 19, 20];
 
-    private protected override byte StateVersion => 2;
+    private protected override byte StateVersion => 3;
 }
 
 [TestClass]
