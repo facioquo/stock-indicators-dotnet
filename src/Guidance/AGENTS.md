@@ -5,7 +5,7 @@ This folder holds `stock-indicators-guidance`, a local stdio MCP server that ans
 ## How it answers
 
 - `ResolvedVersionFinder` reads each project's `obj/project.assets.json` below the path it is given and reports the library version every target framework resolves: a plain `PackageReference`, central package management, a floating version, or the library arriving through a referenced project. Restore output kept outside `obj/` is not searched, and the answer says so.
-- `LibraryGuidance` loads the resolved package's assembly into a collectible load context and calls the library's own `Catalog.ToJson`. It reads signatures, parameter text, and exceptions from the package's XML docs, and warmup notes, examples, and migration paragraphs from documentation pages in a `docs/` folder beside the server (`PackedContent`).
+- `LibraryGuidance` loads the resolved package's assembly into a collectible load context and calls the library's own `Catalog.ToJson`. It reads signatures, parameter text, and exceptions from the package's XML docs, and descriptions, warmup and behavior notes, examples, and migration paragraphs from that version's documentation pages (`PackedContent`). `DocsPage` relies on the pages' `::: series`, `::: buffer`, and `::: stream` containers to tell the styles apart.
 - `GuidePages` lists and reads the guide pages at the commit the resolved version was built from. With no project on the library yet, it reads the pages packed with the server, so an agent can help install it.
 - Every part of an answer names its source. A part the version lacks is reported missing, never filled from another version.
 - The server instructions and each tool's description name the library and say when to call the tool, because an agent decides from that text alone whether to use the server, and some clients drop the instructions. Keep caveats that discourage a call out of both.
@@ -18,8 +18,8 @@ This folder holds `stock-indicators-guidance`, a local stdio MCP server that ans
 | Tool | Answers |
 | ---- | ------- |
 | `get_library_version` | The version the workspace's project restores, the target frameworks it ships, and its source commit |
-| `find_indicators` | That version's catalog, one line per indicator, optionally filtered by id, name, or category |
-| `describe_indicator` | One indicator for that version, by catalog id or by a method or type name from code: signatures, parameters, validation, results, warmup, examples, and migration notes |
+| `find_indicators` | That version's catalog, one line per indicator; a query matches ids, names, categories, and the pages' descriptions by word, so it can name a purpose |
+| `describe_indicator` | One indicator for that version, by catalog id or by a method or type name from code: signatures, parameters, validation, results, warmup, behavior and limits, examples, and migration notes, optionally for one style |
 | `read_guide` | That version's guide pages (`docs/guide`, `docs/utilities`, `docs/migration`): a list, or one page with its `<!--@include-->` parts inlined |
 
 The workspace is the folder the client starts the server in. Each tool takes an optional `project` below it; a path outside it is refused. The tool list is held to `tests/Guidance/Contract/tools.json`: after a deliberate change, run the tests once with `BLESS_GUIDANCE_TOOLS=1`, which rewrites that file and fails, then review the diff and run them again.

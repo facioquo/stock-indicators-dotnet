@@ -84,29 +84,47 @@ internal sealed partial class GuidanceTools(
 
     /// <summary>
     /// Finds stock market indicators in FacioQuo.Stock.Indicators, the .NET technical analysis library. Call it when choosing or
-    /// adding an indicator, such as for trend, volatility, or momentum, or before hand-writing one. Lists the catalog of the version the
-    /// workspace's project restores: id, name, category, and the method for each style (Series, Buffer, Stream). Pass the id to
-    /// describe_indicator.
+    /// adding an indicator, such as for trend strength, volatility, or overbought prices, or before hand-writing one. Lists the version
+    /// the workspace's project restores: id, name, category, the method for each style (Series, Buffer, Stream), and, with a query, what
+    /// each match measures. Pass the id to describe_indicator.
     /// </summary>
     /// <param name="query">
-    /// Keeps only indicators whose id, name, or category contains this text, such as "rsi" or "average". Omit it to list all, such as
-    /// when choosing by purpose.
+    /// What to measure, or part of a name, such as "volatility", "trend strength", or "rsi". Keeps the indicators whose id, name,
+    /// category, or description match it best. Omit it to list all.
     /// </param>
     /// <param name="project">
     /// A project file, a .sln or .slnx file, or a folder, relative to the workspace. Defaults to the workspace.
     /// Needed only when projects there resolve different library versions.
     /// </param>
-    [McpServerTool(Name = "find_indicators", Title = "Find indicators", ReadOnly = true, Idempotent = true, Destructive = false, OpenWorld = false)]
-    public partial CallToolResult FindIndicators(
+    /// <param name="cancellationToken">Cancels reading the documentation pages.</param>
+    [McpServerTool(Name = "find_indicators", Title = "Find indicators", ReadOnly = true, Idempotent = true, Destructive = false, OpenWorld = true)]
+    public async partial Task<CallToolResult> FindIndicators(
         string? query = null,
-        string? project = null) =>
-        Answer(project, (_, guidance) => guidance.ListIndicators(string.IsNullOrWhiteSpace(query) ? null : query.Trim()));
+        string? project = null,
+        CancellationToken cancellationToken = default)
+    {
+        (LoadedLibrary? library, _, string problem) = Resolve(project);
+
+        if (library is null)
+        {
+            return Error(problem);
+        }
+
+        string? wanted = string.IsNullOrWhiteSpace(query) ? null : query.Trim();
+
+        if (wanted is not null)
+        {
+            await content.PrepareAsync(library.Guidance.Package, cancellationToken).ConfigureAwait(false);
+        }
+
+        return Text(await library.Guidance.ListIndicatorsAsync(wanted, cancellationToken).ConfigureAwait(false));
+    }
 
     /// <summary>
     /// Describes how to use one FacioQuo.Stock.Indicators indicator correctly. Call it for each indicator in code you write, review,
     /// improve, or debug, such as code that calls ToRsi or MacdHub, throws on a null result, or returns unexpected values. Gives method
-    /// signatures, parameters with defaults and ranges, validation, result properties, warmup and convergence, C# examples, and migration
-    /// notes for the version the workspace's project restores. Each part names its source; a part that version lacks is reported missing.
+    /// signatures, parameters with defaults and ranges, validation, result properties, warmup and convergence, repainting and other limits,
+    /// C# examples by style, and migration notes for the version the workspace's project restores. Each part names its source; a part that version lacks is reported missing.
     /// </summary>
     /// <param name="id">
     /// The indicator's catalog id from find_indicators, such as "RSI" or "MACD", or its method or type name in code, such as "ToRsi" or
@@ -116,11 +134,13 @@ internal sealed partial class GuidanceTools(
     /// A project file, a .sln or .slnx file, or a folder, relative to the workspace. Defaults to the workspace.
     /// Needed only when projects there resolve different library versions.
     /// </param>
+    /// <param name="style">The one style to cover, when the code already uses it or you have chosen it. Omit to compare all three.</param>
     /// <param name="cancellationToken">Cancels reading the documentation pages.</param>
     [McpServerTool(Name = "describe_indicator", Title = "Describe an indicator", ReadOnly = true, Idempotent = true, Destructive = false, OpenWorld = true)]
     public async partial Task<CallToolResult> DescribeIndicator(
         string id,
         string? project = null,
+        IndicatorStyle? style = null,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(id);
@@ -153,7 +173,7 @@ internal sealed partial class GuidanceTools(
         }
 
         await content.PrepareAsync(guidance.Package, cancellationToken).ConfigureAwait(false);
-        return Text((await guidance.DescribeAsync(named[0], cancellationToken).ConfigureAwait(false)).Markdown);
+        return Text((await guidance.DescribeAsync(named[0], style, cancellationToken).ConfigureAwait(false)).Markdown);
     }
 
     /// <summary>
@@ -240,12 +260,6 @@ internal sealed partial class GuidanceTools(
 
     private static string ServerVersion { get; } =
         typeof(GuidanceTools).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion.Split('+')[0] ?? "0.0.0";
-
-    private CallToolResult Answer(string? project, Func<LibraryVersionReport, LibraryGuidance, string> answer)
-    {
-        (LoadedLibrary? library, _, string problem) = Resolve(project);
-        return library is null ? Error(problem) : Text(answer(library.Report, library.Guidance));
-    }
 
     // The one version the named projects resolve, loaded once per package folder and target framework;
     // otherwise why there is none, in words an agent can act on. The problem is empty when the library loaded.
