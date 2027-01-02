@@ -17,6 +17,7 @@ on:
       - ".changes/**"
       - ".changie.yaml"
       - ".github/workflows/prepare-release.yml"
+      - "scripts/lint-change-notes.ts"
   workflow_dispatch:
 
 permissions:

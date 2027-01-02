@@ -11,10 +11,8 @@ const defaultLimit = 250;
 
 if (!readdirSync(".changes/unreleased").some((name) => name.endsWith(".yaml"))) process.exit(0);
 
-const batch = spawnSync("changie", ["batch", "auto", "--dry-run"], {
-  encoding: "utf8",
-  shell: process.platform === "win32"
-});
+// Windows runs Changie's .cmd shim only through a shell.
+const batch = spawnSync("changie batch auto --dry-run", { encoding: "utf8", shell: true });
 if (batch.error || batch.status !== 0) {
   console.error(`lint:notes could not run changie: ${batch.error?.message ?? batch.stderr}`);
   process.exit(1);

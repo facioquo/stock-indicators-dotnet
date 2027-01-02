@@ -67,7 +67,7 @@ One note covers one thing a reader would notice. Split a note that needs "also" 
 
 | Instead of | Write |
 | ---------- | ----- |
-| Snapshots are rejected when they hold an indicator that these fixes change | **Saved stream hubs** from version 3.2.0 no longer restore if they include RSI or MFI. `RestoreSnapshot()` throws an exception. Add your full price history to the hub again, then save it |
+| Snapshots are rejected when they hold an indicator that these fixes change | **Saved stream hubs** from version 3.2.0 no longer restore if they include RSI or MFI. `RestoreSnapshot()` throws `InvalidDataException`. Add your full price history to the hub again, then save it |
 | MFI values can change where rounding used to decide whether the total rose or fell | **MFI** could count a bar as up or down when its typical price hadn't changed. Now that bar counts as neither |
 | Moved `SmaList` from `Queue<double>` to `RollingWindow<double>` | **Buffer lists** are faster for SMA |
 

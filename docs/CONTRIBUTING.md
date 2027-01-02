@@ -224,7 +224,7 @@ Packages use [semantic versioning](https://semver.org). A release's version is i
 | --------- | --------- | ----------- |
 | Major | `x.-.-` | Removed public members that weren't obsolete, and changes to intended calculations or defaults. |
 | Minor | `-.x.-` | New features, and smaller breaking changes. |
-| Patch | `-.-.x` | Bug fixes and speedups. |
+| Patch | `-.-.x` | Bug fixes, speedups, and breaking changes in APIs marked `[Experimental]`. |
 | Suffix | `-label.N` | Pre-release identifier. Automatically set based on branch and build type. |
 
 ### Branch-based versioning
