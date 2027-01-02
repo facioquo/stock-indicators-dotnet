@@ -44,6 +44,7 @@ IEnumerable<ConnorsRsiResult>
 - It always returns the same number of elements as there are in the historical quotes.
 - It does not return a single incremental indicator value.
 - The first `MAX(R,S,P)+1` periods will have `null` `ConnorsRsi` values since there's not enough data to calculate.
+- The first `P+1` periods will have `null` `PercentRank` values.
 - Any later period is `null` when incalculable.
 
 >&#9886; **Convergence warning**: The first `N` periods will have decreasing magnitude, convergence-related precision errors that can be as high as ~5% deviation in indicator values for earlier periods.
