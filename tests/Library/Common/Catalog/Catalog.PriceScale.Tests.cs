@@ -26,7 +26,7 @@ public class CatalogPriceScale : TestBase
         List<string> failures = [];
         PropertyInfo[] properties = [.. expected[0].GetType().GetProperties().Where(static p
             => (Nullable.GetUnderlyingType(p.PropertyType) ?? p.PropertyType) is Type type
-            && (type == typeof(double) || type == typeof(decimal)))];
+            && (type == typeof(double) || type == typeof(decimal) || type == typeof(int)))];
 
         properties.Should().NotBeEmpty();
 
