@@ -9,4 +9,9 @@ public interface IVwma
     /// Gets the number of periods to look back for the calculation.
     /// </summary>
     int LookbackPeriods { get; }
+
+    /// <summary>
+    /// Gets the price component weighted by volume.
+    /// </summary>
+    CandlePart CandlePart { get; }
 }

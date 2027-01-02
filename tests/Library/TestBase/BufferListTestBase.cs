@@ -7,7 +7,7 @@ namespace Test.Base;
 /// Tests should additionally include AutoListPruning() or AutoCachePruning() test cases
 /// when the buffer list includes non-standard Queue-based history caching.
 /// </remarks>
-public abstract class BufferListTestBase : TestBase
+public abstract class BufferListTestBase : TestBaseWithPrecision
 {
     /// <summary>
     /// Tests list auto-pruning behaviors in accordance with <see cref="BufferList{T}.MaxListSize"/>.
