@@ -26,7 +26,7 @@ public static partial class Indicator
         List<RsiResult> rsiStreak = CalcRsi(bdStreak, streakPeriods);
 
         // compose final results
-        for (int p = streakPeriods + 2; p < length; p++)
+        for (int p = streakPeriods + 1; p < length; p++)
         {
             ConnorsRsiResult r = results[p];
             RsiResult k = rsiStreak[p - 1];
