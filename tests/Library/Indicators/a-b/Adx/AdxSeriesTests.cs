@@ -12,7 +12,7 @@ public class AdxSeriesTests : StaticSeriesTestBase
         sut.Should().HaveCount(502);
         sut.Where(static x => x.Dx != null).Should().HaveCount(488);
         sut.Where(static x => x.Adx != null).Should().HaveCount(475);
-        sut.Where(static x => x.Adxr != null).Should().HaveCount(461);
+        sut.Where(static x => x.Adxr != null).Should().HaveCount(462);
 
         // sample values
         AdxResult r13 = sut[13];
@@ -49,24 +49,44 @@ public class AdxSeriesTests : StaticSeriesTestBase
         r39.Adxr.Should().BeNull();
 
         AdxResult r40 = sut[40];
-        r40.Adxr.Should().BeNull();
+        r40.Adxr.Should().BeApproximately(29.1062, Money4);
 
         AdxResult r41 = sut[41];
-        r41.Adxr.Should().NotBeNull();
+        r41.Adxr.Should().BeApproximately(30.6121, Money4);
 
         AdxResult r248 = sut[248];
         r248.Pdi.Should().BeApproximately(32.3167, Money4);
         r248.Mdi.Should().BeApproximately(18.2471, Money4);
         r248.Dx.Should().BeApproximately(27.8255, Money4);
         r248.Adx.Should().BeApproximately(30.5903, Money4);
-        r248.Adxr.Should().NotBeNull();
+        r248.Adxr.Should().BeApproximately(29.1252, Money4);
 
         AdxResult r501 = sut[501];
         r501.Pdi.Should().BeApproximately(17.7565, Money4);
         r501.Mdi.Should().BeApproximately(31.1510, Money4);
         r501.Dx.Should().BeApproximately(27.3873, Money4);
         r501.Adx.Should().BeApproximately(34.2987, Money4);
-        r501.Adxr.Should().NotBeNull();
+        r501.Adxr.Should().BeApproximately(30.5121, Money4);
+    }
+
+    [TestMethod]
+    [DataRow(2)]
+    [DataRow(14)]
+    [DataRow(20)]
+    public void Adxr_AnyLookback_AveragesFirstAndLastAdxOfWindow(int lookbackPeriods)
+    {
+        IReadOnlyList<AdxResult> sut = Bars.ToAdx(lookbackPeriods);
+
+        // Wilder's worksheet pairs the ADX of Day 41 with the first ADX, on Day 28
+        int firstAdx = (2 * lookbackPeriods) - 1;
+        int firstAdxr = firstAdx + lookbackPeriods - 1;
+
+        sut.Take(firstAdxr).Should().OnlyContain(static x => x.Adxr == null);
+
+        for (int i = firstAdxr; i < sut.Count; i++)
+        {
+            sut[i].Adxr.Should().Be((sut[i].Adx + sut[i - lookbackPeriods + 1].Adx) / 2);
+        }
     }
 
     [TestMethod]
@@ -198,8 +218,8 @@ public class AdxSeriesTests : StaticSeriesTestBase
         sut.Skip(firstDx).Should().OnlyContain(static x => x.Dx != null);
         sut.Take(firstAdx).Should().OnlyContain(static x => x.Adx == null);
         sut.Skip(firstAdx).Should().OnlyContain(static x => x.Adx != null);
-        sut.Take(firstAdx + 14).Should().OnlyContain(static x => x.Adxr == null);
-        sut.Skip(firstAdx + 14).Should().OnlyContain(static x => x.Adxr != null);
+        sut.Take(firstAdx + 13).Should().OnlyContain(static x => x.Adxr == null);
+        sut.Skip(firstAdx + 13).Should().OnlyContain(static x => x.Adxr != null);
 
         // Wilder's first ADX is the simple average of the first 14 DX values
         double? average = sut.Skip(firstDx).Take(14).Average(static x => x.Dx);

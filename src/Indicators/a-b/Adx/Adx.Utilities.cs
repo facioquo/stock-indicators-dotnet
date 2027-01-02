@@ -21,7 +21,7 @@ public static partial class Adx
     /// </summary>
     /// <param name="timestamp">Timestamp of the period.</param>
     /// <param name="step">Step values, or null while incalculable.</param>
-    /// <param name="priorAdx">ADX from <c>lookbackPeriods</c> periods ago, or NaN.</param>
+    /// <param name="priorAdx">First ADX of the <c>lookbackPeriods</c> periods that end with this one, or NaN.</param>
     internal static AdxResult ToResult(
         DateTime timestamp,
         (double Pdi, double Mdi, double Dx, double Adx)? step,

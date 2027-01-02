@@ -123,7 +123,7 @@ The first `2×N+100` periods will have decreasing magnitude, convergence-related
 | `Mdi`<br>_`double?`_ | Minus Directional Index (-DI) |
 | `Dx`<br>_`double?`_ | Directional Index (DX) |
 | `Adx`<br>_`double?`_ | Average Directional Index (ADX) |
-| `Adxr`<br>_`double?`_ | Average Directional Index Rating (ADXR) |
+| `Adxr`<br>_`double?`_ | Average Directional Index Rating (ADXR), the average of `Adx` and its value `N-1` periods earlier |
 
 ## Chaining
 

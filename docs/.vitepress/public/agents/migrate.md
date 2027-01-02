@@ -4,7 +4,7 @@ Read [start.md](https://dotnet.stockindicators.dev/agents/start.md) first; its g
 
 ## Finish line
 
-No reference to `Skender.Stock.Indicators` remains, the solution builds without new warnings, and indicator output on the same input bars matches what v2 produced, except where the [migration guide](https://dotnet.stockindicators.dev/migration/v3.md) or the [release notes](https://github.com/facioquo/stock-indicators-dotnet/releases) document an intended change (for example, ADXR).
+No reference to `Skender.Stock.Indicators` remains, the solution builds without new warnings, and indicator output on the same input bars matches what v2 produced, except where the [migration guide](https://dotnet.stockindicators.dev/migration/v3.md) or the [release notes](https://github.com/facioquo/stock-indicators-dotnet/releases) document an intended change.
 
 ## Get these right
 

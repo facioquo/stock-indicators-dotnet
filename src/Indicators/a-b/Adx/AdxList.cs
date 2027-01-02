@@ -46,11 +46,11 @@ public class AdxList : BufferList<AdxResult>, IIncrementFromBar, IAdx
         (double Pdi, double Mdi, double Dx, double Adx)? step = _state.Increment(
             (double)bar.High, (double)bar.Low, (double)bar.Close);
 
+        _priorAdx.Update(LookbackPeriods, step?.Adx ?? double.NaN);
+
         double priorAdx = _priorAdx.Count == LookbackPeriods
             ? _priorAdx.Peek()
             : double.NaN;
-
-        _priorAdx.Update(LookbackPeriods, step?.Adx ?? double.NaN);
 
         AddInternal(Adx.ToResult(bar.Timestamp, step, priorAdx));
     }
