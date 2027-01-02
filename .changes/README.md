@@ -51,9 +51,11 @@ Then write one to three plain sentences. Say that the sausage is now available, 
 
 ## Use the notes in a release
 
-1. Run `pnpm exec changie batch auto`. It works out the next version, writes its text to `.changes/<version>.md`, and deletes the notes it used.
-2. Merge that in a pull request. If another note reaches `main` first, start again at step 1 from the updated `main`, so the version and text cover it.
-3. Draft a GitHub release for that version, at the merged commit, from the file. Merge related notes, drop any the reader above doesn't need, put what matters most to them first, and publish it.
+1. While notes wait on `main`, the `Prepare release` workflow keeps a pull request open that shows the next version and its text. It updates itself as notes are added.
+2. Merge that pull request when you want to release. It deletes the notes, keeps the text in `.changes/<version>.md`, and saves it as a draft GitHub release.
+3. Edit the draft: merge related notes, drop any the reader above doesn't need, and put what matters most to them first. Then publish it, which deploys the packages.
+
+If you publish a stable release while notes are still waiting, its deployment stops before anything reaches nuget.org. Delete that release and its tag, then start at step 2.
 
 For a preview release, skip these steps and leave the notes where they are. The final release's text then covers everything since the last stable version.
 

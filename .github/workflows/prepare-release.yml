@@ -1,0 +1,151 @@
+name: Prepare release
+
+# Turns the change notes in .changes/unreleased into a release:
+#   1. While notes wait on main, a "Prepare release" pull request stays open. It deletes them and writes their text to
+#      .changes/<version>.md.
+#   2. Merging it saves a draft GitHub release with that text, at the merged commit.
+#   3. A person edits and publishes the draft, which starts "Deploy package (NuGet.org)". That workflow refuses a
+#      stable release whose commit still has notes waiting, so a release made by hand can't skip these steps.
+# A pull request only has its notes checked.
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".changes/**"
+      - ".changie.yaml"
+      - ".github/workflows/prepare-release.yml"
+  pull_request:
+    paths:
+      - ".changes/**"
+      - ".changie.yaml"
+      - ".github/workflows/prepare-release.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  check:
+    name: check change notes
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup pnpm and Node.js
+        uses: pnpm/setup@v3
+        with:
+          install: false
+
+      # The root project alone, which needs no private registry.
+      - name: Install Changie
+        run: pnpm install --frozen-lockfile --filter stock-indicators-dotnet
+
+      - name: Check the notes and show the release text so far
+        run: |
+          if compgen -G ".changes/unreleased/*.yaml" > /dev/null; then
+            pnpm exec changie batch auto --dry-run | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo "No notes are waiting."
+          fi
+
+  prepare:
+    name: prepare release
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    permissions:
+      contents: write # Saves the draft release, and pushes the pull request's branch without the App
+      pull-requests: write # Opens the pull request without the App
+
+    env:
+      HAS_APP_KEY: ${{ secrets.FACIOQUOBO_PRIVATE_KEY != '' }}
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # finds the commit that prepared a version
+          persist-credentials: false # create-pull-request pushes with its own token
+
+      - name: Setup pnpm and Node.js
+        uses: pnpm/setup@v3
+        with:
+          install: false
+
+      - name: Install Changie
+        run: pnpm install --frozen-lockfile --filter stock-indicators-dotnet
+
+      # Runs on every push, so a draft that failed to save is saved by the next one. A release that exists, draft or
+      # published, is never changed: a person may have edited it.
+      - name: Save a draft release for the newest prepared version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION=$(pnpm exec changie latest)
+          RELEASES=$(gh release list --limit 1000 --json tagName --jq '.[].tagName')
+
+          if grep -Fxq "$VERSION" <<< "$RELEASES"; then
+            echo "Release $VERSION already exists."
+          else
+            COMMIT=$(git log -1 --diff-filter=A --format=%H -- ".changes/$VERSION.md")
+            gh release create "$VERSION" --draft --target "$COMMIT" --title "$VERSION" --notes-file ".changes/$VERSION.md"
+            echo "Draft release $VERSION is ready to edit and publish: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases" | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Use the waiting notes
+        id: notes
+        run: |
+          if ! compgen -G ".changes/unreleased/*.yaml" > /dev/null; then
+            echo "No notes are waiting."
+            exit 0
+          fi
+
+          pnpm exec changie batch auto
+          VERSION=$(pnpm exec changie latest)
+          TEXT=$(sed '/./,$!d' ".changes/$VERSION.md") # without the blank lines Changie starts with
+          printf '%s\n' "$TEXT" > ".changes/$VERSION.md"
+
+          {
+            echo "Merge this when you want to release $VERSION. It saves the text below as a draft GitHub release, which you then edit and publish. Nothing reaches nuget.org until you publish."
+            echo
+            echo "This pull request updates itself as notes are added, so make your edits in the draft release, not here."
+            echo
+            echo "$TEXT"
+          } > "$RUNNER_TEMP/description.md"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "description=$RUNNER_TEMP/description.md" >> "$GITHUB_OUTPUT"
+
+      # A pull request opened as the App runs CI on its own. Without the App's key it is opened with GITHUB_TOKEN, and
+      # a person has to approve its CI run.
+      - name: Mint facioquobo token
+        id: app-token
+        if: env.HAS_APP_KEY == 'true'
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ vars.FACIOQUOBO_CLIENT_ID }}
+          private-key: ${{ secrets.FACIOQUOBO_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+
+      # With no notes waiting nothing has changed, and this closes the pull request.
+      - name: Open or update the pull request
+        uses: peter-evans/create-pull-request@v8
+        with:
+          token: ${{ steps.app-token.outputs.token || github.token }}
+          add-paths: .changes
+          commit-message: "chore: Prepare release ${{ steps.notes.outputs.version }}"
+          title: "chore: Prepare release ${{ steps.notes.outputs.version }}"
+          body-path: ${{ steps.notes.outputs.description }}
+          branch: prepare-release-notes
+          delete-branch: true

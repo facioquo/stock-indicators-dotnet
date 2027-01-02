@@ -95,6 +95,25 @@ jobs:
             echo "🔍 DRY RUN mode (default; not a published release)"
           fi
 
+      # A release made by hand, without merging the "Prepare release" pull request, would ship without its notes and
+      # leave them waiting for the next version. Previews keep their notes waiting for the final release.
+      - name: Check that no change notes are waiting
+        env:
+          DRY_RUN: ${{ steps.settings.outputs.dry_run }}
+          VERSION: ${{ steps.version_info.outputs.version }}
+        run: |
+          if [[ "$VERSION" == *-* ]] || ! compgen -G ".changes/unreleased/*.yaml" > /dev/null; then
+            exit 0
+          fi
+
+          if [[ "$DRY_RUN" == "true" ]]; then
+            echo "::warning::Change notes are waiting in .changes/unreleased. A published release from this commit would stop here."
+            exit 0
+          fi
+
+          echo "::error::Nothing was deployed: change notes are waiting in .changes/unreleased. Delete this release and its tag, merge the 'Prepare release' pull request, then edit and publish the draft release it saves."
+          exit 1
+
       - name: Install dependencies
         run: sudo apt-get update && sudo apt-get install -y libxml2-utils
 
