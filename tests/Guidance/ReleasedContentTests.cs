@@ -194,6 +194,7 @@ public sealed class ReleasedContentTests(TestContext testContext) : IDisposable
 
         while (!File.Exists(pid))
         {
+            Assert.IsFalse(download.IsCompleted, _log.ToString());
             await Task.Delay(10, testContext.CancellationToken).ConfigureAwait(false);
         }
 
@@ -217,6 +218,32 @@ public sealed class ReleasedContentTests(TestContext testContext) : IDisposable
 
         string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         Assert.IsFalse(PackageDownloader.ReadsSettingsOf(home, Path.Combine(home, ".nuget", "packages")));
+    }
+
+    [TestMethod]
+    [OSCondition(ConditionMode.Exclude, OperatingSystems.Windows)]
+    public void ReadsSettingsOf_LinkToAPackagesFolderInsideTheWorkspace_IsTrue()
+    {
+        string workspace = Path.Combine(_folder, "app");
+        string link = Path.Combine(_folder, "link");
+        Directory.CreateDirectory(Path.Combine(workspace, "packages"));
+        Directory.CreateSymbolicLink(link, Path.Combine(workspace, "packages"));
+
+        Assert.IsTrue(PackageDownloader.ReadsSettingsOf(workspace, link));
+    }
+
+    [TestMethod]
+    public async Task Finish_DownloadStillRunning_WaitsForItToEnd()
+    {
+        TaskCompletionSource<bool> download = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        ReleasedContent content = Content((_, _, _) => download.Task, TimeSpan.FromMilliseconds(1));
+        await content.PrepareAsync(Old, testContext.CancellationToken).ConfigureAwait(false);
+
+        Task finish = content.FinishAsync();
+
+        Assert.IsFalse(finish.IsCompleted);
+        download.SetResult(false);
+        await finish.WaitAsync(TimeSpan.FromSeconds(5), testContext.CancellationToken).ConfigureAwait(false);
     }
 
     [TestMethod]
