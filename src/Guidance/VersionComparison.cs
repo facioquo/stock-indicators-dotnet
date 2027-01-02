@@ -52,6 +52,7 @@ internal static partial class VersionComparison
             .Append(Section("Removed indicators", Missing(old, current)))
             .Append(Section("New indicators", Missing(current, old)))
             .Append(CultureInfo.InvariantCulture, $"\nSignatures don't show changes in calculated values. Read the release notes for those, for {to} and each version between: {ReleasesUrl}{to}")
+            .Append(ReleaseNotes(current.Package, query))
             .Append(from.Split('.')[0] == major ? string.Empty : $"\nThe major version changed. Read its migration guide: page migration/v{major} in read_guide once a project restores {to}, or {SiteUrl}migration/v{major}")
             .Append(CultureInfo.InvariantCulture, $"\n\nSource: the catalogs and the public and protected members of {old.Package.Folder} (lib/{old.Framework}) and {current.Package.Folder} (lib/{current.Framework})")
             .ToString();
@@ -59,6 +60,21 @@ internal static partial class VersionComparison
         IEnumerable<string> Missing(LibraryGuidance there, LibraryGuidance here) => there.IndicatorNames
             .Where(i => !here.IndicatorNames.ContainsKey(i.Key) && (query is null || there.IndicatorMatches(i.Key, query)))
             .Select(static i => $"- {i.Key}: {i.Value}");
+    }
+
+    /// <summary>The version's own release notes, quoted, without the part about this server.</summary>
+    /// <param name="package">The version upgraded to.</param>
+    /// <param name="query">When set, the notes are only pointed to, because they can't be narrowed to a name.</param>
+    internal static string ReleaseNotes(LibraryPackage package, string? query)
+    {
+        if (package.ReleaseNotes is not { } notes)
+        {
+            return string.Empty;
+        }
+
+        return query is null
+            ? $"\n\n## Release notes of {package.Version}, quoted from its package\n\n> {DocsPage.WithoutSection(notes, "Guidance server").Replace("\n", "\n> ", StringComparison.Ordinal)}\n"
+            : $"\nThe package carries the release notes of {package.Version}: omit query to read them here.";
     }
 
     /// <summary>What changed in the types and members a consumer's code can use, as Markdown sections.</summary>

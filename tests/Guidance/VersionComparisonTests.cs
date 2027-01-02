@@ -98,6 +98,17 @@ public sealed class VersionComparisonTests
     }
 
     [TestMethod]
+    public void ReleaseNotes_QuotesAllButTheGuidanceServersPart()
+    {
+        const string notes = "## What's Changed\n\n### Guidance server\n\n- Faster\n\n```bash\n# not a heading\n```\n\n### Fixes\n\n- RSI";
+        LibraryPackage package = new("folder", "3.3.0", [], null, null, notes);
+
+        Assert.EndsWith("\n\n> ## What's Changed\n> \n> ### Fixes\n> \n> - RSI\n", VersionComparison.ReleaseNotes(package, query: null), StringComparison.Ordinal);
+        Assert.Contains("omit query", VersionComparison.ReleaseNotes(package, "Rsi"), StringComparison.Ordinal);
+        Assert.AreEqual(string.Empty, VersionComparison.ReleaseNotes(package with { ReleaseNotes = null }, query: null));
+    }
+
+    [TestMethod]
     public void CodeChanges_TypeWithoutMembers_IsReportedRemoved()
     {
         string text = VersionComparison.CodeChanges(

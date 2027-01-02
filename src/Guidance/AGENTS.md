@@ -20,7 +20,7 @@ This folder holds `stock-indicators-guidance`, a local stdio MCP server that ans
 | `get_library_version` | The version the workspace's project restores, the target frameworks it ships, and its source commit |
 | `find_indicators` | That version's catalog, one line per indicator; a query matches ids, names, categories, and the pages' descriptions by word, so it can name a purpose |
 | `describe_indicator` | One indicator for that version, by catalog id or by a method or type name from code: signatures, parameters, validation, results, warmup, behavior and limits, examples, and migration notes, optionally for one style |
-| `compare_versions` | What changed between the restored version and an older or newer one in the NuGet packages folder: removed and changed types and members, including protected members and enum values, obsolete members, parameter ranges, and new indicators and members |
+| `compare_versions` | What changed between the restored version and an older or newer one in the NuGet packages folder: removed and changed types and members, including protected members and enum values, obsolete members, parameter ranges, new indicators and members, and the newer version's release notes, when its package carries them |
 | `read_guide` | That version's guide pages (`docs/guide`, `docs/utilities`, `docs/migration`): a list, or one page with its `<!--@include-->` parts inlined |
 
 The workspace is the folder the client starts the server in. Each tool takes an optional `project` below it; a path outside it is refused. The tool list is held to `tests/Guidance/Contract/tools.json`: after a deliberate change, run the tests once with `BLESS_GUIDANCE_TOOLS=1`, which rewrites that file and fails, then review the diff and run them again.
@@ -32,6 +32,10 @@ The workspace is the folder the client starts the server in. Each tool takes an 
 - **Read-only, and offline but for one download.** Tools read files below the workspace and the restored package, and change nothing in either. Fetching another version's pages is the one network call: `dotnet package download` runs in the global packages folder, so it uses the NuGet sources in the person's own settings and never a `nuget.config` from the workspace, and adds the package to the global packages folder, as a restore would. Tools that may start it are marked `OpenWorld`. They stay marked `ReadOnly`, because a package cache is not the person's work. Links are resolved before that check, and a project a solution lists outside the workspace is named but not read.
 - **Loading a package runs its code**, as building the project would. The package folder must hold the version restore resolved, or for `compare_versions` a version beside it, inside NuGet's global packages folder (`NUGET_PACKAGES`, or `.nuget/packages` in the home folder). The assets file is workspace content that can name any packages folder, so every other folder is refused.
 - **stdout carries only JSON-RPC.** Logs go to stderr through `StderrLogger`, which stands in for `Microsoft.Extensions.Logging.Console` to keep the package small.
+
+## Release notes
+
+The library and this server share one release and one set of notes, which the nuget.org deploy workflow puts in both packages. `compare_versions` quotes them from the library package without the `Guidance server` section, so that heading must keep its name.
 
 ## MCP Registry
 

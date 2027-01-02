@@ -123,6 +123,27 @@ jobs:
           --property:ContinuousIntegrationBuild=true
           -warnAsError
 
+      # Both packages carry the release's text, which nuget.org shows and the guidance server quotes.
+      - name: Get release notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version_info.outputs.tag }}
+        run: |
+          FILE="${RUNNER_TEMP}/release-notes.md"
+
+          if ! gh release view "$TAG" --json body --jq .body > "$FILE"; then
+            echo "::warning::No published release found for $TAG, so its packages only link to the release page"
+            : > "$FILE"
+          fi
+
+          # nuget.org rejects a package whose release notes exceed 35,000 characters.
+          if (( $(wc -m < "$FILE") > 34000 )); then
+            echo "::warning::The release notes are too long for nuget.org, so the packages only link to the release page"
+            : > "$FILE"
+          fi
+
+          printf '\n\nRelease page: %s/%s/releases/tag/%s\n' "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$TAG" >> "$FILE"
+
       - name: Create NuGet package
         run: >
           dotnet pack src/Indicators.csproj
@@ -130,6 +151,7 @@ jobs:
           --configuration Release
           --output NuGet
           -p:PackageVersion=${{ steps.version_info.outputs.version }}
+          -p:ReleaseNotesFile=${{ runner.temp }}/release-notes.md
 
       - name: Verify assembly version
         env:

@@ -1,4 +1,4 @@
-// Checks the packages a release packs, before they are published:
+// Checks the packages pack.ts packs the way a release does:
 //
 //   node tools/guidance/verify-package.ts <library.nupkg> <server.nupkg> <version> <commit>
 //
@@ -6,6 +6,7 @@
 // - the server package's server starts and reports the package version as its own
 // - its docs/source.json names the commit the package was built from
 // - its .mcp/server.json and README agree with the package, as the MCP Registry requires
+// - both packages carry the release notes they were packed with
 // - the server package's size, with a warning above the 1 MB guideline, which never fails the check
 //
 // Needs `dotnet` and `unzip` on PATH.
@@ -13,7 +14,7 @@ import { spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { session } from "./common.ts";
+import { packageId, releaseNotes, session, toolId } from "./common.ts";
 
 // A guideline, not a limit: a larger package that serves users better is fine, so going over only warns.
 const guideline = 1024 * 1024;
@@ -85,6 +86,18 @@ try {
 
   if (!readFileSync(join(scratch, "README.md"), "utf8").includes(`mcp-name: ${entry.name} `)) {
     problems.push(`the README does not name the registry entry ${entry.name}`);
+  }
+
+  for (const [nupkg, id] of [
+    [library, packageId],
+    [server, toolId]
+  ] as const) {
+    const nuspec = spawnSync("unzip", ["-p", nupkg, `${id}.nuspec`], { encoding: "utf8" }).stdout;
+    const notes = /<releaseNotes>([\s\S]*)<\/releaseNotes>/.exec(nuspec)?.[1] ?? "none";
+    const text = notes.replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&amp;", "&");
+    if (text !== releaseNotes) {
+      problems.push(`${id} carries other release notes than it was packed with: ${text}`);
+    }
   }
 
   const size = statSync(server).size;

@@ -19,6 +19,17 @@ public sealed class LibraryPackageTests : IDisposable
     }
 
     [TestMethod]
+    [DataRow("<releaseNotes>\n### Fixes\n\n- RSI &lt; 100\n</releaseNotes>", "### Fixes\n\n- RSI < 100")]
+    [DataRow("<releaseNotes />", null)]
+    [DataRow("", null)]
+    public void Open_ReleaseNotes_ReadsTheirText(string element, string? expected)
+    {
+        File.WriteAllText(Path.Combine(_root, "facioquo.stock.indicators.nuspec"), $"<package><metadata><version>3.3.0</version>{element}</metadata></package>");
+
+        Assert.AreEqual(expected, LibraryPackage.Open(_root).ReleaseNotes);
+    }
+
+    [TestMethod]
     [DataRow("<package><metadata><id>FacioQuo.Stock.Indicators</id></metadata></package>", "has no version element")]
     [DataRow("<package><metadata>", "is not well-formed XML")]
     public void Open_BadNuspec_NamesTheFile(string nuspec, string expected)
