@@ -62,13 +62,13 @@ public static class Numerical
     /// Check this before measuring deviations from an average, or dividing by them.
     /// </remarks>
     /// <param name="values">Window of values.</param>
-    /// <returns>True when all values are equal; false when any is NaN.</returns>
+    /// <returns>True when all values are equal; false when any is NaN or infinite.</returns>
     internal static bool AreEqual(ReadOnlySpan<double> values)
     {
         // IndexOfAnyExcept would count NaN values as equal
         foreach (double value in values)
         {
-            if (value != values[0])
+            if (value != values[0] || !double.IsFinite(value))
             {
                 return false;
             }

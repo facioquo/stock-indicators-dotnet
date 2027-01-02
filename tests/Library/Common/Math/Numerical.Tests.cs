@@ -25,8 +25,10 @@ public class Numericals : TestBase
         => Enumerable.Repeat(0.1, 10).ToArray().StdDev().Should().Be(0);
 
     [TestMethod]
-    public void StdDev_WithNaNValues_IsNaN()
-        => new double[] { double.NaN, double.NaN, double.NaN }.StdDev().Should().Be(double.NaN);
+    [DataRow(double.NaN)]
+    [DataRow(double.PositiveInfinity)]
+    public void StdDev_WithNonFiniteValues_IsNaN(double value)
+        => Enumerable.Repeat(value, 3).ToArray().StdDev().Should().Be(double.NaN);
 
     [TestMethod]
     public void StdDevNull()
