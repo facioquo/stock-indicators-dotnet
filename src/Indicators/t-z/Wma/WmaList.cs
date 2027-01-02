@@ -5,7 +5,7 @@ namespace FacioQuo.Stock.Indicators;
 /// </summary>
 public class WmaList : BufferList<WmaResult>, IIncrementFromChain, IWma
 {
-    private readonly Queue<double> _buffer;
+    private readonly RollingWindow<double> _buffer;
     private readonly double _divisor;
 
     /// <summary>
@@ -21,7 +21,7 @@ public class WmaList : BufferList<WmaResult>, IIncrementFromChain, IWma
         // Pre-calculate divisor for WMA: n * (n + 1) / 2
         _divisor = (double)lookbackPeriods * (lookbackPeriods + 1) / 2d;
 
-        _buffer = new Queue<double>(lookbackPeriods);
+        _buffer = new RollingWindow<double>(lookbackPeriods);
 
         Name = $"WMA({lookbackPeriods})";
     }
@@ -41,12 +41,7 @@ public class WmaList : BufferList<WmaResult>, IIncrementFromChain, IWma
     /// <inheritdoc />
     public void Add(DateTime timestamp, double value)
     {
-        _buffer.Update(LookbackPeriods, value);
-
-        double wma = Wma.ComputeWeightedMovingAverage(
-            _buffer,
-            LookbackPeriods,
-            _divisor);
+        double wma = Wma.Increment(_buffer, LookbackPeriods, _divisor, value);
 
         AddInternal(new WmaResult(timestamp, wma.NaN2Null()));
     }

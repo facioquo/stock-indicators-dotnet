@@ -25,36 +25,43 @@ public static partial class Wma
     }
 
     /// <summary>
-    /// Calculates a weighted moving average from the supplied buffer.
+    /// Calculates a weighted moving average of a whole window.
     /// </summary>
-    /// <param name="buffer">Buffer containing the values to average.</param>
-    /// <param name="periods">Number of periods in the weighted average.</param>
-    /// <param name="divisor">Divisor used to normalize the weighted sum.</param>
-    /// <returns>Weighted moving average, or <see cref="double.NaN"/> if insufficient data is present.</returns>
-    internal static double ComputeWeightedMovingAverage(Queue<double> buffer, int periods, double divisor)
+    /// <param name="window">Values to average, oldest first.</param>
+    /// <param name="divisor">Sum of the weights, n(n+1)/2 for n values.</param>
+    /// <returns>Weighted moving average, or <see cref="double.NaN"/> if the window holds one.</returns>
+    internal static double Average(ReadOnlySpan<double> window, double divisor)
     {
-        if (buffer.Count < periods)
-        {
-            return double.NaN;
-        }
-
         double wma = 0d;
-        int weight = 1;
 
-        // Calculate exactly like static series: divide inside the loop for each term
-        // This ensures precision matches the static series implementation
-        foreach (double value in buffer)
+        // dividing each term, not the sum, keeps the rounding of the static series
+        for (int i = 0; i < window.Length; i++)
         {
-            wma += value * weight / divisor;
-            weight++;
-
-            if (weight > periods)
-            {
-                break;
-            }
+            wma += window[i] * (i + 1) / divisor;
         }
 
         return wma;
+    }
+
+    /// <summary>
+    /// Adds the newest value to the window and calculates its weighted moving average.
+    /// </summary>
+    /// <param name="window">Window of the latest values, with a capacity of <paramref name="lookbackPeriods"/>.</param>
+    /// <param name="lookbackPeriods">Quantity of periods in lookback window.</param>
+    /// <param name="divisor">Sum of the weights, n(n+1)/2 for n periods.</param>
+    /// <param name="value">Newest value.</param>
+    /// <returns>Weighted moving average, or <see cref="double.NaN"/> until the window is full.</returns>
+    internal static double Increment(
+        RollingWindow<double> window,
+        int lookbackPeriods,
+        double divisor,
+        double value)
+    {
+        window.Add(value);
+
+        return window.Count == lookbackPeriods
+            ? Average(window.Span, divisor)
+            : double.NaN;
     }
 
     /// <summary>

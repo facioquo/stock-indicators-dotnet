@@ -5,7 +5,7 @@ namespace FacioQuo.Stock.Indicators;
 /// </summary>
 public class EmaList : BufferList<EmaResult>, IIncrementFromChain, IEma
 {
-    private readonly Queue<double> _buffer;
+    private readonly RollingWindow<double> _buffer;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="EmaList"/> class.
@@ -18,7 +18,7 @@ public class EmaList : BufferList<EmaResult>, IIncrementFromChain, IEma
         LookbackPeriods = lookbackPeriods;
         K = 2d / (lookbackPeriods + 1);
 
-        _buffer = new Queue<double>(lookbackPeriods);
+        _buffer = new RollingWindow<double>(lookbackPeriods);
 
         Name = $"EMA({lookbackPeriods})";
     }
@@ -43,7 +43,7 @@ public class EmaList : BufferList<EmaResult>, IIncrementFromChain, IEma
     /// <inheritdoc />
     public void Add(DateTime timestamp, double value)
     {
-        _buffer.Update(LookbackPeriods, value);
+        _buffer.Add(value);
 
         // add nulls for incalculable periods
         if (TotalCount < LookbackPeriods - 1)
