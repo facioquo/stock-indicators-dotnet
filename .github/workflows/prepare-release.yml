@@ -167,7 +167,7 @@ jobs:
 
           {
             if [[ "$DRAFT" != "false" ]]; then
-              printf '%s\n' "> [!CAUTION]" "> **This is a major version, up from $LAST.** The notes under \"Major changes\" cause it. To approve it, mark this pull request as ready for review. To avoid it, change the \`kind\` of those notes in \`.changes/unreleased\` on \`$GITHUB_REF_NAME\`. Each update makes this a draft again."
+              printf '%s\n' "> [!CAUTION]" "> **This is a major version, up from $LAST.** The notes under \"Major changes\" cause it. To approve it, mark this pull request as ready for review. To avoid it, change the \`kind\` of those notes in \`.changes/unreleased\` on \`$GITHUB_REF_NAME\`, then mark this as ready once it updates, because it doesn't leave draft by itself. Each push to \`$GITHUB_REF_NAME\` makes a major version a draft again."
               echo
             fi
             echo "Merge this when you want to release $VERSION. It saves the text below as a draft GitHub release, which you then edit and publish. Nothing reaches nuget.org until you publish."

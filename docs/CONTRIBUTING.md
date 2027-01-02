@@ -242,9 +242,9 @@ GitVersion automatically determines version suffixes based on the branch:
 
 A tag in a PR's merge commit message sets the version of the CI packages that follow. It doesn't affect a release's version:
 
-- `+semver: major` → increments major version (breaking changes)
-- `+semver: minor` → increments minor version (new features)
-- `+semver: patch` → increments patch version (bug fixes, default behavior)
+- `+semver: major` → increments major version
+- `+semver: minor` → increments minor version
+- `+semver: patch` → increments patch version (default behavior)
 - `+semver: none` → no version increment
 
 Example merge commit: `feat: Add new indicator (+semver: minor)`

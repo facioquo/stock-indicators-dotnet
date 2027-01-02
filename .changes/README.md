@@ -57,9 +57,9 @@ Then write one to three plain sentences. Say that the sausage is now available, 
 
 If you publish a stable release that wasn't prepared this way, or while notes are still waiting, its deployment stops before anything reaches nuget.org. Delete that release and its tag, then:
 
-- If a `Prepare release` pull request is open, continue at step 2.
-- If you published a prepared draft under another version, run the `Prepare release` workflow from the Actions tab. It saves the draft again, to publish under its own version.
-- Otherwise, add a change note first, which opens the pull request.
+- If you published a prepared draft under another version, run the `Prepare release` workflow from the Actions tab. It saves the draft again. Publish it under its own version before you merge another `Prepare release` pull request.
+- Otherwise, if a `Prepare release` pull request is open, continue at step 2.
+- If none is open, add a change note first, which opens the pull request.
 
 For a preview release, skip these steps and leave the notes where they are. The final release's text then covers everything since the last stable version.
 
