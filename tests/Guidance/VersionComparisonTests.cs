@@ -59,7 +59,7 @@ public sealed class VersionComparisonTests
             .Where(static s => s is not null)
             .Order(StringComparer.Ordinal)];
 
-        CollectionAssert.AreEqual(
+        Assert.AreSequenceEqual(
             (string[])[
                 "const int Limit = 3",
                 "event EventHandler Changed",
@@ -67,8 +67,7 @@ public sealed class VersionComparisonTests
                 "protected int Count { get; }",
                 "protected new Sample()",
                 "protected void Reset()",
-            ],
-            written);
+            ], written);
     }
 
     private abstract class Sample
