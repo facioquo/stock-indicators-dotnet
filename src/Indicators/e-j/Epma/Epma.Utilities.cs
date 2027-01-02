@@ -53,8 +53,6 @@ public static partial class Epma
         // Calculate averages
         double sumX = 0;
         double sumY = 0;
-        double last = source[endIndex].Value;
-        bool isFlat = true;
 
         for (int i = 0; i < lookbackPeriods; i++)
         {
@@ -62,12 +60,20 @@ public static partial class Epma
             int globalPos = cacheOffset + cacheIdx;
             sumX += globalPos + 1; // X values: (p + 1) where p is global position
             sumY += source[cacheIdx].Value;
-            isFlat &= source[cacheIdx].Value == last;
         }
 
         double avgX = sumX / lookbackPeriods;
+
         // the sum of equal values can round, so their average can miss them by a digit
-        double avgY = isFlat ? last : sumY / lookbackPeriods;
+        double last = source[endIndex].Value;
+        int first = startIndex;
+
+        while (first < endIndex && source[first].Value == last)
+        {
+            first++;
+        }
+
+        double avgY = first == endIndex ? last : sumY / lookbackPeriods;
 
         // Least squares method
         double sumSqX = 0;
