@@ -80,6 +80,8 @@ PR titles follow Conventional Commits: `type: Subject`, ≤ 65 characters, subje
 
 Link the Issue or spec a pull request implements in its description.
 
+Add a note in `.changes/` for a change that users of the packages would notice, as [.changes/README.md](.changes/README.md) describes.
+
 Types: feat, fix, docs, style, refactor, perf, test, build, ci, chore, revert, plan.
 
 Do not add `Co-authored-by` trailers to commit messages.

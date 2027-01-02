@@ -190,6 +190,8 @@ By submitting changes to this repo you are also acknowledging and agree to the t
 
 When ready, submit a [Pull Request](https://docs.github.com/en/pull-requests) with a clear description of what you've done and why it's important.
 
+If users of the packages would notice your change, [add a change note](https://github.com/facioquo/stock-indicators-dotnet/tree/main/.changes#add-a-note) in the same pull request.
+
 ### Pull Request naming convention
 
 Pull Request titles must follow the [Conventional Commits](https://www.conventionalcommits.org) format: `type: Subject` where:
@@ -292,7 +294,7 @@ Packages are deployed via two separate GitHub Actions workflows:
 - Saving a draft release does **not** trigger the workflow
 - Git tag already exists (from release creation)
 - Both packages, the library and the guidance server, carry the release's text as their release notes:
-  - Write the notes for users before you publish. Rewrite a list that GitHub's "Generate release notes" button made; the text is copied as it is, and later edits don't reach the packages.
+  - Write the notes for users before you publish, from the [change notes](https://github.com/facioquo/stock-indicators-dotnet/tree/main/.changes) that pull requests add. Rewrite a list that GitHub's "Generate release notes" button made; the text is copied as it is, and later edits don't reach the packages.
   - Put the server's changes under a `### Guidance server` heading, which the server leaves out when it quotes the notes for a library upgrade.
 
 **Workflow:** `.github/workflows/deploy-package-nuget.yml`
