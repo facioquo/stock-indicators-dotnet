@@ -20,7 +20,7 @@ Provide financial market developers with mathematically exact, high-performance 
 Agents are the primary contributors; humans set direction, make architectural decisions, and review outcomes.
 
 - Infer and proceed autonomously; state the assumptions you made.
-- Deliver code, tests, and docs together in one pass, and run the quality gates before yielding.
+- Deliver code, tests, docs, and any change note together in one pass, and run the quality gates before yielding.
 
 [PRINCIPLES.md](docs/PRINCIPLES.md) holds the six project principles and their rationale, [REVIEW.md](REVIEW.md) holds what a pull request review checks, and this file holds the operating rules.
 
