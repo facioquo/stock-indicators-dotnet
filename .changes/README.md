@@ -51,7 +51,7 @@ Then write one to three plain sentences. Say that the sausage is now available, 
 ## Use the notes in a release
 
 1. Run `pnpm exec changie batch auto`. It works out the next version, writes its text to `.changes/<version>.md`, and deletes the notes it used.
-2. Merge that in a pull request.
+2. Merge that in a pull request. If another note reaches `main` first, start again at step 1 from the updated `main`, so the version and text cover it.
 3. Draft a GitHub release for that version, at the merged commit, from the file. Merge related notes, drop any the reader above doesn't need, put what matters most to them first, and publish it.
 
 For a preview release, skip these steps and leave the notes where they are. The final release's text then covers everything since the last stable version.
