@@ -129,7 +129,9 @@ jobs:
           # A note reached this branch just before the pull request merged. Put back every note used since the last
           # release, so the next step prepares them all again. The version can rise each time this happens.
           rm "$FILE"
-          RELEASED=$(git log -1 --first-parent --format=%H -- ".changes/$(pnpm exec changie latest).md")
+          PREVIOUS=$(pnpm exec changie latest)
+          RELEASED=$(git rev-parse --quiet --verify "refs/tags/$PREVIOUS^{commit}" ||
+            gh release view "$PREVIOUS" --json targetCommitish --jq .targetCommitish) # a draft has no tag yet
           for COMMIT in $(git log --first-parent --format=%H "$RELEASED..HEAD" -- ".changes/[0-9]*.md"); do
             git diff -z --name-only --diff-filter=D "$COMMIT^" "$COMMIT" -- .changes/unreleased |
               xargs -0 -r git restore --source="$COMMIT^" --

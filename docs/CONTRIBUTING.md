@@ -218,7 +218,7 @@ If you want to contribute administratively, do code reviews, or provide general 
 
 ## Versioning & deployment
 
-Packages use [semantic versioning](https://semver.org). A release's version is its Git tag, which the kinds of its [change notes](https://github.com/facioquo/stock-indicators-dotnet/tree/main/.changes#add-a-note) decide. [GitVersion](https://gitversion.net) numbers the CI packages between releases from branch names, commit messages, and Git history.
+Packages use [semantic versioning](https://semver.org). A release's version is its Git tag. For a stable release prepared from [change notes](https://github.com/facioquo/stock-indicators-dotnet/tree/main/.changes#add-a-note), their kinds decide it. [GitVersion](https://gitversion.net) numbers the CI packages between releases from branch names, commit messages, and Git history.
 
 | Component | Format | Description |
 | --------- | --------- | ----------- |
