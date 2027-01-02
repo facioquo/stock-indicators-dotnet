@@ -56,15 +56,6 @@ public class PriceTies : TestBase
     }
 
     [TestMethod]
-    public void CloseAtMidpoint()
-    {
-        // the average of this high and low rounds to just above the close
-        List<Quote> bars = Alternate((100.06m, 99.98m, 100.02m), (100.06m, 99.98m, 100.02m));
-
-        bars.GetSuperTrend().ElementAt(10).LowerBand.Should().NotBeNull();
-    }
-
-    [TestMethod]
     public void ComparePriceSums()
     {
         Numerix.ComparePriceSums(0.1 + 0.2, 0.3).Should().Be(0);

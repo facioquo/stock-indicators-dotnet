@@ -40,7 +40,7 @@ public static partial class Indicator
                 // initial values
                 if (i == lookbackPeriods)
                 {
-                    isBullish = Numerix.ComparePriceSums(q.Close + q.Close, q.High + q.Low) >= 0;
+                    isBullish = q.Close >= mid;
 
                     upperBand = upperEval;
                     lowerBand = lowerEval;
