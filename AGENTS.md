@@ -92,7 +92,9 @@ Do not add `Co-authored-by` trailers to commit messages.
 
 ✅ Always keep Series results as canonical truth — fix Stream or Buffer to match, never the reverse
 
-⚠️ Ask before renaming or removing any public API member — removal is a MAJOR-version change, and a rename keeps an `[Obsolete]` shim
+⚠️ Ask before renaming or removing any public API member — removal is a MAJOR-version change, unless a released version already marks the member `[Obsolete]`, and a rename keeps an `[Obsolete]` shim
+
+⚠️ Ask before adding a `major` change note — it makes the next release a major version
 
 ⚠️ Ask before suppressing any compiler or linter warning — treat every warning as an error
 
