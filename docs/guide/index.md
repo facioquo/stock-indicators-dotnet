@@ -29,6 +29,11 @@ features:
     link: /guide/styles
     linkText: Compare styles
 
+  - title: Best practices
+    details: Choose a style by how your bars arrive, and check your code for silent mistakes
+    link: /guide/best-practices
+    linkText: Read the checklist
+
   - title: Chaining
     details: Build sophisticated analysis by chaining indicators together, creating indicators of indicators
     link: /guide/chaining

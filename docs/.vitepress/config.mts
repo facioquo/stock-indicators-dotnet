@@ -127,6 +127,7 @@ function guideSidebar(withStreamPages: boolean): DefaultTheme.SidebarItem[] {
             }
           ]
         },
+        { text: "Best practices", link: "/guide/best-practices" },
         { text: "Chaining", link: "/guide/chaining" },
         { text: "Custom indicators", link: "/guide/customization" },
         { text: "Custom observers", link: "/guide/custom-observers" }
@@ -239,6 +240,7 @@ export default defineConfig({
               { text: "Stream hubs", link: "/guide/styles/stream" }
             ]
           },
+          { text: "Best practices", link: "/guide/best-practices" },
           { text: "Chaining", link: "/guide/chaining" },
           { text: "Custom indicators", link: "/guide/customization" },
           { text: "Custom observers", link: "/guide/custom-observers" }
