@@ -36,15 +36,15 @@ internal sealed class HtTrendlineState
 
         // smooth and detrender
         c.Sp = ((4 * c.Pr) + (3 * s[i - 1].Pr) + (2 * s[i - 2].Pr) + s[i - 3].Pr) / 10;
-        c.Dt = ((0.0962 * c.Sp) + (0.5769 * s[i - 2].Sp) - (0.5769 * s[i - 4].Sp) - (0.0962 * s[i - 6].Sp)) * adj;
+        c.Dt = ((0.0962 * (c.Sp - s[i - 6].Sp)) + (0.5769 * (s[i - 2].Sp - s[i - 4].Sp))) * adj;
 
         // in-phase and quadrature
-        c.Q1 = ((0.0962 * c.Dt) + (0.5769 * s[i - 2].Dt) - (0.5769 * s[i - 4].Dt) - (0.0962 * s[i - 6].Dt)) * adj;
+        c.Q1 = ((0.0962 * (c.Dt - s[i - 6].Dt)) + (0.5769 * (s[i - 2].Dt - s[i - 4].Dt))) * adj;
         c.I1 = s[i - 3].Dt;
 
         // advance the phases by 90 degrees
-        double jI = ((0.0962 * c.I1) + (0.5769 * s[i - 2].I1) - (0.5769 * s[i - 4].I1) - (0.0962 * s[i - 6].I1)) * adj;
-        double jQ = ((0.0962 * c.Q1) + (0.5769 * s[i - 2].Q1) - (0.5769 * s[i - 4].Q1) - (0.0962 * s[i - 6].Q1)) * adj;
+        double jI = ((0.0962 * (c.I1 - s[i - 6].I1)) + (0.5769 * (s[i - 2].I1 - s[i - 4].I1))) * adj;
+        double jQ = ((0.0962 * (c.Q1 - s[i - 6].Q1)) + (0.5769 * (s[i - 2].Q1 - s[i - 4].Q1))) * adj;
 
         // phasor addition for 3-bar averaging, then smoothing
         c.I2 = c.I1 - jQ;
