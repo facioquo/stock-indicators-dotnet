@@ -126,6 +126,35 @@ IReadOnlyList<IchimokuResult> results = observer.Results;
 - The first `T-1`, `K-1`, and `S-1` periods will have various `null` values since there's not enough data to calculate.  Custom offset periods may also increase `null` results for warmup periods.
 :::
 
+### Forward cloud
+
+::: series
+The Senkou spans lead price by the Senkou offset, so the last offset periods of the cloud fall past the final bar and are not in `.ToIchimoku()` results.  Get them with `.ToIchimokuForward()`, giving the time between bars so it can extrapolate forward timestamps:
+
+```csharp
+// forward Senkou spans past the last bar
+IReadOnlyList<IchimokuResult> forward =
+  bars.ToIchimokuForward(TimeSpan.FromDays(1), tenkanPeriods, kijunPeriods, senkouBPeriods);
+
+// usage with custom Senkou offset
+IReadOnlyList<IchimokuResult> forward =
+  bars.ToIchimokuForward(barInterval, tenkanPeriods, kijunPeriods, senkouBPeriods, senkouOffset);
+```
+
+- It returns one result per forward period, as many as the Senkou offset, or none when `bars` is empty.
+- Only `SenkouSpanA` and `SenkouSpanB` carry values, and they are `null` until `bars` holds enough history.  The other properties are always `null`.
+- Each `Timestamp` is the last bar's timestamp plus a multiple of `barInterval`.  A fixed `TimeSpan` cannot follow calendar intervals such as months, and weekends, holidays, and other market closures are not skipped; remap timestamps to your own calendar when needed.
+- `barInterval` must be greater than zero.
+:::
+
+::: buffer
+The forward cloud is available in the Series style only: a buffer list holds one result for each bar added, so it has no rows past the last bar.  Use `.ToIchimokuForward()` on your bars.
+:::
+
+::: stream
+The forward cloud is available in the Series style only: a stream hub holds one result for each cached bar, so it has no rows past the last bar.  Use `.ToIchimokuForward()` on your bars.
+:::
+
 ### `IchimokuResult`
 
 | property | description |
