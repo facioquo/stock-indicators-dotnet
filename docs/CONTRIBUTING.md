@@ -284,7 +284,7 @@ Packages are deployed via two separate GitHub Actions workflows:
 - Saving a draft release does **not** trigger the workflow
 - Git tag already exists (from release creation)
 - Both packages, the library and the guidance server, carry the release's text as their release notes:
-  - Merge the open "Prepare release" pull request, which saves a draft release from the [change notes](https://github.com/facioquo/stock-indicators-dotnet/tree/main/.changes#use-the-notes-in-a-release), then edit and publish that draft. A stable release made while notes are still waiting doesn't deploy. The `v2` branch has no change notes, so write its releases by hand.
+  - Merge the open "Prepare release" pull request, which saves a draft release from the [change notes](https://github.com/facioquo/stock-indicators-dotnet/tree/main/.changes#use-the-notes-in-a-release), then edit and publish that draft. A stable release that wasn't prepared this way doesn't deploy. The `v2` branch has no change notes, so write its releases by hand.
   - Finish editing the text for users before you publish. It is copied as it is, and later edits don't reach the packages.
   - Keep the `### Guidance server` heading as it is: the server leaves that section out when it quotes the notes for a library upgrade.
 

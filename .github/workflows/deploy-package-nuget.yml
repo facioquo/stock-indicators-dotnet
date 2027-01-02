@@ -95,23 +95,29 @@ jobs:
             echo "🔍 DRY RUN mode (default; not a published release)"
           fi
 
-      # A release made by hand, without merging the "Prepare release" pull request, would ship without its notes and
-      # leave them waiting for the next version. Previews keep their notes waiting for the final release.
-      - name: Check that no change notes are waiting
+      # A stable release made by hand would ship without its notes, or under a version Changie doesn't know and would
+      # use again. Previews keep their notes waiting for the final release, and the v2 branch has no change notes.
+      - name: Check that the release was prepared
         env:
           DRY_RUN: ${{ steps.settings.outputs.dry_run }}
           VERSION: ${{ steps.version_info.outputs.version }}
         run: |
-          if [[ "$VERSION" == *-* ]] || ! compgen -G ".changes/unreleased/*.yaml" > /dev/null; then
+          if [[ "$VERSION" == *-* || ! -d .changes ]]; then
+            exit 0
+          elif compgen -G ".changes/unreleased/*.yaml" > /dev/null; then
+            PROBLEM="change notes are waiting in .changes/unreleased"
+          elif [[ ! -f ".changes/$VERSION.md" ]]; then
+            PROBLEM="version $VERSION was not prepared, so .changes/$VERSION.md is missing"
+          else
             exit 0
           fi
 
           if [[ "$DRY_RUN" == "true" ]]; then
-            echo "::warning::Change notes are waiting in .changes/unreleased. A published release from this commit would stop here."
+            echo "::warning::A published release would stop here: $PROBLEM."
             exit 0
           fi
 
-          echo "::error::Nothing was deployed: change notes are waiting in .changes/unreleased. Delete this release and its tag, merge the 'Prepare release' pull request, then edit and publish the draft release it saves."
+          echo "::error::Nothing was deployed: $PROBLEM. Delete this release and its tag, merge the 'Prepare release' pull request, which opens once a change note is on the branch, then edit and publish the draft release it saves."
           exit 1
 
       - name: Install dependencies

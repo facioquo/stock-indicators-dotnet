@@ -55,7 +55,7 @@ Then write one to three plain sentences. Say that the sausage is now available, 
 2. Merge that pull request when you want to release. It deletes the notes, keeps the text in `.changes/<version>.md`, and saves it as a draft GitHub release.
 3. Edit the draft: merge related notes, drop any the reader above doesn't need, and put what matters most to them first. Then publish it under the same version, which deploys the packages. A draft you delete comes back with the next push.
 
-If you publish a stable release while notes are still waiting, its deployment stops before anything reaches nuget.org. Delete that release and its tag, then start at step 2.
+If you publish a stable release that wasn't prepared this way, or while notes are still waiting, its deployment stops before anything reaches nuget.org. Delete that release and its tag, then start at step 2.
 
 For a preview release, skip these steps and leave the notes where they are. The final release's text then covers everything since the last stable version.
 
