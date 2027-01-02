@@ -31,17 +31,34 @@ internal static class CSharpSignature
             ? $"<{string.Join(", ", method.GetGenericArguments().Select(static a => a.Name))}>"
             : string.Empty;
 
-        IEnumerable<string> parameters = method.GetParameters().Select((p, i) =>
-            $"{(i == 0 && extension ? "this " : string.Empty)}{Name(p.ParameterType, nullability.Create(p))} {p.Name}{Default(p)}");
-
         string constraints = string.Concat(method.IsGenericMethodDefinition
             ? method.GetGenericArguments()
                 .Where(static a => a.GetGenericParameterConstraints().Length > 0)
                 .Select(static a => $" where {a.Name} : {string.Join(", ", a.GetGenericParameterConstraints().Select(static c => Name(c, null)))}")
             : []);
 
-        return $"{Name(method.ReturnType, nullability.Create(method.ReturnParameter))} {method.Name}{generics}({string.Join(", ", parameters)}){constraints}";
+        return $"{Name(method.ReturnType, nullability.Create(method.ReturnParameter))} {method.Name}{generics}({Parameters(method, nullability, extension)}){constraints}";
     }
+
+    internal static string Write(ConstructorInfo constructor) =>
+        $"new {(constructor.DeclaringType is { } type ? Name(type, null) : string.Empty)}({Parameters(constructor, new NullabilityInfoContext(), extension: false)})";
+
+    internal static string Write(PropertyInfo property)
+    {
+        string getter = property.GetMethod is { IsPublic: true } ? "get; " : string.Empty;
+        string setter = property.SetMethod is { IsPublic: true } set ? IsInit(set) ? "init; " : "set; " : string.Empty;
+        string name = property.GetIndexParameters() is { Length: > 0 } index
+            ? $"this[{string.Join(", ", index.Select(static p => $"{Name(p.ParameterType, null)} {p.Name}"))}]"
+            : property.Name;
+        return $"{Name(property.PropertyType, new NullabilityInfoContext().Create(property))} {name} {{ {getter}{setter}}}";
+    }
+
+    private static bool IsInit(MethodInfo setter) =>
+        setter.ReturnParameter.GetRequiredCustomModifiers().Contains(typeof(IsExternalInit));
+
+    private static string Parameters(MethodBase method, NullabilityInfoContext nullability, bool extension) =>
+        string.Join(", ", method.GetParameters().Select((p, i) =>
+            $"{(i == 0 && extension ? "this " : string.Empty)}{Name(p.ParameterType, nullability.Create(p))} {p.Name}{Default(p)}"));
 
     private static string Name(Type type, NullabilityInfo? nullability)
     {

@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using System.Runtime.Loader;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -112,6 +113,41 @@ internal sealed partial class LibraryGuidance : IDisposable
 
     /// <summary>The indicator ids this version's catalog lists.</summary>
     public IReadOnlyList<string> IndicatorIds => [.. _catalog.Select(static l => l.Id).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)];
+
+    /// <summary>Each catalog indicator's id and name.</summary>
+    internal IReadOnlyDictionary<string, string> IndicatorNames => _catalog
+        .GroupBy(static l => l.Id, StringComparer.Ordinal)
+        .OrderBy(static g => g.Key, StringComparer.Ordinal)
+        .ToDictionary(static g => g.Key, static g => g.First().Name, StringComparer.Ordinal);
+
+    /// <summary>The default and range the catalog lists for each indicator's parameters.</summary>
+    internal Dictionary<(string Id, string Parameter), string> CatalogRanges => _catalog
+        .GroupBy(static l => l.Id, StringComparer.Ordinal)
+        .SelectMany(static g => Primary([.. g]).Parameters.Select(p => (Key: (g.Key, p.Name), Parameter: p)))
+        .ToDictionary(
+            static p => p.Key,
+            static p => $"default {p.Parameter.Default ?? "none"}, range {p.Parameter.Minimum ?? "any"} to {p.Parameter.Maximum ?? "any"}");
+
+    /// <summary>The methods, constructors, and properties the version's public types declare, without what the compiler or a base type adds.</summary>
+    internal IEnumerable<PublicMember> PublicMembers => _assembly.GetExportedTypes()
+        // A JSON serializer context declares one generated property per type.
+        .Where(static t => t.Namespace == Namespace && t.BaseType?.Name != "JsonSerializerContext")
+        .OrderBy(static t => t.FullName, StringComparer.Ordinal)
+        .SelectMany(static t => t.GetMembers(BindingFlags.Public | BindingFlags.Static | BindingFlags.Instance | BindingFlags.DeclaredOnly)
+            .Where(static m => !m.IsDefined(typeof(CompilerGeneratedAttribute), inherit: false))
+            .Select(m => m switch {
+                MethodInfo { IsSpecialName: false } method when method.GetBaseDefinition() == method => CSharpSignature.Write(method),
+                ConstructorInfo { IsStatic: false } constructor => CSharpSignature.Write(constructor),
+                PropertyInfo property => CSharpSignature.Write(property),
+                _ => null,
+            } is { } signature
+                ? new PublicMember(t.Name.Split('`')[0], m is ConstructorInfo ? "new" : m.Name, signature, ObsoleteMessage(m) ?? ObsoleteMessage(t))
+                : null)
+            .OfType<PublicMember>()
+            .OrderBy(static m => m.Signature, StringComparer.Ordinal));
+
+    private static string? ObsoleteMessage(MemberInfo member) =>
+        member.GetCustomAttribute<ObsoleteAttribute>(inherit: false) is { } obsolete ? obsolete.Message ?? string.Empty : null;
 
     /// <summary>The version's catalog, one line per indicator.</summary>
     /// <param name="query">

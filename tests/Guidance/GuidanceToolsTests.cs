@@ -300,6 +300,46 @@ public sealed class GuidanceToolsTests : IDisposable
     }
 
     [TestMethod]
+    public void CompareVersions_NoFrom_UsesTheNewestOlderVersionOnTheMachine()
+    {
+        _workspace.AddProject("App", "3.1.0");
+        using GuidanceTools tools = new(_workspace.Root, _content);
+
+        CallToolResult result = tools.CompareVersions();
+
+        Assert.AreNotEqual(true, result.IsError);
+        Assert.StartsWith("# FacioQuo.Stock.Indicators 3.0.4 to 3.1.0\n", Text(result), StringComparison.Ordinal);
+        Assert.Contains("- PLUS-SERIES: ", Text(result), StringComparison.Ordinal);
+        Assert.DoesNotContain("migration/v3", Text(result), StringComparison.Ordinal);
+    }
+
+    [TestMethod]
+    public void CompareVersions_Query_KeepsMatchingNamesOnly()
+    {
+        _workspace.AddProject("App", "3.1.0");
+        using GuidanceTools tools = new(_workspace.Root, _content);
+
+        string text = Text(tools.CompareVersions("3.0.4", "PLUS"));
+
+        Assert.Contains("- PLUS-SERIES: ", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("MINUS-SERIES", text, StringComparison.Ordinal);
+    }
+
+    [TestMethod]
+    public void CompareVersions_VersionNotOnTheMachine_SaysHowToGetIt()
+    {
+        _workspace.AddProject("App", "3.1.0");
+        using GuidanceTools tools = new(_workspace.Root, _content);
+
+        CallToolResult result = tools.CompareVersions("2.9.9");
+
+        Assert.IsTrue(result.IsError);
+        Assert.StartsWith("FacioQuo.Stock.Indicators 2.9.9 is not on this machine to compare with", Text(result), StringComparison.Ordinal);
+        Assert.Contains("3.0.4", Text(result), StringComparison.Ordinal);
+        Assert.Contains("dotnet package download", Text(result), StringComparison.Ordinal);
+    }
+
+    [TestMethod]
     public async Task Tools_SecondCallForOneProject_ReusesTheLoadedPackage()
     {
         _workspace.AddProject("App", "3.1.0");

@@ -20,6 +20,7 @@ This folder holds `stock-indicators-guidance`, a local stdio MCP server that ans
 | `get_library_version` | The version the workspace's project restores, the target frameworks it ships, and its source commit |
 | `find_indicators` | That version's catalog, one line per indicator; a query matches ids, names, categories, and the pages' descriptions by word, so it can name a purpose |
 | `describe_indicator` | One indicator for that version, by catalog id or by a method or type name from code: signatures, parameters, validation, results, warmup, behavior and limits, examples, and migration notes, optionally for one style |
+| `compare_versions` | What changed between the restored version and another one in the NuGet packages folder: removed and changed members, obsolete members, parameter ranges, and new indicators and members |
 | `read_guide` | That version's guide pages (`docs/guide`, `docs/utilities`, `docs/migration`): a list, or one page with its `<!--@include-->` parts inlined |
 
 The workspace is the folder the client starts the server in. Each tool takes an optional `project` below it; a path outside it is refused. The tool list is held to `tests/Guidance/Contract/tools.json`: after a deliberate change, run the tests once with `BLESS_GUIDANCE_TOOLS=1`, which rewrites that file and fails, then review the diff and run them again.
