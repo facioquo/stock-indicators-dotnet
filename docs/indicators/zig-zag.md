@@ -5,7 +5,7 @@ description: Zig Zag is a financial market price chart overlay that simplifies t
 
 # Zig Zag
 
-[Zig Zag](https://www.google.com/search?q=Zig+Zag+(ZIGZAG)+indicator) is a price chart overlay that simplifies the up and down movements and transitions based on a percent change smoothing threshold. [[Discuss] &#128172;](https://github.com/facioquo/stock-indicators-dotnet/discussions/226 "Community discussion about this indicator")
+Zig Zag, also known as a swing chart, is a price chart overlay that simplifies the up and down movements and transitions based on a percent change smoothing threshold. [[Discuss] &#128172;](https://github.com/facioquo/stock-indicators-dotnet/discussions/226 "Community discussion about this indicator")
 
 <StyleSwitch />
 
@@ -114,3 +114,11 @@ See [Chaining indicators](/guide/chaining) for more.
 :::
 
 See [Utilities and helpers](/utilities/) for more information.
+
+## References
+
+Source: Perry J. Kaufman, _Trading Systems and Methods_, 5th edition (Wiley, 2013), pages 184 and 185, which builds a swing chart from a minimum price change, the swing filter. Swing charts predate the book.
+
+Where this indicator departs from that source:
+
+- **Last segment:** `ZigZag` draws a line from the latest _confirmed_ reversal point to the latest bar, and does not mark the swing's _provisional (unconfirmed)_ high or low. The book ends the current swing at that _provisional_ high or low, and omits later bars until one extends or reverses the swing.
