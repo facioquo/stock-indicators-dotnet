@@ -1,0 +1,4 @@
+kind: fix
+body: >-
+  **ADXR looks back `N-1` periods**, as in Wilder's worksheet, instead of `N`. Every `Adxr` value changes, and the first one comes a period sooner. ADX itself is unchanged (#2793).
+time: 2027-01-02T01:10:00Z
