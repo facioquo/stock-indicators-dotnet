@@ -78,6 +78,22 @@ internal static class CSharpSignature
         });
     }
 
+    /// <summary>A type's name as C# writes it, with its type arguments.</summary>
+    /// <param name="type">The type.</param>
+    internal static string TypeName(Type type) => Name(type, null);
+
+    /// <summary>What a type is declared as, with the modifier that limits its use, such as <c>sealed class</c>.</summary>
+    /// <param name="type">The type.</param>
+    internal static string Kind(Type type) => type switch {
+        { IsInterface: true } => "interface",
+        { IsEnum: true } => "enum",
+        { IsValueType: true } => "struct",
+        { IsAbstract: true, IsSealed: true } => "static class",
+        { IsAbstract: true } => "abstract class",
+        { IsSealed: true } => "sealed class",
+        _ => "class",
+    };
+
     private static string WriteAccessible(PropertyInfo property)
     {
         string get = Access(property.GetMethod);

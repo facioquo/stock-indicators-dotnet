@@ -106,13 +106,13 @@ public sealed class VersionComparisonTests
             query: null);
 
         Assert.Contains("- `IQuote`: Rename `IQuote` to `IBar`\n", Section(text, "Removed types"), StringComparison.Ordinal);
-        Assert.Contains("- `Row`: IReusable\n", Section(text, "Base types"), StringComparison.Ordinal);
+        Assert.Contains("- `Row`: `IReusable`\n", Section(text, "Base types"), StringComparison.Ordinal);
     }
 
     [TestMethod]
     public void CodeChanges_MemberMovedToABaseType_IsNotRemoved()
     {
-        PublicType inherits = new(null, ["Hub"], ["void Rebuild()"]);
+        PublicType inherits = new("class", null, ["Hub"], ["void Rebuild()"], []);
 
         string text = VersionComparison.CodeChanges(
             Code([Member("PivotsHub", "Rebuild", "void Rebuild()")], ("PivotsHub", Type())),
@@ -128,6 +128,8 @@ public sealed class VersionComparisonTests
     [DataRow("virtual ", "abstract ", true)]
     [DataRow("", "required ", true)]
     [DataRow("", "virtual ", false)]
+    [DataRow("required ", "", false)]
+    [DataRow("abstract ", "virtual ", false)]
     public void CodeChanges_Modifiers_ReportsTheOnesThatBreakCode(string before, string after, bool reported)
     {
         string text = VersionComparison.CodeChanges(
@@ -149,6 +151,82 @@ public sealed class VersionComparisonTests
         Assert.Contains("- `Hub`: `abstract void Run()`", Section(text, "New members that derived"), StringComparison.Ordinal);
         Assert.DoesNotContain("New`", Section(text, "New members that derived"), StringComparison.Ordinal);
         Assert.Contains("- `Hub`: Stop\n- `New`: Go\n", Section(text, "New members\n"), StringComparison.Ordinal);
+    }
+
+    [TestMethod]
+    [DataRow("class", "sealed class", true)]
+    [DataRow("class", "abstract class", true)]
+    [DataRow("class", "struct", true)]
+    [DataRow("sealed class", "class", false)]
+    public void CodeChanges_TypeDeclaration_ReportsWhatBreaksCode(string before, string after, bool reported)
+    {
+        string text = VersionComparison.CodeChanges(
+            Code([], ("Hub", Type() with { Kind = before })),
+            Code([], ("Hub", Type() with { Kind = after })),
+            query: null);
+
+        Assert.AreEqual(reported, Section(text, "Changed modifiers").Contains($"- `Hub`: `{before}` is now `{after}`", StringComparison.Ordinal));
+    }
+
+    [TestMethod]
+    public void CodeChanges_BaseTypeArgumentChanges_ReportsBothForms()
+    {
+        string text = VersionComparison.CodeChanges(
+            Code([], ("Hubs", Type(null, "Collection<IQuote>"))),
+            Code([], ("Hubs", Type(null, "Collection<IBar>"))),
+            query: null);
+
+        Assert.Contains("- `Hubs`: `Collection<IQuote>` is now `Collection<IBar>`\n", Section(text, "Base types"), StringComparison.Ordinal);
+    }
+
+    [TestMethod]
+    public void CodeChanges_InterfaceGainsABaseInterface_ListsTheMembersToSupply()
+    {
+        PublicType gains = new("interface", null, ["IRow"], ["int Row { get; }"], [("IRow", "int Row { get; }"), ("IRow", "int Id { get; }")]);
+
+        string text = VersionComparison.CodeChanges(
+            Code([Member("IHub", "Id", "int Id { get; }", "abstract ")], ("IHub", Type() with { Kind = "interface" })),
+            Code([], ("IHub", gains with { Inherited = ["int Row { get; }", "int Id { get; }"] })),
+            query: null);
+
+        string supply = Section(text, "New members that derived");
+        Assert.Contains("- `IHub`: `int Row { get; }`, from its new base `IRow`", supply, StringComparison.Ordinal);
+        Assert.DoesNotContain("int Id", supply, StringComparison.Ordinal);
+    }
+
+    [TestMethod]
+    public void Describe_ReadsKindBasesAndMembersToSupply()
+    {
+        PublicType list = LibraryGuidance.Describe([typeof(IReadOnlyList<int>)]);
+
+        Assert.AreEqual("interface", list.Kind);
+        Assert.Contains("IReadOnlyCollection<int>", list.Bases);
+        Assert.Contains(("IReadOnlyCollection<int>", "int Count { get; }"), list.Abstract);
+        Assert.AreEqual("static class", CSharpSignature.Kind(typeof(Math)));
+        Assert.AreEqual("abstract class", CSharpSignature.Kind(typeof(Stream)));
+        Assert.AreEqual("sealed class", CSharpSignature.Kind(typeof(string)));
+        Assert.AreEqual("struct", CSharpSignature.Kind(typeof(DateTime)));
+    }
+
+    [TestMethod]
+    public void ObsoleteOn_TypeWithRequiredMembers_KeepsOnlyTheAuthorsOwn()
+    {
+        System.Reflection.ConstructorInfo[] constructors = new Required { Size = 1 }.GetType().GetConstructors();
+
+        Assert.IsNull(LibraryGuidance.ObsoleteOn(constructors.Single(static c => c.GetParameters().Length == 0)));
+        Assert.AreEqual("Use Create", LibraryGuidance.ObsoleteOn(constructors.Single(static c => c.GetParameters().Length == 1))?.Message);
+    }
+
+    private sealed class Required
+    {
+        public Required()
+        {
+        }
+
+        [Obsolete("Use Create")]
+        public Required(int size) => Size = size;
+
+        public required int Size { get; init; }
     }
 
     [TestMethod]
@@ -184,7 +262,7 @@ public sealed class VersionComparisonTests
     private static PublicCode Code(PublicMember[] members, params (string Name, PublicType Type)[] types) =>
         new(members, types.ToDictionary(static t => t.Name, static t => t.Type, StringComparer.Ordinal));
 
-    private static PublicType Type(string? obsolete = null, params string[] bases) => new(obsolete, [.. bases], []);
+    private static PublicType Type(string? obsolete = null, params string[] bases) => new("class", obsolete, [.. bases], [], []);
 
     private static PublicMember Member(string type, string name, string signature, string modifiers = "") =>
         new(type, name, signature, modifiers, Obsolete: null, ObsoleteIsError: false);

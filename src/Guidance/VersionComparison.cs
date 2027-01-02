@@ -14,10 +14,13 @@ namespace FacioQuo.Stock.Indicators.Guidance;
 internal sealed record PublicMember(string Type, string Name, string Signature, string Modifiers, string? Obsolete, bool ObsoleteIsError);
 
 /// <summary>One public type of a library version.</summary>
+/// <param name="Kind">What <see cref="CSharpSignature.Kind"/> says of it.</param>
 /// <param name="Obsolete">The message of its <c>[Obsolete]</c> attribute, or <see langword="null"/> when it has none.</param>
-/// <param name="Bases">The names of every type it derives from and interface it implements.</param>
+/// <param name="Bases">Every type it derives from and interface it implements, with type arguments.</param>
 /// <param name="Inherited">The signatures of the members those base types give it.</param>
-internal sealed record PublicType(string? Obsolete, HashSet<string> Bases, HashSet<string> Inherited);
+/// <param name="Abstract">The members of its base types that a type deriving from it must supply.</param>
+internal sealed record PublicType(
+    string Kind, string? Obsolete, HashSet<string> Bases, HashSet<string> Inherited, HashSet<(string Base, string Signature)> Abstract);
 
 /// <summary>What a library version offers a consumer's code.</summary>
 /// <param name="Members">Its types' public and protected members.</param>
@@ -81,29 +84,39 @@ internal static partial class VersionComparison
             .Where(m => before.ContainsKey((m.Type, m.Signature)))
             .Select(m => (before[(m.Type, m.Signature)], m))];
 
+        List<(string Name, PublicType Old, PublicType New)> types = [.. old.Types
+            .Where(t => current.Types.ContainsKey(t.Key) && Keeps(t.Key, t.Key))
+            .Select(t => (t.Key, t.Value, current.Types[t.Key]))];
+
         return string.Concat(
             Section("Removed types and members, which break code that uses them",
                 Removed(gone.Where(m => !newNames.Contains((m.Type, m.Name))), current.Types)
                     .Concat(old.Types
                         .Where(t => !current.Types.ContainsKey(t.Key) && Keeps(t.Key, t.Key) && !gone.Exists(m => m.Type == t.Key))
                         .Select(static t => RemovedLine(t.Key, t.Value.Obsolete)))),
-            Section("Base types and interfaces that types no longer have", old.Types
-                .Where(t => current.Types.ContainsKey(t.Key) && Keeps(t.Key, t.Key))
-                .Select(t => (Type: t.Key, Lost: t.Value.Bases.Except(current.Types[t.Key].Bases)
-                    .Where(b => !old.Types.ContainsKey(b) || current.Types.ContainsKey(b))
+            Section("Base types and interfaces that types no longer have", types
+                .SelectMany(t => t.Old.Bases.Except(t.New.Bases)
+                    .Where(b => !old.Types.ContainsKey(SimpleName(b)) || current.Types.ContainsKey(SimpleName(b)))
                     .Order(StringComparer.Ordinal)
-                    .ToList()))
-                .Where(static t => t.Lost.Count > 0)
-                .Select(static t => $"- `{t.Type}`: {string.Join(", ", t.Lost)}")),
+                    .Select(b => (t.Name, Lost: b, Now: t.New.Bases.Except(t.Old.Bases).FirstOrDefault(n => SimpleName(n) == SimpleName(b)))))
+                .Select(static t => $"- `{t.Name}`: `{t.Lost}`{(t.Now is null ? string.Empty : $" is now `{t.Now}`")}")),
             Section("Changed signatures, which can break code", Changed(
                 gone.Except(readOnly).Where(m => newNames.Contains((m.Type, m.Name))),
                 m => added.Where(n => n.Type == m.Type && n.Name == m.Name))),
-            // Code that used a member as it was still can once it is virtual.
-            Section("Changed modifiers, which can break code", kept
-                .Where(static m => m.Old.Modifiers != m.New.Modifiers && (m.Old.Modifiers, m.New.Modifiers) is not ("", "virtual "))
-                .Select(static m => $"- `{m.New.Type}`: `{m.Old.Modifiers}{m.Old.Signature}` is now `{m.New.Modifiers}{m.New.Signature}`")),
+            Section("Changed modifiers, which can break code", types
+                // A class that loses a modifier can still be used as it was.
+                .Where(static t => t.Old.Kind != t.New.Kind && (t.New.Kind != "class" || !t.Old.Kind.EndsWith(" class", StringComparison.Ordinal)))
+                .Select(static t => $"- `{t.Name}`: `{t.Old.Kind}` is now `{t.New.Kind}`")
+                .Concat(kept
+                    .Where(static m => Breaks(m.Old.Modifiers, m.New.Modifiers))
+                    .Select(static m => $"- `{m.New.Type}`: `{m.Old.Modifiers}{m.Old.Signature}` is now `{m.New.Modifiers}{m.New.Signature}`"))),
             Section("New members that derived classes, implementers, or object initializers must supply", demanded
-                .Select(static m => $"- `{m.Type}`: `{m.Modifiers}{m.Signature}`")),
+                .Select(static m => $"- `{m.Type}`: `{m.Modifiers}{m.Signature}`")
+                .Concat(types.SelectMany(t => t.New.Abstract
+                    .Where(m => !t.Old.Bases.Any(b => SimpleName(b) == SimpleName(m.Base))
+                        && !old.Members.Any(o => o.Type == t.Name && o.Signature == m.Signature))
+                    .OrderBy(static m => m.Signature, StringComparer.Ordinal)
+                    .Select(m => $"- `{t.Name}`: `{m.Signature}`, from its new base `{m.Base}`")))),
             Section("Properties that can no longer be set, such as in an object initializer", ByType(readOnly)),
             Section("Obsolete members that no longer compile", kept
                 .Where(static m => m.New.ObsoleteIsError && !m.Old.ObsoleteIsError)
@@ -118,6 +131,15 @@ internal static partial class VersionComparison
         bool Keeps(string type, string name) => query is null
             || type.Contains(query, StringComparison.OrdinalIgnoreCase)
             || name.Contains(query, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static string SimpleName(string type) => type.Split('<')[0];
+
+    // Code that used a member as it was still can once the member is virtual or no longer required.
+    private static bool Breaks(string before, string after)
+    {
+        string was = after.Contains("required ", StringComparison.Ordinal) ? before : before.Replace("required ", string.Empty, StringComparison.Ordinal);
+        return was != after && (was, after) is not (("" or "abstract "), "virtual ");
     }
 
     private static bool Inherits(PublicCode code, PublicMember member) =>

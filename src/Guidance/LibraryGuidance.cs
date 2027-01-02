@@ -147,11 +147,21 @@ internal sealed partial class LibraryGuidance : IDisposable
         // Types that differ only in their type parameters count as one.
         ExportedTypes.GroupBy(Name, StringComparer.Ordinal).ToDictionary(static g => g.Key, static g => Describe([.. g]), StringComparer.Ordinal));
 
-    private static PublicType Describe(Type[] types) => new(
+    /// <summary>Describes the types that share a name.</summary>
+    /// <param name="types">The types, the one with the fewest type parameters first.</param>
+    internal static PublicType Describe(Type[] types) => new(
+        CSharpSignature.Kind(types[0]),
         ObsoleteOn(types[0])?.Message,
-        [.. types.SelectMany(static t => BaseTypes(t).Concat(t.GetInterfaces())).Where(static t => t.IsVisible).Select(Name)],
+        [.. types.SelectMany(static t => BaseTypes(t).Concat(t.GetInterfaces())).Where(static t => t.IsVisible).Select(CSharpSignature.TypeName)],
         // A class doesn't inherit an interface's members, but an interface does.
-        [.. types.SelectMany(static t => t.IsInterface ? t.GetInterfaces() : BaseTypes(t)).SelectMany(Accessible).Select(static m => m.Signature)]);
+        [.. types.SelectMany(static t => t.IsInterface ? t.GetInterfaces() : BaseTypes(t)).SelectMany(Accessible).Select(static m => m.Signature)],
+        // An override hides the abstract member it supplies.
+        [.. types.SelectMany(static t => t.IsInterface
+                ? t.GetInterfaces().SelectMany(static i => i.GetMembers())
+                : t.GetMembers(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance).Where(m => m.DeclaringType != t))
+            .Where(static m => CSharpSignature.Modifiers(m).Contains("abstract", StringComparison.Ordinal))
+            .Select(static m => (Base: m.DeclaringType is { } declaring ? CSharpSignature.TypeName(declaring) : string.Empty, Signature: CSharpSignature.WriteAccessible(m) ?? string.Empty))
+            .Where(static m => m.Signature.Length > 0)]);
 
     // A JSON serializer context declares one generated property per type.
     private IEnumerable<Type> ExportedTypes => _assembly.GetExportedTypes()
@@ -189,9 +199,17 @@ internal sealed partial class LibraryGuidance : IDisposable
             obsolete is { IsError: true });
     }
 
-    // The compiler marks the constructors of a type with required members obsolete for older compilers only.
-    private static ObsoleteAttribute? ObsoleteOn(MemberInfo member) =>
-        member.IsDefined(typeof(CompilerFeatureRequiredAttribute), inherit: false) ? null : member.GetCustomAttribute<ObsoleteAttribute>(inherit: false);
+    /// <summary>
+    /// The library's own <c>[Obsolete]</c>. The compiler adds one for older compilers, such as to the constructors of a type
+    /// with required members, which only its message tells apart.
+    /// </summary>
+    /// <param name="member">The type or member.</param>
+    internal static ObsoleteAttribute? ObsoleteOn(MemberInfo member) =>
+        member.GetCustomAttribute<ObsoleteAttribute>(inherit: false) is { } obsolete
+        && !(member.IsDefined(typeof(CompilerFeatureRequiredAttribute), inherit: false)
+            && obsolete.Message?.EndsWith("not supported in this version of your compiler.", StringComparison.Ordinal) == true)
+            ? obsolete
+            : null;
 
     /// <summary>The version's catalog, one line per indicator.</summary>
     /// <param name="query">
